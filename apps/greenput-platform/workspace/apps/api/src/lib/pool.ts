@@ -5,8 +5,7 @@ import { assertCanReceiveLeads } from './lead-billing-gate';
 import { resolveLeadRate } from './lead-rate-card';
 import {
   findActiveConsent,
-  recordConsent,
-  type ConsentRecord,
+  CONSENT_PURPOSE,
   type D1Like,
 } from '@greenput/shared/consent';
 
@@ -16,8 +15,7 @@ import {
  *
  * 1. CROSS-WORKSPACE IDENTITY — `consumers`: one row per person, matched
  *    by phone, then email. Resolved lazily from a lead the first time it
- *    is offered; existing consent records for that person + workspace
- *    are linked to the row (consumer_id).
+ *    is offered. Only the exact grant used for this offer is linked.
  * 2. THE GRANT — a lead may be offered ONLY under the consumer's
  *    reroute consent: an active consent record for the offering
  *    workspace whose allow_network_reroute is set (the MCP grant
@@ -46,10 +44,9 @@ export interface Consumer {
   readonly lastName: string;
 }
 
-/** Find-or-create the consumer row for a person, and link their grants. */
-export async function resolveConsumer(
+/** Find or create the consumer. A contact match cannot authorize a grant. */
+async function resolveConsumer(
   env: Env,
-  workspaceId: string,
   person: {
     phone: string;
     email: string;
@@ -121,16 +118,6 @@ export async function resolveConsumer(
     };
   }
 
-  // Link this workspace's existing grants for the person to the row.
-  await db
-    .prepare(
-      `UPDATE consent_records SET consumer_id = ?
-       WHERE workspace_id = ? AND consumer_id IS NULL
-         AND ((? <> '' AND consumer_phone = ?) OR (? <> '' AND consumer_email = ?))`,
-    )
-    .bind(consumer.id, workspaceId, phone, phone, email, email)
-    .run();
-
   return consumer;
 }
 
@@ -183,43 +170,90 @@ export async function offerLead(
     .first<{ id: string }>();
   if (open) return { ok: false, reason: 'ALREADY_OFFERED' };
 
-  const consumer = await resolveConsumer(env, params.fromWorkspaceId, {
-    phone: String(lead['phone'] ?? ''),
-    email: String(lead['email'] ?? ''),
-    firstName: String(lead['first_name'] ?? ''),
-    lastName: String(lead['last_name'] ?? ''),
-  });
-
-  // The reroute grant: active consent for THIS workspace, for THIS
-  // consumer, with the network-reroute opt-in set. Anything less — no
-  // record, revoked, or reroute left off — and the lead cannot move.
+  // Check the exact lead before creating a cross-workspace identity.
+  // Phone or email matches alone must never authorize an offer.
   const grant = await findActiveConsent({
     db: db as unknown as D1Like,
     workspaceId: params.fromWorkspaceId,
-    consumerPhone: consumer.phone || undefined,
-    consumerEmail: consumer.email || undefined,
     leadId: params.leadId,
   });
-  if (!grant || !grant.allowNetworkReroute) {
+  const phone = String(lead['phone'] ?? '').trim();
+  const email = String(lead['email'] ?? '')
+    .trim()
+    .toLowerCase();
+  if (
+    !grant?.allowNetworkReroute ||
+    (!phone && !email) ||
+    grant.consumerPhone !== phone ||
+    grant.consumerEmail !== email
+  ) {
+    return { ok: false, reason: 'NO_REROUTE_CONSENT' };
+  }
+  const consumer = await resolveConsumer(env, {
+    phone,
+    email,
+    firstName: String(lead['first_name'] ?? ''),
+    lastName: String(lead['last_name'] ?? ''),
+  });
+  if (
+    (grant.consumerId !== null && grant.consumerId !== consumer.id) ||
+    (phone && consumer.phone !== phone) ||
+    (email && consumer.email !== email)
+  ) {
     return { ok: false, reason: 'NO_REROUTE_CONSENT' };
   }
 
   const offerId = newId();
-  await db
-    .prepare(
-      `INSERT INTO lead_offers
+  // Serialize competing offers and recheck the grant in the same transaction.
+  // A shared phone number is never a reason to link another person's record.
+  const [offered] = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO lead_offers
          (id, lead_id, consumer_id, from_workspace_id, to_workspace_id, status, offered_at)
-       VALUES (?, ?, ?, ?, ?, 'offered', ?)`,
-    )
-    .bind(
-      offerId,
-      params.leadId,
-      consumer.id,
-      params.fromWorkspaceId,
-      params.toWorkspaceId,
-      now,
-    )
-    .run();
+       SELECT ?, l.id, ?, l.workspace_id, ?, 'offered', ?
+       FROM leads l JOIN consent_records c ON c.workspace_id = l.workspace_id AND c.lead_id = l.id
+       WHERE l.id = ? AND l.workspace_id = ? AND l.accepted_at IS NULL
+         AND l.withdrawn_at IS NULL AND l.status <> 'withdrawn'
+         AND c.id = ? AND (c.consumer_id IS NULL OR c.consumer_id = ?)
+         AND c.consumer_phone = ? AND c.consumer_email = ?
+         AND trim(l.phone) = c.consumer_phone AND lower(trim(l.email)) = c.consumer_email
+         AND c.purpose = ? AND c.allow_network_reroute = 1 AND c.revoked_at IS NULL
+         AND NOT EXISTS (SELECT 1 FROM lead_offers WHERE lead_id = l.id AND status = 'offered')`,
+      )
+      .bind(
+        offerId,
+        consumer.id,
+        params.toWorkspaceId,
+        now,
+        params.leadId,
+        params.fromWorkspaceId,
+        grant.id,
+        consumer.id,
+        phone,
+        email,
+        CONSENT_PURPOSE,
+      ),
+    db
+      .prepare(
+        `UPDATE consent_records SET consumer_id = ?
+       WHERE id = ? AND consumer_id IS NULL
+         AND EXISTS (SELECT 1 FROM lead_offers WHERE id = ?)`,
+      )
+      .bind(consumer.id, grant.id, offerId),
+  ]);
+  if (offered?.meta.changes !== 1) {
+    const conflict = await db
+      .prepare(
+        "SELECT 1 FROM lead_offers WHERE lead_id = ? AND status = 'offered'",
+      )
+      .bind(params.leadId)
+      .first();
+    return {
+      ok: false,
+      reason: conflict ? 'ALREADY_OFFERED' : 'NO_REROUTE_CONSENT',
+    };
+  }
 
   return { ok: true, offerId, consumerId: consumer.id };
 }
@@ -242,9 +276,8 @@ export type AcceptResult =
   | { readonly ok: false; readonly reason: AcceptFailure };
 
 /**
- * Accept an offer: the lead moves to the receiver, atomically in
- * effect — the guarded offer UPDATE is the race arbiter (exactly one
- * acceptance wins), and every later step is keyed on having won it.
+ * One D1 batch claims the transfer, moves the lead and copies consent.
+ * All dependent writes require this attempt's newly generated transfer ID.
  * No fee bills here; the fee fires when the lead books (WS-1).
  */
 export async function acceptLeadOffer(
@@ -282,73 +315,37 @@ export async function acceptLeadOffer(
   const rate = resolveLeadRate(String(lead['service_type'] ?? ''));
   if (!rate) return { ok: false, reason: 'UNMAPPED_SERVICE' };
 
-  const receive = await assertCanReceiveLeads(env, params.toWorkspaceId);
-  if (!receive.ok) return { ok: false, reason: receive.code };
-
-  const won = await db
-    .prepare(
-      `UPDATE lead_offers SET status = 'accepted', responded_at = ?
-       WHERE id = ? AND status = 'offered'`,
-    )
-    .bind(now, params.offerId)
-    .run();
-  if ((won.meta?.changes ?? 0) === 0) {
-    return { ok: false, reason: 'OFFER_NOT_OPEN' };
-  }
-
   const fromWorkspaceId = String(offer['from_workspace_id']);
   const consumerId = String(offer['consumer_id']);
   const leadId = String(offer['lead_id']);
-
-  // The move.
-  await db
-    .prepare(
-      `UPDATE leads SET workspace_id = ?, accepted_at = ?, updated_at = ?
-       WHERE id = ? AND workspace_id = ? AND accepted_at IS NULL`,
-    )
-    .bind(params.toWorkspaceId, now, now, leadId, fromWorkspaceId)
-    .run();
-
-  await db
-    .prepare(
-      `INSERT INTO lead_transfers
-         (id, lead_id, offer_id, consumer_id, from_workspace_id, to_workspace_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(
-      newId(),
-      leadId,
-      params.offerId,
-      consumerId,
-      fromWorkspaceId,
-      params.toWorkspaceId,
-      now,
-    )
-    .run();
-
-  // The receiver's own grant record: same fields the consumer granted
-  // the originator, sourced from the pool offer, linked to the consumer.
-  const originGrant: ConsentRecord | null = await findActiveConsent({
+  const grant = await findActiveConsent({
     db: db as unknown as D1Like,
     workspaceId: fromWorkspaceId,
     leadId,
   });
-  if (originGrant) {
-    await recordConsent({
-      db: db as unknown as D1Like,
-      newId,
-      workspaceId: params.toWorkspaceId,
-      leadId,
-      consumerId,
-      consumerPhone: String(lead['phone'] ?? ''),
-      consumerEmail: String(lead['email'] ?? ''),
-      fields: originGrant.fields,
-      source: 'pool_offer',
-      consentText: originGrant.consentText,
-      allowNetworkReroute: originGrant.allowNetworkReroute,
-      now,
-    });
+  // The receiver gets the lead row, not just a selected contact channel.
+  // Reject a narrower grant rather than moving fields it did not cover.
+  const phone = String(lead['phone'] ?? '').trim();
+  const email = String(lead['email'] ?? '')
+    .trim()
+    .toLowerCase();
+  if (
+    !grant?.allowNetworkReroute ||
+    grant.consumerId !== consumerId ||
+    !grant.fields.includes('name') ||
+    !grant.fields.includes('job_details') ||
+    (!phone && !email) ||
+    (phone && !grant.fields.includes('phone')) ||
+    (email && !grant.fields.includes('email')) ||
+    grant.consumerPhone !== phone ||
+    grant.consumerEmail !== email ||
+    !grant.consentText.trim()
+  ) {
+    return { ok: false, reason: 'LEAD_GONE' };
   }
+
+  const receive = await assertCanReceiveLeads(env, params.toWorkspaceId);
+  if (!receive.ok) return { ok: false, reason: receive.code };
 
   // No billing on a pool accept (WS-1): the accept moves the lead and
   // nothing else — no job, no slot, no booking. The receiver's fee
@@ -362,6 +359,114 @@ export async function acceptLeadOffer(
     params.toWorkspaceId,
     String(lead['service_type'] ?? ''),
   );
+
+  // Repeat the ownership and permission checks at the point of mutation.
+  // Reject ambiguous grants and grants added after the offer. Bind the raw
+  // purpose and field set because the shared reader normalizes both.
+  const transferId = newId();
+  const receiverGrantId = newId();
+  const [claim] = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO lead_transfers
+         (id, lead_id, offer_id, consumer_id, from_workspace_id, to_workspace_id, created_at)
+       SELECT ?, l.id, o.id, o.consumer_id, o.from_workspace_id, o.to_workspace_id, ?
+       FROM lead_offers o
+       JOIN leads l ON l.id = o.lead_id AND l.workspace_id = o.from_workspace_id
+       JOIN consent_records c ON c.workspace_id = l.workspace_id AND c.lead_id = l.id
+         AND c.consumer_id = o.consumer_id
+       JOIN consumers person ON person.id = c.consumer_id
+         AND (c.consumer_phone = '' OR person.phone = c.consumer_phone)
+         AND (c.consumer_email = '' OR person.email = c.consumer_email)
+       WHERE o.id = ? AND o.status = 'offered' AND o.responded_at IS NULL
+         AND o.from_workspace_id = ? AND o.to_workspace_id = ? AND o.consumer_id = ?
+         AND o.from_workspace_id <> o.to_workspace_id AND o.offered_at = ?
+         AND julianday(o.offered_at) <= julianday(?)
+         AND l.id = ? AND l.accepted_at IS NULL AND l.withdrawn_at IS NULL
+         AND l.status <> 'withdrawn' AND l.service_type = ? AND l.updated_at = ?
+         AND trim(l.phone) = c.consumer_phone AND lower(trim(l.email)) = c.consumer_email
+         AND c.consumer_phone = ? AND c.consumer_email = ?
+         AND (? = 1 OR coalesce(l.street,'') || coalesce(l.city,'') ||
+           coalesce(l.state,'') || coalesce(l.zip,'') = '')
+         AND c.id = ? AND c.purpose = ? AND c.fields = ? AND c.consent_text = ?
+         AND c.granted_at = ? AND julianday(c.granted_at) <= julianday(o.offered_at)
+         AND c.allow_network_reroute = 1 AND c.revoked_at IS NULL
+         AND NOT EXISTS (SELECT 1 FROM consent_records peer
+           WHERE peer.workspace_id = l.workspace_id AND peer.lead_id = l.id
+             AND peer.revoked_at IS NULL AND peer.id <> c.id)
+         AND NOT EXISTS (SELECT 1 FROM lead_transfers WHERE lead_id = l.id)`,
+      )
+      .bind(
+        transferId,
+        now,
+        params.offerId,
+        fromWorkspaceId,
+        params.toWorkspaceId,
+        consumerId,
+        offer['offered_at'],
+        now,
+        leadId,
+        lead['service_type'],
+        lead['updated_at'],
+        phone,
+        email,
+        Number(grant.fields.includes('service_address')),
+        grant.id,
+        CONSENT_PURPOSE,
+        JSON.stringify(grant.fields),
+        grant.consentText,
+        grant.grantedAt,
+      ),
+    db
+      .prepare(
+        `UPDATE lead_offers SET status = 'accepted', responded_at = ?
+       WHERE id = (SELECT offer_id FROM lead_transfers WHERE id = ?)`,
+      )
+      .bind(now, transferId),
+    db
+      .prepare(
+        `UPDATE leads SET workspace_id = ?, accepted_at = ?, updated_at = ?
+       WHERE id = (SELECT lead_id FROM lead_transfers WHERE id = ?)`,
+      )
+      .bind(params.toWorkspaceId, now, now, transferId),
+    // Existing permission covers this transfer only. Do not delegate a
+    // further reroute to the receiving workspace.
+    db
+      .prepare(
+        `INSERT INTO consent_records
+         (id, workspace_id, lead_id, consumer_id, consumer_phone, consumer_email,
+          fields, purpose, allow_network_reroute, source, consent_text, granted_at, created_at)
+       SELECT ?, t.to_workspace_id, t.lead_id, t.consumer_id, c.consumer_phone, c.consumer_email,
+          c.fields, c.purpose, 0, 'pool_offer', c.consent_text, t.created_at, t.created_at
+       FROM lead_transfers t JOIN consent_records c ON c.id = ?
+       WHERE t.id = ? AND c.revoked_at IS NULL AND c.allow_network_reroute = 1`,
+      )
+      .bind(receiverGrantId, grant.id, transferId),
+    // D1 rolls back a batch on error, but a trigger can silently suppress
+    // a write. Re-inserting the claim's primary key forces rollback if a
+    // claimed transfer lacks any of its required effects. A losing attempt
+    // has no such claim and remains a zero-write conflict.
+    db
+      .prepare(
+        `INSERT INTO lead_transfers SELECT t.* FROM lead_transfers t
+       WHERE t.id = ? AND NOT EXISTS (
+         SELECT 1 FROM leads l
+         JOIN lead_offers o ON o.id = t.offer_id AND o.status = 'accepted'
+         JOIN consent_records c ON c.id = ? AND c.lead_id = l.id
+           AND c.workspace_id = t.to_workspace_id AND c.consumer_id = t.consumer_id
+         JOIN consent_records origin ON origin.id = ? AND origin.revoked_at IS NULL
+           AND origin.allow_network_reroute = 1 AND origin.fields = c.fields
+           AND origin.purpose = c.purpose
+         WHERE l.id = t.lead_id AND l.workspace_id = t.to_workspace_id
+           AND l.accepted_at = t.created_at AND l.withdrawn_at IS NULL
+           AND o.responded_at = t.created_at AND c.revoked_at IS NULL
+       )`,
+      )
+      .bind(transferId, receiverGrantId, grant.id),
+  ]);
+  if (claim?.meta.changes !== 1) {
+    return { ok: false, reason: 'OFFER_NOT_OPEN' };
+  }
 
   return {
     ok: true,

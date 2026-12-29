@@ -3,10 +3,13 @@ import { z } from 'zod';
 import { OUTSTANDING_LEAD_FEES_SQL } from '@greenput/shared/models';
 import {
   compileServiceDefinition as compile,
+  ELIGIBLE_SERVICES_SQL,
   listEligibleServices,
   SERVICE_READY_SQL,
   SERVICE_SCHEDULE_SQL,
+  validZone,
   type D1Like,
+  type EligibleService,
 } from '@greenput/shared/pricing';
 import type { Env } from '../env';
 import { appOrigin } from '../lib/origins';
@@ -42,6 +45,10 @@ const definition = z.strictObject({
 type Definition = z.infer<typeof definition>;
 const command = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('preview'), definition }),
+  z.strictObject({
+    action: z.literal('campaign-eligibility'),
+    revisionId: z.uuid(),
+  }),
   z.strictObject({
     action: z.literal('stage'),
     definition,
@@ -320,6 +327,72 @@ export async function verifiedServiceOperator(
     .first());
 }
 
+// A planning check only. The result cannot authorize a campaign, spend or
+// contact. Recheck the exact publication when selecting a service, never
+// substitute a later revision or resolve a similarly named global template.
+async function campaignPlanningEligible(
+  db: D1Database,
+  actor: NonNullable<ServiceRequest['user']>,
+  revisionId: string,
+): Promise<boolean> {
+  const workspace = actor.workspaceId;
+  // Use one snapshot for the current pointer, commercial readiness, linked
+  // operator, approval and both compiled artifacts.
+  const row = await db
+    .prepare(
+      `WITH eligible AS (
+        ${ELIGIBLE_SERVICES_SQL} AND ${SERVICE_SCHEDULE_SQL} AND r.id=?
+        AND length(trim(r.publication_id))>0 AND length(trim(r.published_by))>0
+        AND julianday(r.published_at)<=julianday('now')
+        AND EXISTS (SELECT 1 FROM users publisher
+          WHERE publisher.id=r.published_by AND publisher.workspace_id=r.workspace_id)
+        AND NOT EXISTS (SELECT 1 FROM workspace_service_revisions newer
+          WHERE newer.workspace_id=r.workspace_id AND newer.slug=r.slug
+          AND newer.revision>r.revision AND newer.published_at IS NOT NULL)
+        AND v.version_number=r.revision AND rv.version_number=r.revision
+        AND v.published_at IS NOT NULL AND rv.published_at IS NOT NULL
+        AND EXISTS (${operatorSql})
+      )
+      SELECT e.*, r.definition_json, v.graph_json, rv.rates_json
+      FROM eligible e
+      JOIN workspace_service_revisions r ON r.id=e.current_version_id
+      JOIN pricing_fsm_versions v ON v.id=r.id
+      JOIN rate_card_versions rv ON rv.id=e.rate_card_version_id`,
+    )
+    .bind(
+      workspace,
+      workspace,
+      workspace,
+      revisionId,
+      workspace,
+      actor.id,
+      actor.role,
+    )
+    .first<
+      EligibleService & {
+        definition_json: string;
+        graph_json: string;
+        rates_json: string;
+      }
+    >();
+  if (!row || !validZone(row)) return false;
+  const parsed = definition.safeParse(JSON.parse(row.definition_json));
+  if (
+    !parsed.success ||
+    parsed.data.slug !== row.slug ||
+    parsed.data.name !== row.name ||
+    parsed.data.description !== row.description
+  )
+    return false;
+  const compiled = compile(parsed.data);
+  return (
+    !!compiled &&
+    compiled.machine.vertical === row.vertical &&
+    JSON.stringify(compiled.machine) === row.graph_json &&
+    JSON.stringify(compiled.rateCard) === row.rates_json
+  );
+}
+
 export async function servicesRoute(
   req: ServiceRequest,
   env: Env,
@@ -408,6 +481,17 @@ export async function servicesRoute(
   const result = command.safeParse(body);
   if (!result.success) return invalid();
   const action = result.data;
+  if (action.action === 'campaign-eligibility') {
+    const { revisionId } = action;
+    return privateListing({
+      revisionId,
+      campaignPlanningEligible: await campaignPlanningEligible(
+        db,
+        actor,
+        revisionId,
+      ),
+    });
+  }
   if (action.action === 'preview' || action.action === 'stage') {
     const compiled = compile(action.definition);
     if (!compiled) return invalid();

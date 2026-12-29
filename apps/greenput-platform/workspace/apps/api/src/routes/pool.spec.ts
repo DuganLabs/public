@@ -84,6 +84,35 @@ async function offer(): Promise<{ offerId: string }> {
   return body.data;
 }
 
+function accept(offerId: string): Promise<Response> {
+  return post(`/api/pool/offers/${offerId}/accept`, {}, OWNER_B, WS_B);
+}
+
+// Run the competing operation after all application checks, immediately
+// before SQLite begins the real D1 transaction. Never replace its queries.
+function beforeNextBatch(operation: () => void | Promise<void>) {
+  const batch = sqlite.db.batch.bind(sqlite.db);
+  sqlite.db.batch = async (statements) => {
+    sqlite.db.batch = batch;
+    await operation();
+    return batch(statements);
+  };
+}
+
+function expectNoTransfer() {
+  expect(sqlite.rows('lead_offers')).toMatchObject([
+    { status: 'offered', responded_at: null },
+  ]);
+  expect(sqlite.rows('leads')).toMatchObject([
+    { workspace_id: WS_A, accepted_at: null },
+  ]);
+  expect(sqlite.rows('lead_transfers')).toHaveLength(0);
+  expect(
+    sqlite.rows('consent_records').some((c) => c.workspace_id === WS_B),
+  ).toBe(false);
+  expect(sqlite.rows('lead_meter_events')).toHaveLength(0);
+}
+
 describe('the pool mechanism', () => {
   beforeEach(() => {
     sqlite = createSqliteD1({
@@ -93,6 +122,71 @@ describe('the pool mechanism', () => {
   });
 
   afterEach(() => sqlite.close());
+
+  it('does not expose identities through the incoming queue or link other grants sharing a phone', async () => {
+    sqlite.raw.exec(`INSERT INTO consent_records
+      (id, workspace_id, consumer_phone, fields, purpose, source, consent_text, granted_at)
+      SELECT 'different', workspace_id, consumer_phone, fields, purpose, source, consent_text, granted_at
+      FROM consent_records WHERE id = 'grant-a'`);
+    const { offerId } = await offer();
+    expect(
+      sqlite.rows('consent_records').find((row) => row.id === 'different')
+        ?.consumer_id,
+    ).toBeNull();
+    const res = await poolRouter.fetch(
+      as(
+        new Request('https://api.greenput.com/api/pool/offers'),
+        OWNER_B,
+        WS_B,
+      ),
+      { DB: sqlite.db } as never,
+    );
+    expect(res.headers.get('Cache-Control')).toBe('private, no-store');
+    const { data } = (await res.json()) as { data: Record<string, unknown>[] };
+    expect(data).toHaveLength(1);
+    expect(data[0]).toMatchObject({
+      id: offerId,
+      service_type: 'ev-charger-install',
+    });
+    for (const field of [
+      'lead_id',
+      'consumer_id',
+      'first_name',
+      'last_name',
+      'phone',
+      'email',
+    ])
+      expect(data[0]).not.toHaveProperty(field);
+  });
+
+  it('serializes simultaneous offers for one lead', async () => {
+    beforeNextBatch(async () => {
+      await offer();
+    });
+    const res = await post(
+      '/api/pool/offers',
+      { leadId: LEAD, toWorkspaceId: WS_B },
+      OWNER_A,
+      WS_A,
+    );
+    expect(res.status).toBe(409);
+    expectNoTransfer();
+  });
+
+  it('checks withdrawal once more before offering and leaves the grant unlinked', async () => {
+    beforeNextBatch(() =>
+      sqlite.raw.exec('UPDATE consent_records SET revoked_at = granted_at'),
+    );
+    const res = await post(
+      '/api/pool/offers',
+      { leadId: LEAD, toWorkspaceId: WS_B },
+      OWNER_A,
+      WS_A,
+    );
+    expect(res.status).toBe(403);
+    expect(sqlite.rows('lead_offers')).toHaveLength(0);
+    expect(sqlite.rows('consent_records')[0]?.consumer_id).toBeNull();
+  });
 
   it('offer → accept moves the lead, bills NOTHING (WS-1), and grants the receiver its own consent record', async () => {
     const { offerId } = await offer();
@@ -134,10 +228,103 @@ describe('the pool mechanism', () => {
     }[];
     const receiverGrant = grants.find((g) => g.workspace_id === WS_B);
     expect(receiverGrant?.source).toBe('pool_offer');
+    expect(receiverGrant).toMatchObject({
+      lead_id: LEAD,
+      fields: '["name","phone","email","job_details"]',
+      purpose: 'quote-and-schedule',
+      allow_network_reroute: 0,
+    });
     expect(receiverGrant?.consumer_id).toBeTruthy();
     // The originator's grant got linked to the same consumer.
     const originGrant = grants.find((g) => g.workspace_id === WS_A);
     expect(originGrant?.consumer_id).toBe(receiverGrant?.consumer_id);
+  });
+
+  it('two acceptances that both read an open offer commit exactly one transfer and no fee', async () => {
+    const { offerId } = await offer();
+    beforeNextBatch(async () => {
+      expect((await accept(offerId)).status).toBe(200);
+    });
+    expect((await accept(offerId)).status).toBe(409);
+    expect(sqlite.rows('lead_transfers')).toHaveLength(1);
+    expect(sqlite.rows('consent_records')).toHaveLength(2);
+    expect(sqlite.rows('lead_meter_events')).toHaveLength(0);
+  });
+
+  it.each([
+    "UPDATE leads SET withdrawn_at = '2026-11-01'",
+    "UPDATE consent_records SET revoked_at = '2026-11-01'",
+    'UPDATE consent_records SET allow_network_reroute = 0',
+    "UPDATE consent_records SET purpose = 'other'",
+    'UPDATE consent_records SET fields = \'["phone"]\'',
+    "UPDATE leads SET street = 'new address'",
+    "UPDATE leads SET email = 'changed@example.com'",
+    "UPDATE consumers SET email = 'changed@example.com'",
+    "UPDATE consent_records SET granted_at = '2099-01-01'",
+    'UPDATE consent_records SET consumer_id = NULL',
+    'UPDATE consent_records SET lead_id = NULL',
+    `UPDATE lead_offers SET to_workspace_id = '${WS_A}'`,
+  ])(
+    'rejects a change before commit with no partial effects: %s',
+    async (sql) => {
+      const { offerId } = await offer();
+      beforeNextBatch(() => sqlite.raw.exec(sql));
+      expect((await accept(offerId)).status).toBe(409);
+      expectNoTransfer();
+    },
+  );
+
+  it('rejects a competing active grant instead of choosing one arbitrarily', async () => {
+    const { offerId } = await offer();
+    sqlite.raw.exec(`INSERT INTO consent_records
+      (id, workspace_id, lead_id, consumer_id, fields, purpose, source, consent_text, granted_at)
+      SELECT 'another', workspace_id, lead_id, consumer_id, fields, purpose, source, consent_text, granted_at
+      FROM consent_records WHERE id = 'grant-a'`);
+    expect((await accept(offerId)).status).toBe(409);
+    expectNoTransfer();
+  });
+
+  it.each([
+    'UPDATE consent_records SET revoked_at = granted_at',
+    'UPDATE consent_records SET fields = \'["phone"]\'',
+    "UPDATE consent_records SET purpose = 'other'",
+    'UPDATE consent_records SET allow_network_reroute = 0',
+  ])('refuses lost consent after an offer: %s', async (sql) => {
+    const { offerId } = await offer();
+    sqlite.raw.exec(sql);
+    expect((await accept(offerId)).status).toBe(409);
+    expectNoTransfer();
+  });
+
+  it.each(["ABORT, 'receipt refused'", 'IGNORE'])(
+    'rolls back offer, ownership and transfer when receiver consent fails with %s',
+    async (failure) => {
+      const { offerId } = await offer();
+      sqlite.raw
+        .exec(`CREATE TRIGGER refuse_receipt BEFORE INSERT ON consent_records
+        WHEN NEW.source = 'pool_offer' BEGIN SELECT RAISE(${failure}); END`);
+      await expect(accept(offerId)).rejects.toThrow(
+        /receipt refused|UNIQUE constraint/,
+      );
+      expectNoTransfer();
+      sqlite.raw.exec('DROP TRIGGER refuse_receipt');
+      expect((await accept(offerId)).status).toBe(200);
+      expect(sqlite.rows('lead_transfers')).toHaveLength(1);
+      expect(sqlite.rows('lead_meter_events')).toHaveLength(0);
+    },
+  );
+
+  it('does not offer on a different lead’s grant with matching contact details', async () => {
+    sqlite.raw.exec('UPDATE consent_records SET lead_id = NULL');
+    const response = await post(
+      '/api/pool/offers',
+      { leadId: LEAD, toWorkspaceId: WS_B },
+      OWNER_A,
+      WS_A,
+    );
+    expect(response.status).toBe(403);
+    expect(sqlite.rows('lead_offers')).toHaveLength(0);
+    expect(sqlite.rows('consumers')).toHaveLength(0);
   });
 
   it('a second accept of the same offer is a 409 — exactly one move, no bill', async () => {
@@ -203,5 +390,6 @@ describe('the reroute consent gate', () => {
     const body = (await res.json()) as { error?: { code?: string } };
     expect(body.error?.code).toBe('NO_REROUTE_CONSENT');
     expect(sqlite.rows('lead_offers')).toHaveLength(0);
+    expect(sqlite.rows('consumers')).toHaveLength(0);
   });
 });

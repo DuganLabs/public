@@ -61,12 +61,17 @@ interface StripeCall {
   url: string;
   method: string;
   body: URLSearchParams;
+  key: string | null;
 }
 
 const stripeCalls: StripeCall[] = [];
+const providerRefunds = new Map<string, Record<string, unknown>>();
+let loseRefundResponse = false;
 
 function installStripeStub(): void {
   stripeCalls.length = 0;
+  providerRefunds.clear();
+  loseRefundResponse = false;
   piSeq = 0;
   vi.stubGlobal(
     'fetch',
@@ -76,7 +81,8 @@ function installStripeStub(): void {
       const body = new URLSearchParams(
         typeof init?.body === 'string' ? init.body : '',
       );
-      stripeCalls.push({ url, method, body });
+      const key = new Headers(init?.headers).get('Idempotency-Key');
+      stripeCalls.push({ url, method, body, key });
       const json = (payload: unknown, status = 200) =>
         new Response(JSON.stringify(payload), {
           status,
@@ -107,7 +113,21 @@ function installStripeStub(): void {
         });
       }
       if (method === 'POST' && url.endsWith('/refunds')) {
-        return json({ id: 're_1', status: 'succeeded' });
+        const requestKey = key ?? crypto.randomUUID();
+        if (!providerRefunds.has(requestKey)) {
+          providerRefunds.set(requestKey, {
+            id: `re_${providerRefunds.size + 1}`,
+            status: 'succeeded',
+            amount: Number(body.get('amount')),
+            currency: 'usd',
+            payment_intent: body.get('payment_intent'),
+          });
+        }
+        if (loseRefundResponse) {
+          loseRefundResponse = false;
+          throw new Error('Lost response');
+        }
+        return json(providerRefunds.get(requestKey));
       }
       return json(
         { error: { message: `unexpected ${method} ${url}`, code: 'test' } },
@@ -250,6 +270,7 @@ interface MeterRow {
   delivery_id: string | null;
   priority: number;
   refund_reason: string | null;
+  notes: string;
 }
 
 function meterRows(leadId?: string): MeterRow[] {
@@ -540,6 +561,141 @@ describe('FR-1.4: refunds — fraud and platform fault only', () => {
     });
   });
 
+  it('claims a concurrent refund once and replays only the same result', async () => {
+    const { leadId, eventId } = await bookedAndPaid();
+    const calls = await Promise.allSettled([
+      refundLeadFee(env(), eventId, 'fraud'),
+      refundLeadFee(env(), eventId, 'fraud'),
+      refundLeadFee(env(), eventId, 'platform_fault'),
+    ]);
+    expect(calls[0]?.status).toBe('fulfilled');
+    expect(calls[2]?.status).toBe('rejected');
+    const replay = await refundLeadFee(env(), eventId, 'fraud');
+    expect(replay.stripeRefundId).toBe('re_1');
+    expect(refundCalls()).toHaveLength(1);
+    expect(meterRows(leadId)).toHaveLength(1);
+    expect(JSON.parse(meterRows(leadId)[0]!.notes)).toMatchObject({
+      stripeRefundId: 're_1',
+      attempt: null,
+    });
+    await expect(
+      refundLeadFee(env(), eventId, 'platform_fault'),
+    ).rejects.toMatchObject({
+      code: 'NOT_REFUNDABLE',
+    });
+  });
+
+  it('recovers a lost response under the original key and rejects changed inputs', async () => {
+    const { leadId, eventId } = await bookedAndPaid();
+    sqlite.raw.exec("UPDATE lead_meter_events SET notes='earlier history'");
+    loseRefundResponse = true;
+    await expect(refundLeadFee(env(), eventId, 'fraud')).rejects.toThrow(
+      'Lost response',
+    );
+    expect(meterRows(leadId)[0]?.status).toBe('invoiced');
+    await expect(
+      refundLeadFee(env(), eventId, 'platform_fault'),
+    ).rejects.toMatchObject({
+      code: 'NOT_REFUNDABLE',
+    });
+    sqlite.raw.exec('UPDATE lead_meter_events SET price_usd=45');
+    await expect(refundLeadFee(env(), eventId, 'fraud')).rejects.toMatchObject({
+      code: 'REFUND_RECONCILIATION_REQUIRED',
+    });
+    expect(refundCalls()).toHaveLength(1);
+    sqlite.raw.exec('UPDATE lead_meter_events SET price_usd=60');
+    const result = await refundLeadFee(env(), eventId, 'fraud');
+    expect(result.stripeRefundId).toBe('re_1');
+    expect(refundCalls().map((c) => [c.key, c.body.get('amount')])).toEqual([
+      [`lead-fee-refund-${eventId}`, '6000'],
+      [`lead-fee-refund-${eventId}`, '6000'],
+    ]);
+    expect(providerRefunds.size).toBe(1);
+    expect(JSON.parse(meterRows(leadId)[0]!.notes)).toMatchObject({
+      stripeRefundId: 're_1',
+      priorNotes: 'earlier history',
+    });
+  });
+
+  it('recovers one provider refund when the local settlement update fails', async () => {
+    const { leadId, eventId } = await bookedAndPaid();
+    sqlite.raw.exec(`
+      CREATE TEMP TRIGGER interrupt_settlement BEFORE UPDATE OF status ON lead_meter_events
+      WHEN NEW.status='refunded' BEGIN SELECT RAISE(ABORT, 'write interrupted'); END;
+    `);
+    await expect(refundLeadFee(env(), eventId, 'fraud')).rejects.toThrow(
+      'write interrupted',
+    );
+    expect(providerRefunds.size).toBe(1);
+    expect(meterRows(leadId)[0]?.status).toBe('invoiced');
+    sqlite.raw.exec('DROP TRIGGER interrupt_settlement');
+    const result = await refundLeadFee(env(), eventId, 'fraud');
+    expect(result.stripeRefundId).toBe('re_1');
+    expect(meterRows(leadId)[0]?.status).toBe('refunded');
+    expect(providerRefunds.size).toBe(1);
+    expect(refundCalls()).toHaveLength(2);
+    sqlite.raw.exec(
+      "UPDATE lead_meter_events SET stripe_payment_intent_id='pi_different'",
+    );
+    await expect(refundLeadFee(env(), eventId, 'fraud')).rejects.toMatchObject({
+      code: 'REFUND_RECONCILIATION_REQUIRED',
+    });
+    expect(refundCalls()).toHaveLength(2);
+  });
+
+  it('requires reconciliation after the provider retry window expires', async () => {
+    const { eventId } = await bookedAndPaid();
+    loseRefundResponse = true;
+    await expect(refundLeadFee(env(), eventId, 'fraud')).rejects.toThrow(
+      'Lost response',
+    );
+    sqlite.raw.exec(
+      "UPDATE lead_meter_events SET notes=json_set(notes, '$.startedAt', 1)",
+    );
+    await expect(refundLeadFee(env(), eventId, 'fraud')).rejects.toMatchObject({
+      code: 'REFUND_RECONCILIATION_REQUIRED',
+    });
+    expect(refundCalls()).toHaveLength(1);
+  });
+
+  it('does not reinterpret historical refunds as replayable receipts', async () => {
+    const { leadId, eventId } = await bookedAndPaid();
+    sqlite.raw.exec(
+      "UPDATE lead_meter_events SET status='refunded', refund_reason='fraud', notes='legacy'",
+    );
+    await expect(refundLeadFee(env(), eventId, 'fraud')).rejects.toMatchObject({
+      code: 'NOT_REFUNDABLE',
+    });
+    expect(meterRows(leadId)[0]?.notes).toBe('legacy');
+    expect(refundCalls()).toHaveLength(0);
+  });
+
+  it.each([
+    { amount: 5900 },
+    { currency: 'eur' },
+    { payment_intent: 'pi_wrong' },
+    { status: 'pending' },
+  ])('does not settle mismatched refund evidence %j', async (mismatch) => {
+    const { leadId, eventId } = await bookedAndPaid();
+    providerRefunds.set(`lead-fee-refund-${eventId}`, {
+      id: 're_1',
+      status: 'succeeded',
+      amount: 6000,
+      currency: 'usd',
+      payment_intent: 'pi_1',
+      ...mismatch,
+    });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await expect(
+        refundLeadFee(env(), eventId, 'fraud'),
+      ).rejects.toMatchObject({
+        code: 'REFUND_RECONCILIATION_REQUIRED',
+      });
+    }
+    expect(refundCalls()).toHaveLength(1);
+    expect(meterRows(leadId)[0]?.status).toBe('invoiced');
+  });
+
   it('any other reason is rejected loudly and nothing moves', async () => {
     const { leadId, eventId } = await bookedAndPaid();
     await expect(
@@ -567,6 +723,9 @@ describe('FR-1.4: refunds — fraud and platform fault only', () => {
       serviceType: 'ev-charger-install',
     });
     const result = await refundLeadFee(env(), meter.id, 'platform_fault');
+    expect(await refundLeadFee(env(), meter.id, 'platform_fault')).toEqual(
+      result,
+    );
     expect(result.stripeRefundId).toBeNull();
     expect(refundCalls()).toHaveLength(0);
     expect(paymentIntentCalls()).toHaveLength(0);
