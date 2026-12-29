@@ -1,4 +1,4 @@
-# F42 - Operate the shared GreenPut factory and authoritative merchant lifecycle
+# F42 — Operate the shared GreenPut factory and authoritative merchant lifecycle
 
 - status: proposed
 - owner: tpm

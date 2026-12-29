@@ -1,4 +1,4 @@
-# F46 - Measure the factory through owner cost reconciliation and Experience Intelligence
+# F46 — Measure the factory through owner cost reconciliation and Experience Intelligence
 
 - status: proposed
 - owner: tpm

@@ -1,4 +1,4 @@
-# F10 - Reconcile authoritative bank data without moving funds
+# F10 — Reconcile authoritative bank data without moving funds
 
 - status: proposed
 - owner: tpm

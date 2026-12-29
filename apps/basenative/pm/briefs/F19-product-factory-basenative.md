@@ -1,4 +1,4 @@
-# F19 - One semantic component and asset registry for the product factory
+# F19 — One semantic component and asset registry for the product factory
 
 - status: proposed
 - owner: tpm
