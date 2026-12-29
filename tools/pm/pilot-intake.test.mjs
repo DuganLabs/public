@@ -148,6 +148,20 @@ test('F23 rejects mixed references, altered evidence, stale publication and inva
   assert.equal((await verify()).service.status, 'FAIL');
 });
 
+test('F23 checks the original grant at the quote, including the exact expiry or erasure boundary', async t => {
+  const { db, proof, verify } = await fixture(t);
+  const at = Date.parse(proof.platformCreatedAt);
+  db.prepare('UPDATE consumer_data_grants SET granted_at=?').run(at - 1000);
+  for (const [delta, expected] of [[0, 'FAIL'], [1, 'PASS']]) {
+    for (const update of ['expires_at=?', 'revoked_at=?', 'snapshot_json=NULL,erased_at=?']) {
+      db.exec('SAVEPOINT rights');
+      db.prepare('UPDATE consumer_data_grants SET ' + update).run(at + delta);
+      assert.equal((await verify()).service.status, expected, update);
+      db.exec('ROLLBACK TO rights; RELEASE rights');
+    }
+  }
+});
+
 test('F23 read failures cannot disclose receipt values', async t => {
   const { args, check } = await fixture(t);
   const result = await checkPilotIntake(args, { check, readReceipt: () => { throw Error('private-marker'); } });

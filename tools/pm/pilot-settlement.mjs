@@ -18,7 +18,7 @@
 // F26 JSON is an independently reviewed record outside the repo. Include:
 //   source 'hipowerinc', environment 'production', reviewId, attribution (direct,
 //   unknown or approved source ID), leadId (F23 numeric), createdAt (F23 UTC),
-//   receiverId, channel 'email', notificationEventId, receivedAt (F24),
+//   receiverId, routeEventId, routingRuleId, channel 'email', notificationEventId, receivedAt (F24),
 //   workspaceId, platformLeadId, revisionId, jobId, bookedAt, completedAt,
 //   feeCents, paymentId, method ('provider' or 'verified-offline'), currency 'usd',
 //   grossCents, processingCents, refundedCents, netCents, settledAt, and changes
@@ -33,6 +33,7 @@ import { isAbsolute, join, relative, sep } from 'node:path';
 import { DatabaseSync, constants } from 'node:sqlite';
 import { ROOT, d1, d1check, exists, fail, pass, read, skip } from './verify-lib.mjs';
 import { checkPilotLead } from './pilot-lead.mjs';
+import { historicalQuoteAuthority } from './pilot-intake.mjs';
 import { checkRouting } from './verify-t26-routing.mjs';
 import { invoiceAmounts, invoiceLines } from '../../services/tenant-site/src/work-receipt.js';
 import { estimatedValueCents } from '../../apps/greenput-platform/workspace/libs/shared/pricing/src/lead.ts';
@@ -62,12 +63,10 @@ const scope = `
     AND q.status='completed' AND json_extract(q.quote_json,'$.kind')='quote'
     AND q.quote_low>0 AND q.quote_high>=q.quote_low
     AND q.quote_low=json_extract(q.quote_json,'$.low') AND q.quote_high=json_extract(q.quote_json,'$.high')
-    AND v.publication_id IS NOT NULL AND julianday(v.published_at)<=julianday(q.completed_at)
+    AND q.completed_at=r.created_at AND r.created_at=l.created_at
+    AND ${historicalQuoteAuthority({ throughBooking: true })}
     AND julianday(q.completed_at)<=julianday(a.booked_at)
     AND julianday(l.qualified_at)<=julianday(a.booked_at)
-    AND c.purpose='quote-and-schedule' AND c.source='intake_quote'
-    AND julianday(c.granted_at)<=julianday(a.booked_at)
-    AND (c.revoked_at IS NULL OR julianday(c.revoked_at)>julianday(a.booked_at))
     AND m.status='invoiced' AND m.payment_status='paid' AND m.refund_reason IS NULL
     AND length(trim(m.stripe_payment_intent_id))>0 AND m.price_usd*100=?
     AND julianday(m.invoiced_at) BETWEEN julianday(a.booked_at) AND julianday('now')
@@ -210,7 +209,10 @@ function matchesFee(proof, [workspace, lead, at, job, revision, fee]) {
 // permissions and real customer outcome must be reviewed independently.
 function matchesReview(proof, [workspace, lead, at, job, revision, fee, payment, gross]) {
   return proof?.source === 'hipowerinc' && proof.environment === 'production'
-    && reference(proof.reviewId) && Number.isSafeInteger(proof.leadId) && proof.leadId > 0
+    && reference(proof.reviewId)
+    && [proof.leadId, proof.receiverId, proof.routeEventId, proof.routingRuleId, proof.notificationEventId]
+      .every(id => Number.isSafeInteger(id) && id > 0)
+    && proof.routeEventId < proof.notificationEventId
     && validTime(proof.createdAt) && proof.createdAt <= at && reference(proof.attribution)
     && proof.workspaceId === workspace && proof.platformLeadId === lead && proof.jobId === job
     && proof.revisionId === revision && proof.feeCents === fee && proof.paymentId === payment

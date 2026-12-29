@@ -36,9 +36,9 @@ export async function assertFixtureSchema(db, part, baseline, phase = 'after') {
   }
 }
 
-const priorReaders = [
+export const priorReaders = Object.freeze([
   'reader-proof-lost-52448414731', 'reader-proof-lost-52449945522', 'reader-proof-revoked-52449945522',
-];
+]);
 const priorEmails = priorReaders.map(id => `${id}@example.com`);
 const mutable = {
   account: ['consumer_accounts', 'consumer_data_requests', 'consumer_data_subject_links', 'consumer_data_request_events'],

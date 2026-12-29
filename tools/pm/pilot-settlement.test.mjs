@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync, constants } from 'node:sqlite';
 import { requestFixture, submit, choose } from '../../services/tenant-site/test/_service-requests.mjs';
+import { replaceEstimate } from '../../services/tenant-site/test/_estimates.mjs';
 import { checkPilotSettlement, checkStageFeeSchema } from './pilot-settlement.mjs';
 
 const schema = readFileSync(new URL('../../apps/greenput-platform/workspace/schema.sql', import.meta.url), 'utf8');
@@ -108,6 +109,10 @@ test('F25 schema check projects only required metadata including deposit and pay
   assert.deepEqual(required.workspace_usage_ledger, ['stripe_payment_intent_id']);
   assert.deepEqual(required.payments, ['stripe_payment_intent_id']);
   assert.ok(required.lead_meter_events.includes('payment_status'));
+  assert.ok(required.workspace_service_revisions.includes('withdrawn_at'));
+  for (const field of ['purpose', 'granted_at', 'expires_at', 'revoked_at', 'erased_at']) {
+    assert.ok(required.consumer_data_grants.includes(field));
+  }
   for (const row of projection.rows) {
     assert.deepEqual(Object.keys(row), ['table_name', 'column_name']);
     assert.ok(required[row.table_name].includes(row.column_name));
@@ -164,7 +169,7 @@ async function fixture(t) {
   const proof = {
     source: 'hipowerinc', environment: 'production', reviewId: 'synthetic-review', attribution: 'direct',
     receiverId: 1, leadId: 12, createdAt: lead.created_at, workspaceId: 'test-business', platformLeadId: lead.id,
-    channel: 'email', notificationEventId: 21, receivedAt: lead.created_at,
+    channel: 'email', routeEventId: 20, routingRuleId: 1, notificationEventId: 21, receivedAt: lead.created_at,
     jobId: job.id, revisionId: 'version', feeCents: 500, paymentId: 'fixture-payment',
     method: 'provider', currency: 'usd', grossCents: job.total, processingCents: 100, refundedCents: 0,
     netCents: job.total - 100, bookedAt: db.prepare('SELECT booked_at FROM consumer_service_bookings').get().booked_at,
@@ -187,7 +192,7 @@ async function fixture(t) {
     if (params.length === 2) return { rows: [{ id: 12, created_at: lead.created_at }] };
     if (params[2] !== 1) return { rows: [] };
     const pilot = { lead_id: 12, created_at: lead.created_at };
-    return { rows: [{ ...pilot, id: 20, outcome: 'route', retry: null, at: lead.created_at },
+    return { rows: [{ ...pilot, id: 20, rule_id: 1, outcome: 'route', retry: null, at: lead.created_at },
       { ...pilot, id: 21, outcome: 'accepted', retry: null, at: lead.created_at }] };
   };
   const paid = () => [...base, '--payment-id=fixture-payment', '--invoice-cents=' + proof.grossCents, '--settlement-receipt=mock'];
@@ -217,8 +222,22 @@ async function fixture(t) {
       SELECT 'fixture-payment',workspace_id,id,customer_id,total,'succeeded',
         'intent-fixture-customer','https://receipt.invalid/',? FROM jobs`).run(proof.settledAt);
   }
-  return { db, verify, args, collect, invoice, pay, proof, fee };
+  return { db, verify, args, collect, invoice, pay, paid, proof, fee };
 }
+
+test('F26 refuses incomplete routing references before either receipt lookup', async t => {
+  const { paid, proof, invoice } = await fixture(t);
+  invoice();
+  let reads = 0;
+  const check = () => { reads++; throw Error('unexpected query'); };
+  for (const change of [{ routingRuleId: undefined }, { routingRuleId: 0 }, { routingRuleId: '1' },
+    { routeEventId: undefined }, { routeEventId: proof.notificationEventId }]) {
+    const result = await checkPilotSettlement(paid(), { invoice: true, leads: check, check,
+      readReceipt: () => ({ ...proof, ...change }) });
+    assert.equal(result.status, 'FAIL');
+  }
+  assert.equal(reads, 0);
+});
 
 test('independent offline receipt, never a manual status or conflicting provider payment', async t => {
   const { verify, collect, invoice, pay, proof } = await fixture(t);
@@ -230,7 +249,8 @@ test('independent offline receipt, never a manual status or conflicting provider
   assert.equal(await verify(true), 'PASS');
   for (const [key, value] of Object.entries({
     netCents: 5, refundedCents: 1, receiverId: 42, platformLeadId: 'other',
-    leadId: 99, createdAt: '2000-01-01T00:00:00.000Z', notificationEventId: 99, channel: 'sms',
+    leadId: 99, createdAt: '2000-01-01T00:00:00.000Z', routeEventId: 18, routingRuleId: 2,
+    notificationEventId: 99, channel: 'sms',
     environment: 'staging', changes: [{}], attribution: null, settledAt: 'yesterday',
   })) {
     const original = proof[key];
@@ -255,6 +275,48 @@ test('one matching receiver fee only after collection, preserved after subsequen
   db.exec("UPDATE consent_records SET revoked_at=datetime('now','+1 day')");
   assert.equal(await verify(), 'PASS');
   db.exec("UPDATE consent_records SET revoked_at=datetime('now','-1 day')");
+  assert.equal(await verify(), 'FAIL');
+});
+
+test('F25 and F26 require the quote grant through booking, never reauthorizing with a later grant', async t => {
+  const { db, verify, collect, invoice, pay, fee } = await fixture(t);
+  collect();
+  invoice();
+  pay();
+  const booked = Date.parse(fee.bookedAt);
+  const quoted = Date.parse(fee.platformCreatedAt);
+  // Ensure the grant predates both events even on clocks with coarse ticks.
+  db.prepare('UPDATE consumer_data_grants SET granted_at=?').run(quoted - 1000);
+  for (const [update, expected] of [
+    ["purpose='other'", 'FAIL'], ['granted_at=' + (quoted + 1), 'FAIL'],
+    ["revoked_at='invalid'", 'FAIL'], ['revoked_at=' + (booked - 1), 'FAIL'],
+    ['revoked_at=' + booked, 'FAIL'], ['revoked_at=' + (booked + 1), 'PASS'],
+    ['expires_at=' + booked, 'FAIL'], ['expires_at=' + (booked + 1), 'PASS'],
+    ['snapshot_json=NULL,erased_at=' + booked, 'FAIL'],
+    ['snapshot_json=NULL,erased_at=' + (booked + 1), 'PASS'],
+  ]) {
+    db.exec('SAVEPOINT grant_change');
+    db.exec('UPDATE consumer_data_grants SET ' + update);
+    for (const withInvoice of [false, true]) assert.equal(await verify(withInvoice), expected, update);
+    db.exec('ROLLBACK TO grant_change; RELEASE grant_change');
+  }
+});
+
+test('F25 checks the historical service through booking without requiring it to remain published', async t => {
+  const { db, verify, collect, proof } = await fixture(t);
+  collect();
+  const later = new Date(Date.parse(proof.bookedAt) + 1).toISOString();
+  for (const [withdrawn, expected] of [[proof.bookedAt, 'FAIL'], ['invalid', 'FAIL'], [later, 'PASS']]) {
+    db.prepare('UPDATE workspace_service_revisions SET withdrawn_at=?').run(withdrawn);
+    assert.equal(await verify(), expected);
+  }
+  replaceEstimate(db);
+  const publish = db.prepare("UPDATE workspace_service_revisions SET published_at=? WHERE id='next-fsm'");
+  publish.run(later);
+  assert.equal(await verify(), 'PASS');
+  publish.run(proof.bookedAt);
+  assert.equal(await verify(), 'FAIL');
+  publish.run('invalid');
   assert.equal(await verify(), 'FAIL');
 });
 

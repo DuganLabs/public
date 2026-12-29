@@ -36,6 +36,7 @@ function fixture(t, { consent = {}, wording = true } = {}) {
   const query = async (sql, params) => ({ rows: db.prepare(sql).all(...params) });
   const check = (change = {}) => checkRouting([...args, '--operator-receipt=fixture'], query, () => ({
     source: 'hipowerinc', leadId: 1, createdAt: created, receiverId: 1, channel: 'email',
+    routeEventId: db.prepare("SELECT id FROM lead_events WHERE type = 'routed'").get()?.id, routingRuleId: 1,
     notificationEventId: db.prepare("SELECT id FROM lead_events WHERE type = 'notified'").get()?.id,
     receivedAt: '2026-01-01T00:01:00.000Z', ...change,
   }));
@@ -80,7 +81,8 @@ test('T26 joins consent and routing in one scoped read and rejects mixed or subs
   const [{ params, rows }] = captured;
   assert.deepEqual(params, [1, created, 1]);
   assert.equal(rows.length, 2);
-  for (const row of rows) assert.deepEqual(Object.keys(row), ['lead_id', 'created_at', 'id', 'at', 'outcome', 'retry']);
+  for (const row of rows) assert.deepEqual(Object.keys(row), ['lead_id', 'created_at', 'id', 'at', 'outcome', 'retry', 'rule_id']);
+  assert.deepEqual(rows.map(row => row.rule_id), [1, null]);
   assert.doesNotMatch(JSON.stringify(rows), /@|Synthetic wording|original|Lighting/);
   for (const change of [{ lead_id: 2 }, { created_at: '2026-02-01T00:00:00.000Z' }]) {
     for (const altered of [[rows[0], { ...rows[1], ...change }], rows.map(row => ({ ...row, ...change }))]) {
@@ -135,6 +137,25 @@ test('T26 correlates a single email to the exact lead, source, tenant, rule and 
     assert.equal((await check()).status, 'FAIL', sql);
     db.exec('ROLLBACK TO change; RELEASE change');
   }
+});
+
+test('T26 requires the reviewed routing event and rule even when another rule matches the same receiver', async t => {
+  const { db, route, event, check } = fixture(t);
+  db.exec(`INSERT INTO routing_rules (id,tenant_id,contractor_id,service,zip_pattern,priority)
+    VALUES (2,1,1,'Lighting','*',200)`);
+  route();
+  event('notified', operator);
+  assert.equal((await check()).status, 'PASS');
+  for (const change of [
+    { routingRuleId: 2 }, { routingRuleId: '1' }, { routingRuleId: undefined },
+    { routeEventId: 2 }, { routeEventId: '1' }, { routeEventId: undefined },
+  ]) assert.equal((await check(change)).status, 'FAIL');
+  db.exec("UPDATE lead_events SET meta=json_set(meta,'$.ruleId',2) WHERE type='routed'");
+  assert.equal((await check()).status, 'FAIL');
+  db.exec("UPDATE lead_events SET meta=json_set(meta,'$.ruleId','private-marker') WHERE type='routed'");
+  const result = await check();
+  assert.equal(result.status, 'FAIL');
+  assert.doesNotMatch(JSON.stringify(result), /private-marker/);
 });
 
 test('T26 cannot hide a competing outcome, extra attempt or unauthorized SMS', async t => {
