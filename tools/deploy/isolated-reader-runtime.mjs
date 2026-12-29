@@ -2,7 +2,7 @@ import { WorkerEntrypoint, WorkflowEntrypoint } from 'cloudflare:workers';
 import tenantProduct from './tenant-site-worker.mjs';
 import leadsProduct from './leads.mjs';
 import { fixtureAccount, fixtureEmail, fixtureKey, signup } from './reader-fixtures.bundle.mjs';
-import { leadsRequest, tenantRequest, verifyReaderPrivacy } from './isolated-reader-journey.mjs';
+import { leadsRequest, readerStep, tenantRequest, verifyReaderPrivacy } from './isolated-reader-journey.mjs';
 
 // This module is used exclusively by the private rehearsal Workers. Internal
 // service bindings do not use global fetch. Unexpected provider calls fail.
@@ -34,7 +34,7 @@ export class PrivateReaderProof extends WorkflowEntrypoint {
   async run(event, step) {
     const { EXPECTED_RUN, FIXTURE_ACCOUNT, FIXTURE_LEADS, READER_TENANT } = this.env;
     if (event.instanceId !== 'reader-proof-' + EXPECTED_RUN) throw new Error('Unexpected reader proof instance');
-    return step.do('Synthetic reader withdrawal and reconciliation', { retries: { limit: 0, delay: '1 second' } }, () => {
+    return step.do(readerStep, { retries: { limit: 0, delay: '1 second' } }, () => {
       const leads = { DB: FIXTURE_LEADS, DSAR_SIGNING_SECRET: fixtureKey(), CONSENT_ENC_KEY: fixtureKey(),
         BOOKING_LINK_SECRET: fixtureKey() };
       return verifyReaderPrivacy({

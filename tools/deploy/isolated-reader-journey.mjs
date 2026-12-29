@@ -1,6 +1,7 @@
 export const origin = 'https://account.greenput.com';
 export const path = '/reader/email';
 export const internal = 'https://leads.internal';
+export const readerStep = 'Synthetic reader withdrawal and reconciliation';
 const closed = () => new Response(null, { status: 404 });
 const missing = () => { throw new Error('Synthetic subscription response was interrupted'); };
 const requireCheck = (ok, label) => { if (!ok) throw new Error('Reader proof: ' + label); };
