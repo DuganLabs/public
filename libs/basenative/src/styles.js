@@ -235,6 +235,19 @@ h3{margin:0;font:var(--font-headline);letter-spacing:var(--font-headline-trackin
 .lf>.btn{width:100%}
 .field .btn{width:auto;flex:none}
 @media (max-width:520px){.field{flex-direction:column;border-radius:var(--size-radius-xl);padding:var(--spacing-2)}.field .btn{width:100%}}
+/* Keep the consent and result legible alongside the field, even when the
+   signup action stacks below it. Leave space for focus at the screen edge. */
+#lead :is(.consent,.status){font-size:var(--font-subheadline-size);line-height:1.4}
+#lead,#lead>.status{scroll-margin-block-end:var(--spacing-4)}
+#lead.lf>#ts{margin-block-start:0}
+#lead.lf>.status{margin-block-start:0}
+#lead .field input{scroll-margin-block:var(--spacing-3)}
+#lead fieldset.lf{margin:0;padding:var(--spacing-3);border:var(--size-hairline) solid var(--color-border-separator);border-radius:var(--size-radius-lg);gap:var(--spacing-2)}
+#lead fieldset.lf legend{max-inline-size:100%;padding-inline:var(--spacing-1);font:var(--font-subheadline);font-weight:var(--font-weight-semibold)}
+#lead fieldset.lf .sub{margin:0}
+#lead fieldset.lf .consent{align-items:center}
+#lead fieldset.lf .consent-text{flex:1;padding:0}
+#lead fieldset.lf label{display:flex;align-items:center;min-block-size:var(--size-target-min)}
 #ts{margin-top:var(--spacing-3)}
 .status{min-height:1.5rem;margin:var(--spacing-3) var(--spacing-1) 0;font:var(--font-footnote);font-weight:var(--font-weight-medium)}
 .status.ok{color:var(--color-success-strong)}
@@ -418,8 +431,14 @@ h3{margin:0;font:var(--font-headline);letter-spacing:var(--font-headline-trackin
 main[tabindex="-1"]:focus-visible:has(h1:not(:empty,[hidden],[aria-hidden=true],[hidden] *,[aria-hidden=true] *)){outline:none}
 main[tabindex="-1"]:focus-visible h1{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.2em}
 :is(h1,h2,h3)[tabindex="-1"]:focus-visible{outline:none;text-decoration:underline;text-decoration-color:var(--color-tint-strong);text-decoration-thickness:2px;text-underline-offset:.2em}
-.field:focus-within{box-shadow:0 0 0 2px var(--color-tint-strong,var(--color-tint)),var(--shadow-raised)}
+.field:focus-within:not(:where(#lead .field)){box-shadow:0 0 0 2px var(--color-tint-strong,var(--color-tint)),var(--shadow-raised)}
 .field input:focus{outline:none}
+/* The email input and action share a container but are separate tab stops. */
+#lead .field :where(input):focus,#lead .field .btn:focus-visible{outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:1px}
+#lead :is(.field,.lf-row,.consent) [aria-invalid=true]{outline:2px solid var(--color-danger-strong);outline-offset:1px}
+#lead :is(.field,.lf-row,.consent) [aria-invalid=true]:focus{outline-offset:2px}
+#lead .lf-row [aria-invalid=true]{border-color:var(--color-danger-strong)}
+#lead :is(input,select,textarea):disabled{cursor:progress;opacity:1;color:var(--color-text-label-2)}
 .lf-row input:focus,.lf-row select:focus,.lf-row textarea:focus,.control input:focus,.control input:focus-visible,.control select:focus,.control textarea:focus{outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:2px;border-color:var(--color-tint-strong,var(--color-tint))}
 .card.auth .btn:focus-visible{outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:3px}
 .card.auth #passkey-btn.is-load-focus{outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:3px}
@@ -431,6 +450,12 @@ main[tabindex="-1"]:focus-visible h1{text-decoration:underline;text-decoration-t
 .btn.ghost:hover:not([disabled]){filter:none;background:var(--color-fill-2)}
 .btn[aria-busy=true]{cursor:progress}
 .signup .btn[disabled]{opacity:1;background:var(--accent-fill,var(--color-tint));color:var(--color-text-on-tint)}
+/* The private request button has its own spinner. On the public waitlist,
+   use the live region instead so the action and email field stay put. */
+@media (prefers-reduced-motion:no-preference){
+  #lead:has(.field .btn[aria-busy=true])>.status:not(.err):not(:empty)::before{content:"";display:inline-block;inline-size:1em;block-size:1em;vertical-align:-.15em;margin-inline-end:var(--spacing-2);border:2px solid var(--color-border-separator);border-block-start-color:currentColor;border-radius:var(--size-radius-pill);animation:spin .7s linear infinite}
+}
+@media (hover:none){#lead .btn:hover{filter:none}}
 .btn.destructive[disabled]{opacity:1;background:transparent;color:var(--color-danger-strong);border-color:currentColor}
 .card.auth #passkey-btn[aria-disabled=true],.card.auth #passkey-btn[aria-disabled=true]:hover{cursor:not-allowed;filter:none}
 @media (hover:hover){

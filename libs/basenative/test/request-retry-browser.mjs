@@ -23,7 +23,8 @@ test('private request keeps errors visible and supports a manual retry', async t
   t.after(() => browser.close());
   for (const [width, height] of [[320, 640], [390, 844], [1440, 900]]) for (const colorScheme of ['light', 'dark']) {
     await t.test(width + ' ' + colorScheme, async t => {
-      const page = await browser.newPage({ offline: true, serviceWorkers: 'block', viewport: { width, height }, colorScheme });
+      const hasTouch = width < 500;
+      const page = await browser.newPage({ offline: true, serviceWorkers: 'block', viewport: { width, height }, colorScheme, hasTouch });
       t.after(() => page.close());
       page.setDefaultTimeout(5000);
       const errors = [];
@@ -68,8 +69,16 @@ test('private request keeps errors visible and supports a manual retry', async t
       await page.selectOption('#service', { index: 1 });
       await page.fill('#zip', '90001');
       await page.check('#consent');
-      await page.check('#sms_consent_no');
-      await submit.click();
+      const choice = page.locator('label[for=sms_consent_no]');
+      assert.ok((await choice.boundingBox()).height >= 44);
+      if (hasTouch) {
+        await choice.tap();
+        await submit.tap();
+        assert.equal(await submit.evaluate(el => getComputedStyle(el).filter), 'none');
+      } else {
+        await choice.click();
+        await submit.click();
+      }
       await checkError('valid US phone', phone);
       assert.equal(posts, 0);
       await phone.fill('+1 (202) 555-0194');
