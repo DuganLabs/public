@@ -5,6 +5,7 @@ import type { Env } from '../env';
 import { changeOrdersRouter } from './change-orders';
 import { jobsRouter } from './jobs';
 import { estimatesRouter } from './estimates';
+import { portalRouter } from './customer-portal';
 
 /**
  * Change orders: the only way a job's (or a sent estimate's) price changes
@@ -139,6 +140,44 @@ const jobTotal = () =>
     }
   ).total;
 
+// Valid fixture approval: proposal ID is immutable and the homeowner affirmatively
+// consents to the before/after price. The server never makes this decision for us.
+function approveCo(path: string, init: Parameters<typeof req>[2] = {}) {
+  const id = path.split('/')[1];
+  const row = sqlite.raw
+    .prepare('SELECT * FROM change_orders WHERE id=?')
+    .get(id) as any;
+  const body = (init.body ?? {}) as Record<string, unknown>;
+  const parent = row.job_id
+    ? (sqlite.raw
+        .prepare('SELECT total FROM jobs WHERE id=?')
+        .get(row.job_id) as any)
+    : (sqlite.raw
+        .prepare('SELECT total, subtotal, tax_rate FROM estimates WHERE id=?')
+        .get(row.estimate_id) as any);
+  const before = Number(body.expectedJobTotal ?? parent.total);
+  const after = row.job_id
+    ? before + row.price_delta
+    : parent.subtotal +
+      row.price_delta +
+      Math.round(((parent.subtotal + row.price_delta) * parent.tax_rate) / 100);
+  return co(path, {
+    ...init,
+    body: {
+      note: 'Homeowner approved by phone at 10:12.',
+      ...(row.job_id
+        ? { expectedJobTotal: before }
+        : { expectedTotalBefore: before }),
+      approval: {
+        proposalId: id,
+        expectedTotalAfter: Math.max(0, after),
+        affirmative: true,
+      },
+      ...body,
+    },
+  });
+}
+
 describe('POST /api/change-orders (propose)', () => {
   it('records a proposal on a job with a signed delta and changes nothing yet', async () => {
     const { res, json } = await propose(
@@ -226,6 +265,59 @@ describe('POST /api/change-orders (propose)', () => {
 });
 
 describe('POST /api/change-orders/:id/approve', () => {
+  it('does not let staff approval without homeowner evidence change the price', async () => {
+    const { json: p } = await propose({ jobId: JOB, ...ADD_SUBPANEL });
+    const path = `/${p.data.id}/approve`;
+    expect((await co(path, { method: 'POST', body: {} })).status).toBe(409);
+    expect(
+      (await approveCo(path, { method: 'POST', body: { note: '' } })).status,
+    ).toBe(409);
+    expect(
+      (
+        await approveCo(path, {
+          method: 'POST',
+          body: {
+            approval: {
+              proposalId: 'other-version',
+              expectedTotalAfter: 324500,
+              affirmative: true,
+            },
+          },
+        })
+      ).status,
+    ).toBe(409);
+    expect(
+      (
+        await approveCo(path, {
+          method: 'POST',
+          body: {
+            approval: {
+              proposalId: p.data.id,
+              expectedTotalAfter: 324499,
+              affirmative: true,
+            },
+          },
+        })
+      ).status,
+    ).toBe(409);
+    expect(jobTotal()).toBe(245000);
+    expect(sqlite.rows('change_order_events')).toHaveLength(1);
+    expect(
+      (await approveCo(path + '/consent', { method: 'POST' })).status,
+    ).toBe(200);
+    const log = sqlite
+      .rows('activity_log')
+      .find((row) => row.action === 'change_order_approved')!;
+    expect(JSON.parse(String(log.meta)).approvalEvidence).toMatchObject({
+      source: 'staff_recorded_offline',
+      proposalVersion: p.data.id,
+      recordedBy: OWNER,
+      totalBefore: 245000,
+      totalAfter: 324500,
+      affirmative: true,
+    });
+  });
+
   it('requires a fresh review if the job changed before approval reached the server', async () => {
     const { json: first } = await propose({
       jobId: JOB,
@@ -238,7 +330,7 @@ describe('POST /api/change-orders/:id/approve', () => {
       lineItems: [{ description: 'Unused time', quantity: 1, unitPrice: -500 }],
     });
     const approve = (expectedJobTotal: number, note: string) =>
-      co(`/${pending.data.id}/approve/reviewed`, {
+      approveCo(`/${pending.data.id}/approve/reviewed`, {
         method: 'POST',
         body: { expectedJobTotal, note },
       });
@@ -247,8 +339,12 @@ describe('POST /api/change-orders/:id/approve', () => {
     const reviewed = jobTotal();
     expect(reviewed).toBe(245000);
     expect(
-      (await co(`/${first.data.id}/approve`, { method: 'POST', body: {} }))
-        .status,
+      (
+        await approveCo(`/${first.data.id}/approve`, {
+          method: 'POST',
+          body: {},
+        })
+      ).status,
     ).toBe(200);
 
     // The second credit still fits. Approval against the old price must
@@ -337,11 +433,11 @@ describe('POST /api/change-orders/:id/approve', () => {
       // Race both generations of client. The legacy client omits the price.
       const approve = (id: string) =>
         delta === -500
-          ? co(`/${id}/approve/reviewed`, {
+          ? approveCo(`/${id}/approve/reviewed`, {
               method: 'POST',
               body: { expectedJobTotal: jobTotal() },
             })
-          : co(`/${id}/approve`, { method: 'POST', body: {} });
+          : approveCo(`/${id}/approve`, { method: 'POST', body: {} });
 
       // Both readers see 245000. Commit the other transaction immediately
       // before the paused decision reaches its own atomic D1 batch.
@@ -403,7 +499,7 @@ describe('POST /api/change-orders/:id/approve', () => {
       TECH,
       'tech',
     );
-    const res = await co(`/${p.data.id}/approve`, {
+    const res = await approveCo(`/${p.data.id}/approve`, {
       method: 'POST',
       body: { note: 'Jane approved by phone at 10:12.' },
     });
@@ -436,7 +532,7 @@ describe('POST /api/change-orders/:id/approve', () => {
       ...ADD_SUBPANEL,
     });
     expect(p.data.totalBefore).toBe(55000);
-    await co(`/${p.data.id}/approve`, { method: 'POST', body: {} });
+    await approveCo(`/${p.data.id}/approve`, { method: 'POST', body: {} });
     const row = sqlite.raw
       .prepare(
         'SELECT line_items, subtotal, tax_amount, total FROM estimates WHERE id = ?',
@@ -455,8 +551,8 @@ describe('POST /api/change-orders/:id/approve', () => {
 
   it('decides exactly once', async () => {
     const { json: p } = await propose({ jobId: JOB, ...ADD_SUBPANEL });
-    await co(`/${p.data.id}/approve`, { method: 'POST', body: {} });
-    const again = await co(`/${p.data.id}/approve`, {
+    await approveCo(`/${p.data.id}/approve`, { method: 'POST', body: {} });
+    const again = await approveCo(`/${p.data.id}/approve`, {
       method: 'POST',
       body: {},
     });
@@ -478,7 +574,7 @@ describe('POST /api/change-orders/:id/approve', () => {
       TECH,
       'tech',
     );
-    const res = await co(`/${p.data.id}/approve`, {
+    const res = await approveCo(`/${p.data.id}/approve`, {
       method: 'POST',
       body: {},
       as: TECH,
@@ -493,9 +589,110 @@ describe('POST /api/change-orders/:id/approve', () => {
     sqlite.raw
       .prepare("UPDATE jobs SET status = 'invoiced' WHERE id = ?")
       .run(JOB);
-    const res = await co(`/${p.data.id}/approve`, { method: 'POST', body: {} });
+    const res = await approveCo(`/${p.data.id}/approve`, {
+      method: 'POST',
+      body: {},
+    });
     expect(res.status).toBe(409);
     expect(jobTotal()).toBe(245000);
+  });
+});
+
+describe('authenticated homeowner change approval', () => {
+  it('requires the linked customer, origin and exact reviewed price; applies once without staff attribution', async () => {
+    const { json: p } = await propose({ jobId: JOB, ...ADD_SUBPANEL });
+    const session = {
+      customerId: CUST,
+      workspaceId: WS,
+      email: 'buyer@example.invalid',
+      firstName: 'Buyer',
+      lastName: 'Sample',
+    };
+    const sessions = new Map([
+      ['portal:buyer', JSON.stringify(session)],
+      [
+        'portal:other',
+        JSON.stringify({
+          ...session,
+          customerId: 'cust-x',
+          workspaceId: OTHER_WS,
+        }),
+      ],
+    ]);
+    const portalEnv = {
+      ...env,
+      ENVIRONMENT: 'development',
+      SESSIONS: {
+        get: (key: string) => Promise.resolve(sessions.get(key) ?? null),
+      },
+    } as unknown as Env;
+    const request = (
+      path: string,
+      token: string,
+      body?: unknown,
+      origin = 'http://localhost:4200',
+    ) =>
+      portalRouter.fetch(
+        new Request('https://api.greenput.test/api/portal' + path, {
+          method: body ? 'POST' : 'GET',
+          headers: {
+            cookie: 'gp_portal=' + token,
+            'content-type': 'application/json',
+            origin,
+          },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        }),
+        portalEnv,
+      );
+    const path = `/jobs/${JOB}/change-orders`;
+    expect((await request(path, 'other')).status).toBe(404);
+    const response = await request(path, 'buyer');
+    expect(response.status).toBe(200);
+    const data = (await response.json()) as any;
+    expect(data.data[0]).toMatchObject({
+      id: p.data.id,
+      approval: {
+        proposalId: p.data.id,
+        expectedJobTotal: 245000,
+        expectedTotalAfter: 324500,
+      },
+    });
+    const { proposalId, expectedJobTotal, expectedTotalAfter } =
+      data.data[0].approval;
+    const body = {
+      expectedJobTotal,
+      approval: { proposalId, expectedTotalAfter, affirmative: true },
+    };
+    const decidePath = path + `/${proposalId}/approve`;
+    expect((await request(decidePath, 'other', body)).status).toBe(404);
+    expect(
+      (await request(decidePath, 'buyer', body, 'https://example.invalid'))
+        .status,
+    ).toBe(403);
+    expect(
+      (
+        await request(decidePath, 'buyer', {
+          ...body,
+          approval: { ...body.approval, affirmative: false },
+        })
+      ).status,
+    ).toBe(400);
+    expect(jobTotal()).toBe(245000);
+    expect((await request(decidePath, 'buyer', body)).status).toBe(200);
+    expect((await request(decidePath, 'buyer', body)).status).toBe(409);
+    expect(jobTotal()).toBe(324500);
+    const record = sqlite
+      .rows('activity_log')
+      .find((row) => row.action === 'change_order_approved')!;
+    expect(record.user_id).toBeNull();
+    expect(JSON.parse(String(record.meta)).approvalEvidence).toMatchObject({
+      source: 'authenticated_homeowner',
+      customerId: CUST,
+      proposalVersion: proposalId,
+      affirmative: true,
+      totalBefore: 245000,
+      totalAfter: 324500,
+    });
   });
 });
 

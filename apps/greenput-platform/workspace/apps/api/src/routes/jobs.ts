@@ -1,6 +1,7 @@
 import { IRequest, Router } from 'itty-router';
 import { z } from 'zod';
 import type { Env } from '../env';
+import { invoicePaymentEvidence } from '../lib/invoice-payment-evidence';
 import { changeOrderRequired } from '../lib/change-order-required';
 import { json, error, notFound, newId, paginate } from '../lib/response';
 import {
@@ -215,6 +216,27 @@ jobsRouter.get('/:id/billing-review', async (req: IRequest, env: Env) => {
   const response = data ? json({ data }) : notFound('Job');
   response.headers.set('Cache-Control', 'private, no-store');
   return response;
+});
+
+// Separate scoped read model: never infer payment from the staff paid flag.
+jobsRouter.get('/:id/invoice-payment', async (req: IRequest, env: Env) => {
+  try {
+    const data = await invoicePaymentEvidence(
+      env.DB,
+      req.workspaceId,
+      req.params!['id'],
+    );
+    if (!data) return notFound('Invoice payment evidence');
+    const response = json({ data });
+    response.headers.set('Cache-Control', 'private,no-store');
+    return response;
+  } catch {
+    return error(
+      'Invoice payment evidence unavailable',
+      503,
+      'EVIDENCE_UNAVAILABLE',
+    );
+  }
 });
 
 // GET /api/jobs/:id

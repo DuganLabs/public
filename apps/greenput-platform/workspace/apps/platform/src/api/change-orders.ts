@@ -34,6 +34,7 @@ export interface ChangeOrdersApi {
     id: string,
     note: string,
     expectedJobTotal: number,
+    expectedTotalAfter: number,
   ): Promise<{ data: ChangeOrder }>;
   reject(id: string, note?: string): Promise<{ data: ChangeOrder }>;
 }
@@ -48,16 +49,27 @@ export function createChangeOrdersApi(api: ApiClient): ChangeOrdersApi {
     },
     get: (id) => api.get(`/api/change-orders/${id}`),
     propose: (payload) => api.post('/api/change-orders', payload),
-    // Older APIs would silently discard a new field on /approve. Never
+    // Older APIs would silently discard new fields on /approve/reviewed. Never
     // retry there when this reviewed endpoint is unavailable.
-    approve: (id, note, expectedJobTotal) => {
+    approve: (id, note, expectedJobTotal, expectedTotalAfter) => {
       if (!Number.isSafeInteger(expectedJobTotal) || expectedJobTotal < 0)
         return Promise.reject(
           new Error('Review a valid job total before approving.'),
         );
-      return api.post(`/api/change-orders/${id}/approve/reviewed`, {
+      if (
+        !Number.isSafeInteger(expectedTotalAfter) ||
+        expectedTotalAfter < 0 ||
+        !note.trim()
+      )
+        return Promise.reject(
+          new Error(
+            'Record the homeowner’s affirmative answer and reviewed price.',
+          ),
+        );
+      return api.post(`/api/change-orders/${id}/approve/consent`, {
         note,
         expectedJobTotal,
+        approval: { proposalId: id, expectedTotalAfter, affirmative: true },
       });
     },
     reject: (id, note = '') =>

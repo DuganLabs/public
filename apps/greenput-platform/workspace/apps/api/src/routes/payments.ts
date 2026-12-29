@@ -545,11 +545,141 @@ async function reconcileJobPayment(
     Array.isArray(methods) && typeof methods[0] === 'string'
       ? methods[0]
       : null;
-  await env.DB.prepare(
-    `UPDATE payments SET status='succeeded',payment_method_type=?,receipt_url=?,updated_at=?
-     WHERE id=? AND ${scope}`,
+  // The verified signed event, not the staff "mark paid" action, is evidence.
+  // Store it atomically with the matched merchant credit. Legacy success rows
+  // without evidence are not promoted to verified invoice payments.
+  const evidenceId = 'merchant-capture:' + id;
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO activity_log(id,workspace_id,entity_type,entity_id,action,meta,created_at)
+       SELECT ?,workspace_id,'job',job_id,'merchant_capture_verified',?,? FROM payments
+       WHERE id=? AND ${scope}`,
+    ).bind(
+      evidenceId,
+      JSON.stringify({
+        paymentId: candidate.id,
+        intentId: id,
+        amount,
+        currency: currency.toLowerCase(),
+      }),
+      now,
+      candidate.id,
+      ...values,
+    ),
+    env.DB.prepare(
+      `UPDATE payments SET status='succeeded',payment_method_type=?,receipt_url=?,updated_at=?
+       WHERE id=? AND ${scope}`,
+    ).bind(method, receipt, now, candidate.id, ...values),
+  ]);
+}
+
+// Signed refund objects are observations only. The payment-intent binding
+// is already unique and belongs to a merchant job, not the platform fee.
+// Track individual refund IDs and statuses; no refund is initiated here.
+async function observeMerchantRefund(
+  env: Env,
+  refund: Record<string, unknown>,
+  now: string,
+) {
+  const id = refund['id'],
+    intent = refund['payment_intent'],
+    amount = refund['amount'];
+  const currency = refund['currency'],
+    status = refund['status'];
+  if (
+    typeof id !== 'string' ||
+    !id ||
+    typeof intent !== 'string' ||
+    !intent ||
+    typeof amount !== 'number' ||
+    !Number.isSafeInteger(amount) ||
+    amount <= 0 ||
+    typeof currency !== 'string' ||
+    typeof status !== 'string' ||
+    !['pending', 'requires_action', 'succeeded', 'failed', 'canceled'].includes(
+      status,
+    )
   )
-    .bind(method, receipt, now, candidate.id, ...values)
+    return;
+  await env.DB.prepare(
+    `INSERT OR IGNORE INTO activity_log(id,workspace_id,entity_type,entity_id,action,meta,created_at)
+    SELECT ?,p.workspace_id,'job',p.job_id,'merchant_refund_observed',
+      json_object('paymentId',p.id,'intentId',p.stripe_payment_intent_id,'refundId',?,'amount',?,'currency',lower(p.currency),'status',?),?
+    FROM payments p JOIN jobs j ON j.id=p.job_id AND j.workspace_id=p.workspace_id AND j.customer_id=p.customer_id
+    JOIN customers c ON c.id=p.customer_id AND c.workspace_id=p.workspace_id
+    WHERE p.stripe_payment_intent_id=? AND lower(p.currency)=? AND p.amount>=?
+    AND NOT EXISTS (SELECT 1 FROM lead_meter_events WHERE stripe_payment_intent_id=p.stripe_payment_intent_id)
+    AND NOT EXISTS (SELECT 1 FROM deposits WHERE stripe_payment_intent_id=p.stripe_payment_intent_id)
+    AND NOT EXISTS (SELECT 1 FROM workspace_usage_ledger WHERE stripe_payment_intent_id=p.stripe_payment_intent_id)`,
+  )
+    .bind(
+      'merchant-refund:' + id + ':' + status,
+      id,
+      amount,
+      status,
+      now,
+      intent,
+      currency.toLowerCase(),
+      amount,
+    )
+    .run();
+}
+
+// A charge-level refund notification can precede individual refund events.
+// Treat any unaccounted-for reported refund amount as uncertain, not as
+// a verified receipt or a terminal refund.
+async function observeMerchantRefundTotal(
+  env: Env,
+  charge: Record<string, unknown>,
+  now: string,
+) {
+  const id = charge['id'],
+    intent = charge['payment_intent'],
+    amount = charge['amount_captured'],
+    returned = charge['amount_refunded'];
+  const transfer = charge['transfer_data'] as
+    Record<string, unknown> | undefined;
+  const destination = transfer?.['destination'];
+  const currency = charge['currency'];
+  if (
+    typeof id !== 'string' ||
+    !id ||
+    typeof intent !== 'string' ||
+    !intent ||
+    typeof destination !== 'string' ||
+    typeof currency !== 'string' ||
+    typeof amount !== 'number' ||
+    !Number.isSafeInteger(amount) ||
+    amount <= 0 ||
+    typeof returned !== 'number' ||
+    !Number.isSafeInteger(returned) ||
+    returned <= 0 ||
+    returned > amount ||
+    charge['paid'] !== true ||
+    charge['captured'] !== true
+  )
+    return;
+  await env.DB.prepare(
+    `INSERT OR IGNORE INTO activity_log(id,workspace_id,entity_type,entity_id,action,meta,created_at)
+    SELECT ?,p.workspace_id,'job',p.job_id,'merchant_refund_total_observed',
+      json_object('paymentId',p.id,'intentId',p.stripe_payment_intent_id,'amount',?,'currency',lower(p.currency)),?
+    FROM payments p JOIN jobs j ON j.id=p.job_id AND j.workspace_id=p.workspace_id AND j.customer_id=p.customer_id
+    JOIN customers c ON c.id=p.customer_id AND c.workspace_id=p.workspace_id
+    JOIN workspaces w ON w.id=p.workspace_id
+    WHERE p.stripe_payment_intent_id=? AND lower(p.currency)=? AND p.amount=? AND w.stripe_account_id=?
+    AND NOT EXISTS (SELECT 1 FROM lead_meter_events WHERE stripe_payment_intent_id=p.stripe_payment_intent_id)
+    AND NOT EXISTS (SELECT 1 FROM deposits WHERE stripe_payment_intent_id=p.stripe_payment_intent_id)
+    AND NOT EXISTS (SELECT 1 FROM workspace_usage_ledger WHERE stripe_payment_intent_id=p.stripe_payment_intent_id)`,
+  )
+    .bind(
+      'merchant-refund-total:' + id + ':' + returned,
+      returned,
+      now,
+      intent,
+      currency.toLowerCase(),
+      amount,
+      destination,
+    )
     .run();
 }
 
@@ -600,6 +730,20 @@ paymentsRouter.post('/webhook', async (req: IRequest, env: Env) => {
       const result = paid ? 'succeeded' : 'failed';
       await reconcileLeadFeeCharge(env, result, pi, now);
       await reconcileUsageTopUp(env, result, pi);
+      break;
+    }
+
+    case 'charge.refunded': {
+      if (event.account == null)
+        await observeMerchantRefundTotal(env, event.data.object, now);
+      break;
+    }
+    case 'refund.created':
+    case 'refund.updated':
+    case 'refund.failed':
+    case 'charge.refund.updated': {
+      if (event.account == null)
+        await observeMerchantRefund(env, event.data.object, now);
       break;
     }
 

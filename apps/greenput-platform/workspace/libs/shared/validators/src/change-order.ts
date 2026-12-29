@@ -25,6 +25,15 @@ export const CreateChangeOrderSchema = z
 export const DecideChangeOrderSchema = z.object({
   note: z.string().max(2000).optional().default(''),
   expectedJobTotal: z.number().int().nonnegative().optional(),
+  expectedTotalBefore: z.number().int().nonnegative().optional(),
+  // Immutable proposal ID is its version; a new proposal has a new ID.
+  approval: z
+    .object({
+      proposalId: z.string().min(1),
+      expectedTotalAfter: z.number().int().nonnegative(),
+      affirmative: z.literal(true),
+    })
+    .optional(),
 });
 
 export type CreateChangeOrderInput = z.infer<typeof CreateChangeOrderSchema>;

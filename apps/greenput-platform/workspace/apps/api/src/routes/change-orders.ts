@@ -1,6 +1,6 @@
 import { IRequest, Router } from 'itty-router';
 import type { Env } from '../env';
-import { error, notFound, newId } from '../lib/response';
+import { error, notFound, newId, json } from '../lib/response';
 import { entity, entityArray } from '../lib/serialize';
 import {
   WIRE_CHANGE_ORDER,
@@ -51,6 +51,7 @@ const CLOSED_JOB_STATUSES = ['invoiced', 'paid', 'cancelled'] as const;
 const CHANGEABLE_ESTIMATE_STATUSES = ['sent', 'accepted'] as const;
 
 type Ctx = { workspaceId: string; user: { id: string; role: string } };
+type Homeowner = { customerId: string; consumerId?: string };
 const ctx = (req: IRequest): Ctx => req as unknown as Ctx;
 
 type Line = {
@@ -329,15 +330,42 @@ async function decide(
   env: Env,
   action: 'approved' | 'rejected',
 ) {
-  const c = ctx(req);
-  const id = String(req.params?.['id'] ?? '');
   const body = (req as unknown as { validatedBody: DecideChangeOrderInput })
     .validatedBody;
+  return decideOrder(
+    env,
+    ctx(req).workspaceId,
+    String(req.params?.['id'] ?? ''),
+    action,
+    body,
+    ctx(req).user.id,
+  );
+}
 
+// Only the authenticated portal route supplies the customer and workspace.
+export function approveHomeownerChange(
+  env: Env,
+  workspaceId: string,
+  id: string,
+  body: DecideChangeOrderInput,
+  homeowner: Homeowner,
+) {
+  return decideOrder(env, workspaceId, id, 'approved', body, null, homeowner);
+}
+
+async function decideOrder(
+  env: Env,
+  workspaceId: string,
+  id: string,
+  action: 'approved' | 'rejected',
+  body: DecideChangeOrderInput,
+  actorId: string | null,
+  homeowner?: Homeowner,
+) {
   const co = await env.DB.prepare(
     'SELECT * FROM change_orders WHERE id = ? AND workspace_id = ?',
   )
-    .bind(id, c.workspaceId)
+    .bind(id, workspaceId)
     .first<Record<string, unknown>>();
   if (!co) return notFound('Change order');
   if (co['status'] !== 'proposed') {
@@ -348,11 +376,12 @@ async function decide(
     );
   }
 
-  const parent = await loadParent(env, c.workspaceId, {
+  const parent = await loadParent(env, workspaceId, {
     jobId: co['job_id'] as string | null,
     estimateId: co['estimate_id'] as string | null,
   });
-  if (!parent) return notFound('Job or estimate');
+  if (!parent || (homeowner && parent.kind !== 'job'))
+    return notFound('Job or estimate');
   // A different adjustment may have landed since the contractor reviewed
   // this job. The batch guard below covers changes after this read.
   if (body.expectedJobTotal !== undefined) {
@@ -386,6 +415,54 @@ async function decide(
     );
   }
 
+  const expectedBefore =
+    parent.kind === 'job' ? body.expectedJobTotal : body.expectedTotalBefore;
+  if (action === 'approved') {
+    if (
+      !body.approval ||
+      body.approval.proposalId !== id ||
+      expectedBefore === undefined ||
+      (!homeowner && !body.note?.trim())
+    ) {
+      return error(
+        'Record affirmative homeowner approval of this exact proposal and price.',
+        409,
+        'APPROVAL_EVIDENCE_REQUIRED',
+      );
+    }
+    if (
+      expectedBefore !== parent.total ||
+      body.approval.expectedTotalAfter !== after.total
+    )
+      return error(
+        'The proposed price changed. Obtain a new affirmative approval.',
+        409,
+        'PARENT_CHANGED',
+      );
+  }
+
+  const note = homeowner
+    ? 'Homeowner approved in the authenticated portal.'
+    : (body.note ?? '');
+  const approvalEvidence =
+    action === 'approved'
+      ? {
+          source: homeowner
+            ? 'authenticated_homeowner'
+            : 'staff_recorded_offline',
+          proposalVersion: id,
+          totalBefore: parent.total,
+          totalAfter: after.total,
+          affirmative: true,
+          ...(homeowner
+            ? {
+                customerId: homeowner.customerId,
+                consumerId: homeowner.consumerId ?? null,
+              }
+            : { recordedBy: actorId, record: note }),
+        }
+      : undefined;
+
   const now = new Date().toISOString();
   const eventId = newId();
   const number = String(co['number']);
@@ -402,11 +479,25 @@ async function decide(
     // compute total_after. A stale decision must reload before retrying.
     parentGuard = ` AND EXISTS (SELECT 1 FROM jobs
       WHERE id = ? AND workspace_id = ? AND status = ? AND total = ?)`;
-    parentBinds.push(parent.id, c.workspaceId, parent.status, parent.total);
+    parentBinds.push(parent.id, workspaceId, parent.status, parent.total);
+    if (homeowner) {
+      parentGuard +=
+        ' AND EXISTS (SELECT 1 FROM jobs WHERE id=? AND workspace_id=? AND customer_id=?)';
+      parentBinds.push(parent.id, workspaceId, homeowner.customerId);
+      if (homeowner.consumerId) {
+        parentGuard +=
+          ' AND EXISTS (SELECT 1 FROM consumer_provider_links WHERE consumer_id=? AND workspace_id=? AND customer_id=?)';
+        parentBinds.push(
+          homeowner.consumerId,
+          workspaceId,
+          homeowner.customerId,
+        );
+      }
+    }
   } else if (action === 'approved' && parent.kind === 'estimate') {
     parentGuard =
-      ' AND EXISTS (SELECT 1 FROM estimates WHERE id = ? AND updated_at = ?)';
-    parentBinds.push(parent.id, parent.updatedAt);
+      ' AND EXISTS (SELECT 1 FROM estimates WHERE id = ? AND workspace_id = ? AND updated_at = ? AND total = ?)';
+    parentBinds.push(parent.id, workspaceId, parent.updatedAt, parent.total);
   }
   const ifEvent = 'EXISTS (SELECT 1 FROM change_order_events WHERE id = ?)';
 
@@ -414,23 +505,31 @@ async function decide(
     env.DB.prepare(
       `INSERT INTO change_order_events (id, workspace_id, change_order_id, action, actor_user_id, note, total_after, created_at)
        SELECT ?, ?, ?, ?, ?, ?, ?, ?
-       WHERE EXISTS (SELECT 1 FROM change_orders WHERE id = ? AND status = 'proposed')${parentGuard}`,
+       WHERE EXISTS (SELECT 1 FROM change_orders WHERE id = ? AND workspace_id = ? AND status = 'proposed' AND line_items = ? AND price_delta = ? AND title = ? AND reason = ? AND total_before = ? AND job_id IS ? AND estimate_id IS ?)${parentGuard}`,
     ).bind(
       eventId,
-      c.workspaceId,
+      workspaceId,
       id,
       action,
-      c.user.id,
-      body.note ?? '',
+      actorId,
+      note,
       action === 'approved' ? after.total : null,
       now,
       id,
+      workspaceId,
+      co['line_items'],
+      co['price_delta'],
+      co['title'],
+      co['reason'],
+      co['total_before'],
+      co['job_id'],
+      co['estimate_id'],
       ...parentBinds,
     ),
     env.DB.prepare(
       `UPDATE change_orders SET status = ?, decided_by = ?, decided_at = ?, decision_note = ?, updated_at = ?
        WHERE id = ? AND ${ifEvent}`,
-    ).bind(action, c.user.id, now, body.note ?? '', now, id, eventId),
+    ).bind(action, actorId, now, note, now, id, eventId),
   ];
 
   if (action === 'approved' && parent.kind === 'job') {
@@ -486,12 +585,17 @@ async function decide(
        SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE ${ifEvent}`,
     ).bind(
       newId(),
-      c.workspaceId,
-      c.user.id,
+      workspaceId,
+      actorId,
       parent.kind,
       parent.id,
       `change_order_${action}`,
-      JSON.stringify({ changeOrderId: id, number, priceDelta: delta }),
+      JSON.stringify({
+        changeOrderId: id,
+        number,
+        priceDelta: delta,
+        approvalEvidence,
+      }),
       now,
       eventId,
     ),
@@ -523,11 +627,26 @@ async function decide(
       'PARENT_CHANGED',
     );
   }
-  return readWithEvents(env, c.workspaceId, id);
+  if (homeowner)
+    return json({ data: { id, status: 'approved', totalAfter: after.total } });
+  return readWithEvents(env, workspaceId, id);
 }
 
-// Do not let an older API silently strip a required price review. Keep the
-// original decision route for clients that do not send an expected total.
+// New clients must use a distinct route: older servers could silently
+// discard the evidence fields on the original reviewed route.
+changeOrdersRouter.post<IRequest, [Env]>(
+  '/:id/approve/consent',
+  requireRole('office'),
+  validate(
+    DecideChangeOrderSchema.required({
+      expectedJobTotal: true,
+      approval: true,
+    }),
+  ),
+  (req: IRequest, env: Env) => decide(req, env, 'approved'),
+);
+
+// Both older approval routes now require affirmative exact-version evidence too.
 changeOrdersRouter.post<IRequest, [Env]>(
   '/:id/approve/reviewed',
   requireRole('office'),

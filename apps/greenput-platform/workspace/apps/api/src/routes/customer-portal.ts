@@ -19,7 +19,11 @@ import {
   paginate,
 } from '../lib/response';
 import { validate } from '../middleware/validate';
-import { CustomerPortalMagicLinkSchema } from '@greenput/shared/validators';
+import {
+  CustomerPortalMagicLinkSchema,
+  DecideChangeOrderSchema,
+} from '@greenput/shared/validators';
+import { approveHomeownerChange } from './change-orders';
 import { appendCommsEvent } from './comms';
 import { rpOriginRefusal } from '../lib/webauthn-origin';
 import {
@@ -521,6 +525,131 @@ portalRouter.get(
 );
 
 // ── GET /api/portal/jobs/:id ───────────────────────────────────
+// Only the job's linked homeowner may see or affirm one immutable proposal.
+async function portalJobScope(env: Env, session: PortalSession, jobId: string) {
+  return isGlobalConsumer(session)
+    ? env.DB.prepare(
+        `SELECT j.id, j.workspace_id, j.customer_id, j.total, j.status
+        FROM jobs j JOIN consumer_provider_links l
+        ON l.customer_id=j.customer_id AND l.workspace_id=j.workspace_id
+        WHERE j.id=? AND l.consumer_id=?`,
+      )
+        .bind(jobId, session.consumerId)
+        .first<{
+          id: string;
+          workspace_id: string;
+          customer_id: string;
+          total: number;
+          status: string;
+        }>()
+    : env.DB.prepare(
+        `SELECT id, workspace_id, customer_id, total, status FROM jobs
+        WHERE id=? AND customer_id=? AND workspace_id=?`,
+      )
+        .bind(jobId, session.customerId ?? '', session.workspaceId ?? '')
+        .first<{
+          id: string;
+          workspace_id: string;
+          customer_id: string;
+          total: number;
+          status: string;
+        }>();
+}
+
+portalRouter.get(
+  '/jobs/:id/change-orders',
+  requirePortalAuth,
+  async (req: IRequest, env: Env) => {
+    const session = (req as unknown as { portalUser: PortalSession })
+      .portalUser;
+    const job = await portalJobScope(
+      env,
+      session,
+      String(req.params?.['id'] ?? ''),
+    );
+    if (!job) return notFound('Job');
+    // Do not expose recorder notes, internal reasons or audit identities.
+    const { results } = await env.DB.prepare(
+      `SELECT id, number, title, line_items, price_delta, status
+    FROM change_orders WHERE workspace_id=? AND job_id=? ORDER BY created_at DESC LIMIT 200`,
+    )
+      .bind(job.workspace_id, job.id)
+      .all<Record<string, unknown>>();
+    const response = json({
+      data: results.map((row) => ({
+        id: row.id,
+        number: row.number,
+        title: row.title,
+        status: row.status,
+        lineItems: JSON.parse(String(row.line_items)),
+        priceDelta: row.price_delta,
+        approval: {
+          proposalId: row.id,
+          expectedJobTotal: job.total,
+          expectedTotalAfter: job.total + Number(row.price_delta),
+        },
+        canApprove:
+          row.status === 'proposed' &&
+          !['invoiced', 'paid', 'cancelled'].includes(job.status),
+      })),
+    });
+    response.headers.set('Cache-Control', 'private, no-store');
+    return response;
+  },
+);
+
+portalRouter.post(
+  '/jobs/:id/change-orders/:orderId/approve',
+  requirePortalAuth,
+  // Cookie-authenticated write: require an intentional JSON request from
+  // the first-party homeowner application, not an arbitrary tenant site.
+  async (req: IRequest, env: Env) => {
+    const origin = req.headers.get('origin');
+    const allowed =
+      env.ENVIRONMENT === 'development'
+        ? 'http://localhost:4200'
+        : env.ENVIRONMENT === 'staging'
+          ? 'https://app.greenput.site'
+          : 'https://app.greenput.com';
+    if (
+      origin !== allowed ||
+      !/^application\/json(?:;|$)/i.test(req.headers.get('content-type') ?? '')
+    )
+      return error(
+        'Use the customer portal to approve this change.',
+        403,
+        'ORIGIN_NOT_ALLOWED',
+      );
+    const session = (req as unknown as { portalUser: PortalSession })
+      .portalUser;
+    const job = await portalJobScope(
+      env,
+      session,
+      String(req.params?.['id'] ?? ''),
+    );
+    if (!job) return notFound('Job');
+    const orderId = String(req.params?.['orderId'] ?? '');
+    const order = await env.DB.prepare(
+      'SELECT id FROM change_orders WHERE id=? AND workspace_id=? AND job_id=?',
+    )
+      .bind(orderId, job.workspace_id, job.id)
+      .first();
+    if (!order) return notFound('Change order');
+    let parsed;
+    try {
+      parsed = DecideChangeOrderSchema.safeParse(await req.json());
+    } catch {
+      return error('Invalid approval.', 400, 'VALIDATION_ERROR');
+    }
+    if (!parsed.success)
+      return error('Invalid approval.', 400, 'VALIDATION_ERROR');
+    return approveHomeownerChange(env, job.workspace_id, orderId, parsed.data, {
+      customerId: job.customer_id,
+      ...(isGlobalConsumer(session) ? { consumerId: session.consumerId } : {}),
+    });
+  },
+);
+
 // Get job details with line items
 portalRouter.get(
   '/jobs/:id',

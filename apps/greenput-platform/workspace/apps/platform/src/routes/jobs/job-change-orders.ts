@@ -212,12 +212,23 @@ export function mountJobChangeOrders(options: {
   ): Promise<void> {
     if (busy || closed() || !canDecide() || !job || reviewed !== job.total)
       return;
+    if (verb === 'approve' && !note.trim()) {
+      showError(
+        'Record how and when the homeowner affirmatively approved this exact price.',
+      );
+      return;
+    }
     markBusy(true);
     showError('');
     let message = '';
     try {
       if (verb === 'approve')
-        await deps.changeOrders.approve(order.id, note, reviewed);
+        await deps.changeOrders.approve(
+          order.id,
+          note,
+          reviewed,
+          reviewed + order.priceDelta,
+        );
       else await deps.changeOrders.reject(order.id, note);
     } catch (err) {
       message =
@@ -324,7 +335,7 @@ export function mountJobChangeOrders(options: {
         type: 'text',
         'data-bn-input': '',
         'data-testid': `${id}-note`,
-        placeholder: 'How the customer answered',
+        placeholder: 'How and when the customer approved',
         maxlength: '2000',
         autocomplete: 'off',
       }) as HTMLInputElement;
@@ -336,7 +347,7 @@ export function mountJobChangeOrders(options: {
           'data-bn-variant': 'primary',
           'data-testid': `${id}-approve`,
         },
-        'Approve',
+        'Record homeowner approval',
       );
       const reject = el(
         'button',
@@ -375,7 +386,7 @@ export function mountJobChangeOrders(options: {
         ),
       );
       row.append(
-        formField('Decision note (optional)', note),
+        formField('Consent record (required for approval)', note),
         el(
           'div',
           { 'data-bn-detail-actions': '' },

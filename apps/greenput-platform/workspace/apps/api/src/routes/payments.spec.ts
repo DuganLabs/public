@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { createSqliteD1, type SqliteD1 } from '@greenput/shared/testing';
 import * as processor from '../lib/stripe';
 import { paymentsRouter } from './payments';
+import { invoicePaymentEvidence } from '../lib/invoice-payment-evidence';
 
 function makeEnv(overrides: Record<string, unknown> = {}) {
   return {
@@ -281,6 +282,131 @@ describe('merchant job payment reconciliation', () => {
       },
     );
   }
+
+  it('distinguishes staff paid from verified invoice receipt, pending and exact net refunds', async () => {
+    const invoice = () => invoicePaymentEvidence(sqlite.db, 'shop', VALID_UUID);
+    sqlite.raw.exec("UPDATE jobs SET total=1299,status='paid'");
+    expect(await invoice()).toMatchObject({
+      manualPaidFlag: true,
+      verificationStatus: 'manual_unverified',
+      verifiedNetCents: null,
+    });
+    await send(true);
+    expect(await invoice()).toMatchObject({
+      verificationStatus: 'verified_paid',
+      verifiedCapturedCents: 1299,
+      verifiedRefundCents: 0,
+      verifiedNetCents: 1299,
+    });
+    const refund = async (
+      id: string,
+      amount: number,
+      status: string,
+      account?: string,
+    ) =>
+      deliver(
+        JSON.stringify({
+          livemode: false,
+          type: 'refund.updated',
+          account,
+          data: {
+            object: {
+              id,
+              payment_intent: intent.id,
+              amount,
+              currency: 'usd',
+              status,
+            },
+          },
+        }),
+        'test',
+        'https://api.greenput.test',
+      );
+    await deliver(
+      JSON.stringify({
+        type: 'charge.refunded',
+        data: {
+          object: {
+            id: 'charge-job',
+            payment_intent: intent.id,
+            amount_captured: 1299,
+            amount_refunded: 300,
+            currency: 'usd',
+            captured: true,
+            paid: true,
+            transfer_data: intent.transfer_data,
+          },
+        },
+      }),
+      'test',
+      'https://api.greenput.test',
+    );
+    expect(await invoice()).toMatchObject({
+      verificationStatus: 'unknown',
+      verifiedNetCents: null,
+    });
+    await refund('refund-partial', 300, 'pending');
+    expect(await invoice()).toMatchObject({
+      verificationStatus: 'unknown',
+      verifiedNetCents: null,
+    });
+    await refund('refund-partial', 300, 'succeeded');
+    await refund('refund-partial', 300, 'succeeded');
+    await deliver(
+      JSON.stringify({
+        type: 'charge.refunded',
+        data: {
+          object: {
+            id: 'charge-job',
+            payment_intent: intent.id,
+            amount_captured: 1299,
+            amount_refunded: 300,
+            currency: 'usd',
+            captured: true,
+            paid: true,
+            transfer_data: intent.transfer_data,
+          },
+        },
+      }),
+      'test',
+      'https://api.greenput.test',
+    );
+    expect(await invoice()).toMatchObject({
+      verificationStatus: 'verified_partial_or_mismatch',
+      verifiedNetCents: 999,
+    });
+    await refund('refund-partial', 300, 'pending'); // late replay cannot reset verified result
+    await refund('wrong-account', 999, 'succeeded', 'other');
+    expect(await invoice()).toMatchObject({
+      verificationStatus: 'verified_partial_or_mismatch',
+      verifiedRefundCents: 300,
+      verifiedNetCents: 999,
+    });
+    await refund('refund-rest', 999, 'succeeded');
+    expect(await invoice()).toMatchObject({
+      verificationStatus: 'verified_refunded',
+      verifiedRefundCents: 1299,
+      verifiedNetCents: 0,
+    });
+    expect(
+      await invoicePaymentEvidence(sqlite.db, 'other', VALID_UUID),
+    ).toBeNull();
+    expect(sqlite.rows('lead_meter_events')).toEqual([]);
+  });
+
+  it('does not turn a legacy refunded row into a verified zero', async () => {
+    sqlite.raw.exec(
+      "UPDATE jobs SET status='paid'; UPDATE payments SET status='refunded'",
+    );
+    expect(
+      await invoicePaymentEvidence(sqlite.db, 'shop', VALID_UUID),
+    ).toMatchObject({
+      verificationStatus: 'unknown',
+      verifiedCapturedCents: null,
+      verifiedRefundCents: null,
+      verifiedNetCents: null,
+    });
+  });
 
   it('records a retry for the requested amount and ignores a late decline', async () => {
     await send(false);

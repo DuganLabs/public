@@ -81,10 +81,10 @@ function serve(
     jsonResponse({ data: { id: 'w1', name: 'Rivertown Electric', slug: 'r' } }),
   );
   fake.respond(/\/api\/jobs\/j1$/, () => jsonResponse({ data: job }));
-  fake.respond(/\/api\/change-orders\/co1\/(approve\/reviewed|reject)$/, () => {
+  fake.respond(/\/api\/change-orders\/co1\/(approve\/consent|reject)$/, () => {
     const last = fake.calls.at(-1);
     if (!last) throw Error('Missing request');
-    const status = last.url.endsWith('approve/reviewed')
+    const status = last.url.endsWith('approve/consent')
       ? 'approved'
       : 'rejected';
     orders = orders.map((o) =>
@@ -225,6 +225,9 @@ describe('job detail — change orders', () => {
     const fake = createFakeFetch();
     const api = serve(fake);
     await mount(fake, 'office');
+    q('job-change-order-co1-approve').click();
+    expect(api.posts()).toEqual([]);
+    expect(q('job-change-orders-error').textContent).toContain('affirmatively');
     const jobReads = () =>
       fake.calls.filter((c) => c.method === 'GET' && c.url === '/api/jobs/j1')
         .length;
@@ -232,13 +235,22 @@ describe('job detail — change orders', () => {
 
     type('job-change-order-co1-note', 'Homeowner said yes by phone');
     q('job-change-order-co1-approve').focus();
+    type('job-change-order-co1-note', 'Homeowner approved by phone');
     q('job-change-order-co1-approve').click();
     await settle();
 
     expect(api.posts()).toEqual([
       {
-        url: '/api/change-orders/co1/approve/reviewed',
-        body: { note: 'Homeowner said yes by phone', expectedJobTotal: 220000 },
+        url: '/api/change-orders/co1/approve/consent',
+        body: {
+          note: 'Homeowner approved by phone',
+          expectedJobTotal: 220000,
+          approval: {
+            proposalId: 'co1',
+            expectedTotalAfter: 299500,
+            affirmative: true,
+          },
+        },
       },
     ]);
     expect(jobReads()).toBeGreaterThan(before);
@@ -259,7 +271,7 @@ describe('job detail — change orders', () => {
     const fake = createFakeFetch();
     const deps = buildTestDeps({ fetch: fake.fetch });
     await expect(
-      deps.changeOrders.approve('co1', '', Number.NaN),
+      deps.changeOrders.approve('co1', '', Number.NaN, 0),
     ).rejects.toThrow(/job total/);
     expect(fake.calls).toHaveLength(0);
   });
@@ -268,19 +280,28 @@ describe('job detail — change orders', () => {
     'never falls back to an unreviewed approval on %s',
     async (status) => {
       const fake = createFakeFetch();
-      fake.respond('/api/change-orders/co1/approve/reviewed', () =>
+      fake.respond('/api/change-orders/co1/approve/consent', () =>
         jsonResponse({}, { status }),
       );
       const api = serve(fake, { job: { ...JOB, total: 0 } });
       await mount(fake);
+      type('job-change-order-co1-note', 'Homeowner approved by phone');
       const original = q('job-change-order-co1-approve');
       original.click();
       await settle();
       original.click();
       expect(api.posts()).toEqual([
         {
-          url: '/api/change-orders/co1/approve/reviewed',
-          body: { note: '', expectedJobTotal: 0 },
+          url: '/api/change-orders/co1/approve/consent',
+          body: {
+            note: 'Homeowner approved by phone',
+            expectedJobTotal: 0,
+            approval: {
+              proposalId: 'co1',
+              expectedTotalAfter: 79500,
+              affirmative: true,
+            },
+          },
         },
       ]);
       expect(q('job-change-orders-error').textContent).toContain(
@@ -317,7 +338,7 @@ describe('job detail — change orders', () => {
     fake.respond(/\/api\/jobs\/j1$/, () =>
       jsonResponse({ data: { ...JOB, total } }),
     );
-    fake.respond('/api/change-orders/co1/approve/reviewed', () => {
+    fake.respond('/api/change-orders/co1/approve/consent', () => {
       total = 200000;
       return jsonResponse(
         { error: { code: 'PARENT_CHANGED', message: 'private detail' } },
@@ -328,6 +349,7 @@ describe('job detail — change orders', () => {
     await mount(fake);
     const caption = () => q('job-change-order-co1-prices').textContent;
     expect(caption()).toContain('$2,995.00');
+    type('job-change-order-co1-note', 'Homeowner approved by phone');
     const button = q('job-change-order-co1-approve');
     button.focus();
     button.click();
@@ -340,11 +362,17 @@ describe('job detail — change orders', () => {
     expect(document.activeElement).toBe(q('job-change-orders-error'));
     expect(q('job-change-orders-error').textContent).toMatch(/review/i);
     expect(document.body.textContent).not.toContain('private detail');
+    type('job-change-order-co1-note', 'Homeowner approved by phone');
     q('job-change-order-co1-approve').click();
     await settle();
     expect(api.posts()[1]?.body).toEqual({
-      note: '',
+      note: 'Homeowner approved by phone',
       expectedJobTotal: 200000,
+      approval: {
+        proposalId: 'co1',
+        expectedTotalAfter: 279500,
+        affirmative: true,
+      },
     });
   });
 
@@ -359,12 +387,13 @@ describe('job detail — change orders', () => {
           )
         : jsonResponse({ data: JOB }),
     );
-    fake.respond('/api/change-orders/co1/approve/reviewed', () => {
+    fake.respond('/api/change-orders/co1/approve/consent', () => {
       failed = true;
       return jsonResponse({}, { status: 502 });
     });
     const api = serve(fake);
     await mount(fake);
+    type('job-change-order-co1-note', 'Homeowner approved by phone');
     q('job-change-order-co1-approve').click();
     await settle();
     expect(api.posts()).toHaveLength(1);
