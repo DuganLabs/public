@@ -21,7 +21,7 @@ const empty = (status, extra) => new Response(null, {
   status, headers: { ...baseSecurityHeaders(), ...restricted, ...extra },
 });
 
-export async function studioRoute(request, env, { store, nonce }) {
+export async function studioRoute(request, env, { store, nonce, editorFor }) {
   const url = new URL(request.url);
   const { pathname } = url;
   if (pathname === '/grant-review') return grantReviewRoute(request, env, { store, nonce });
@@ -62,7 +62,7 @@ export async function studioRoute(request, env, { store, nonce }) {
     if (workspaces) {
       if (!env.DB?.prepare) return empty(503);
       const sites = await portfolioSites(env.DB);
-      view = workspaceView(workspaceItems(sites, env.TENANT_PUBLICATION_SITE), {
+      view = workspaceView(await workspaceItems(sites, editorFor), {
         pathname, links: adminTools(tenant, env),
       });
     } else if (costs) {
@@ -73,7 +73,7 @@ export async function studioRoute(request, env, { store, nonce }) {
       });
     } else {
       if (!env.DB?.prepare) return empty(503);
-      view = await studioView(env, boards);
+      view = await studioView(env, boards, editorFor);
     }
     const manifest = entry.config.manifest;
     const brand = withBrand({ brand: manifest.brand, name: manifest.siteName, domain: tenant.domain });

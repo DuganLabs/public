@@ -5,6 +5,7 @@ import { bnProjectInquiry } from '@duganlabs/basenative/project-inquiry';
 import { PROJECT_INQUIRY as policy, publicProject } from '@duganlabs/greenput/project-inquiry';
 import { canAccessExperience, TENANT_EXPERIENCES } from '@duganlabs/greenput/experiences';
 import { readBoundedText, TenantRequestError } from '@duganlabs/greenput/tenant-request';
+import { releasePolicy } from './publication-access.js';
 
 const site = 'warrendugan';
 const apex = 'https://warrendugan.com';
@@ -17,12 +18,15 @@ const headers = {
   'x-robots-tag': 'noindex, nofollow, noarchive',
 };
 const fail = status => Response.json({ error: status === 404 ? 'not-found' : 'inquiry-unavailable' }, { status, headers });
-export const inquiriesConfigured = (env, tenant) => env.WARRENDUGAN_INQUIRIES_ENABLED === 'true' && tenant === TENANT_EXPERIENCES[site] && env.TENANT_PUBLICATION_SITE === site && env.TENANT_LAUNCH_SITE === site && typeof env.LEADS?.fetch === 'function';
-const allowed = (env, { tenant, entry, manifest }) => env.WARRENDUGAN_INQUIRIES_ENABLED === 'true'
-  && env.TENANT_PUBLICATION_SITE === site && env.TENANT_LAUNCH_SITE === site
-  && env.ALLOW_PREVIEW_HOST !== 'true' && typeof env.LEADS?.fetch === 'function'
+export function inquiriesConfigured(env, tenant) {
+  const release = releasePolicy(env, site);
+  return env.WARRENDUGAN_INQUIRIES_ENABLED === 'true' && tenant === TENANT_EXPERIENCES[site]
+    && release.configured && release.launch && typeof env.LEADS?.fetch === 'function';
+}
+const allowed = (env, { tenant, entry, manifest }) => inquiriesConfigured(env, tenant)
+  && env.ALLOW_PREVIEW_HOST !== 'true'
   && env.GREENPUT_OWNER_ID && allowedOwners(env).length && (env.OWNER_AUTH_SECRET || (env.ACCESS_TEAM_DOMAIN && env.ACCESS_AUD))
-  && tenant === TENANT_EXPERIENCES[site] && tenant.capabilities.includes('inquiries')
+  && tenant.capabilities.includes('inquiries')
   && entry?.role === 'public_apex' && entry.customDomainActive && entry.hostname === tenant.domain
   && entry.canonicalOrigin === apex && (entry.slug ?? site) === site && entry.config?.status === 'published'
   && Number.isSafeInteger(entry.tenantId) && entry.tenantId === entry.config.tenantId

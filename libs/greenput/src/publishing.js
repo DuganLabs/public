@@ -3,6 +3,8 @@
 import { compileSiteManifest, validateSiteManifest } from '@duganlabs/basenative';
 import { ARTICLE_LIMITS, COLLECTION_ARTICLE_LIMITS, makeEditorialArticle, editorialRecord, articleHeld, isEditorialSite, articleProfiles, profileFrom, validArticleCredits, articleCollections } from './editorial-collections.js';
 
+export { createAccessPublishingAuthorizer } from './publishing-access.js';
+
 export class PublicationError extends Error {
   constructor(message, status = 422, field) {
     super(message);
@@ -94,7 +96,8 @@ export function tenantPublisher(db, { tenantId, siteId, authority }) {
   check(authority?.owner === true && authority.siteId === siteId, 'Forbidden.', 403);
   const query = (sql, ...params) => db.prepare(sql).bind(tenantId, siteId, ...params);
   async function read() {
-    const row = await query(`SELECT t.site_generation, t.coming_soon, t.marketing_version,
+    const approvalColumn = authority.approvalRequired ? 't.approved_draft_generation,' : '';
+    const row = await query(`SELECT ${approvalColumn} t.site_generation, t.coming_soon, t.marketing_version,
         t.draft_version, t.signup_version, c.manifest_json, c.version, c.manifest_sha256
       FROM tenants t JOIN tenant_site_configs c ON c.tenant_id=t.id
       WHERE t.id=? AND t.slug=? AND
@@ -104,6 +107,7 @@ export function tenantPublisher(db, { tenantId, siteId, authority }) {
     const state = {
       siteId, generation: row.site_generation, comingSoon: !!row.coming_soon,
       draft: row.draft_version, published: row.marketing_version,
+      approved: row.approved_draft_generation === row.site_generation,
     };
     // Maintain a way to pause or recover an independently verified release.
     // Never expose or use an inconsistent source to construct another draft.
@@ -283,8 +287,18 @@ export function tenantPublisher(db, { tenantId, siteId, authority }) {
         SELECT id, (SELECT 1+MAX(version) FROM tenant_site_configs WHERE tenant_id=t.id),
           'draft', ?, ? FROM tenants t WHERE id=? AND slug=? AND site_generation=?`)
         .bind(serialized, digest, tenantId, siteId, generation).run();
+    } else if (action === 'approve') {
+      check(authority.approvalRequired === true, 'Approval is unavailable.', 403);
+      check(state.comingSoon || authority.launch === true, 'Live changes are disabled.', 403);
+      check(!state.approved, 'This draft is already approved.', 409);
+      await checkedRevision(state, version, true);
+      result = await db.prepare(`UPDATE tenants SET approved_draft_generation=site_generation+1,
+        site_generation=site_generation+1 WHERE id=? AND slug=? AND site_generation=?`)
+        .bind(tenantId, siteId, generation).run();
     } else if (action === 'publish' || action === 'rollback') {
       check(state.comingSoon || authority.launch === true, 'Live changes are disabled.', 403);
+      check(action !== 'publish' || !authority.approvalRequired || state.approved,
+        'Approve the current draft before publishing.', 409);
       await checkedRevision(state, version, action === 'publish');
       result = await db.prepare(`UPDATE tenants SET marketing_version=?, site_generation=site_generation+1
         WHERE id=? AND slug=? AND site_generation=?`).bind(version, tenantId, siteId, generation).run();
@@ -295,7 +309,7 @@ export function tenantPublisher(db, { tenantId, siteId, authority }) {
       if (action === 'launch') {
         check(authority.launch === true, 'Launch is disabled.', 403);
         await checkedRevision(state, state.published, false, true);
-      }
+      } else check(authority.pause !== false, 'Visibility changes are disabled.', 403);
       result = await db.prepare(`UPDATE tenants SET coming_soon=?, site_generation=site_generation+1
         WHERE id=? AND slug=? AND site_generation=?`).bind(action === 'pause' ? 1 : 0, tenantId, siteId, generation).run();
     }

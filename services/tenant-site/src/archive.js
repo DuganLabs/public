@@ -6,6 +6,7 @@ import { archiveWindowOpen, readArchiveCatalog, readArchiveImage } from '@duganl
 import { editorialRecord, collectionManifest, COLLECTION_ARTICLE_LIMITS } from '@duganlabs/greenput/editorial-collections';
 import { TENANT_EXPERIENCES, canAccessExperience } from '@duganlabs/greenput/experiences';
 import { readBoundedText, TenantRequestError } from '@duganlabs/greenput/tenant-request';
+import { releasePolicy } from './publication-access.js';
 
 const host = 'warrenmd.com';
 const home = 'https://' + host;
@@ -34,8 +35,9 @@ const decisionStamp = (state, row) => state.generation + '-' + row.stamp;
 const read = request => ['GET','HEAD'].includes(request.method);
 
 export function archiveEnabled(env, { registry, tenant, entry }) {
-  return env.WARRENMD_ARCHIVE_ENABLED === 'true' && env.TENANT_PUBLICATION_SITE === 'warrenmd'
-    && env.TENANT_LAUNCH_SITE === 'warrenmd' && env.ALLOW_PREVIEW_HOST !== 'true'
+  const release = releasePolicy(env, 'warrenmd');
+  return env.WARRENMD_ARCHIVE_ENABLED === 'true' && release.configured
+    && release.launch && env.ALLOW_PREVIEW_HOST !== 'true'
     && typeof env.DB?.prepare === 'function'
     && registry === TENANT_EXPERIENCES && tenant === TENANT_EXPERIENCES.warrenmd
     && entry.slug === tenant.siteId && entry.config.manifest?.siteId === tenant.siteId

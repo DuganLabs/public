@@ -8,12 +8,14 @@ import { pendingBusinessAccess } from './pendingbusiness-access.js';
 import { fontResponse } from './font-response.js';
 import { preparationRoute } from '@duganlabs/greenput/preparation';
 import { registrationRoute, isT4bsRoute, roleReviewRequest, accountStatusRequest, readerRequest } from './registration-routes.js';
+import { ownerPublishingLink } from '@duganlabs/greenput';
 import { privateApplication } from './private-application.js';
 import { projectInquiryPage, projectInquiryLink } from './project-inquiries.js';
 import { householdProjects } from './household-projects.js';
 import { engineeringRoute } from './engineering.js';
 import { studioRoute } from './studio-routes.js';
 import { publicationRoute, preview } from './publication.js';
+import { publicationAuthority, releasePolicy } from './publication-access.js';
 import { articleCollections, collectionManifest, editorialRecord, editorialFeed, isEditorialSite, articleView, publicationChannels } from '@duganlabs/greenput/editorial-collections';
 import { createExperienceRegistry, TENANT_EXPERIENCES } from '@duganlabs/greenput/experiences';
 import { publicArchive } from './archive.js';
@@ -488,6 +490,7 @@ export function createTenantSiteWorker({
   store: injectedStore = null,
   renderHooks = {},
   eventPolicyInputs, // trusted construction-time override for reviewed calendar policy
+  authorizePublishing, // trusted identity and CMS entitlement adapter
   cmp: cmpOption = { enabled: true },
   mailer,
   enablePrivateApps = !injectedStore,
@@ -545,6 +548,21 @@ export function createTenantSiteWorker({
 
       const hostname = normalizeHostname(url.hostname);
       const store = resolveStore(injectedStore, env);
+      const authorize = entry => publicationAuthority(request, env, entry, {
+        authorizePublishing,
+        legacyHost: portfolioContent,
+      });
+      const editorFor = async tenant => {
+        if (!authorizePublishing && !releasePolicy(env, tenant.siteId).configured) return null;
+        try {
+          const host = 'private.' + tenant.domain;
+          const entry = await store.getActiveByHostname(host);
+          if (entry?.hostname !== host || entry.slug !== tenant.siteId || !(await authorize(entry))) return null;
+          return 'https://' + host + (OWNER_MOUNTS[tenant.siteId] ?? '') + '/publish';
+        } catch {
+          return null;
+        }
+      };
       if (enablePrivateApps && url.hostname === 'app.pendingbusiness.com') {
         return pendingBusinessAccess(request, env, { store, auth, nonce: newNonce() });
       }
@@ -553,7 +571,7 @@ export function createTenantSiteWorker({
         if (registration) return registration;
       }
       if (enablePrivateApps && (hostname?.startsWith('admin.') || hostname === 'app.theduganhouse.com' || hostname === 'account.hipowerinc.com')) {
-        const scoped = {store, auth, nonce:newNonce()};
+        const scoped = {store, auth, nonce:newNonce(), editorFor};
         const response = await privateApplication(request, env, { ...scoped, adapters: { household: householdProjects } });
         if (response) return response;
         if (hostname.startsWith('admin.')) {
@@ -702,10 +720,20 @@ export function createTenantSiteWorker({
       }
 
       // Full private-host hubs (/pm, /scorecard, /admin, /owner, GAME_DB, upstreams).
+      let editor;
       if (enablePrivateApps && ownerHost) {
-        const publication = await publicationRoute(request, env, entry, branded, nonce, { registry });
+        const publication = await publicationRoute(request, env, entry, branded, nonce, {
+          registry, authorize, scoped: Boolean(authorizePublishing),
+        });
         if (publication) return publication;
-        const privateRes = await handlePrivateHost(siteId, request, env, ctx);
+        const mount = OWNER_MOUNTS[siteId] ?? '';
+        const hubPath = pathname.replace(/\/+$/, '') || '/';
+        if (isRead && [mount || '/', mount + '/app'].includes(hubPath) &&
+            url.origin === 'https://' + entry.hostname && await authorize(entry)) {
+          editor = { href: mount + '/publish', title: 'Site publishing', text: 'Edit, preview and restore revisions' };
+        }
+        const privateEnv = editor ? { ...env, [ownerPublishingLink]: editor } : env;
+        const privateRes = await handlePrivateHost(siteId, request, privateEnv, ctx);
         if (privateRes) return privateRes;
       }
 
@@ -905,7 +933,7 @@ export function createTenantSiteWorker({
         }
         if (isRead && pathname === '/app') {
           const stats = await hubStats({ c: branded, request, env, url, method, isRead, path: '/app', prefix: '', ownerHost, paths: OWNER_PATHS, nonce, home: '/', page: pageFn });
-          return pageFn(hub(branded, { nonce, email: who.email, total: stats.total, stats, links: [], paths: OWNER_PATHS }), 200, { cache: 'no-store', allowScript: true, allowFonts: true });
+          return pageFn(hub(branded, { nonce, email: who.email, total: stats.total, stats, links: editor ? [editor] : [], paths: OWNER_PATHS }), 200, { cache: 'no-store', allowScript: true, allowFonts: true });
         }
       }
 
@@ -947,8 +975,9 @@ export function createTenantSiteWorker({
         // Dedicated consent, verification and owner handlers have already run.
         // Only an explicitly enabled, published plain article can leave the
         // prelaunch allowlist. Neither flag is set by the Worker configuration.
-        const releasedSite = isRead && !ownerHost && entry.role === 'public_apex' && env.TENANT_PUBLICATION_SITE === siteId &&
-          env.TENANT_LAUNCH_SITE === siteId && entry.config.status === 'published' && isEditorialSite(siteId);
+        const release = releasePolicy(env, siteId);
+        const releasedSite = isRead && !ownerHost && entry.role === 'public_apex' && release.configured &&
+          release.launch && entry.config.status === 'published' && isEditorialSite(siteId);
         const now = Date.now();
         const archive = releasedSite && siteId==='warrenmd' ? await publicArchive(request,env,{registry:TENANT_EXPERIENCES,tenant:TENANT_EXPERIENCES.warrenmd,entry},manifest) : null;
         if(archive?.response)return archive.response;
