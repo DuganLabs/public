@@ -1539,6 +1539,9 @@ export async function handleDsarRoute(request, env, url, now = Date.now()) {
   if (reqMatch) {
     const [, uid, action] = reqMatch;
     if (action === 'reviewed-erasure') return reviewedErasureRoute(request, env, uid, now);
+    if (action === 'account-erasure-plan') return reviewedErasureRoute(request, env, uid, now, 'plan');
+    if (action === 'account-erasure-apply') return reviewedErasureRoute(request, env, uid, now, 'apply');
+    if (action === 'account-erasure-finish') return reviewedErasureRoute(request, env, uid, now, 'finish');
     if (action === 'export-snapshot' || action === 'export-snapshot-check') {
       return isolatedExportSnapshot(request, env, uid, action === 'export-snapshot-check');
     }

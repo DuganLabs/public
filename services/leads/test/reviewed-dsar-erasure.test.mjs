@@ -30,7 +30,8 @@ async function fixture(t, email = exampleEmail) {
   const { id, requestUid, subjectId } = created.body.request;
   assert.equal((await verifyDsarRequest(env, requestUid, { code: 'fixture' }, now,
     { verifier: { checkCode: async ({ code }) => code === 'fixture' } })).status, 200);
-  db.prepare('INSERT INTO dsar_erasure_reviews VALUES (?,?,?,?,?,?,?,NULL)')
+  db.prepare(`INSERT INTO dsar_erasure_reviews (review_id,request_id,subject_id,verified_at,actor_id,approved_at,expires_at)
+    VALUES (?,?,?,?,?,?,?)`)
     .run(reviewId, id, subjectId, iso(now), actorId, iso(now), iso(now + 60_000));
   db.prepare("INSERT INTO leads (email,source,consent_version) VALUES (?, 'boxsized', 'fixture')").run(email);
   await registerDisclosure(env, { versionId: 'fixture', text: 'Synthetic test consent.', source: 'boxsized' }, now);
