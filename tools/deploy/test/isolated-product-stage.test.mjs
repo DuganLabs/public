@@ -26,7 +26,10 @@ function fixture(t) {
       return ok([...Array.from({length:existing.count},(_,i) => String(i)), ...existing.files].map(name => ({name})));
     }
     const db = scratch.get(id);
-    if (sql.startsWith('SELECT ')) return ok(db.prepare(sql).all());
+    if (sql.startsWith('SELECT ')) {
+      assert.ok(sql.split(/\bUNION(?: ALL)?\b/i).length <= 5, 'D1 compound SELECT limit');
+      return ok(db.prepare(sql).all());
+    }
     calls.push(id);
     assert.ok(sql.trim().split(/;\s*/).slice(0,-1).every(stmt => stmt.startsWith('CREATE ')));
     db.exec(sql);
