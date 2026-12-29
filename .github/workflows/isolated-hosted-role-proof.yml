@@ -1,0 +1,82 @@
+name: Isolated hosted role proof
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/isolated-hosted-role-proof.yml'
+      - 'tools/deploy/isolated-role-*.mjs'
+      - 'tools/deploy/isolated-role-inputs.py'
+      - 'tools/deploy/test/isolated-role-*.test.mjs'
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Exact reviewed main SHA for the private synthetic rehearsal
+        required: true
+        type: string
+      scope:
+        description: First private rehearsal using the five approved D1 stores
+        required: true
+        type: choice
+        options: [hold, first-synthetic-role-proof]
+        default: hold
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: isolated-product-staging
+  queue: max
+jobs:
+  package:
+    if: github.event_name == 'pull_request' && github.repository == 'DuganLabs/public' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.id == 23459839
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/deploy/isolated-role-inputs.py
+      - run: node tools/deploy/isolated-role-deploy.mjs --prepare
+  rehearsal:
+    if: github.repository == 'DuganLabs/public' && github.ref == 'refs/heads/main' && github.actor_id == '23459839' && github.run_attempt == 1 && inputs.source == github.sha && inputs.scope == 'first-synthetic-role-proof'
+    runs-on: ubuntu-24.04
+    environment: staging
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node --test tools/deploy/test/isolated-*.test.mjs
+      - name: Verify and extract the retained main modules
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/deploy/isolated-role-inputs.py
+      - name: Check packaged private Worker configurations without credentials
+        run: node tools/deploy/isolated-role-deploy.mjs --prepare
+      - name: Verify fixture baselines, deploy isolated Workers, and run the private proof
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          STAGE_SOURCE: ${{ inputs.source }}
+          STAGE_SCOPE: ${{ inputs.scope }}
+        run: node tools/deploy/isolated-role-deploy.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: isolated-hosted-role-proof-${{ github.sha }}-${{ github.run_id }}
+          path: isolated-hosted-role-receipt.json
+          if-no-files-found: warn
+          retention-days: 7
