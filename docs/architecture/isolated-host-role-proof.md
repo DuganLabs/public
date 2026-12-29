@@ -41,3 +41,9 @@ For each case record the route label, expected and observed status, and a pass r
 4. Stage promotion activates only the reviewed version on the isolated Worker. Capture prior stage versions and configuration before activation. On failure, stop invocations, reconcile partial writes, and restore the recorded stage versions with the same isolation checks. A first apply has no prior version, so disable the stage invocation and leave the no-ingress Workers inert. Keep state for inspection. Data reset or resource deletion requires its own decision.
 
 The release coordinator verifies the exact eligible main Pages candidate, rollback pin and independent browser and production smoke evidence for T940103. Requests, recipient delivery, production identity activation, legal retention, export and erasure require the applicable T940205 decisions.
+
+## Reader email withdrawal
+
+The [private reader workflow](../../.github/workflows/isolated-hosted-reader-proof.yml) uses the reviewed #736 compiled pair. It prepares three dedicated synthetic D1 stores for site, account and subscription data and checks that they are unbound before applying any schema. The earlier role stores retain their fixtures. The reader tenant and Leads Workers accept only the reviewed internal calls. The Workflow runs behind the control plane and accepts one pinned instance. Every Worker is checked for zero public routes, domains, preview URLs and scheduled triggers.
+
+The rehearsal checks a lost reply and a changed verified account link after the withdrawal commits. It verifies seller-scoped audit and subscription state, retry denial, and preservation of a later synthetic opt-in. It uses the existing staging credential and synthetic verification with no external transport. Recording these results does not establish production passkey, recipient delivery, privacy inventory, export or erasure acceptance.
