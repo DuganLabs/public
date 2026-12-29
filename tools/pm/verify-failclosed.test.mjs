@@ -51,7 +51,7 @@ test('F23 never looks up an absent, ambiguous or malformed pilot reference', asy
   const missing = await run([['AC4', () => checkPilotLead([], unexpected)]]);
   assert.equal(missing.code, 1);
   assert.match(missing.out, /INCOMPLETE/);
-  for (const args of [['--lead-id=1'], receipt(0), receipt('01'), receipt(1, 'bad'), [...receipt(1), '--lead-id=2']]) {
+  for (const args of [['--lead-id=1'], receipt(0), receipt('01'), receipt(1, 'bad'), [...receipt(1), '--lead-id=2'], [...receipt(1), '--unknown']]) {
     assert.equal((await checkPilotLead(args, unexpected)).status, 'FAIL');
   }
 });
@@ -93,5 +93,5 @@ test('F23 matches one verified pilot and its original consent without returning 
   submit.run(unchecked, 'hipowerinc.com', at, 1, 'hash');
   assert.equal((await checkPilotLead(receipt(unchecked), lookup)).status, 'FAIL');
   assert.equal((await checkPilotLead(receipt(original, '2026-01-02T03:04:06.000Z'), lookup)).status, 'FAIL');
-  assert.deepEqual(await checkPilotLead(receipt(original), lookup), pass('#' + original + ' ' + at));
+  assert.deepEqual(await checkPilotLead(receipt(original), lookup), pass('one matching verified, consented pilot request'));
 });

@@ -1,75 +1,128 @@
 #!/usr/bin/env node
-// PM: verify greenput T26 (brief F24): routing lookup + email and SMS notification to the pilot operator. Fail closed.
-//   D1 checks need read credentials: doppler run -p duganlabs -c repository -- node tools/pm/verify-t26-routing.mjs
-import { createReport, pass, fail, read, runTests, d1check, ROOT } from './verify-lib.mjs';
-import { execFileSync } from 'node:child_process';
+// T26 / F24. No sends. Use the independently verified F23 receipt and the approved receiver:
+// node tools/pm/verify-t26-routing.mjs --lead-id=<id> --created-at=<UTC ISO> --receiver-id=<id>
+// Without that reference even a credentialed run stays offline and incomplete.
+// For AC2 add --operator-receipt=<absolute private JSON path> after independent
+// operator confirmation. Compare the approved receipt, never solicit or send mail.
+import { spawnSync } from 'node:child_process';
+import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { isAbsolute, relative, sep } from 'node:path';
+import { SMS_NOTIFY_ENABLED } from '../../services/leads/src/routing.js';
+import { createReport, pass, fail, skip, runTests, d1, ROOT } from './verify-lib.mjs';
 
-const rep = createReport('T26 (F24)');
-console.log('T26 Verification: routing lookup and email + SMS notification to the pilot operator\n');
+// Read only the selected lead. Classify in D1 so no addresses, raw errors or free-form
+// metadata leave the store. Keep mismatched events in the result to detect extra sends.
+const routingSql = `
+  SELECT e.id, e.at, CASE
+    WHEN e.tenant_id IS NOT t.id OR NOT json_valid(e.meta) THEN 'invalid'
+    WHEN e.type = 'notify_failed' AND json_extract(e.meta, '$.channel') = 'email'
+      AND json_type(e.meta, '$.contractorId') IS NULL
+      AND (json_extract(e.meta, '$.to') = 'homeowner' OR json_extract(e.meta, '$.kind') = 'invoice')
+      THEN 'unrelated'
+    WHEN json_type(e.meta, '$.contractorId') IS NOT 'integer'
+      OR json_extract(e.meta, '$.contractorId') IS NOT c.id
+      OR json_type(e.meta, '$.kind') IS NOT NULL OR json_type(e.meta, '$.to') IS NOT NULL THEN 'invalid'
+    WHEN e.type = 'routed' AND json_type(e.meta, '$.ruleId') = 'integer'
+      AND EXISTS (SELECT 1 FROM routing_rules r WHERE r.id = json_extract(e.meta, '$.ruleId')
+        AND r.tenant_id = t.id AND r.contractor_id = c.id
+        AND (r.service IS NULL OR r.service = l.service)
+        AND (r.zip_pattern = '*' OR r.zip_pattern = l.zip OR
+          (substr(r.zip_pattern, -1) = '*' AND substr(l.zip, 1, length(r.zip_pattern)-1) = substr(r.zip_pattern, 1, length(r.zip_pattern)-1))))
+      THEN 'route'
+    WHEN json_extract(e.meta, '$.channel') IS NOT 'email' THEN 'invalid'
+    WHEN e.type = 'notified' AND json_type(e.meta, '$.error') IS NULL THEN 'accepted'
+    WHEN e.type = 'notify_failed' AND (
+      json_extract(e.meta, '$.error') = 'Cloudflare E_SENDER_DOMAIN_NOT_AVAILABLE'
+      OR json_extract(e.meta, '$.error') LIKE 'Email is not configured (missing: %).'
+      OR (json_extract(e.meta, '$.error') GLOB 'SendGrid 4[0-9][0-9]'
+          AND json_extract(e.meta, '$.error') <> 'SendGrid 408'))
+      THEN 'rejected'
+    ELSE 'invalid'
+  END AS outcome, CASE WHEN json_valid(e.meta) THEN json_type(e.meta, '$.retry') END AS retry
+  FROM leads l JOIN tenants t ON t.id = l.tenant_id AND t.slug = l.source
+  JOIN contractors c ON c.tenant_id = t.id AND c.active = 1 AND length(trim(c.notify_email)) > 0
+  JOIN lead_events e ON e.lead_id = l.id
+  WHERE l.id = ? AND l.created_at = ? AND c.id = ?
+    AND l.source = 'hipowerinc' AND l.host IN ('hipowerinc.com', 'www.hipowerinc.com')
+    AND l.status = 'confirmed' AND l.duplicate_of IS NULL AND l.turnstile = 'pass'
+    AND julianday(l.turnstile_verified_at) IS NOT NULL
+    AND (length(trim(l.service)) > 0 OR length(trim(l.phone)) > 0 OR length(trim(l.zip)) > 0)
+    AND trim(l.email) NOT LIKE 'synthetic+%' AND l.email NOT LIKE '%test%'
+    AND trim(l.email) NOT LIKE '%@duganlabs.com'
+    AND e.type IN ('routed', 'unrouted', 'duplicate', 'notified', 'notify_failed')
+  ORDER BY e.id`;
 
-await rep.check('AC1a routing lookup maps a lead to the pilot operator and records the match (routing tests)', async () => {
-  const src = read('services/leads/src/routing.js');
-  if (!/recordEvent\(env, lead\.id, tenant\.id, 'routed', \{ contractorId/.test(src)) return fail('routed event with the contractor id not found');
-  return runTests(['services/leads/test/routing.test.mjs']);
-});
+const validTime = (s) => Number.isFinite(Date.parse(s)) && new Date(s).toISOString() === s;
+const validId = (s) => Number.isSafeInteger(+s) && +s > 0 && String(+s) === s;
 
-await rep.check('AC1b a routed hipowerinc lead is recorded in production D1', async () =>
-  d1check("SELECT COUNT(*) AS n FROM lead_events e JOIN leads l ON l.id = e.lead_id WHERE e.type = 'routed' AND l.source = 'hipowerinc'", (rows) =>
-    rows[0]?.n > 0 ? pass(rows[0].n + ' routed event(s)') : fail('0 routed events for hipowerinc leads')));
+function privateReceipt(file) {
+  if (!isAbsolute(file) || !file.endsWith('.json')) return null;
+  const path = realpathSync(file);
+  const rel = relative(realpathSync(ROOT), path);
+  if (!isAbsolute(rel) && !rel.startsWith('..' + sep)) return null;
+  const info = statSync(path);
+  if (!info.isFile() || info.size > 4096) return null;
+  return JSON.parse(readFileSync(path, 'utf8'));
+}
 
-await rep.check('AC2a exactly one email and one SMS per routed lead: operator active with contacts', async () =>
-  d1check("SELECT active, notify_email IS NOT NULL AS e, notify_phone IS NOT NULL AS p FROM contractors WHERE tenant_id = (SELECT id FROM tenants WHERE slug = 'hipowerinc')", (rows) => {
-    if (!rows.length) return fail('no pilot operator row');
-    const c = rows[0];
-    const bad = [];
-    if (Number(c.active) !== 1) bad.push('operator inactive');
-    if (!c.e) bad.push('no notify email');
-    if (!c.p) bad.push('no notify phone');
-    return bad.length ? fail(bad.join(', ')) : pass('operator active with email and phone');
-  }));
+export async function checkRouting(args, query = d1, readReceipt = privateReceipt) {
+  if (!args.length) return skip('supply the F23 lead ID, creation time and approved receiver ID');
+  const value = (prefix) => args.find(a => a.startsWith(prefix))?.slice(prefix.length);
+  const lead = value('--lead-id='), created = value('--created-at='), receiver = value('--receiver-id=');
+  const receipt = value('--operator-receipt=');
+  if (args.length !== (receipt ? 4 : 3) || !validId(lead) || !validTime(created) || !validId(receiver)) {
+    return fail('invalid or ambiguous pilot reference');
+  }
+  try {
+    const result = await query(routingSql, [+lead, created, +receiver]);
+    if (result.error) return fail('D1 read failed');
+    if (result.skipped) return skip('D1 read unavailable');
+    const rows = result.rows.filter(e => e.outcome !== 'unrelated');
+    if (rows[0]?.outcome !== 'route' || rows.at(-1)?.outcome !== 'accepted') {
+      return fail('missing or conflicting pilot route and operator email evidence');
+    }
+    // A retry must follow a definite rejection. Unknown delivery, duplicate success,
+    // unexpected SMS, another receiver or a second route cannot establish exactly once.
+    for (const [i, e] of rows.entries()) {
+      if (!Number.isSafeInteger(e.id) || e.id <= (rows[i - 1]?.id ?? 0)
+        || !validTime(e.at) || e.at < (rows[i - 1]?.at ?? created)
+        || (i > 0 && i < rows.length - 1 && e.outcome !== 'rejected')
+        || e.retry !== (i > 1 ? 'true' : null)) return fail('inconsistent operator notification history');
+    }
+    // The email adapter records acceptance only. Absence of bounces does not
+    // establish delivery. This compares reviewed evidence, not its authenticity.
+    if (!receipt) return skip('one provider acceptance, independent operator receipt still required');
+    const proof = readReceipt(receipt);
+    const accepted = rows.at(-1);
+    if (proof?.source !== 'hipowerinc' || proof.channel !== 'email'
+      || proof.leadId !== +lead || proof.createdAt !== created || proof.receiverId !== +receiver
+      || proof.notificationEventId !== accepted.id || !validTime(proof.receivedAt)
+      || proof.receivedAt < accepted.at || Date.parse(proof.receivedAt) > Date.now()) {
+      return fail('operator receipt does not match the accepted notification');
+    }
+    return pass('one route and one accepted email matched the supplied operator receipt, no SMS');
+  } catch {
+    return fail('could not verify routing evidence');
+  }
+}
 
-await rep.check('AC2b notifications were sent by email and SMS (production lead_events)', async () =>
-  d1check("SELECT json_extract(meta, '$.channel') AS channel, COUNT(*) AS n FROM lead_events WHERE type = 'notified' GROUP BY channel", (rows) => {
-    const m = Object.fromEntries(rows.map((r) => [r.channel, r.n]));
-    return m.email > 0 && m.sms > 0 ? pass('email ' + m.email + ', sms ' + m.sms) : fail('notified events: email ' + (m.email ?? 0) + ', sms ' + (m.sms ?? 0));
-  }));
+// git grep -q never prints the matching contact or filename. Treat scan errors as failures.
+function checkContacts() {
+  const r = spawnSync('git', ['grep', '-qI', '-E', `notify_(email|phone)["']?[[:space:]]*[:=][[:space:]]*["'][^"']+["']`,
+    '--', '.', ':(exclude)**/test/**', ':(exclude)**/*.test.*'], { cwd: ROOT, stdio: 'ignore' });
+  return r.status === 1 ? pass() : fail(r.status === 0 ? 'contact literal found' : 'contact scan failed');
+}
 
-await rep.check('AC2c a retry does not send a duplicate (duplicate submit routes nothing: code check)', async () => {
-  const src = read('services/leads/src/index.js');
-  const guardsNew = /if \(res\?\.meta\?\.changes > 0\)/.test(src) ||
-    (/const isNew = [^\n]*res\?\.meta\?\.changes > 0/.test(src) && /if \(isNew\)\s*\{[\s\S]*?routeLead\(/.test(src));
-  return guardsNew && /ON CONFLICT \(email, source\) DO NOTHING/.test(src)
-    ? pass('routing runs only for a newly inserted row') : fail('no guard limiting routing to new rows');
-});
-
-await rep.check('AC3 a lead that matches no operator is marked unrouted and sends nothing', async () => {
-  const src = read('services/leads/src/routing.js');
-  return /if \(!rule\) \{ await recordEvent\(env, lead\.id, tenant\.id, 'unrouted'\); return \{ routed: false/.test(src) ? pass('unrouted event, early return') : fail('unrouted path not found');
-});
-
-await rep.check('AC4 A2P 10DLC or toll-free registration result is recorded in brief F24', async () => {
-  const b = read('apps/greenput/pm/briefs/F24-routing-lookup-and-contractor-email.md');
-  const m = b.match(/registration (?:result|status)\s*:\s*(.+)/i);
-  if (!m || !m[1].trim()) return fail('brief F24 records no registration result');
-  return /registered|approved/i.test(m[1]) ? pass(m[1].trim().slice(0, 80)) : fail('recorded result is not registered: ' + m[1].trim().slice(0, 80));
-});
-
-await rep.check('AC5 pilot operator contact details are not committed to the repo', async () => {
-  let hits = '';
-  try { hits = execFileSync('git', ['grep', '-nI', '-E', "notify_(email|phone)[[:space:]]*=[[:space:]]*'[^']+'"], { cwd: ROOT, encoding: 'utf8' }); } catch (e) { if (e.status !== 1) throw e; }
-  const files = hits.split('\n').filter(Boolean).filter((l) => !/test/.test(l));
-  return files.length ? fail(files.length + ' committed contact value(s)') : pass('none found');
-});
-
-await rep.check('AC6 tests cover match, no match and retry without duplicate sends', async () => {
-  const t = read('services/leads/test/routing.test.mjs');
-  const missing = [];
-  if (!/active contractor: routed/.test(t)) missing.push('match');
-  if (!/inactive contractor/.test(t)) missing.push('no match');
-  if (!/retry/i.test(t)) missing.push('retry without duplicate');
-  const r = runTests(['services/leads/test/routing.test.mjs']);
-  if (r.status !== 'PASS') return r;
-  return missing.length ? fail('no test for: ' + missing.join(', ')) : pass(r.detail);
-});
-
-process.exit(rep.finish());
+if (import.meta.main) {
+  const rep = createReport('T26 (F24)');
+  await rep.check('AC1–3, AC6 match, no match, retries and duplicate prevention', () =>
+    runTests(['services/leads/test/routing.test.mjs', 'libs/pm/test/t26-routing.test.mjs']));
+  // There is no approved tenant SMS configuration today. A global flag, a phone
+  // number, or an unverified registration string cannot stand in for that evidence.
+  await rep.check('AC4 SMS disabled until tenant authorization and sender registration', () =>
+    SMS_NOTIFY_ENABLED === false ? pass('email only') : fail('SMS requires verified tenant and registration evidence'));
+  await rep.check('AC5 no assigned operator contact literals in tracked source', checkContacts);
+  await rep.check('AC1–2 exact pilot route, operator notification and receipt', () =>
+    process.env.VERIFY_D1_ID ? fail('a database override cannot prove the pilot') : checkRouting(process.argv.slice(2)));
+  process.exitCode = rep.finish();
+}

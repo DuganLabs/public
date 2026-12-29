@@ -27,7 +27,7 @@ export async function checkPilotLead(args, check = d1check) {
   const rawId = ids[0]?.slice('--lead-id='.length);
   const id = Number(rawId);
   const at = times[0]?.slice('--created-at='.length);
-  if (ids.length !== 1 || times.length !== 1 || !Number.isSafeInteger(id) || id <= 0 ||
+  if (args.length !== 2 || ids.length !== 1 || times.length !== 1 || !Number.isSafeInteger(id) || id <= 0 ||
       String(id) !== rawId || !Number.isFinite(Date.parse(at)) || new Date(at).toISOString() !== at) {
     return fail('invalid or ambiguous F23 lead reference');
   }
@@ -35,6 +35,6 @@ export async function checkPilotLead(args, check = d1check) {
     if (rows.length !== 1 || rows[0].id !== id || rows[0].created_at !== at) {
       return fail('no matching verified, consented HiPower pilot request');
     }
-    return pass('#' + id + ' ' + at);
+    return pass('one matching verified, consented pilot request');
   }, [id, at]);
 }

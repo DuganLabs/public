@@ -1,0 +1,230 @@
+// The old dl-leads invoice tables are historical. Use only the explicitly
+// selected GreenPut D1 store and an independently identified account booking.
+// No data is queried by default. Set VERIFY_GREENPUT_D1_ID to the reviewed test
+// store (F25) or the configured production store (F26). Never override dl-leads.
+// Supply the independent GreenPut reference:
+// --workspace-id=... --platform-lead-id=... --created-at=<lead ISO UTC>
+// --job-id=... --revision-id=... --fee-cents=... . F26 also takes
+// --payment-id=... --invoice-cents=... --settlement-receipt=<private JSON path>.
+// F26 JSON is an independently reviewed record outside the repo. Include:
+//   source 'hipowerinc', environment 'production', reviewId, attribution (direct,
+//   unknown or approved source ID), leadId (F23 numeric), createdAt (F23 UTC),
+//   receiverId, channel 'email', notificationEventId, receivedAt (F24),
+//   workspaceId, platformLeadId, revisionId, jobId, bookedAt, completedAt,
+//   feeCents, paymentId, method ('provider' or 'verified-offline'), currency 'usd',
+//   grossCents, processingCents, refundedCents, netCents, settledAt, and changes
+//   [{id, deltaCents, consentId, provenance ('homeowner' or 'staff-recorded'),
+//   approvedAt}] ordered by decision time then ID. Use UTC ISO timestamps.
+// Compare F23 and F24 first, then match the approved mapping to the GreenPut
+// job. Numeric dl-leads identifiers never stand in for platform lead IDs.
+import { spawnSync } from 'node:child_process';
+import { mkdtempDisposableSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { isAbsolute, join, relative, sep } from 'node:path';
+import { ROOT, d1, d1check, exists, fail, pass, read, skip } from './verify-lib.mjs';
+import { checkPilotLead } from './pilot-lead.mjs';
+import { checkRouting } from './verify-t26-routing.mjs';
+import { invoiceAmounts, invoiceLines } from '../../services/tenant-site/src/work-receipt.js';
+import { estimatedValueCents } from '../../apps/greenput-platform/workspace/libs/shared/pricing/src/lead.ts';
+
+// Keep the projection free of contacts, raw answers, invoice links and
+// payment credentials. Revocation AFTER booking does not waive a valid fee.
+const booking = `
+  FROM leads l
+  JOIN consumer_data_businesses b ON b.workspace_id=l.workspace_id AND b.source='hipowerinc'
+  JOIN pricing_quote_sessions q ON q.lead_id=l.id AND q.workspace_id=l.workspace_id
+  JOIN workspace_service_revisions v ON v.id=q.fsm_version_id AND v.workspace_id=l.workspace_id
+    AND v.rate_card_version_id=q.rate_card_version_id
+  JOIN consumer_service_requests r ON r.session_id=q.id AND r.revision_id=v.id
+  JOIN consumer_data_grants g ON g.id=r.grant_id AND g.workspace_id=b.workspace_id
+    AND g.tenant_id=b.tenant_id AND g.contractor_id=b.contractor_id
+  JOIN consumer_provider_links x ON x.id=g.link_id AND x.consumer_id=g.consumer_id
+    AND x.workspace_id=l.workspace_id AND x.customer_id=r.customer_id
+  JOIN consent_records c ON c.id=r.consent_id AND c.lead_id=l.id AND c.workspace_id=l.workspace_id
+  JOIN consumer_service_bookings a ON a.request_id=r.id
+  JOIN jobs j ON j.id=a.job_id AND j.workspace_id=l.workspace_id AND j.customer_id=r.customer_id
+  JOIN opportunities o ON o.id=j.opportunity_id AND o.lead_id=l.id AND o.workspace_id=l.workspace_id
+    AND o.customer_id=j.customer_id
+  JOIN lead_meter_events m ON m.lead_id=l.id AND m.workspace_id=l.workspace_id AND m.job_id=j.id`;
+
+const scope = `
+  WHERE l.workspace_id=? AND l.id=? AND l.created_at=? AND j.id=? AND v.id=?
+    AND q.status='completed' AND json_extract(q.quote_json,'$.kind')='quote'
+    AND q.quote_low>0 AND q.quote_high>=q.quote_low
+    AND q.quote_low=json_extract(q.quote_json,'$.low') AND q.quote_high=json_extract(q.quote_json,'$.high')
+    AND v.publication_id IS NOT NULL AND julianday(v.published_at)<=julianday(q.completed_at)
+    AND julianday(q.completed_at)<=julianday(a.booked_at)
+    AND julianday(l.qualified_at)<=julianday(a.booked_at)
+    AND c.purpose='quote-and-schedule' AND c.source='intake_quote'
+    AND julianday(c.granted_at)<=julianday(a.booked_at)
+    AND (c.revoked_at IS NULL OR julianday(c.revoked_at)>julianday(a.booked_at))
+    AND m.status='invoiced' AND m.payment_status='paid' AND m.refund_reason IS NULL
+    AND length(trim(m.stripe_payment_intent_id))>0 AND m.price_usd*100=?
+    AND julianday(m.invoiced_at) BETWEEN julianday(a.booked_at) AND julianday('now')
+    AND NOT EXISTS (SELECT 1 FROM deposits WHERE job_id=j.id)
+    AND NOT EXISTS (SELECT 1 FROM payments WHERE stripe_payment_intent_id=m.stripe_payment_intent_id)
+    AND NOT EXISTS (SELECT 1 FROM lead_meter_events other WHERE other.id<>m.id
+      AND (other.job_id=j.id OR (other.workspace_id=l.workspace_id AND other.lead_id=l.id)))`;
+
+// A staff mark alone is insufficient. Independently verified offline receipts
+// require their own review, never manufacture a Stripe payment for them.
+const provider = `
+    AND p.id=? AND p.status='succeeded' AND lower(p.currency)='usd'
+    AND p.amount=? AND p.amount=j.total AND julianday(p.created_at)>=julianday(j.invoiced_at)
+    AND length(trim(p.receipt_url))>0 AND length(trim(p.stripe_payment_intent_id))>0
+    AND NOT EXISTS (SELECT 1 FROM lead_meter_events WHERE stripe_payment_intent_id=p.stripe_payment_intent_id)
+    AND NOT EXISTS (SELECT 1 FROM payments other WHERE other.job_id=j.id AND other.id<>p.id
+      AND other.status<>'failed')`;
+
+const invoiceSql = offline => `SELECT q.quote_low, q.quote_high, j.total AS invoice_cents, j.invoiced_at,
+    b.contractor_id, a.booked_at, j.actual_end,
+    ${invoiceLines} AS lines,
+    (SELECT json_group_array(json_array(co.id,co.price_delta,co.decided_at,co.total_before) ORDER BY co.decided_at,co.id)
+       FROM change_orders co WHERE co.job_id=j.id AND co.workspace_id=j.workspace_id AND co.status='approved') AS changes
+  ${booking}
+  ${offline ? '' : 'JOIN payments p ON p.job_id=j.id AND p.workspace_id=j.workspace_id AND p.customer_id=j.customer_id'}
+  ${scope}
+    AND j.status IN ('invoiced','paid') AND julianday(j.actual_end)>=julianday(a.booked_at)
+    AND julianday(j.invoiced_at)>=julianday(j.actual_end)
+    ${offline ? "AND NOT EXISTS (SELECT 1 FROM payments WHERE job_id=j.id AND status<>'failed')" : provider}`;
+
+function privateReceipt(file) {
+  if (!isAbsolute(file) || !file.endsWith('.json')) return null;
+  const path = realpathSync(file);
+  const rel = relative(realpathSync(ROOT), path);
+  if (!isAbsolute(rel) && !rel.startsWith('..' + sep)) return null;
+  const info = statSync(path);
+  if (!info.isFile() || info.size > 16384) return null;
+  return JSON.parse(readFileSync(path, 'utf8'));
+}
+
+const validTime = at => typeof at === 'string' && Number.isFinite(Date.parse(at))
+  && new Date(at).toISOString() === at && Date.parse(at) <= Date.now();
+const reference = id => typeof id === 'string' && /^[\w-]{1,128}$/.test(id);
+
+// Compare a separately reviewed, redacted F26 receipt. Its provenance,
+// permissions and real customer outcome must be reviewed independently.
+function matchesReview(proof, [workspace, lead, at, job, revision, fee, payment, gross]) {
+  return proof?.source === 'hipowerinc' && proof.environment === 'production'
+    && reference(proof.reviewId) && Number.isSafeInteger(proof.leadId) && proof.leadId > 0
+    && validTime(proof.createdAt) && proof.createdAt <= at && reference(proof.attribution)
+    && proof.workspaceId === workspace && proof.platformLeadId === lead && proof.jobId === job
+    && proof.revisionId === revision && proof.feeCents === fee && proof.paymentId === payment
+    && ['provider', 'verified-offline'].includes(proof.method) && proof.currency === 'usd'
+    && proof.grossCents === gross && Number.isSafeInteger(proof.netCents) && proof.netCents > 0
+    && Number.isSafeInteger(proof.processingCents) && proof.processingCents >= 0
+    && proof.refundedCents === 0 && gross - proof.processingCents === proof.netCents
+    && validTime(proof.settledAt) && Array.isArray(proof.changes);
+}
+
+function reconcileRows(rows, proof) {
+  if (rows.length !== 1) return fail('expected one matching GreenPut receipt');
+  const row = rows[0];
+  if (!proof) return row.collected === 1 ? pass('collected once') : fail('missing collection');
+  const { amount, subtotal, issuedAt } = invoiceAmounts(row);
+  const quoted = estimatedValueCents({ low: row.quote_low, high: row.quote_high });
+  const changes = JSON.parse(row.changes);
+  if (changes.length !== proof.changes.length || row.contractor_id !== proof.receiverId ||
+      row.booked_at !== proof.bookedAt || row.actual_end !== proof.completedAt ||
+      !issuedAt || proof.settledAt < issuedAt) return fail('review does not match receiver or job timeline');
+  let agreed = quoted;
+  for (const [index, [id, delta, decided, before]] of changes.entries()) {
+    const approval = proof.changes[index];
+    if (approval?.id !== id || !reference(approval.consentId) || approval.deltaCents !== delta ||
+        before !== agreed || !['homeowner', 'staff-recorded'].includes(approval.provenance) ||
+        !Number.isSafeInteger(delta) || !Number.isSafeInteger(agreed + delta) ||
+        !validTime(approval.approvedAt) || !validTime(decided) || approval.approvedAt < row.booked_at ||
+        approval.approvedAt > decided || decided > issuedAt) return fail('missing exact change approval');
+    agreed += delta;
+  }
+  if (!Number.isSafeInteger(quoted) || !amount || amount !== subtotal || amount !== agreed || amount !== proof.grossCents) {
+    return fail('invoice does not reconcile with booked quote, changes and lines');
+  }
+  return pass('payment and invoice match the independent review');
+}
+
+async function checkAcquisition(proof, query) {
+  const lead = ['--lead-id=' + proof.leadId, '--created-at=' + proof.createdAt];
+  const intake = await checkPilotLead(lead, async (sql, judge, params) => {
+    const result = await query(sql, params);
+    if (result.skipped) return skip('F23 read unavailable');
+    if (result.error) return fail('F23 read failed');
+    return judge(result.rows);
+  });
+  if (intake.status !== 'PASS') return intake;
+  return checkRouting([...lead, '--receiver-id=' + proof.receiverId, '--operator-receipt=review'],
+    query, () => proof);
+}
+
+export async function checkPilotSettlement(args, {
+  invoice = false, check = d1check, readReceipt = privateReceipt, leads = check === d1check ? d1 : null,
+} = {}) {
+  if (args.some(arg => arg.startsWith('--live'))) return fail('read-only verifier');
+  if (!args.length) return skip('no independent GreenPut booking receipt supplied');
+  const files = args.filter(arg => arg.startsWith('--settlement-receipt='));
+  if (invoice && !files.length) return skip('independent F26 payment and receipt review missing');
+  const keys = ['workspace-id', 'platform-lead-id', 'created-at', 'job-id', 'revision-id', 'fee-cents'];
+  if (invoice) keys.push('payment-id', 'invoice-cents');
+  const params = [];
+  for (const key of keys) {
+    const found = args.filter(arg => arg.startsWith('--' + key + '='));
+    const raw = found[0]?.slice(key.length + 3);
+    const cents = key.endsWith('-cents');
+    const valid = cents ? /^[1-9]\d*$/.test(raw) && Number.isSafeInteger(Number(raw))
+      : key === 'created-at' ? validTime(raw) : reference(raw);
+    if (found.length !== 1 || !valid) return fail('missing, ambiguous or invalid ' + key);
+    params.push(cents ? Number(raw) : raw);
+  }
+  if (args.length !== keys.length + Number(invoice)) return fail('unexpected receipt fields');
+  const db = process.env.VERIFY_GREENPUT_D1_ID;
+  if (check === d1check) {
+    if (process.env.VERIFY_D1_ID) return fail('dl-leads database overrides cannot prove the pilot');
+    if (!db) return skip('select the approved GreenPut D1 explicitly');
+    const binding = file => read(platform + '/apps/api/' + file).match(/^database_id = "([\da-f-]+)"/m)?.[1];
+    const prod = binding('wrangler.toml');
+    const stage = binding('wrangler.staging.toml');
+    if (!prod || !stage || prod === stage || db !== (invoice ? prod : stage)) {
+      return fail('wrong GreenPut environment');
+    }
+  }
+  try {
+    const proof = invoice && readReceipt(files[0].slice('--settlement-receipt='.length));
+    if (invoice && !matchesReview(proof, params)) return fail('invalid or mismatched settlement review');
+    if (invoice) {
+      const routed = await checkAcquisition(proof, leads);
+      if (routed.status !== 'PASS') return routed;
+    }
+    const offline = proof?.method === 'verified-offline';
+    const sql = invoice ? invoiceSql(offline) : 'SELECT 1 AS collected ' + booking + scope;
+    return await check(sql, rows => reconcileRows(rows, proof), offline ? params.slice(0, 6) : params, db);
+  } catch {
+    return fail('could not reconcile the scoped receipt');
+  }
+}
+
+const platform = 'apps/greenput-platform/workspace';
+export function runPilotSuite(name) {
+  const runner = 'node_modules/vitest/vitest.mjs';
+  if (!exists(platform + '/' + runner)) return skip('install the nested GreenPut workspace for the isolated tests');
+  const fees = name === 'fees';
+  const files = fees ? ['lead-fee-booking.spec.ts', 'lead-fee-billing.spec.ts', 'lead-meter.spec.ts'] : ['commercial-journey.spec.mjs'];
+  const config = fees ? 'apps/api/vitest.config.ts' : '../../../services/tenant-site/test/commerce.config.mjs';
+  using temp = mkdtempDisposableSync(join(tmpdir(), 'pilot-settlement-'));
+  const output = join(temp.path, 'results.json');
+  // Never forward D1 credentials, provider settings or opt-in browser flags to the tests.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+    /^(path|home|userprofile|systemroot|temp|tmp|tmpdir|localappdata)$/i.test(key)));
+  const run = spawnSync(process.execPath,
+    [runner, 'run', '--config', config, '--reporter=json', '--outputFile', output, ...files],
+    { cwd: join(ROOT, platform), env, timeout: 180000 });
+  if (run.status !== 0) return fail('isolated GreenPut tests failed to run or failed assertions');
+  let results;
+  try { results = JSON.parse(readFileSync(output, 'utf8')); } catch { return fail('invalid Vitest report'); }
+  const suites = results.testResults;
+  if (!results.success || !Array.isArray(suites) || suites.length !== files.length ||
+      files.some(file => !suites.some(s => s.name.endsWith(file) && s.status === 'passed'
+        && s.assertionResults.length && s.assertionResults.every(test => test.status === 'passed')))) {
+    return fail('missing, failed or skipped GreenPut tests');
+  }
+  return pass(results.numPassedTests + ' isolated tests passed');
+}

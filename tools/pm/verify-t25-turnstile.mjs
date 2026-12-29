@@ -11,6 +11,7 @@ import { checkPilotLead } from './pilot-lead.mjs';
 const SITE = 'hipowerinc.com';
 const TEST_KEYS = /^[123]x0{4,}/; // Cloudflare Turnstile dummy keys
 const live = process.argv.includes('--live');
+const reference = process.argv.slice(2).filter(arg => arg !== '--live');
 const rep = createReport('T25 (F23)');
 console.log('T25 Verification: live Turnstile and first real hipowerinc lead in D1\n');
 
@@ -52,16 +53,17 @@ if (live) {
   });
 }
 
-await rep.check('AC3 the Turnstile result is stored with each lead row in D1', async () =>
-  d1check('PRAGMA table_info(leads)', (rows) => {
+await rep.check('AC3 and AC4 the verified, consented request and both Turnstile columns match', async () => {
+  if (process.env.VERIFY_D1_ID) return fail('a database override cannot prove the pilot');
+  const receipt = await checkPilotLead(reference);
+  if (receipt.status !== 'PASS') return receipt;
+  return d1check('PRAGMA table_info(leads)', (rows) => {
     const cols = rows.map((c) => c.name);
     return cols.includes('turnstile') && cols.includes('turnstile_verified_at')
       ? pass('result and verification time columns present')
       : fail('missing Turnstile result or verification time column');
-  }));
-
-await rep.check('AC4 the independently identified HiPower pilot receipt matches a verified, consented lead',
-  () => checkPilotLead(process.argv.slice(2)));
+  });
+});
 
 await rep.check('AC5 Turnstile secrets are declared in the Doppler-synced manifest and no secret literal is committed', async () => {
   const man = read('tools/secrets/manifest.json');
