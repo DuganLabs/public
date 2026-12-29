@@ -37,10 +37,11 @@ export function classifyInviteError(err: unknown): InviteFailure {
 }
 
 export const INVITE_MESSAGES: Record<InviteFailure, string> = {
-  used: 'This invitation has already been used. Sign in with the passkey that was created, or ask a teammate with owner or admin access to invite you again.',
+  used: 'This invitation has already been used. Sign in with your saved passkey. If you never created one, open Settings → Security on a device where you’re still signed in or contact your workspace administrator.',
   expired:
     'This invitation has expired. Ask a teammate with owner or admin access to invite you again.',
-  enrolled: 'This account already has a passkey. Sign in with it instead.',
+  enrolled:
+    'This account already has a passkey. Use your saved GreenPut passkey to sign in on this device.',
   missing:
     'This invitation link is not valid. Ask a teammate with owner or admin access to invite you again.',
 };
@@ -58,8 +59,8 @@ export function renderAcceptInviteRoute(
   const failure = signal<InviteFailure | null>(null);
   const preview = signal<InvitationPreview | null>(null);
 
-  const { root, card } = buildAuthCard({
-    heading: 'Greenput',
+  const { root, card, lede } = buildAuthCard({
+    heading: 'GreenPut',
     lede: 'You have been invited to join a team.',
     testId: 'accept-invite',
   });
@@ -96,17 +97,17 @@ export function renderAcceptInviteRoute(
     },
     'Go to Settings → Security',
   );
-  const footer = el(
-    'footer',
-    { 'data-bn-auth-footer': '' },
-    el('a', { href: '/login' }, 'Already have a passkey? Sign in'),
-  );
+  const acceptActions = el('div', { 'data-bn-auth-actions': '' }, button);
+  const signIn = el('a', { href: '/login' }, 'Already have a passkey? Sign in');
+  const recover = el('a', { href: '/recover' }, "Can't use your passkey?");
+  const footer = el('footer', { 'data-bn-auth-footer': '' }, signIn);
 
   card.append(
     who,
     errorBanner,
     liveStatus,
-    el('div', { 'data-bn-auth-actions': '' }, button, settingsLink),
+    acceptActions,
+    settingsLink,
     footer,
   );
 
@@ -117,12 +118,22 @@ export function renderAcceptInviteRoute(
       const p = preview();
       const current = phase();
       const f = failure();
+      const existingAccount =
+        current === 'invalid' && (f === 'used' || f === 'enrolled');
+      lede.hidden = current === 'invalid';
+      signIn.textContent = existingAccount
+        ? 'Sign in to the Business portal'
+        : 'Already have a passkey? Sign in';
+      if (existingAccount) footer.append(recover);
+      else recover.remove();
 
-      who.textContent = p
-        ? `Hi ${p.firstName}, you have been invited to join ${p.workspaceName}. Create a passkey to finish — it is how you will sign in.`
-        : current === 'loading'
-          ? 'Checking your invitation…'
-          : '';
+      who.textContent =
+        p && current !== 'invalid'
+          ? `Hi ${p.firstName}, you have been invited to join ${p.workspaceName}. Create a passkey to finish — it is how you will sign in.`
+          : current === 'loading'
+            ? 'Checking your invitation…'
+            : '';
+      who.hidden = !who.textContent;
 
       if (current === 'invalid' && f) {
         errorBanner.textContent = INVITE_MESSAGES[f];
@@ -139,6 +150,8 @@ export function renderAcceptInviteRoute(
       const usable = current === 'ready';
       button.disabled = !usable;
       button.hidden = current === 'invalid' || current === 'enrol-failed';
+      // The shared action wrapper also hides the styled inline-flex button.
+      acceptActions.hidden = button.hidden;
       if (busy) {
         button.setAttribute('aria-busy', 'true');
         button.textContent =
