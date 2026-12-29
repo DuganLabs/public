@@ -44,8 +44,9 @@ async function fixture(t) {
     if (params[0] !== 12 || params[1] !== lead.created_at) return { rows: [] };
     if (params.length === 2) return { rows: [{ id: 12, created_at: lead.created_at }] };
     if (params[2] !== 1) return { rows: [] };
-    return { rows: [{ id: 20, outcome: 'route', retry: null, at: lead.created_at },
-      { id: 21, outcome: 'accepted', retry: null, at: lead.created_at }] };
+    const pilot = { lead_id: 12, created_at: lead.created_at };
+    return { rows: [{ ...pilot, id: 20, outcome: 'route', retry: null, at: lead.created_at },
+      { ...pilot, id: 21, outcome: 'accepted', retry: null, at: lead.created_at }] };
   };
   const paid = () => [...args, '--payment-id=fixture-payment', '--invoice-cents=' + proof.grossCents, '--settlement-receipt=mock'];
   const verify = async (invoice = false, input = invoice ? paid() : args) =>

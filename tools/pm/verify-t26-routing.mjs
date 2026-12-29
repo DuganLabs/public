@@ -8,12 +8,15 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, relative, sep } from 'node:path';
 import { SMS_NOTIFY_ENABLED } from '../../services/leads/src/routing.js';
+import { checkPilotLead } from './pilot-lead.mjs';
 import { createReport, pass, fail, skip, runTests, d1, ROOT } from './verify-lib.mjs';
 
 // Read only the selected lead. Classify in D1 so no addresses, raw errors or free-form
 // metadata leave the store. Keep mismatched events in the result to detect extra sends.
-const routingSql = `
-  SELECT e.id, e.at, CASE
+// Join the shared F23 projection in this same read. Only the verifier supplies
+// SQL here. The caller's lead, timestamp and receiver stay bound parameters.
+const routingSql = pilotSql => `
+  SELECT pilot.id AS lead_id, pilot.created_at, e.id, e.at, CASE
     WHEN e.tenant_id IS NOT t.id OR NOT json_valid(e.meta) THEN 'invalid'
     WHEN e.type = 'notify_failed' AND json_extract(e.meta, '$.channel') = 'email'
       AND json_type(e.meta, '$.contractorId') IS NULL
@@ -39,16 +42,12 @@ const routingSql = `
       THEN 'rejected'
     ELSE 'invalid'
   END AS outcome, CASE WHEN json_valid(e.meta) THEN json_type(e.meta, '$.retry') END AS retry
-  FROM leads l JOIN tenants t ON t.id = l.tenant_id AND t.slug = l.source
+  FROM (${pilotSql}) pilot
+  JOIN leads l ON l.id = pilot.id
+  JOIN tenants t ON t.id = l.tenant_id AND t.slug = l.source
   JOIN contractors c ON c.tenant_id = t.id AND c.active = 1 AND length(trim(c.notify_email)) > 0
   JOIN lead_events e ON e.lead_id = l.id
-  WHERE l.id = ? AND l.created_at = ? AND c.id = ?
-    AND l.source = 'hipowerinc' AND l.host IN ('hipowerinc.com', 'www.hipowerinc.com')
-    AND l.status = 'confirmed' AND l.duplicate_of IS NULL AND l.turnstile = 'pass'
-    AND julianday(l.turnstile_verified_at) IS NOT NULL
-    AND (length(trim(l.service)) > 0 OR length(trim(l.phone)) > 0 OR length(trim(l.zip)) > 0)
-    AND trim(l.email) NOT LIKE 'synthetic+%' AND l.email NOT LIKE '%test%'
-    AND trim(l.email) NOT LIKE '%@duganlabs.com'
+  WHERE c.id = ?
     AND e.type IN ('routed', 'unrouted', 'duplicate', 'notified', 'notify_failed')
   ORDER BY e.id`;
 
@@ -74,10 +73,22 @@ export async function checkRouting(args, query = d1, readReceipt = privateReceip
     return fail('invalid or ambiguous pilot reference');
   }
   try {
-    const result = await query(routingSql, [+lead, created, +receiver]);
-    if (result.error) return fail('D1 read failed');
-    if (result.skipped) return skip('D1 read unavailable');
-    const rows = result.rows.filter(e => e.outcome !== 'unrelated');
+    const reference = ['--lead-id=' + lead, '--created-at=' + created];
+    let history;
+    const intake = await checkPilotLead(reference, async (sql, judge, params) => {
+      const result = await query(routingSql(sql), [...params, +receiver]);
+      if (result.error) return fail('D1 read failed');
+      if (result.skipped) return skip('D1 read unavailable');
+      history = result.rows;
+      if (!history.length) return fail('missing consented pilot route');
+      const { lead_id: id, created_at } = history[0];
+      if (history.some(row => row.lead_id !== id || row.created_at !== created_at)) {
+        return fail('mixed pilot references');
+      }
+      return judge([{ id, created_at }]);
+    });
+    if (intake.status !== 'PASS') return intake;
+    const rows = history.filter(e => e.outcome !== 'unrelated');
     if (rows[0]?.outcome !== 'route' || rows.at(-1)?.outcome !== 'accepted') {
       return fail('missing or conflicting pilot route and operator email evidence');
     }
