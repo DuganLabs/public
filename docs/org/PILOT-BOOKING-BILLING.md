@@ -1,6 +1,6 @@
 # Pilot booking and billing (HiPowerInc)
 
-Decisions for `services/leads` (dl-leads), pilot rate $1 per committed booking.
+**Historical pilot implementation, not current policy.** Warren affirmed canonical v14 on Dec 28, 2026. HiPower differs only by configured lead rate; one immediate merchant PaymentIntent per lead and receiving workspace at committed booking, no homeowner deposits, ordinary cancellations/no-shows/withdrawal do not waive/refund; only fraud/platform fault may reverse. See [canonical fee billing](../../apps/greenput-platform/workspace/docs/billing-lead-fees.md), [T971010](../../apps/greenput/pm/cards/T971010.md) and [F26](../../apps/greenput/pm/briefs/F26-first-lead-to-paid-invoice.md). The older invoice and cancellation mechanisms below are retained for historical source reconciliation, not use or authorization.
 
 - **Booking.** One `bookings` row per routed lead. The contractor accepts from a signed link in the alert email, which emails the homeowner a signed confirm link. The booking is `committed` only when both have confirmed, in either order. GET on a link only describes it; POST acts, so mail scanners cannot confirm. Each step writes `lead_events`.
 - **Links.** HMAC-SHA256 over `{lead, action, expiry}` with `BOOKING_LINK_SECRET` (Doppler `duganlabs`, `prd_leads` and `stg_leads`), 14 day expiry, one action each: `confirm_contractor`, `confirm_homeowner`, `cancel_contractor`, `cancel_homeowner`, `spam`.
