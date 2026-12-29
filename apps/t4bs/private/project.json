@@ -27,8 +27,13 @@
     "test": {
       "executor": "nx:run-commands",
       "cache": true,
+      "dependsOn": ["build"],
       "inputs": ["game"],
-      "options": { "cwd": "apps/t4bs/private", "command": "pnpm test" }
+      "options": {
+        "cwd": "apps/t4bs/private",
+        "command": "pnpm test",
+        "env": { "T4BS_TEST_PAGES_BUILD": "1" }
+      }
     },
     "build": {
       "executor": "nx:run-commands",
