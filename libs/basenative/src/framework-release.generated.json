@@ -370,6 +370,7 @@
       ]
     ],
     "pending": [
+      "keep-dialog-context.md",
       "preserve-builder-editing.md"
     ]
   },

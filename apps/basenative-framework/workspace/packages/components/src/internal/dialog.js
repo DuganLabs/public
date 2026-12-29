@@ -65,12 +65,15 @@ export function createDialogBehavior(props) {
     return Boolean(resolveDialog(from)?.open);
   }
 
-  /* A click that lands on the dialog element itself is a backdrop
-     click — the content is inside it, so target === currentTarget
-     only for the backdrop. */
+  /* The backdrop, padding and gaps all target the dialog itself.
+     Only a click outside its border box should dismiss it. */
   /** @param {MouseEvent} event */
   function onBackdropClick(event) {
-    if (event.target === event.currentTarget) close(event);
+    if (event.target !== event.currentTarget) return;
+    const box = eventElement(event.currentTarget)?.getBoundingClientRect?.();
+    if (box && event.clientX >= box.left && event.clientX <= box.right &&
+        event.clientY >= box.top && event.clientY <= box.bottom) return;
+    close(event);
   }
 
   /* The dialog's own click contract, delegated at its root: a
@@ -80,10 +83,7 @@ export function createDialogBehavior(props) {
      from here. */
   /** @param {MouseEvent} event */
   function onClick(event) {
-    if (event.target === event.currentTarget) {
-      close(event);
-      return;
-    }
+    if (event.target === event.currentTarget) return onBackdropClick(event);
     const button = eventElement(event.target)?.closest('button');
     if (!button) return;
     const header = eventElement(event.currentTarget)?.querySelector?.('header');

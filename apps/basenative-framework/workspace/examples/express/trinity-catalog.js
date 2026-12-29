@@ -1349,14 +1349,18 @@ export const trinityDemos = {
   },
   dialog: (r, _vm, live) => {
     const closeHtml = r('button', { label: 'Close', variant: 'ghost' });
+    // Only Cancel submits to the dialog. The example actions stay inert.
+    const cancelHtml = `<form method="dialog">${r('button', {
+      label: 'Cancel',
+      variant: 'ghost',
+      type: 'submit',
+    })}</form>`;
     const archive = {
       id: 'demo-archive-dialog',
       title: 'Archive this job?',
       body: 'Archived jobs leave the board but keep their history.',
       closeHtml,
-      footerHtml:
-        r('button', { label: 'Cancel', variant: 'ghost' }) +
-        r('button', { label: 'Archive', variant: 'primary' }),
+      footerHtml: cancelHtml + r('button', { label: 'Archive', variant: 'primary' }),
     };
     const destructive = {
       id: 'demo-delete-dialog',
@@ -1364,8 +1368,7 @@ export const trinityDemos = {
       variant: 'destructive',
       body: 'The destructive variant re-points the dialog tokens by scope — the footer button below is a plain default button.',
       closeHtml,
-      footerHtml:
-        r('button', { label: 'Cancel', variant: 'ghost' }) + r('button', { label: 'Delete lead' }),
+      footerHtml: cancelHtml + r('button', { label: 'Delete lead' }),
     };
     live?.({ name: 'dialog', props: archive });
     live?.({
