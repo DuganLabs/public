@@ -52,6 +52,22 @@ test('a pending main build cannot be displaced by a completion event or by the n
   }
 });
 
+test('the required jobs retry only the pinned affected-SHA lookup and fail on a second error', () => {
+  for (const job of [root.jobs.verify, root.jobs.e2e]) {
+    const steps = job.steps;
+    const lookups = steps.filter(step => step.uses?.startsWith('nrwl/nx-set-shas@'));
+    assert.equal(lookups.length, 2);
+    const [first, retry] = lookups;
+    assert.equal(first.id, 'nx_shas');
+    assert.equal(first['continue-on-error'], true);
+    assert.equal(retry.if, "steps.nx_shas.outcome == 'failure'");
+    assert.equal(retry['continue-on-error'], undefined);
+    assert.equal(retry.uses, first.uses);
+    assert.equal(steps.indexOf(retry), steps.indexOf(first) + 1);
+    assert.ok(steps.slice(steps.indexOf(retry) + 1).some(step => step.run?.includes('nx affected')));
+  }
+});
+
 test('manual and automatic releases share the same target locks across workflows', () => {
   const lock = (job, group, environment) => {
     assert.equal(job.environment, environment);
