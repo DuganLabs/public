@@ -24,6 +24,19 @@ const sha = value => createHash('sha256').update(value).digest('hex');
 const require = createRequire(import.meta.url);
 const cli = resolve('node_modules/wrangler/bin/wrangler.js');
 const schemaSource = 'a20a7f298fe602b0871370699c7d15077f77997e';
+const firstRun = '52448414731';
+const retained = {
+  ids: {
+    site: '2276370b-8215-4fa9-bc87-ac8e18e6f737',
+    account: '7e38ee32-ee6f-4fd0-8a5b-f86b63498f51',
+    leads: 'ec263418-9a6e-4ba9-b1b4-ed15f1ccba67',
+  },
+  versions: {
+    [leads]: '8103eda9-6d7f-40ca-86af-46a88059c412',
+    [tenant]: '4e1bf532-b70c-4df8-a503-044a53cf4428',
+    [runner]: '740b8d05-ca4a-486c-bb93-3aa3b991c2fe',
+  },
+};
 
 export function readerConfigs(ids, run) {
   assert.deepEqual(Object.keys(ids).sort(), [...suffixes].sort());
@@ -41,7 +54,7 @@ export function readerConfigs(ids, run) {
   };
   return Object.fromEntries(workers.map(name => [name, {
     name, main: 'isolated-reader-runtime.mjs', compatibility_date: '2026-11-01',
-    compatibility_flags: ['nodejs_compat'], workers_dev: false, preview_urls: false, routes: [],
+    compatibility_flags: ['nodejs_compat', 'fetch_redirect_error'], workers_dev: false, preview_urls: false, routes: [],
     observability: { enabled: false }, no_bundle: true, find_additional_modules: true,
     rules: [{ type: 'ESModule', globs: ['*.mjs'], fallthrough: true }], ...configs[name],
   }]));
@@ -146,6 +159,38 @@ async function provision() {
   return ids;
 }
 
+async function reconcile() {
+  const { ids, versions } = retained;
+  const previous = readerConfigs(ids, firstRun);
+  for (const config of Object.values(previous)) config.compatibility_flags = ['nodejs_compat'];
+  assert.deepEqual(await audit(previous, ids), versions, 'Previous private reader versions changed');
+  const { result: prior } = await request('/workflows/' + workflow + '/instances/reader-proof-' + firstRun);
+  assert.ok(prior.status === 'errored' && prior.error?.message === 'Reader proof: owner withdrawal form',
+    'Initial reader run did not stop before withdrawal');
+  for (const part of suffixes) {
+    const { result } = await request(store(ids[part]));
+    assert.equal(result.uuid, ids[part]);
+    assert.equal(result.name, name(part));
+  }
+  const subject = 'reader-proof-lost-' + firstRun;
+  assert.deepEqual(await query(ids.site, `
+    SELECT (SELECT COUNT(*) FROM tenant_site_configs) AS sites,
+      (SELECT COUNT(*) FROM leads) AS leads
+  `), [{ sites: 1, leads: 0 }]);
+  assert.deepEqual(await query(ids.account, `
+    SELECT (SELECT COUNT(*) FROM consumer_accounts) AS accounts,
+      (SELECT COUNT(*) FROM consumer_accounts WHERE id='${subject}' AND email='${subject}@example.com') AS fixture,
+      (SELECT COUNT(*) FROM consumer_data_subject_links WHERE consumer_id='${subject}') AS linked
+  `), [{ accounts: 1, fixture: 1, linked: 1 }]);
+  assert.deepEqual(await query(ids.leads, `
+    SELECT (SELECT COUNT(*) FROM leads) AS leads,
+      (SELECT COUNT(*) FROM leads WHERE email='${subject}@example.com' AND status='pending') AS pending,
+      (SELECT COUNT(*) FROM dsar_requests WHERE status='verified') AS verified,
+      (SELECT COUNT(*) FROM compliance_audit_log WHERE event_action='reader_account_unsubscribe') AS withdrawals
+  `), [{ leads: 2, pending: 2, verified: 1, withdrawals: 0 }]);
+  return ids;
+}
+
 async function query(id, sql) {
   const { result } = await request(store(id) + '/query', 'POST', { sql });
   assert.ok(Array.isArray(result) && result.length > 0 && result.every(row => row.success === true));
@@ -153,7 +198,7 @@ async function query(id, sql) {
 }
 const fingerprint = rows => sha(JSON.stringify(rows.map(({ name, type, sql }) => [name, type, sql?.replace(/\s+/g, ' ').trim()])));
 
-async function prepareStores(ids) {
+async function checkStores(ids, prepared) {
   const { buildSeedSql, loadAllDomainConfigs } = await import('../greenput/seed-all-domains.mjs');
   const configured = loadAllDomainConfigs().filter(site => site.slug === 'greenput');
   assert.equal(configured.length, 1);
@@ -165,10 +210,9 @@ async function prepareStores(ids) {
     try {
       for (const { sql } of [...baseline, ...candidates]) {
         local.exec(sql);
-        await query(ids[part], sql);
+        if (!prepared) await query(ids[part], sql);
       }
-      const seed = part === 'site' ? buildSeedSql(configured) : '';
-      if (seed) await query(ids[part], seed);
+      if (!prepared && part === 'site') await query(ids[part], buildSeedSql(configured));
       const schema = fingerprint(local.prepare(schemaQuery).all());
       assert.equal(fingerprint(await query(ids[part], schemaQuery)), schema, 'Reader fixture schema mismatch');
       const ledger = await query(ids[part], ledgerQuery(base));
@@ -191,17 +235,19 @@ async function main() {
     return;
   }
   authorizeRolePreflight(process.env, source);
-  assert.equal(process.env.STAGE_SCOPE, 'reader-withdrawal-proof');
+  const recovering = process.env.STAGE_SCOPE === 'reconcile-reader-proof';
+  assert.ok(recovering || process.env.STAGE_SCOPE === 'reader-withdrawal-proof', 'Unexpected reader proof scope');
   assert.equal(process.env.CLOUDFLARE_ACCOUNT_ID, account);
   assert.ok(process.env.CLOUDFLARE_API_TOKEN, 'Missing staging credential');
   const input = JSON.parse(readFileSync(resolve(dir, 'receipt.json')));
   const instance = 'reader-proof-' + run;
   const receipt = { version: 1, source, input, instance, state: 'checking dedicated D1 isolation' };
   try {
-    const ids = await provision();
+    const ids = recovering ? await reconcile() : await provision();
     receipt.databases = ids;
-    receipt.state = 'preparing dedicated synthetic schemas';
-    receipt.schema = await prepareStores(ids);
+    if (recovering) receipt.reconciled = { run: firstRun, versions: retained.versions, withdrawals: 0 };
+    receipt.state = recovering ? 'verifying existing dedicated schemas' : 'preparing dedicated synthetic schemas';
+    receipt.schema = await checkStores(ids, recovering);
     const configs = readerConfigs(ids, run);
     for (const config of Object.values(configs)) {
       receipt.state = 'uploading ' + config.name;

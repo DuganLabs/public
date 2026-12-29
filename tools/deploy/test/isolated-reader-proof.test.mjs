@@ -25,6 +25,7 @@ test('private reader roles have only intended stores and internal bindings', () 
     assert.equal(config.preview_urls, false);
     assert.deepEqual(config.routes, []);
     assert.equal(config.send_email, undefined);
+    assert.ok(config.compatibility_flags.includes('fetch_redirect_error'));
   }
   assert.deepEqual(configs['gp-reader-proof-leads'].d1_databases.map(x => x.database_id), [ids.leads]);
   assert.deepEqual(configs['gp-reader-proof-tenant'].d1_databases.map(x => x.database_id), [ids.site, ids.account]);
@@ -85,7 +86,7 @@ test('reader rehearsal uses the paired application handlers with separate transa
       }, fixture, secret, failure),
     });
     assert.deepEqual(result, {
-      lost: { status: 503, retry: 409, sellerAudits: 1, otherSeller: 'pending', selectedSeller: 'confirmed' },
-      revoked: { status: 409, retry: 403, sellerAudits: 1, otherSeller: 'pending', selectedSeller: 'unsubscribed' },
+      lost: { status: 503, retry: 409, sellerAudits: 1, otherSeller: 'pending', selectedSeller: 'confirmed', outboundDelivery: 'blocked' },
+      revoked: { status: 409, retry: 403, sellerAudits: 1, otherSeller: 'pending', selectedSeller: 'unsubscribed', outboundDelivery: 'blocked' },
     });
   });

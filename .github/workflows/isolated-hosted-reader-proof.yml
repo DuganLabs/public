@@ -15,7 +15,7 @@ on:
         description: Synthetic withdrawal, reconciliation and audit proof only
         required: true
         type: choice
-        options: [hold, reader-withdrawal-proof]
+        options: [hold, reader-withdrawal-proof, reconcile-reader-proof]
         default: hold
 permissions:
   contents: read
@@ -44,7 +44,7 @@ jobs:
       - run: node --test tools/deploy/test/isolated-reader-proof.test.mjs
       - run: node tools/deploy/isolated-reader-deploy.mjs --prepare
   rehearsal:
-    if: github.event_name == 'workflow_dispatch' && github.repository == 'DuganLabs/public' && github.ref == 'refs/heads/main' && github.actor_id == '23459839' && github.run_attempt == 1 && inputs.source == github.sha && inputs.scope == 'reader-withdrawal-proof'
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'DuganLabs/public' && github.ref == 'refs/heads/main' && github.actor_id == '23459839' && github.run_attempt == 1 && inputs.source == github.sha && (inputs.scope == 'reader-withdrawal-proof' || inputs.scope == 'reconcile-reader-proof')
     runs-on: ubuntu-24.04
     environment: staging
     timeout-minutes: 15
