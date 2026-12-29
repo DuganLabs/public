@@ -50,12 +50,18 @@ async function fixture(t) {
   const paid = () => [...args, '--payment-id=fixture-payment', '--invoice-cents=' + proof.grossCents, '--settlement-receipt=mock'];
   const verify = async (invoice = false, input = invoice ? paid() : args) =>
     (await checkPilotSettlement(input, { invoice, check, leads, readReceipt: () => proof })).status;
+  // The real Worker stamps the booking with Node's clock. SQLite can trail
+  // it on Windows. Wait only for the database clock to reach the booking.
+  const reached = db.prepare("SELECT julianday('now') >= julianday(?) AS ready");
+  for (let n = 0; n < 50 && !reached.get(proof.bookedAt).ready; n++) {
+    await new Promise(resolve => setTimeout(resolve, 2));
+  }
+  assert.equal(reached.get(proof.bookedAt).ready, 1);
   function collect() {
     db.prepare(`UPDATE lead_meter_events SET status='invoiced',payment_status='paid',
-      stripe_payment_intent_id='intent-fixture-fee',invoiced_at=?`).run(new Date().toISOString());
+      stripe_payment_intent_id='intent-fixture-fee',invoiced_at=?`).run(proof.bookedAt);
   }
   function invoice() {
-    // SQLite and Node can read different clock resolutions on Windows.
     // Construct the test timeline with the same clock as the approvals.
     proof.completedAt = new Date().toISOString();
     proof.settledAt = proof.completedAt;

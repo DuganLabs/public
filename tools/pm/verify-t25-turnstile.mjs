@@ -2,11 +2,12 @@
 // PM: verify greenput T25 (brief F23): live Turnstile + first real hipowerinc lead in D1. Fail closed.
 // Read-only by default: it never POSTs /api/lead unless --live is given, and --live sends only a
 // synthetic+ address with a deliberately invalid Turnstile token (no bypass), which must be rejected.
-//   node tools/pm/verify-t25-turnstile.mjs --lead-id=<id> --created-at=<UTC ISO timestamp> [--live]
-// Supply the independently identified F23 pilot receipt. Without it AC4 stays incomplete.
+//   node tools/pm/verify-t25-turnstile.mjs --lead-id=<id> --created-at=<UTC ISO timestamp> --intake-receipt=<absolute private JSON path> [--live]
+// No arguments stays offline. See pilot-intake.mjs for the reviewed F23 mapping.
+// Select the production GreenPut store explicitly via VERIFY_GREENPUT_D1_ID.
 //   D1 checks need read credentials: doppler run -p duganlabs -c repository -- node tools/pm/verify-t25-turnstile.mjs
 import { createReport, pass, fail, skip, read, runTests, d1check, get } from './verify-lib.mjs';
-import { checkPilotLead } from './pilot-lead.mjs';
+import { checkPilotIntake } from './pilot-intake.mjs';
 
 const SITE = 'hipowerinc.com';
 const TEST_KEYS = /^[123]x0{4,}/; // Cloudflare Turnstile dummy keys
@@ -18,6 +19,7 @@ console.log('T25 Verification: live Turnstile and first real hipowerinc lead in 
 const prodKey = () => (read('services/tenant-site/wrangler.toml').split(/^\[env\./m)[0].match(/^TURNSTILE_SITE_KEY\s*=\s*"([^"]+)"/m) ?? [])[1] ?? '';
 
 await rep.check('AC1a hipowerinc.com serves the lead form with the live (non-test) Turnstile sitekey from wrangler.toml', async () => {
+  if (!live && !reference.length) return skip('no pilot reference or live form check requested');
   const key = prodKey();
   if (!key) return fail('no production TURNSTILE_SITE_KEY in services/tenant-site/wrangler.toml');
   if (TEST_KEYS.test(key)) return fail('sitekey is a Turnstile test key');
@@ -53,10 +55,9 @@ if (live) {
   });
 }
 
+const intake = await checkPilotIntake(reference);
 await rep.check('AC3 and AC4 the verified, consented request and both Turnstile columns match', async () => {
-  if (process.env.VERIFY_D1_ID) return fail('a database override cannot prove the pilot');
-  const receipt = await checkPilotLead(reference);
-  if (receipt.status !== 'PASS') return receipt;
+  if (intake.lead.status !== 'PASS') return intake.lead;
   return d1check('PRAGMA table_info(leads)', (rows) => {
     const cols = rows.map((c) => c.name);
     return cols.includes('turnstile') && cols.includes('turnstile_verified_at')
@@ -71,5 +72,8 @@ await rep.check('AC5 Turnstile secrets are declared in the Doppler-synced manife
   for (const f of ['services/leads/wrangler.toml', 'services/tenant-site/wrangler.toml']) if (/^\s*TURNSTILE_SECRET/m.test(read(f))) return fail('secret set in ' + f);
   return pass('secret names only');
 });
+
+await rep.check('AC6 the reviewed first-party source and exact published service match the intake and quote',
+  () => intake.service);
 
 process.exit(rep.finish());

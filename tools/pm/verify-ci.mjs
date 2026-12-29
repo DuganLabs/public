@@ -44,7 +44,10 @@ function run(args) {
 
 export function main(log = console.log) {
   let failed = false;
-  const selfTests = ['tools/pm/verify-failclosed.test.mjs', 'tools/pm/verify-ci.test.mjs', 'tools/pm/pilot-settlement.test.mjs'];
+  const selfTests = [
+    'tools/pm/verify-failclosed.test.mjs', 'tools/pm/verify-ci.test.mjs',
+    'tools/pm/pilot-intake.test.mjs', 'tools/pm/pilot-settlement.test.mjs',
+  ];
   for (const selfTest of selfTests) {
   if (existsSync(path.join(ROOT, selfTest))) {
     const r = run(['--test', selfTest]);
