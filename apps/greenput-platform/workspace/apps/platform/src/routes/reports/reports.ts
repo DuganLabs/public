@@ -208,7 +208,7 @@ export function renderReportsRoute(deps: PlatformDeps): RouteView {
   );
 
   // ── tabs ───────────────────────────────────────────────────────────────
-  const tabs = el('div', { 'data-bn-segmented': '', role: 'tablist' });
+  const tabs = el('div', { 'data-bn-segmented': 'balanced', role: 'tablist' });
   function renderTabs(active: TabName): void {
     clear(tabs);
     for (const t of TABS) {
