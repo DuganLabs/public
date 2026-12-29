@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
+import { crc32, deflateSync } from 'node:zlib';
 
 const run = promisify(execFile);
 const hash = (bytes, format = 'hex') => createHash('sha256').update(bytes).digest(format);
@@ -19,13 +20,42 @@ const types = {
   '/apple-touch-icon.png': 'image/png',
 };
 
-export async function startFixture() {
+// Separate disposable jobs distinguish the selected resource from prefetches.
+// No rasterizer, system font or package installation in the macOS job.
+function solid(size, rgb) {
+  function uint(n) { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; }
+  function chunk(tag, data) {
+    const payload = Buffer.concat([Buffer.from(tag), data]);
+    return Buffer.concat([uint(data.length), payload, uint(crc32(payload))]);
+  }
+  const row = Buffer.concat([Buffer.of(0), Buffer.alloc(size * 4, Buffer.from([...rgb, 255]))]);
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'),
+    chunk('IHDR', Buffer.concat([uint(size), uint(size), Buffer.of(8, 6, 0, 0, 0)])),
+    chunk('IDAT', deflateSync(Buffer.concat(Array(size).fill(row)))), chunk('IEND', Buffer.alloc(0))]);
+}
+
+function colorProbe(files) {
+  const svg = files.get('/favicon.svg').toString();
+  assert.ok(svg.includes('#000000') && svg.includes('#ffffff'));
+  files.set('/favicon.svg', Buffer.from(svg.replace('#000000', '#0000ff').replace('#ffffff', '#00ffff')));
+  files.set('/favicon-light.png', solid(32, [0, 255, 0]));
+  files.set('/favicon-dark.png', solid(32, [255, 0, 255]));
+  files.set('/apple-touch-icon.png', solid(180, [255, 128, 0]));
+  const icon = solid(32, [255, 0, 0]);
+  const header = Buffer.from('00000100010020200000010020000000000016000000', 'hex');
+  header.writeUInt32LE(icon.length, 14);
+  files.set('/favicon.ico', Buffer.concat([header, icon]));
+}
+
+export async function startFixture(mode = 'original') {
+  assert.ok(['original', 'probe'].includes(mode));
   const render = readFileSync('libs/basenative/src/render.js', 'utf8');
   const links = render.match(/export const siteIconLinks = html`([^`]+)`;/)?.[1];
   assert.ok(links && links.split(/\r?\n/).every(line => /^<link [^<>]+>$/.test(line)));
   assert.deepEqual([...links.matchAll(/href="([^"]+)"/g)].map(m => m[1]), Object.keys(types));
   const files = new Map(Object.keys(types).map(path =>
     [path, readFileSync('services/tenant-site/tenants/basenative/brand' + path)]));
+  if (mode === 'probe') colorProbe(files);
   const tag = 'BN-' + randomBytes(5).toString('hex');
   const pages = new Set(), requested = new Set();
   const server = createServer((req, res) => {
@@ -39,7 +69,7 @@ export async function startFixture() {
     if (path === '/one' || path === '/two') {
       pages.add(path);
       // Native tab title is also the allowlist for the window capture.
-      const script = `document.title="${tag} ${path.slice(1)} "+(matchMedia("(prefers-color-scheme: dark)").matches?"Dark":"Light")`;
+      const script = `const scheme=matchMedia("(prefers-color-scheme: dark)");const sync=()=>document.title="${tag} ${path.slice(1)} "+(scheme.matches?"Dark":"Light");scheme.addEventListener("change",sync);sync()`;
       res.writeHead(200, {
         'Content-Type': 'text/html; charset=utf-8',
         'Content-Security-Policy': `default-src 'none'; img-src 'self'; script-src 'sha256-${hash(script,'base64')}'; base-uri 'none'; frame-ancestors 'none'`,
@@ -69,7 +99,11 @@ export async function withAppearance(runCommand, capture, report, observe) {
   assert.ok(['absent', 'Light', 'Dark'].includes(original));
   const desired = report.requestedAppearance;
   assert.ok(['Light', 'Dark'].includes(desired));
-  if ((original === 'absent' ? 'Light' : original) === desired) return observe();
+  const effective = async () => (await execute(capture, ['effective'])).stdout.trim();
+  const previous = await effective();
+  assert.ok(['Light', 'Dark'].includes(previous));
+  report.initialAppearance = previous;
+  if (previous === desired) return observe();
 
   async function apply(style) {
     const key = ['NSGlobalDomain', 'AppleInterfaceStyle'];
@@ -80,10 +114,24 @@ export async function withAppearance(runCommand, capture, report, observe) {
   report.stage = 'runner appearance';
   report.restored = false;
   try {
+    report.nativeSetting = (await execute(capture, ['set-style', desired])).stdout.trim();
     await apply(desired);
+    for (let n = 0; n < 5; n++) {
+      report.effectiveAppearance = await effective();
+      if (report.effectiveAppearance === desired) break;
+      await delay(600);
+    }
     return await observe();
   } finally {
+    if (report.nativeSetting === 'applied') {
+      assert.equal((await execute(capture, ['set-style', previous])).stdout.trim(), 'applied');
+    }
+    // The system switch may have already removed the key for Light.
+    if (original === 'absent' && report.nativeSetting === 'applied') {
+      await execute('/usr/bin/defaults', ['write', 'NSGlobalDomain', 'AppleInterfaceStyle', '-string', 'Light']);
+    }
     await apply(original);
+    assert.equal(await effective(), previous);
     report.restored = true;
   }
 }
@@ -95,9 +143,10 @@ async function collect() {
   const capture = RUNNER_TEMP + '/safari-strip';
   const folder = RUNNER_TEMP + '/safari-result';
   mkdirSync(folder);
-  const fixture = await startFixture();
+  const mode = process.env.ICON_MODE || 'original';
+  const fixture = await startFixture(mode);
   const report = {
-    commit: GITHUB_SHA, requestedAppearance: APPEARANCE,
+    commit: GITHUB_SHA, requestedAppearance: APPEARANCE, mode,
     assets: fixture.icons, status: 'inconclusive', stage: 'native preflight',
   };
   async function observe() {
