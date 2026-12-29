@@ -23,6 +23,14 @@ test('HiPower receipt activation is an explicit manual production Leads option o
   assert.doesNotMatch(JSON.stringify(automatic), /hipower_receipts/i);
   const config = readFileSync(new URL('../../../services/leads/wrangler.toml', import.meta.url), 'utf8');
   assert.doesNotMatch(config, /^\s*HIPOWER_RECEIPTS_ENABLED\s*=/m);
+  const deploy = readFileSync(new URL('../deploy.sh', import.meta.url), 'utf8');
+  assert.equal(deploy.match(/--keep-vars/g)?.length, 1);
+  assert.ok(deploy.includes([
+    '  if [[ "$app" == "leads" && "$stage" == "production" && "$config" == "services/leads/wrangler.toml" && -z "$env_name" ]]; then',
+    '    args+=(--keep-vars)',
+    '  fi',
+  ].join('\n')));
+  assert.doesNotMatch(deploy, /HIPOWER_RECEIPTS_ENABLED/);
 });
 
 test('queue records precede approval and only a successful selected stage admits tenant production', () => {

@@ -14,7 +14,7 @@ observability = { enabled = true }
 [vars]
 EMAIL_FROM = "leads@notify.greenput.com"
 # HIPOWER_RECEIPTS_ENABLED is intentionally absent. Only an explicit production
-# promotion can add it. A full Wrangler deploy resets this opt-in.
+# promotion can add it. Production deploy.sh preserves the live choice.
 
 [[send_email]]
 name = "EMAIL"
