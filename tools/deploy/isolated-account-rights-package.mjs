@@ -49,15 +49,21 @@ const sqlFrom = (source, blob) => {
   return bytes;
 };
 
+export function rightsFixturePlan(part) {
+  assert.ok(Object.hasOwn(fixtureStores, part), 'Unknown rights fixture');
+  const target = targets[part === 'account' ? 1 : 0];
+  const fixture = plan(target, base);
+  return { target, entries: [...fixture.baseline, ...fixture.candidates] };
+}
+
 export async function rightsBaselines(source) {
   assert.match(source, sha);
   const result = {};
   for (const part of Object.keys(fixtureStores)) {
-    const target = targets[part === 'account' ? 1 : 0];
-    const fixture = plan(target, base);
+    const { target, entries } = rightsFixturePlan(part);
     const db = new DatabaseSync(':memory:');
     try {
-      for (const entry of [...fixture.baseline, ...fixture.candidates]) db.exec(entry.sql);
+      for (const entry of entries) db.exec(entry.sql);
       const schema = () => db.prepare(schemaQuery).all();
       const before = await schemaFingerprint(schema());
       assert.equal(before, fixtureStores[part].schema, 'Unexpected historical fixture baseline');

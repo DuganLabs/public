@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, join, matchesGlob } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { before, test } from 'node:test';
 import { fixtureStores, rightsScope, sqlFiles, tableCounts } from '../isolated-account-rights-contract.mjs';
@@ -104,6 +105,34 @@ test('a retained PR artifact grants no hosted dispatch and the workflow uses the
   assert.match(workflow, /node tools\/deploy\/build-worker\.mjs leads/);
   assert.match(workflow, /contents: read/);
   assert.doesNotMatch(workflow, /workflow_dispatch|environment:|secrets\.|deploy-production|CLOUDFLARE/);
+});
+
+test('both package triggers cover the compiled input graph and require the local proof before retention', async () => {
+  const require = createRequire(import.meta.url);
+  const { parse } = createRequire(require.resolve('nx/package.json'))('yaml');
+  const { build } = require(require.resolve('esbuild', { paths: [dirname(require.resolve('wrangler'))] }));
+  const workflow = parse(readFileSync(new URL('../../../.github/workflows/isolated-account-rights-package.yml', import.meta.url), 'utf8'));
+  const { metafile } = await build({
+    entryPoints: ['services/leads/src/index.js', 'tools/deploy/build-worker.mjs',
+      'tools/deploy/isolated-account-rights-runtime.mjs', 'tools/deploy/isolated-account-rights-local.mjs'],
+    bundle: true, platform: 'node', format: 'esm', external: ['cloudflare:workers', './leads.mjs'],
+    metafile: true, write: false, outdir: 'dist/rights-input-check',
+  });
+  assert.deepEqual(workflow.on.push.branches, ['main']);
+  assert.deepEqual(workflow.on.pull_request.paths, workflow.on.push.paths);
+  const selected = path => workflow.on.push.paths.some(pattern => matchesGlob(path, pattern));
+  for (const path of [...Object.keys(metafile.inputs), ...sqlFiles.map(item => item.source),
+    'services/leads/wrangler.toml', 'services/leads/deploy.json', 'pnpm-lock.yaml']) {
+    assert.ok(selected(path), 'Missing package input ' + path);
+  }
+  assert.ok(!selected('apps/greenput/pm/cards/T940205.md'));
+  const steps = workflow.jobs.package.steps;
+  const verify = steps.findIndex(step => step.run === 'node tools/deploy/isolated-account-rights-package.mjs');
+  const rehearse = steps.findIndex(step => step.run === 'node tools/deploy/isolated-account-rights-local.mjs');
+  const retain = steps.findIndex(step => step.uses?.startsWith('actions/upload-artifact@'));
+  assert.ok(verify >= 0 && verify < rehearse && rehearse < retain);
+  assert.equal(steps[rehearse]['continue-on-error'], undefined);
+  assert.deepEqual(workflow.permissions, { contents: 'read' });
 });
 
 test('the historical fixture count query stays within D1 compound SQL limits', async t => {

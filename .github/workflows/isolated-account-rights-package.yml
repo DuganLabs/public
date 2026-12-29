@@ -1,18 +1,48 @@
 name: Isolated account rights package
 on:
   pull_request:
-    paths:
+    paths: &rights-inputs
       - '.github/workflows/isolated-account-rights-package.yml'
+      - '.nvmrc'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'tools/deploy/app-dir.mjs'
+      - 'tools/deploy/build-worker.mjs'
       - 'tools/deploy/isolated-account-rights-*.mjs'
+      - 'tools/deploy/isolated-binding-check.mjs'
+      - 'tools/deploy/isolated-product-stage.mjs'
+      - 'tools/deploy/isolated-reader-fixtures.mjs'
+      - 'tools/deploy/isolated-role-preflight.mjs'
+      - 'tools/deploy/schema-rehearsal.mjs'
+      - 'tools/deploy/synthetic-ddl.mjs'
+      - 'tools/deploy/test/isolated-account-rights-package.test.mjs'
+      - 'services/leads/deploy.json'
+      - 'services/leads/wrangler.toml'
+      - 'services/leads/src/**'
       - 'services/leads/rehearsal/001-reviewed-dsar-erasure.sql'
       - 'services/tenant-site/rehearsal/*-account-*.sql'
+      - 'libs/basenative/src/auth/webauthn.js'
+      - 'libs/basenative/src/escape.js'
+      - 'libs/greenput/src/account-*.js'
+      - 'libs/greenput/src/consent*.js'
+      - 'libs/greenput/src/editorial-collections.js'
+      - 'libs/greenput/src/event-calendar.js'
+      - 'libs/greenput/src/experiences.js'
+      - 'libs/greenput/src/platform-dsar.js'
+      - 'libs/greenput/src/portal-session.js'
+      - 'libs/greenput/src/project-inquiry.js'
+      - 'libs/greenput/src/reviewed-account-erasure.js'
+      - 'libs/greenput/src/tenant-request.js'
+      - 'libs/greenput/src/unsubscribe.js'
+      - 'libs/greenput/src/visitnorthwood-events.js'
+      - 'apps/greenput-platform/workspace/apps/api/src/lib/stripe.ts'
+      - 'apps/greenput-platform/workspace/apps/api/src/lib/timing-safe.ts'
+      - 'apps/greenput-platform/workspace/libs/shared/models/src/sms-rate.mjs'
+      - 'apps/greenput-platform/workspace/libs/shared/notifications/src/**'
   push:
     branches: [main]
-    paths:
-      - '.github/workflows/isolated-account-rights-package.yml'
-      - 'tools/deploy/isolated-account-rights-*.mjs'
-      - 'services/leads/rehearsal/001-reviewed-dsar-erasure.sql'
-      - 'services/tenant-site/rehearsal/*-account-*.sql'
+    paths: *rights-inputs
 
 permissions:
   contents: read
@@ -33,11 +63,14 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: pnpm install --frozen-lockfile
+      - run: node --test tools/deploy/test/isolated-account-rights-package.test.mjs
       - run: node tools/deploy/build-worker.mjs leads
       - name: Verify the exact build-only rights bundle
         env:
           RIGHTS_PACKAGE_SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
         run: node tools/deploy/isolated-account-rights-package.mjs
+      - name: Rehearse compiled rights modules against disposable local D1 stores
+        run: node tools/deploy/isolated-account-rights-local.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: isolated-account-rights-${{ github.event.pull_request.head.sha || github.sha }}-1
