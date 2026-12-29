@@ -48,7 +48,7 @@ async function inventory(read, path, size, key) {
   throw new Error('Binding inventory exceeded page limit');
 }
 
-export async function assertUnbound(get, ids) {
+export async function assertUnbound(get, ids, { reservedWorkers = [], reservedPages = [] } = {}) {
   if (typeof get !== 'function' || !(Array.isArray(ids) || ids instanceof Set) || !(ids.size || ids.length))
     throw new Error('Missing isolation targets');
   const targets = new Set();
@@ -75,6 +75,7 @@ export async function assertUnbound(get, ids) {
   }
 
   const workers = await inventory(read, '/workers/scripts', 100, s => s.id ?? s.name);
+  requireMetadata(!reservedWorkers.some(script => workers.has(script)));
   for (const script of workers.keys()) {
     const { result } = await read('/workers/scripts/' + script + '/settings');
     requireMetadata(Array.isArray(result?.bindings));
@@ -86,6 +87,7 @@ export async function assertUnbound(get, ids) {
     }
   }
   const projects = await inventory(read, '/pages/projects', 10, p => p.name);
+  requireMetadata(!reservedPages.some(project => projects.has(project)));
   for (const { deployment_configs: configs } of projects.values()) {
     requireMetadata(object(configs));
     for (const env of ['production', 'preview']) {

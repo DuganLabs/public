@@ -1,0 +1,39 @@
+name: Isolated role preflight
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Exact reviewed main SHA for a read-only metadata check
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: isolated-product-staging
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: github.repository == 'DuganLabs/public' && github.ref == 'refs/heads/main' && github.actor_id == '23459839' && github.run_attempt == 1 && inputs.source == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: node --test tools/deploy/test/isolated-*.test.mjs
+      - name: Verify prepared resources are unbound
+        env:
+          CLOUDFLARE_ISOLATED_ROLE_READ_TOKEN: ${{ secrets.CLOUDFLARE_ISOLATED_ROLE_READ_TOKEN }}
+          STAGE_SOURCE: ${{ inputs.source }}
+        run: node tools/deploy/isolated-role-preflight.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: isolated-role-preflight-${{ github.sha }}-${{ github.run_id }}
+          path: isolated-role-preflight.json
+          if-no-files-found: error
+          retention-days: 7
