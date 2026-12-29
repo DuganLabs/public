@@ -37,6 +37,29 @@ export function checkSignupWidget(html, key) {
     : fail('missing, competing or mismatched signup widget');
 }
 
+// F23 needs authority at quote completion. F25/F26 need it continuously
+// through booking. Use only these fixed SQL aliases. Grant times are integer
+// milliseconds, so round SQLite's Julian day conversion before comparing.
+export function historicalQuoteAuthority({ throughBooking = false } = {}) {
+  const end = throughBooking ? 'a.booked_at' : 'q.completed_at';
+  const millis = column => `round((julianday(${column})-2440587.5)*86400000)`;
+  return `length(trim(v.publication_id))>0 AND julianday(v.published_at)<=julianday(q.completed_at)
+    AND (v.withdrawn_at IS NULL OR julianday(v.withdrawn_at)>julianday(${end}))
+    AND NOT EXISTS (SELECT 1 FROM workspace_service_revisions newer
+      WHERE newer.workspace_id=v.workspace_id AND newer.slug=v.slug AND newer.revision>v.revision
+        AND newer.published_at IS NOT NULL
+        AND (julianday(newer.published_at) IS NULL OR julianday(newer.published_at)<=julianday(${end})))
+    AND g.purpose='quote' AND g.mode='grant_keep'
+    AND typeof(g.granted_at)='integer' AND g.granted_at<=${millis('q.completed_at')}
+    AND typeof(g.expires_at)='integer' AND g.expires_at>${millis(end)}
+    AND (g.revoked_at IS NULL OR (typeof(g.revoked_at)='integer' AND g.revoked_at>${millis(end)}))
+    AND (g.erased_at IS NULL OR (typeof(g.erased_at)='integer' AND g.erased_at>${millis(end)}))
+    AND c.purpose='quote-and-schedule' AND c.source='intake_quote' AND c.allow_network_reroute=0
+    AND c.fields='["name","email","job_details"]' AND length(trim(c.consent_text))>0
+    AND julianday(c.granted_at)<=julianday(q.completed_at)
+    AND (c.revoked_at IS NULL OR julianday(c.revoked_at)>julianday(${end}))`;
+}
+
 // Use the historical publication interval, never today's current FSM pointer.
 // Keep answers, contact information, private IDs and quote URLs in D1.
 const serviceSql = `SELECT 1 AS correlated
@@ -57,11 +80,7 @@ const serviceSql = `SELECT 1 AS correlated
   JOIN rate_cards k ON k.id=a.rate_card_id AND k.workspace_id=l.workspace_id
   WHERE l.workspace_id=? AND l.id=? AND l.created_at=? AND r.id=? AND q.id=?
     AND v.id=? AND v.publication_id=? AND length(trim(v.published_by))>0
-    AND julianday(v.published_at)<=julianday(q.completed_at)
-    AND (v.withdrawn_at IS NULL OR julianday(v.withdrawn_at)>julianday(q.completed_at))
-    AND NOT EXISTS (SELECT 1 FROM workspace_service_revisions newer
-      WHERE newer.workspace_id=v.workspace_id AND newer.slug=v.slug AND newer.revision>v.revision
-        AND julianday(newer.published_at)<=julianday(q.completed_at))
+    AND ${historicalQuoteAuthority()}
     AND f.status IN ('published','archived') AND a.status IN ('published','archived')
     AND (f.published_at IS NULL OR julianday(f.published_at)<=julianday(q.completed_at))
     AND (a.published_at IS NULL OR julianday(a.published_at)<=julianday(q.completed_at))
@@ -73,11 +92,7 @@ const serviceSql = `SELECT 1 AS correlated
       WHERE json_extract(terminal.value,'$.id')=q.terminal_id AND json_extract(terminal.value,'$.kind')='quote')
     AND q.quote_low>0 AND q.quote_high>=q.quote_low
     AND q.quote_low=json_extract(q.quote_json,'$.low') AND q.quote_high=json_extract(q.quote_json,'$.high')
-    AND c.purpose='quote-and-schedule' AND c.source='intake_quote' AND c.allow_network_reroute=0
-    AND c.fields='["name","email","job_details"]' AND c.consumer_email=lower(trim(l.email))
-    AND length(trim(c.consent_text))>0 AND julianday(c.granted_at)<=julianday(r.created_at)
-    AND (c.revoked_at IS NULL OR julianday(c.revoked_at)>julianday(r.created_at))
-    AND g.purpose='quote' AND g.granted_at<=? AND g.expires_at>? AND (g.revoked_at IS NULL OR g.revoked_at>?)
+    AND c.consumer_email=lower(trim(l.email))
     AND CASE WHEN l.campaign_id IS NOT NULL THEN
       EXISTS (SELECT 1 FROM campaigns p WHERE p.id=l.campaign_id AND p.workspace_id=l.workspace_id AND p.id=?)
       ELSE l.source<>'campaign' AND l.source=? END`;
@@ -129,12 +144,11 @@ export async function checkPilotIntake(args, { check = d1check, readReceipt = re
       const prod = binding('wrangler.toml'), stage = binding('wrangler.staging.toml');
       if (!prod || !stage || prod === stage || db !== prod) return { lead, service: fail('wrong GreenPut environment') };
     }
-    const at = Date.parse(proof.platformCreatedAt);
     const service = await check(serviceSql, rows => rows.length === 1 && rows[0].correlated === 1
       ? pass('one exact consented intake, source, publication and quote matched')
       : fail('missing or inconsistent published-service intake evidence'),
     [proof.workspaceId, proof.platformLeadId, proof.platformCreatedAt, proof.requestId,
-      proof.quoteId, proof.revisionId, proof.publicationId, at, at, at,
+      proof.quoteId, proof.revisionId, proof.publicationId,
       unattributed ? null : proof.attribution, unattributed ? 'website' : proof.attribution], db);
     return { lead, service };
   } catch {

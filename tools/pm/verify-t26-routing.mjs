@@ -4,6 +4,9 @@
 // Without that reference even a credentialed run stays offline and incomplete.
 // For AC2 add --operator-receipt=<absolute private JSON path> after independent
 // operator confirmation. Compare the approved receipt, never solicit or send mail.
+// Include source 'hipowerinc', leadId, createdAt, receiverId, routeEventId,
+// routingRuleId, channel 'email', notificationEventId and receivedAt.
+// Use numeric IDs from the independent review and UTC ISO timestamps.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, relative, sep } from 'node:path';
@@ -41,7 +44,10 @@ const routingSql = pilotSql => `
           AND json_extract(e.meta, '$.error') <> 'SendGrid 408'))
       THEN 'rejected'
     ELSE 'invalid'
-  END AS outcome, CASE WHEN json_valid(e.meta) THEN json_type(e.meta, '$.retry') END AS retry
+  END AS outcome, CASE WHEN json_valid(e.meta) THEN json_type(e.meta, '$.retry') END AS retry,
+  CASE WHEN e.type='routed' AND json_valid(e.meta) THEN
+    CASE WHEN json_type(e.meta,'$.ruleId')='integer' THEN json_extract(e.meta,'$.ruleId') END
+  END AS rule_id
   FROM (${pilotSql}) pilot
   JOIN leads l ON l.id = pilot.id
   JOIN tenants t ON t.id = l.tenant_id AND t.slug = l.source
@@ -89,7 +95,9 @@ export async function checkRouting(args, query = d1, readReceipt = privateReceip
     });
     if (intake.status !== 'PASS') return intake;
     const rows = history.filter(e => e.outcome !== 'unrelated');
-    if (rows[0]?.outcome !== 'route' || rows.at(-1)?.outcome !== 'accepted') {
+    const route = rows[0];
+    if (route?.outcome !== 'route' || !Number.isSafeInteger(route.rule_id) || route.rule_id <= 0
+      || rows.at(-1)?.outcome !== 'accepted') {
       return fail('missing or conflicting pilot route and operator email evidence');
     }
     // A retry must follow a definite rejection. Unknown delivery, duplicate success,
@@ -101,12 +109,14 @@ export async function checkRouting(args, query = d1, readReceipt = privateReceip
         || e.retry !== (i > 1 ? 'true' : null)) return fail('inconsistent operator notification history');
     }
     // The email adapter records acceptance only. Absence of bounces does not
-    // establish delivery. This compares reviewed evidence, not its authenticity.
+    // establish delivery. Multiple rules may match the same operator. Bind
+    // the reviewed decision, never reconstruct priority from today's config.
     if (!receipt) return skip('one provider acceptance, independent operator receipt still required');
     const proof = readReceipt(receipt);
     const accepted = rows.at(-1);
     if (proof?.source !== 'hipowerinc' || proof.channel !== 'email'
       || proof.leadId !== +lead || proof.createdAt !== created || proof.receiverId !== +receiver
+      || proof.routeEventId !== route.id || proof.routingRuleId !== route.rule_id
       || proof.notificationEventId !== accepted.id || !validTime(proof.receivedAt)
       || proof.receivedAt < accepted.at || Date.parse(proof.receivedAt) > Date.now()) {
       return fail('operator receipt does not match the accepted notification');
