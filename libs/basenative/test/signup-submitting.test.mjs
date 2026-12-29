@@ -245,6 +245,38 @@ function requestHarness(choices, options = {}) {
   } });
 }
 
+for (const failure of ['render', 'read and reset']) {
+  test('private request recovers after the widget throws during ' + failure, { timeout: 3000 }, async () => {
+    let broken = true, renders = 0, reads = 0;
+    const h = requestHarness([element({ value: 'yes' }), element({ value: 'no', checked: true })], {
+      turnstile: {
+        render() {
+          renders++;
+          if (broken && failure === 'render') throw Error('widget unavailable');
+          return 0;
+        },
+        getResponse() {
+          reads++;
+          if (broken) throw Error('widget unavailable');
+          return 'fresh';
+        },
+        reset() { throw Error('widget unavailable'); },
+      },
+    });
+    await h.submit();
+    assert.equal(h.button.disabled, false);
+    assert.equal(h.button.getAttribute('aria-busy'), 'false');
+    assert.match(h.status.textContent, /confirm you are human/);
+    assert.equal(h.calls.length, 0);
+    broken = false;
+    await h.submit();
+    assert.equal(renders, 2);
+    assert.equal(reads, failure === 'render' ? 1 : 2);
+    assert.equal(h.calls.length, 1);
+    assert.equal(h.calls[0].token, 'fresh');
+  });
+}
+
 for (const outcome of ['server error', 'timeout']) {
   test('private request announces each phase, blocks duplicates and recovers after ' + outcome, { timeout: 5000 }, async () => {
     const choices = [element({ value: 'yes', checked: false }), element({ value: 'no', checked: true })];
