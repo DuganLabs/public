@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildHiPowerFixture } from '../../../libs/greenput/scripts/experience-learning-fixture.mjs';
-import { comparePmMirror, importPmMirror } from '../src/pm-mirror.js';
+import { comparePmMirror } from '../src/pm-mirror.js';
 import { openSyntheticEiTask } from '../src/pm-ei-task.js';
 import { fixture, regression } from './_pm-fixture.mjs';
 
@@ -52,8 +52,10 @@ test('one synthetic EI task, one winner per lease and one immutable execution re
   assert.equal(await other.complete(2), null);
   assert.throws(() => db.exec('UPDATE pm_ei_task SET receipt = NULL'), /immutable/);
   assert.throws(() => db.exec('DELETE FROM pm_ei_task'), /immutable/);
-  db.exec(`INSERT OR REPLACE INTO pm_ei_task (tenant_id, task_key, import_version, queued_at)
-    SELECT tenant_id, task_key, import_version, queued_at FROM pm_ei_task`);
+  assert.throws(() => db.exec(`INSERT OR REPLACE INTO pm_ei_task (tenant_id, task_key, import_version, queued_at)
+    SELECT tenant_id, task_key, import_version, queued_at FROM pm_ei_task`), /fenced/);
+  db.exec(`INSERT OR REPLACE INTO pm_ei_task (tenant_id, task_key, import_version, queued_at, queued_generation)
+    SELECT tenant_id, task_key, import_version, queued_at, queued_generation FROM pm_ei_task`);
   assert.deepEqual(await a.current(), closed);
   assert.equal(db.prepare('SELECT count(*) n FROM pm_ei_task WHERE receipt IS NOT NULL').get().n, 1);
   assert.equal((await comparePmMirror(DB, context)).state, 'matching');
@@ -66,7 +68,7 @@ test('one synthetic EI task, one winner per lease and one immutable execution re
 test('the database assigns pickup time without a fixture clock', async t => {
   const { DB, context, seed } = await fixture(t);
   await seed();
-  const task = await openSyntheticEiTask(DB, context, { enabled: true, worker: 'synthetic-db' });
+  const task = await openSyntheticEiTask(DB, context, { enabled: true, worker: 'synthetic-db', generation: 3 });
   const queued = await task.observe(regression());
   const claim = await task.claim(queued.fence);
   assert.ok(Number.isSafeInteger(claim.claimed_at) && claim.claimed_at >= queued.queued_at);
@@ -76,7 +78,7 @@ test('the database assigns pickup time without a fixture clock', async t => {
 });
 
 test('same worker cannot complete with an old fence or an obsolete mirror handle', async t => {
-  const { DB, context, open, seed, at } = await fixture(t);
+  const { context, open, seed, at, queue, enter } = await fixture(t);
   await seed();
   const old = await open('synthetic-a');
   await old.observe(regression());
@@ -85,9 +87,12 @@ test('same worker cannot complete with an old fence or an obsolete mirror handle
   const second = await old.claim(1);
   assert.equal(await old.complete(1), null);
   assert.equal(second.fence, 2);
-  await importPmMirror(DB, context, { sourceSha: 'b'.repeat(40), expectedVersion: 1 });
+  await (await queue(3)).beginExport();
+  const locked = await queue(4);
+  await locked.resumeGit('b'.repeat(40), (await locked.exportCards()).files);
+  await enter(5, 'b'.repeat(40));
   assert.equal(await old.complete(2), null);
-  const fresh = await open('synthetic-a');
+  const fresh = await open('synthetic-a', context, 7);
   assert.equal(await fresh.complete(2), null);
   assert.equal(await fresh.observe(regression()), null);
   at(second.lease_until);

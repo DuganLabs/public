@@ -78,33 +78,49 @@ Run `node --test services/tenant-site/test/pm-mirror.test.mjs services/tenant-si
 after generating the boards. The flag is off by default. Live migration,
 import, writer fencing, cutover and rollback require separate review.
 
-#### P5 handoff contract for task cards
+#### P5 queue authority for task cards
 
-The [offline rehearsal](../../services/tenant-site/test/pm-authority.test.mjs)
-models one writer grant per tenant. Each transition compares the current
-phase, generation, mirror version, Git SHA and task digest, then increments
-the generation. The original mirror epoch stays at 1 throughout the test.
+The [internal queue](../../services/tenant-site/src/pm-queue.js) requires
+`enabled: true`, a verified owner portfolio and an explicit generation.
+It has no Worker route or dispatch binding. The [isolated schema](../../services/tenant-site/migrations/pm/0003-queue.sql)
+extends the two PM migrations outside the deployed migration directory.
+Run `node --test services/tenant-site/test/pm-authority.test.mjs services/tenant-site/test/pm-ei-task.test.mjs`
+after generating boards to exercise it in disposable databases.
+
+The authority row has one writer phase and a monotonic generation. The
+original mode and epoch identify the legacy import format. A transition
+compares the tenant, phase, generation, import version and SHA, edit
+revision and task digest in the update. Reopen the handle after a write.
 
 | Phase | Allowed operation | Condition for leaving |
 | --- | --- | --- |
-| Git | Admit and merge card proposals | Stop admission, drain or reject pending changes and pin the final revision. |
-| Frozen | Import only that revision | Verify the immutable event, projection and Markdown round-trip against the pinned digest. |
-| D1 | Exercise the synthetic EI lease and receipt | Fence D1 writes before exporting. |
-| Export | Read cards and the full board list | Verify the restored definitions before granting Git a new generation. |
+| Git | Git owns card edits. Only generation 1 permits background mirror imports. | Acquire the external Git fence, then pin the final reviewed SHA and portfolio digest. |
+| Frozen | Import the exact pinned snapshot. | Verify the event, projection and Markdown round-trip before granting D1. |
+| D1 | Rename a card or process the synthetic EI finding. | Increment the generation to stop edits and invalidate leases before export. |
+| Export | Read the latest committed definitions and empty board list. | Verify parsed files and an independently loaded restored Git portfolio at the reviewed SHA. |
 
-Run `node --test services/tenant-site/test/pm-authority.test.mjs` after
-generating the boards. The fixture uses the owner action handler with a
-simulated PR client and ref update. Its SQLite guards exist only in memory.
-It checks normalized card parity, including empty boards, with no intervening
-D1 card edits. A changed projection keeps both writers fenced. A later D1
-editor would need a verified export of its latest committed revision.
+A rename appends an immutable revision and updates the projected card
+in one statement. The import digest remains attached to the original
+snapshot. Lease acquisition persists its generation. Completion checks
+the active grant, claim generation, worker, import version, fence and
+expiry in the same write. The receipt has no external effect.
 
-The missing live boundary is enforcement at the Git ref update for
-`apps/*/pm/cards/*.md`. Owner actions, CLI writes, merge-proof automation
-and manual PRs must share the fence, including changes admitted before
-the freeze. A prior green PR check can become stale. D1 writes must bind
-the same generation in the mutation and persist it on every claim. Briefs,
-product files and epics remain in Git.
+#### External dependency for Git enforcement
+
+The database cannot prevent a Git merge. Before any promotion, a trusted
+merge path must serialize the freeze with every ref update that adds,
+changes, renames or deletes `apps/*/pm/cards/*.md`. This includes manual
+PRs, owner actions, CLI writes, merge-proof automation and changes already
+queued. Stop new admission, drain or reject outstanding ref updates,
+then read the final head and definitions while the fence is held.
+A prior green PR check alone can become stale.
+
+Keep the fence through D1 operation and recovery. During export, allow
+only the reviewed restore against the expected Git head. Reload those
+definitions at the resulting SHA, verify parity, then grant Git a fresh
+generation before reopening ordinary merges. If the restore or ref result
+is uncertain, keep both writers stopped. No hosted fence is installed by
+this code. Briefs, product files and epics remain in Git.
 
 ### Cards: `apps/<app>/pm/cards/<ID>.md` (one file per card)
 

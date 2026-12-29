@@ -6,7 +6,7 @@ const hex = /^[0-9a-f]{64}$/;
 const appKey = /^[a-z0-9-]+$/;
 const taskKey = /^T\d+$/;
 const bytes = value => new TextEncoder().encode(value);
-const digest = async value => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes(value))),
+export const digest = async value => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes(value))),
   b => b.toString(16).padStart(2,'0')).join('');
 const positive = value => Number.isSafeInteger(value) && value > 0;
 const bounded = (value,n) => typeof value === 'string' && value.length <= n;
@@ -47,7 +47,7 @@ function normalize(cards) {
     return { id:card.id,title:card.title,status:card.status,props:Object.fromEntries(entries) };
   }).sort((a,b) => ordered(a.id,b.id));
 }
-function snapshot(boards,apps) {
+export function snapshot(boards,apps) {
   ensure(boards.every(b => b.pm?.app === b.app && Array.isArray(b.pm.project?.backlog)), 'PM source incomplete');
   const data = boards.map(b => ({app:b.app,tasks:normalize(b.pm.project.backlog)}))
     .sort((a,b) => ordered(a.app,b.app));
@@ -58,8 +58,10 @@ function snapshot(boards,apps) {
   ensure(bytes(serialized).length <= 1000000, 'PM snapshot too large');
   return { data, serialized, count };
 }
+// Read the grant and projection in one statement. a.* also works on the
+// original mirror schema where the opt-in queue columns do not exist.
 async function current(db,tenantId) {
-  const result=await db.prepare(`SELECT a.mode,a.epoch,a.version,a.import_sha,a.import_digest,a.apps_json,
+  const result=await db.prepare(`SELECT a.*,
     t.app,t.id,t.version AS task_version,t.definition_json
     FROM pm_authority a LEFT JOIN pm_task t ON t.tenant_id=a.tenant_id
     JOIN tenants owner ON owner.id=a.tenant_id AND owner.slug='duganlabs'
@@ -82,28 +84,47 @@ async function current(db,tenantId) {
     map.get(row.app).push(card);
   }
   for (const board of data) board.tasks=normalize(board.tasks);
-  ensure(await digest(JSON.stringify(data))===a.import_digest, 'PM mirror digest mismatch');
-  return { version:a.version,epoch:a.epoch,sourceSha:a.import_sha,digest:a.import_digest,data };
+  const hash=a.edit_digest ?? a.import_digest;
+  ensure(await digest(JSON.stringify(data))===hash, 'PM mirror digest mismatch');
+  return { version:a.version,epoch:a.epoch,sourceSha:a.import_sha,digest:hash,data,
+    importDigest:a.import_digest,phase:a.phase,generation:a.generation,revision:a.revision,
+    gitSha:a.git_sha,gitDigest:a.git_digest };
 }
 
-// Internal import only. A trusted caller must pin the exact reviewed Git SHA
-// and expected prior mirror version. Git remains the sole mutable PM system.
-export async function importPmMirror(db,context,{sourceSha,expectedVersion}) {
+export async function readPmPortfolio(db, context) {
+  const owner = scope(context);
+  const state = await current(db, owner.tenantId);
+  if (state) ensure(JSON.stringify(state.data.map(b => b.app)) === JSON.stringify(owner.apps),
+    'PM portfolio scope mismatch');
+  return { ...owner, state };
+}
+
+// Internal import only. Pin the reviewed Git SHA and prior mirror version.
+// After the initial Git phase, only a generation-bound final import is valid.
+export async function importPmMirror(db,context,{sourceSha,expectedVersion,generation}) {
   const {tenantId,apps,actor}=scope(context);
   ensure(typeof sourceSha==='string' && sha.test(sourceSha) && Number.isSafeInteger(expectedVersion)
     && expectedVersion>=0 && expectedVersion<Number.MAX_SAFE_INTEGER,'PM provenance required');
   const s=snapshot(context.boards,apps);
   const hash=await digest(s.serialized);
   const before=await current(db,tenantId);
+  if (generation !== undefined) {
+    ensure(positive(generation) && before?.phase==='frozen' && before.generation===generation
+      && before.gitSha===sourceSha && before.gitDigest===hash,'PM import fenced');
+  } else {
+    ensure(before?.generation===undefined || (before.phase==='git' && before.generation===1),'PM import fenced');
+  }
   // Idempotent retry is allowed only for the *current* matching exact import.
   if (before?.sourceSha===sourceSha) {
-    ensure(before.digest===hash,'PM same revision conflict');
+    ensure(before.digest===hash && before.importDigest===hash,'PM same revision conflict');
     return {version:before.version,digest:hash,noOp:true,count:s.count};
   }
   ensure((before?.version??0)===expectedVersion,'PM stale import');
   const eventId=await digest(JSON.stringify([sourceSha,hash]));
-  const result=await db.prepare(`INSERT INTO pm_task_event(tenant_id,event_id,epoch,expected_version,new_version,actor,event_type,source_sha,provenance_digest,snapshot_json)
-    VALUES(?,?,1,?,?,?,'import',?,?,?)`).bind(tenantId,eventId,expectedVersion,expectedVersion+1,actor,sourceSha,hash,s.serialized).run();
+  // The database trigger also checks the bound generation at write time.
+  const guarded=generation!==undefined;
+  const result=await db.prepare(`INSERT INTO pm_task_event(tenant_id,event_id,epoch,expected_version,new_version,actor,event_type,source_sha,provenance_digest,snapshot_json${guarded?',writer_generation':''})
+    VALUES(?,?,1,?,?,?,'import',?,?,?${guarded?',?':''})`).bind(tenantId,eventId,expectedVersion,expectedVersion+1,actor,sourceSha,hash,s.serialized,...(guarded?[generation]:[])).run();
   // D1 can include trigger writes in changes. Verify the exact projection below.
   ensure(result?.success!==false && !result?.error && positive(result?.meta?.changes),'PM import unavailable');
   const after=await current(db,tenantId);
@@ -118,6 +139,7 @@ export async function comparePmMirror(db,context) {
   const s=snapshot(context.boards,apps);
   const before=await current(db,tenantId);
   if (!before) return {state:'missing'};
+  ensure(before.digest===before.importDigest,'PM projection has D1 edits');
   const match=await digest(s.serialized)===before.digest;
   return {state:match?'matching':'stale',sourceSha:before.sourceSha,version:before.version,count:s.count};
 }

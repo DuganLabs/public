@@ -9,6 +9,7 @@ import { createD1TenantConfigStore } from '../src/index.js';
 import { engineeringBoardsFor } from '../src/private-hosts.js';
 import { importPmMirror } from '../src/pm-mirror.js';
 import { openSyntheticEiTask } from '../src/pm-ei-task.js';
+import { openPmQueue } from '../src/pm-queue.js';
 
 export function regression() {
   const batch = buildHiPowerFixture();
@@ -22,7 +23,7 @@ export async function fixture(t) {
   t.after(() => db.close());
   t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected network request'));
   db.exec(buildSeedSql());
-  for (const name of ['0001-authority', '0002-synthetic-ei']) {
+  for (const name of ['0001-authority', '0002-synthetic-ei', '0003-queue']) {
     db.exec(readFileSync(new URL('../migrations/pm/' + name + '.sql', import.meta.url), 'utf8'));
   }
   const tenant = TENANT_EXPERIENCES.duganlabs;
@@ -32,8 +33,19 @@ export async function fixture(t) {
     memberships: [{ siteId: tenant.siteId, role: 'owner', active: true }] };
   const context = { tenant, entry, principal, ownerId, boards: engineeringBoardsFor(tenant, principal, ownerId) };
   let time = 1_000;
-  const open = (worker, scope = context) =>
-    openSyntheticEiTask(DB, scope, { enabled: true, worker, clock: () => time });
-  const seed = () => importPmMirror(DB, context, { sourceSha: 'a'.repeat(40), expectedVersion: 0 });
-  return { db, DB, context, open, seed, at: value => { time = value; } };
+  const open = (worker, scope = context, generation = 3) =>
+    openSyntheticEiTask(DB, scope, { enabled: true, worker, generation, clock: () => time });
+  const queue = (generation, scope = context) => openPmQueue(DB, scope, { enabled: true, generation });
+  const enter = async (generation, sha) => {
+    await (await queue(generation)).freeze(sha);
+    await (await queue(generation + 1)).importFinal();
+    await (await queue(generation + 1)).activate();
+  };
+  const seed = async ({ activate = true } = {}) => {
+    const sourceSha = 'a'.repeat(40);
+    const result = await importPmMirror(DB, context, { sourceSha, expectedVersion: 0 });
+    if (activate) await enter(1, sourceSha);
+    return result;
+  };
+  return { db, DB, context, open, seed, queue, enter, at: value => { time = value; } };
 }
