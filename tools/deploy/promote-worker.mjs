@@ -3,7 +3,9 @@ import { isDeepStrictEqual } from 'node:util';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { tenantFailure } from './verify-tenant-sites.mjs';
 
-// Release only code. A different production resource or runtime needs its own review.
+// Code-only by default. The sole binding change is a manual, owner-approved
+// opt-in on the pinned production Leads Worker.
+const receiptFlag = { name: 'HIPOWER_RECEIPTS_ENABLED', type: 'plain_text', text: 'true' };
 const profiles = {
   'dl-leads': {
     date: '2026-11-01',
@@ -84,7 +86,8 @@ function resources(project, details) {
   if (keepAssets) check(byName.size === Object.keys(required).length, 'Unexpected marketing binding');
   if (project === 'dl-leads') {
     for (const [name, binding] of byName) {
-      check(Object.hasOwn(required, name) || binding.type === 'secret_text', 'Unexpected leads binding');
+      check(name === receiptFlag.name ? isDeepStrictEqual(binding, receiptFlag)
+        : Object.hasOwn(required, name) || binding.type === 'secret_text', 'Unexpected leads binding');
     }
   }
   return byName;
@@ -125,6 +128,8 @@ export async function verifyLeadsBoundary(fetcher = fetch) {
 
 export async function promoteWorker({ project, previous, source, bytes, sha256, verify, beforeActivate = async () => {}, fetcher = fetch }) {
   const leads = project === 'dl-leads';
+  const activation = process.env.ENABLE_HIPOWER_RECEIPTS ?? 'false';
+  check(activation === 'false' || (activation === 'true' && leads), 'Invalid HiPower receipt activation');
   if (leads) {
     const env = process.env;
     check(env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.GITHUB_ACTOR_ID === '23459839'
@@ -212,18 +217,25 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
   check(!preflight, 'Worker preflight failed. ' + preflight);
   const initial = await inspect(previous);
   const original = await current(previous, previous, null, project === 'gp-tenant-site' ? initial : null);
+  const expected = new Map(initial);
+  const bindings = [...initial.keys()].map(name => ({ name, type: 'inherit' }));
+  if (activation === 'true') {
+    check(!initial.has(receiptFlag.name), 'HiPower receipts are already enabled. Use a code-only release.');
+    expected.set(receiptFlag.name, receiptFlag);
+    bindings.push(receiptFlag);
+  }
   const form = new FormData();
   // This endpoint inherits from latest. Do not allow an intervening upload to select new resources.
   form.set('metadata', JSON.stringify({
     main_module: 'index.js', compatibility_date: date, compatibility_flags: flags,
-    bindings: [...initial.keys()].map(name => ({ name, type: 'inherit' })),
+    bindings,
     ...(keepAssets ? { keep_assets: true } : {}),
     annotations: { 'workers/message': source },
   }));
   form.set('index.js', new Blob([code], { type: 'application/javascript+module' }), 'index.js');
   const { id: version } = await request('/versions?bindings_inherit=strict', form);
   check(uuid(version) && version !== previous && version !== original.latest, 'Invalid Worker candidate');
-  await inspect(version, initial);
+  await inspect(version, expected);
   await current(previous, version, original.id, undefined, keepAssets || leads ? previous : undefined);
 
   async function deploy(target) {
@@ -246,11 +258,11 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       await current(version, version, deployment);
-      await inspect(version, initial);
+      await inspect(version, expected);
       diagnostic = await publicFailure('post', version);
       check(!diagnostic, 'Worker public check failed');
       await current(version, version, deployment);
-      return { version, deployment };
+      return { version, deployment, ...(leads && expected.has(receiptFlag.name) ? { hipowerReceiptsEnabled: true } : {}) };
     } catch {
       if (attempt < 2) await sleep(2000);
     }

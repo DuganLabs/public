@@ -112,6 +112,8 @@ async function verifyApi() {
 
 async function promote() {
   assert.ok(GITHUB_REF === 'refs/heads/main' && GITHUB_REPOSITORY === 'DuganLabs/public', 'Expected trusted main release');
+  const activation = process.env.ENABLE_HIPOWER_RECEIPTS ?? 'false';
+  assert.ok(activation === 'false' || (activation === 'true' && leads && !automatic), 'Invalid HiPower receipt activation');
   if (automatic) {
     const context = autoContext(process.env);
     assert.equal(context.source, source);
@@ -164,6 +166,7 @@ if (import.meta.main) {
   const result = await promote();
   const proof = serving(result);
   if (result.version) proof.moduleSha256 = sha(file('dist/index.js'));
+  if (result.hipowerReceiptsEnabled) proof.hipowerReceiptsEnabled = true;
   if (automatic) {
     writeFileSync(join(RUNNER_TEMP, 'serving.json'), JSON.stringify(proof), { flag: 'wx' });
   } else {
