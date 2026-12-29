@@ -18,6 +18,7 @@
 // CLI (CI): env APPS (JSON array), EVENT_NAME, FORCE_INPUT, SKIP_VAR, REPO, GITHUB_SHA,
 // GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GH_TOKEN. Writes step outputs staging_apps,
 // production_apps, any_deploy, deploy_keys and a step summary. Never prints secrets.
+import { createHash } from 'node:crypto';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fingerprint } from './fingerprint.mjs';
@@ -89,6 +90,27 @@ export async function plan({ apps, force, root = process.cwd(), runId = 'local',
     out.rows.push(row);
   }
   return out;
+}
+
+// CI supplies a verified Worker as a review dependency even when only the
+// game was affected. Include its actual stage decisions in that held review,
+// never in a standalone Worker release. Keep mixed and explicit scopes intact.
+export async function reviewPlan(options, eventName) {
+  const { apps, root = process.cwd(), force } = options;
+  const game = 't4bs-game', worker = 'tenant-site-worker';
+  const result = await plan(options);
+  if (!['push', 'pull_request'].includes(eventName) || force ||
+      apps.length !== 1 || apps[0] !== game || !result.production_apps.includes(game)) return result;
+
+  const report = JSON.parse(readFileSync(root + '/dist/audit/t4bs-operator/compiled/check.json', 'utf8'));
+  const digest = createHash('sha256').update(readFileSync(root + '/dist/apps/tenant-site-worker/index.js')).digest('hex');
+  if (report.status !== 'passed' || report.tenant !== digest) throw Error('Missing compiled game and Worker verification');
+  const paired = await plan({ ...options, apps: [worker] });
+  if (!SHA256_HEX.test(paired.rows[0].fp)) throw Error('Cannot fingerprint the review Worker');
+  result.rows.unshift(...paired.rows);
+  for (const stage of STAGES) result[stage + '_apps'].unshift(...paired[stage + '_apps']);
+  // Do not copy any deployment keys for the review dependency.
+  return result;
 }
 
 // The generic job also runs D1 and secret steps. Keep the original selection
@@ -180,7 +202,7 @@ async function main() {
   const runId = `${E.GITHUB_RUN_ID || 'local'}-${E.GITHUB_RUN_ATTEMPT || '1'}`;
   const labels = eventName === 'push' ? await prLabels(repo, sha, token) : [];
   const force = forceReason({ eventName, forceInput: E.FORCE_INPUT, skipVar: E.SKIP_VAR, commitMessage: eventName === 'push' ? commitMessage(sha) : '', labels });
-  const result = await plan({ apps, force, runId, lookup: makeLookup(repo, token, apps.includes('t4bs-game')) });
+  const result = await reviewPlan({ apps, force, runId, lookup: makeLookup(repo, token, apps.includes('t4bs-game')) }, eventName);
   summary(result, force, mode);
   const automatic = automaticPlan(result, force, eventName);
   if (automatic.review) {

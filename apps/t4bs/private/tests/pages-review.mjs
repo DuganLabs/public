@@ -56,6 +56,18 @@ function checkPair(report, tenant) {
   assert.ok(Number.isSafeInteger(count) && count >= 4, "incomplete compiled play coverage");
 }
 
+function checkRetained(root, plan, report) {
+  const pins = load(join(root, directory, "tests/worker-review.json"));
+  assert.deepEqual(plan, { staging_apps: ["tenant-site-worker"],
+    production_apps: ["tenant-site-worker", game], scope: "reconcile" }, "unexpected retained Worker selection");
+  assert.match(pins.source, /^[a-f0-9]{40}$/);
+  assert.match(pins.run, /^[1-9]\d*$/);
+  assert.match(pins.archive, digest);
+  checkPair(report, pins.sha256);
+  assert.ok(report.counts["t4bs-play-browser.mjs"] >= 5, "missing cross-host play coverage");
+  return pins;
+}
+
 // No credentials or generated Worker imports. Keep this file OUTSIDE dist/apps.
 export function capture(root, env) {
   const report = load(join(root, "dist/audit/t4bs-operator/compiled/check.json"));
@@ -73,6 +85,7 @@ export function capture(root, env) {
   assert.match(run, /^[1-9]\d*-[1-9]\d*$/);
   return {
     commit: env.GITHUB_SHA, run, archive, plan,
+    ...(env.RETAINED_WORKER === "true" ? { retainedWorker: checkRetained(root, plan, report) } : {}),
     config: sha(readFileSync(join(root, directory, "wrangler.toml"))),
     manifest: sha(readFileSync(join(root, directory, "deploy.json"))),
     report,
@@ -88,6 +101,10 @@ export function prepare({ root, evidence, expected, archive, extracted, output }
   assert.match(expected.run, /^[1-9]\d*-[1-9]\d*$/);
   for (const key of ["commit", "run", "archive", "config", "manifest"]) {
     assert.equal(evidence[key], expected[key], "different " + key);
+  }
+  if (Object.hasOwn(evidence, "retainedWorker")) {
+    assert.deepEqual(evidence.retainedWorker, checkRetained(root, evidence.plan, evidence.report),
+      "retained Worker provenance changed");
   }
   if (evidence.plan.scope === "reconcile" && expected.liveTenant) {
     // The shared Worker must already serve the exact co-selected module.

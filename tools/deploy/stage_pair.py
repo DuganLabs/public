@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sys
 from tempfile import TemporaryDirectory
 
 from release_archive import REPO, api, extract, require, verify_tenant_receipt
@@ -75,6 +76,33 @@ def check_game(root, proof, game, expected_tree):
     require(report["digests"] == digests and report["tree"] == tree == expected_tree, "Game tree mismatch")
 
 
+def extract_worker(worker, evidence, build, digest):
+    dist, review = artifacts(build, "tenant-product-review-")
+    extract(dist, worker, "tenant-site-worker/", "index.js")
+    module = worker / "index.js"
+    require(sha256(module.read_bytes()).hexdigest() == digest, "Unexpected tenant module")
+    extract(review, evidence, single="receipt.json")
+    verify_tenant_receipt(evidence / "receipt.json", module, *build[:2], "1")
+
+
+def review_worker(env, pins):
+    require(env.get("GITHUB_ACTIONS") == "true" and env.get("GITHUB_REPOSITORY") == REPO
+            and env.get("GITHUB_REF") == "refs/heads/main" and env.get("GITHUB_EVENT_NAME") == "push"
+            and env.get("GITHUB_RUN_ATTEMPT") == "1" and env.get("GITHUB_ACTOR_ID") == "23459839"
+            and env.get("REVIEW_APPS") == '["t4bs-game"]', "Expected isolated main Pages review")
+    require(set(pins) == {"source", "run", "archive", "sha256"}
+            and re.fullmatch("[0-9a-f]{40}", pins["source"]) and re.fullmatch("[1-9][0-9]*", pins["run"])
+            and all(re.fullmatch("[0-9a-f]{64}", pins[k]) for k in ("archive", "sha256")), "Invalid Worker pins")
+    apps = Path("dist/apps")
+    require(apps.is_dir() and not apps.is_symlink() and {p.name for p in apps.iterdir()} == {"t4bs-game"}
+            and (apps / "t4bs-game").is_dir() and not (apps / "t4bs-game").is_symlink(),
+            "Expected only the prebuilt Pages directory")
+    with TemporaryDirectory(dir=".") as work:
+        worker = Path(work) / "worker"
+        extract_worker(worker, Path(work) / "review", (pins["source"], pins["run"], pins["archive"]), pins["sha256"])
+        worker.rename(apps / "tenant-site-worker")
+
+
 def stage_pair(env):
     require(env["GITHUB_ACTIONS"] == "true" and env["GITHUB_REPOSITORY"] == REPO
             and env["GITHUB_REF"] == "refs/heads/main", "Expected main CI staging")
@@ -89,13 +117,8 @@ def stage_pair(env):
         apps = Path(work) / "apps"
         apps.mkdir()
         worker = apps / "tenant-site-worker"
-        dist, review = artifacts(TENANT, "tenant-product-review-")
-        extract(dist, worker, "tenant-site-worker/", "index.js")
-        module = worker / "index.js"
-        require(sha256(module.read_bytes()).hexdigest() == MODULE, "Unexpected tenant module")
         evidence = Path(work) / "stage-pair"
-        extract(review, evidence, single="receipt.json")
-        verify_tenant_receipt(evidence / "receipt.json", module, *TENANT[:2], "1")
+        extract_worker(worker, evidence, TENANT, MODULE)
         dist, review = artifacts(game, "t4bs-review-")
         extract(dist, apps / "t4bs-game", "t4bs-game/")
         extract(review, Path(work) / "game", single="review.json")
@@ -109,4 +132,8 @@ def stage_pair(env):
 
 
 if __name__ == "__main__":
-    stage_pair(os.environ)
+    if sys.argv[1:] == ["--review-worker"]:
+        review_worker(os.environ, json.loads(Path("apps/t4bs/private/tests/worker-review.json").read_bytes()))
+    else:
+        require(len(sys.argv) == 1, "Unexpected arguments")
+        stage_pair(os.environ)
