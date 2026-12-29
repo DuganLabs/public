@@ -12,8 +12,10 @@ export async function reviewWindow(request, accountId, now = Date.now()) {
 }
 
 export function verdict(report) {
-  if (report.missing.length) return 'unavailable';
-  return report.learning.some(x => x.decision === 'investigate') ? 'review' : 'complete';
+  return {
+    incomplete: report.missing.length > 0,
+    review: report.learning.some(x => x.decision === 'investigate'),
+  };
 }
 
 if (import.meta.main) {
@@ -36,12 +38,11 @@ if (import.meta.main) {
       console.log(JSON.stringify(result, null, 2));
     }
     const status = verdict(result);
-    if (status === 'unavailable') throw Error();
-    if (status === 'review') {
+    if (status.review) {
       console.log('::warning::Experience Intelligence needs private review. Run the aggregate check in the owner environment.');
-    } else {
-      console.log('Experience Intelligence review completed.');
     }
+    if (status.incomplete) throw Error();
+    console.log('Experience Intelligence review completed.');
   } catch {
     console.error('Aggregate log coverage unavailable. Verify read access and source health privately.');
     process.exitCode = 1;

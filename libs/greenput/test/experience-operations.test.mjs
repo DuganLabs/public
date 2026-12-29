@@ -52,7 +52,7 @@ test('indexed, half-open windows reduce errors to fixed categories with no visit
   assert.equal(result.learning.find(x=>x.opportunity==='passkey').events,3);
   assert.deepEqual(result.learning.map(x=>x.opportunity),['passkey','reports','client','sites']);
   assert.equal(result.learning.filter(x=>x.decision==='investigate').length,1);
-  assert.equal(verdict(result),'review');
+  assert.deepEqual(verdict(result),{review:true,incomplete:false});
   assert.equal(result.customerImpact,'unmeasured');
   assert.equal(result.publication,'disabled');
   assert.doesNotMatch(JSON.stringify(result),/private-value|webauthn|api\/auth|message/);
@@ -66,7 +66,7 @@ test('sampled observations, quiet routes and absent sources remain distinct',asy
   assert.deepEqual(report.missing,['api']);
   assert.deepEqual(report.quiet,['leads','contact']);
   assert.equal(report.learning[0].decision,'watch');
-  assert.equal(verdict(report),'unavailable');
+  assert.deepEqual(verdict(report),{review:false,incomplete:true});
   assert.doesNotMatch(JSON.stringify(report),/provider details/);
 });
 
@@ -75,7 +75,37 @@ test('distinguish known missing contact page from general 404s and verify lag',a
   const report=await reviewWindow(read,'fixture',now-1);
   assert.equal(report.to,from);
   assert.deepEqual(report.learning.map(x=>x.opportunity),['public-contact']);
-  assert.equal(verdict(report),'review');
+  assert.deepEqual(verdict(report),{review:true,incomplete:false});
+});
+
+test('intake routes match exactly and independent evidence survives malformed Worker groups',async t=>{
+  const malformed = [{...row(503,333),groups:row(503,333).groups.slice(0,1)}];
+  const {read,add}=fixture(t,{metrics:malformed});
+  for(const root of ['/api/leads','/api/intake','/api/public/intake']){
+    for(const path of [root,root+'/sessions/fixture']) add.run(path,500,'internal',null,iso(from));
+  }
+  add.run('/api/leads-old',500,'other',null,iso(from));
+  const report=await reviewWindow(read,'fixture',now);
+  assert.deepEqual(report.missing,['sites','leads']);
+  assert.equal(report.learning.find(x=>x.opportunity==='intake').events,6);
+  assert.equal(report.learning.find(x=>x.opportunity==='other').events,1);
+  assert.deepEqual(verdict(report),{review:true,incomplete:true});
+  const serviceOnly=malformed[0].groups[0];
+  malformed[0].groups.push(serviceOnly);
+  assert.deepEqual((await reviewWindow(read,'fixture',now)).missing,['sites','leads']);
+});
+
+test('a sampled success cannot hide exact failures and duplicate status rows never inflate a warning',async t=>{
+  const metrics=[row(200,100,2),row(503,3)];
+  const {read}=fixture(t,{metrics});
+  const report=await reviewWindow(read,'fixture',now);
+  assert.deepEqual(report.sampled,['sites']);
+  assert.equal(report.learning[0].decision,'investigate');
+  assert.equal(report.learning[0].estimated,false);
+  metrics.push(row(503,3));
+  const invalid=await reviewWindow(read,'fixture',now);
+  assert.deepEqual(invalid.missing,['sites','leads']);
+  assert.equal(invalid.learning.length,0);
 });
 
 test('refuse oversized scans, truncated or malformed aggregates and extra attributes',async t=>{

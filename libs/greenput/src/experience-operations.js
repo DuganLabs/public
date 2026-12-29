@@ -13,9 +13,10 @@ export const EXPERIENCE_ERRORS_SQL = `WITH recent AS (
     WHEN browser THEN 'client'
     WHEN path = '/api/auth/webauthn/login/verify'
       AND message = 'User verification required, but user could not be verified' THEN 'passkey'
-    WHEN path LIKE '/api/auth/%' THEN 'auth'
-    WHEN path LIKE '/api/reports/%' THEN 'reports'
-    WHEN path LIKE '/api/leads/%' THEN 'intake'
+    WHEN path = '/api/auth' OR path LIKE '/api/auth/%' THEN 'auth'
+    WHEN path = '/api/reports' OR path LIKE '/api/reports/%' THEN 'reports'
+    WHEN path IN ('/api/leads','/api/intake','/api/public/intake') OR path LIKE '/api/leads/%'
+      OR path LIKE '/api/intake/%' OR path LIKE '/api/public/intake/%' THEN 'intake'
     ELSE 'other' END AS area
   FROM recent WHERE browser OR status_code BETWEEN 500 AND 599
 )
@@ -63,14 +64,23 @@ export async function collectExperienceHealth(request, accountId, from, to) {
           groupBys: [{ value: '$metadata.service', type: 'string' }, { value: '$metadata.statusCode', type: 'number' }] } } });
     const rows = result.calculations[0].aggregates;
     if (!Array.isArray(rows) || rows.length >= 100) throw Error();
-    const metric = () => ({ requests: 0, errors: 0, missing: 0, sampled: false });
+    const metric = () => ({ requests: 0, errors: 0, missing: 0, sampled: false, exactFailures: 0 });
     const counts = { sites: metric(), leads: metric() };
+    const seen = new Set();
     for (const row of rows) {
-      const group = key => row.groups.find(g => g.key === key)?.value;
+      if (row.groups.length !== 2) throw Error();
+      const group = key => {
+        const matches = row.groups.filter(g => g.key === key);
+        if (matches.length !== 1 || !Object.hasOwn(matches[0],'value')) throw Error();
+        return matches[0].value;
+      };
       const service = group('$metadata.service');
       const status = group('$metadata.statusCode');
       if (service !== 'gp-tenant-site' && (contact || service !== 'dl-leads')) throw Error();
-      if (status === 0 || status == null) continue; // non-HTTP work
+      const key = service + '/' + status;
+      if (seen.has(key)) throw Error();
+      seen.add(key);
+      if (status === 0 || status === null) continue; // non-HTTP work
       if (!Number.isInteger(status) || status < 100 || status > 599 ||
           !Number.isSafeInteger(row.value) || row.value < 0) throw Error();
       const count = service === 'gp-tenant-site' ? counts.sites : counts.leads;
@@ -78,6 +88,7 @@ export async function collectExperienceHealth(request, accountId, from, to) {
       if (status >= 500) count.errors += row.value;
       if (status === 404) count.missing += row.value;
       if (row.sampleInterval !== 1) count.sampled = true;
+      else if (contact ? status === 404 : status >= 500) count.exactFailures += row.value;
     }
     return contact ? counts.sites : counts;
   };
@@ -98,9 +109,9 @@ export function evaluateExperienceHealth(window) {
   if (!closed(window,['from','to','api',...surfaces]) || !count(window.from) || !count(window.to)
       || window.to - window.from !== EXPERIENCE_WINDOW || window.to % EXPERIENCE_WINDOW) throw Error('Invalid window');
   const missing = [], quiet = [], sampled = [], learning = [];
-  const observe = (opportunity, events, reproduction, estimated = false) => {
+  const observe = (opportunity, events, reproduction, exact = events) => {
     if (!events) return;
-    learning.push({ opportunity, events, estimated, reproduction, decision: !estimated && events >= 3 ? 'investigate' : 'watch' });
+    learning.push({ opportunity, events, estimated: exact < events, reproduction, decision: exact >= 3 ? 'investigate' : 'watch' });
   };
   if (window.api == null) missing.push('api');
   else {
@@ -113,12 +124,14 @@ export function evaluateExperienceHealth(window) {
   for (const key of surfaces) {
     const m = window[key];
     if (m == null) { missing.push(key); continue; }
-    if (!closed(m,['requests','errors','missing','sampled']) || typeof m.sampled !== 'boolean' ||
-        ![m.requests,m.errors,m.missing].every(count) || m.errors+m.missing>m.requests) throw Error('Invalid Worker aggregate');
+    if (!closed(m,['requests','errors','missing','sampled','exactFailures']) || typeof m.sampled !== 'boolean' ||
+        ![m.requests,m.errors,m.missing,m.exactFailures].every(count) || m.errors+m.missing>m.requests) throw Error('Invalid Worker aggregate');
+    const failures = key === 'contact' ? m.missing : m.errors;
+    if (m.exactFailures > failures || (!m.sampled && m.exactFailures !== failures)) throw Error('Invalid sample');
     if (m.sampled) sampled.push(key);
     if (!m.requests) quiet.push(key);
-    if (key === 'contact') observe('public-contact',m.missing,'contact-page-and-policy-links',m.sampled);
-    else observe(key,m.errors,key === 'sites'?'public-host-matrix':'request-and-confirmation',m.sampled);
+    if (key === 'contact') observe('public-contact',m.missing,'contact-page-and-policy-links',m.exactFailures);
+    else observe(key,m.errors,key === 'sites'?'public-host-matrix':'request-and-confirmation',m.exactFailures);
   }
   return { mode:'operational', from:window.from, to:window.to, missing, quiet, sampled, learning,
     customerImpact:'unmeasured', publication:'disabled' };
