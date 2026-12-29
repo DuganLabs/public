@@ -332,6 +332,7 @@ export async function studioView(env, boards) {
     links: [
       { href: 'https://private.duganlabs.com/pm', label: 'Portfolio' },
       { href: '#deployments', label: 'Releases' },
+      { href: '/operations/routes', label: 'Domains and environments' },
       { href: '#costs', label: 'Costs' },
     ],
     content: html`${summary}${queue.content}`,

@@ -6,6 +6,7 @@ import { TENANT_EXPERIENCES, resolveExperience, canAccessExperience } from '@dug
 import { resolveExperiencePrincipal } from '@duganlabs/greenput/invitations';
 import { engineeringBoardsFor } from './private-hosts.js';
 import { studioCosts } from './studio-costs.js';
+import { studioRoutesView } from './studio-inventory.js';
 import { portfolioSites, studioView, workspaceItems } from './studio.js';
 import { workspaceView } from './workspaces.js';
 import { adminTools } from './private-application.js';
@@ -25,7 +26,7 @@ export async function studioRoute(request, env, { store, nonce }) {
   const { pathname } = url;
   if (pathname === '/grant-review') return grantReviewRoute(request, env, { store, nonce });
   const font = pathname.startsWith('/_bn/fonts/');
-  if (!font && !['/operations', '/operations/costs', '/costs', '/workspaces'].includes(pathname)) return null;
+  if (!font && !['/operations', '/operations/costs', '/operations/routes', '/costs', '/workspaces'].includes(pathname)) return null;
   const match = resolveExperience(url.hostname);
   if (match?.route.surface !== 'admin') return null;
   const { tenant, route } = match;
@@ -66,6 +67,10 @@ export async function studioRoute(request, env, { store, nonce }) {
       });
     } else if (costs) {
       view = await studioCosts(env.STUDIO_USAGE, pathname === '/costs' ? { tenant } : { sites: await portfolioSites(env.DB) });
+    } else if (pathname === '/operations/routes') {
+      view = await studioRoutesView(env.STUDIO_USAGE, {
+        costsAvailable: typeof env.STUDIO_USAGE?.getWithMetadata === 'function',
+      });
     } else {
       if (!env.DB?.prepare) return empty(503);
       view = await studioView(env, boards);
