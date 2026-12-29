@@ -41,12 +41,15 @@ export function reconcile(root, ref = 'origin/main') {
   const { pms, errors } = readAll(root);
   if (errors.length || !pms.length) throw new Error(errors.join('\n') || 'No local boards found');
   const local = new Map(pms.flatMap(pm => pm.project.backlog.map(c => [pm.app + '/' + c.id, c])));
+  const referenceClosed = { done: 0, dropped: 0 };
   const rows = [];
   for (const key of [...new Set([...local.keys(), ...upstream.keys()])].sort()) {
     const here = local.get(key);
     const there = upstream.get(key);
     const bucket = group(here);
     const target = group(there);
+    // Count every closed reference card, even when there is no open work to list.
+    if (target === 'closed') referenceClosed[there.status]++;
     if ((!here || bucket === 'closed') && (!there || target === 'closed')) continue;
     const pr = /^https:\/\/github\.com\/DuganLabs\/public\/pull\/(\d+)$/.exec(there?.props.pr ?? '');
     rows.push({
@@ -56,11 +59,18 @@ export function reconcile(root, ref = 'origin/main') {
       pr: pr ? Number(pr[1]) : null,
     });
   }
-  return { revision, localCount: local.size, referenceCount: upstream.size, rows };
+  return { revision, localCount: local.size, referenceCount: upstream.size, referenceClosed,
+    productionEvidence: 'not_assessed', rows };
 }
 
 export function summary(report) {
-  const lines = ['Reference ' + report.revision, 'Working tree ' + report.localCount + ' cards, reference ' + report.referenceCount];
+  const { done, dropped } = report.referenceClosed;
+  const lines = [
+    'Reference ' + report.revision,
+    'Working tree ' + report.localCount + ' cards, reference ' + report.referenceCount,
+    `Reference board totals — ${done} done, ${dropped} dropped`,
+    'Production evidence not assessed. Check the serving revision and verify the change before reporting it live.',
+  ];
   for (const bucket of ['active', 'backlog', 'additional']) {
     const rows = report.rows.filter(r => (bucket === 'additional' ? !r.bucket || r.bucket === 'closed' : r.bucket === bucket));
     lines.push('', bucket + ' (' + rows.length + ')');

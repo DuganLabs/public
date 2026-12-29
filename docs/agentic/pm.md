@@ -63,6 +63,14 @@ The report compares the app and card ID across the current files, including
 uncommitted work, and the named Git tree. It separates active work, backlog and
 additional upstream work. It never writes cards, changes branches or fetches.
 
+The reference totals count `done` and `dropped` separately across all boards,
+including cards omitted from the open work lists. JSON exposes these counts as
+`referenceClosed.done` and `referenceClosed.dropped`. The report always marks
+`productionEvidence` as `not_assessed`. Before reporting a change live, check the
+production target's serving revision and verify the behavior users see. For
+releases through **Promote verified build**, check that target's verified
+production receipt in `release.json` against the intended change.
+
 Check referenced PRs against the merged change and the applicable acceptance
 evidence. Review changed titles and missing IDs before carrying work forward.
 An absent card has no implied disposition. Keep deployment, consent, receipt
