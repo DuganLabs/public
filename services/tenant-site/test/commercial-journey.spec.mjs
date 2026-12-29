@@ -18,8 +18,8 @@ import invoiceSite from '../../../apps/greenput-platform/workspace/apps/tenant-s
 import { publicIntakeRouter } from '../../../apps/greenput-platform/workspace/apps/api/src/routes/intake.ts';
 import { handleQuoteRequest } from '../../../apps/greenput-platform/workspace/apps/tenant-site/src/intake-routes.ts';
 import apiWorker from '../../../apps/greenput-platform/workspace/apps/api/src/index.ts';
-import { service } from './_estimates.mjs';
-import { account, requestFixture, submit, choose } from './_service-requests.mjs';
+import { home as merchantAdmin, service } from './_estimates.mjs';
+import { account, requestFixture, submit, choose, value } from './_service-requests.mjs';
 import { slotLabel, visitLength } from '../src/service-time.js';
 
 const origin = 'hipowerinc.com';
@@ -616,7 +616,98 @@ function isolatedBusiness(cleanup) {
   );
 }
 
-it('collects one staged HiPower account booking fee without manual or card-update interaction', async () => {
+// Publish a second vertical through the same API while the original electrical
+// revision remains available. No tenant seed or live merchant offer is changed.
+async function plumbingRequest(site, user) {
+  const read = await serviceOperator(site, user);
+  const definition = {
+    slug: 'plumbing', name: 'Example plumbing visit', description: 'Synthetic plumbing service.',
+    qualification: [{ question: 'Is access available?', why: 'Access is required.', qualifiesWhen: 'yes' }],
+    durationMinutes: 60, hourlyRateCents: 12000, spreadPercent: 10,
+  };
+  const route = '/services/' + definition.slug;
+  const staged = await read('/api/services', { action: 'stage', definition, expectedRevision: 0 });
+  expect(staged.status).toBe(201);
+  const { id } = (await staged.json()).data;
+  const changeRelease = action => read('/api/services', { action, revisionId: id });
+  expect((await site.visit(route)).status).toBe(404);
+  expect((await changeRelease('publish')).status).toBe(200);
+  expect((await site.visit(route)).status).toBe(404);
+  const release = site.portal.prepare(`SELECT publication_id,rate_card_version_id FROM workspace_service_revisions
+    WHERE id=? AND workspace_id=? AND slug=? AND published_by=?`).get(id, user.workspaceId, definition.slug, user.id);
+  expect(release.publication_id).toBeTruthy();
+  const mappings = site.env.HIPOWER_SERVICE_RELEASES.publications;
+  mappings.plumbing = mappings[service];
+  expect((await site.visit(route)).status).toBe(404);
+  mappings.plumbing = release.publication_id;
+  expect((await site.get(origin + route)).status).toBe(404);
+  expect((await site.run(merchantAdmin + route)).status).toBe(303);
+  expect((await site.visit(route, await site.signed('other@example.com'))).status).toBe(403);
+  const list = await (await site.visit('/services')).text();
+  for (const slug of [service, definition.slug]) expect(list).toContain('href="/services/' + slug + '"');
+  expect(list).toContain(definition.name);
+  const question = await (await site.visit(route)).text();
+  expect(question).toContain('Is access available?');
+  const token = value(question, 'token');
+  const answer = choice => site.run(merchantAdmin + route, {
+    method: 'POST', headers: { cookie: site.owner, origin: 'https://' + merchantAdmin },
+    body: new URLSearchParams({ token, action: 'next', previous: '', answer: choice }),
+  });
+  const rejected = await (await answer('unknown')).text();
+  expect(rejected).toContain('No estimate is available');
+  expect(rejected).not.toContain('/requests/estimate/');
+  const approved = await (await answer('yes')).text();
+  expect(approved).toContain('$114.00 to $126.00');
+  const target = '/requests/estimate/' + definition.slug + '/' + token;
+  expect(approved).toContain('https://' + account + target);
+  expect(site.portal.prepare('SELECT id FROM leads').all()).toHaveLength(0);
+  const review = await site.open(target);
+  expect((await review.post('request')).status).toBe(400);
+  expect(site.portal.prepare('SELECT id FROM leads').all()).toHaveLength(0);
+  const submitted = await review.post('request', { agree: 'yes' });
+  expect(submitted.status).toBe(303);
+  const path = submitted.headers.get('location');
+  expect((await site.open(path)).html).toContain('$114.00 to $126.00');
+  const { book } = await choose(site, path);
+  delete mappings.plumbing;
+  expect((await book()).status).toBe(409);
+  expect(site.portal.prepare('SELECT id FROM jobs').all()).toHaveLength(0);
+  mappings.plumbing = release.publication_id;
+  return {
+    path,
+    async verify() {
+      // Correlate the exact revision, consented request, qualified lead and
+      // job with the receiver ledger, independent of the customer price.
+      const result = site.portal.prepare(`SELECT q.quote_low,q.quote_high,j.total,j.status,m.price_usd,m.payment_status
+        FROM consumer_service_requests r
+        JOIN pricing_quote_sessions q ON q.id=r.session_id AND q.fsm_version_id=r.revision_id
+        JOIN leads l ON l.id=q.lead_id AND l.workspace_id=q.workspace_id AND l.qualified_at IS NOT NULL
+        JOIN consent_records c ON c.id=r.consent_id AND c.lead_id=l.id AND c.workspace_id=l.workspace_id
+        JOIN consumer_service_bookings b ON b.request_id=r.id
+        JOIN jobs j ON j.id=b.job_id AND j.customer_id=r.customer_id AND j.workspace_id=l.workspace_id
+        JOIN lead_meter_events m ON m.job_id=j.id AND m.lead_id=l.id AND m.workspace_id=j.workspace_id
+        WHERE r.id=? AND r.revision_id=? AND q.rate_card_version_id=? AND q.workspace_id=?
+          AND c.purpose='quote-and-schedule' AND m.service_type='plumbing' AND m.vertical='plumbing'`)
+        .all(path.split('/').at(-1), id, release.rate_card_version_id, user.workspaceId);
+      expect(result).toEqual([{ quote_low: 114, quote_high: 126, total: 12000, status: 'scheduled',
+        price_usd: 1, payment_status: 'paid' }]);
+      expect(site.portal.prepare('SELECT id FROM deposits').all()).toHaveLength(0);
+      expect((await changeRelease('withdraw')).status).toBe(200);
+      expect((await site.visit(route)).status).toBe(404);
+      expect((await answer('yes')).status).toBe(409);
+      expect(await (await site.visit()).text()).toContain('Sample service');
+      expect(site.portal.prepare('SELECT id FROM jobs').all()).toHaveLength(1);
+    },
+  };
+}
+
+it.each([
+  { slug: service, async prepare(site, user) {
+    await publishReplacement(site, user);
+    return { path: await submit(site) };
+  } },
+  { slug: 'plumbing', prepare: plumbingRequest },
+])('collects one staged HiPower account booking fee without manual or card-update interaction for $slug', async ({ prepare }) => {
   const cleanup = [];
   try {
     const site = await isolatedBusiness(cleanup);
@@ -632,8 +723,7 @@ it('collects one staged HiPower account booking fee without manual or card-updat
     site.portal.prepare('UPDATE consumer_data_policies SET access_ms=?,retention_ms=?')
       .run(4 * day, 5 * day);
     await site.grant();
-    await publishReplacement(site, { id: 'tester', workspaceId, role: 'owner' });
-    const path = await submit(site);
+    const { path, verify } = await prepare(site, { id: 'tester', workspaceId, role: 'owner' });
     const { book } = await choose(site, path);
     const metered = () => site.portal.prepare(
       'SELECT id, status, payment_status, stripe_payment_intent_id FROM lead_meter_events',
@@ -685,6 +775,7 @@ it('collects one staged HiPower account booking fee without manual or card-updat
       status: 'invoiced', payment_status: 'paid', stripe_payment_intent_id: 'pi_meter_fixture',
     });
     expect(site.portal.prepare('SELECT count(*) AS n FROM payments').get().n).toBe(0);
+    if (verify) await verify();
   } finally {
     for (const dispose of cleanup) await dispose();
   }
