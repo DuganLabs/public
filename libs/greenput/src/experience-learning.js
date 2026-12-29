@@ -1,3 +1,7 @@
+// Operational signals use a separate input contract. They never enter the
+// consented experiment, count as exposures, or authorize publication.
+export { evaluateExperienceHealth } from './experience-operations.js';
+
 export const HIPOWER_EXPERIMENT = Object.freeze({
   id: "hipower-intake-01",
   tenant: "hipowerinc",

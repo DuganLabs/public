@@ -203,7 +203,8 @@ test('zero --bn-* tokens across components, styles, render, builder, and shell; 
   const componentsSrc = readSrc('components.js');
   const stripLegacyAliases = (s) =>
     s
-      .replace(/\/\* Legacy coming-soon token aliases[\s\S]*?--shadow:[^;]+;/g, '')
+      // Inline styles omit comments. Only exempt the legacy declarations.
+      .replace(/--bg:#[0-9a-f]{6};--surface:#[0-9a-f]{6};[^{}]*?--shadow:[^;{}]+;/, '')
       .replace(/@media \(prefers-color-scheme:dark\)\{:root\{--bg:[^}]+\}\}/g, '');
   const stylesSrc = stripLegacyAliases(readSrc('styles.js'));
   const cssWithoutLegacy = stripLegacyAliases(CSS);

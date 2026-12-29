@@ -14,7 +14,7 @@ import type {
   RevenueReport,
   TechnicianReport,
 } from '../../api/reports.js';
-import { adoptSheet, defineSheet } from '../../styles/sheet.js';
+import { adoptSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, type Cleanup } from '../../lib/dom.js';
 import { formatCurrency } from '../../lib/format.js';
@@ -49,80 +49,6 @@ const TABS: ReadonlyArray<{ value: TabName; label: string }> = [
   { value: 'technicians', label: 'Technicians' },
 ];
 
-const REPORTS_SHEET = defineSheet(`
-[data-bn-bar-chart] {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr));
-  gap: var(--gp-space-2);
-  align-items: end;
-  height: 14rem;
-  padding: var(--gp-space-3);
-  background: var(--gp-surface);
-  border-radius: var(--gp-radius-lg);
-  box-shadow: var(--gp-shadow-sm);
-}
-[data-bn-bar] {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  gap: var(--gp-space-1);
-  align-items: end;
-  text-align: center;
-}
-[data-bn-bar] [data-bn-bar-fill] {
-  background: var(--gp-primary);
-  border-radius: var(--gp-radius-sm) var(--gp-radius-sm) 0 0;
-  min-height: 2px;
-}
-[data-bn-bar] [data-bn-bar-label] {
-  font-size: var(--gp-text-xs);
-  color: var(--gp-text-muted);
-}
-[data-bn-funnel] { display: grid; gap: var(--gp-space-2); }
-[data-bn-funnel-stage] {
-  display: grid;
-  grid-template-columns: 8rem 1fr 4rem;
-  gap: var(--gp-space-3);
-  align-items: center;
-}
-[data-bn-funnel-bar] {
-  background: var(--gp-primary-tint);
-  border-radius: var(--gp-radius-full);
-  height: 1.25rem;
-  position: relative;
-  overflow: hidden;
-}
-[data-bn-funnel-fill] {
-  background: var(--gp-primary);
-  height: 100%;
-  border-radius: inherit;
-}
-[data-bn-summary] {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: var(--gp-space-3);
-  margin-block-end: var(--gp-space-4);
-}
-[data-bn-summary-card] {
-  background: var(--gp-surface);
-  border-radius: var(--gp-radius-md);
-  padding: var(--gp-space-3) var(--gp-space-4);
-  box-shadow: var(--gp-shadow-sm);
-  display: grid;
-  gap: var(--gp-space-1);
-}
-[data-bn-summary-card] dt {
-  font-size: var(--gp-text-xs);
-  color: var(--gp-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-[data-bn-summary-card] dd {
-  margin: 0;
-  font-family: var(--gp-font-display);
-  font-size: var(--gp-text-2xl);
-}
-`);
-
 function isoDate(d: Date): string {
   const out = d.toISOString().slice(0, 10);
   return out;
@@ -139,7 +65,6 @@ function dateParams(range: DateRange): { from: string; to: string } {
 
 export function renderReportsRoute(deps: PlatformDeps): RouteView {
   adoptSheet(LIST_ROUTE_SHEET);
-  adoptSheet(REPORTS_SHEET);
 
   const tab = signal<TabName>('revenue');
   const range = signal<DateRange>('12m');
@@ -328,7 +253,7 @@ function renderRevenuePanel(
   // Summary cards
   const summary = el(
     'dl',
-    { 'data-bn-summary': '' },
+    { 'data-bn-summary': 'metrics' },
     summaryCard(
       'Total revenue',
       formatCurrency(data.summary.totalRevenue / 100),
@@ -347,6 +272,10 @@ function renderRevenuePanel(
     'data-bn-bar-chart': '',
     role: 'img',
     'aria-label': 'Revenue by period',
+    'aria-description': data.byPeriod
+      .map((p) => `${p.period}: ${formatCurrency(p.revenue / 100)}`)
+      .join(', '),
+    tabindex: data.byPeriod.length ? '0' : null,
   });
   for (const point of data.byPeriod) {
     const heightPct = (point.revenue / max) * 100;
@@ -357,7 +286,7 @@ function renderRevenuePanel(
         el('div', {
           'data-bn-bar-fill': '',
           style: `height: ${heightPct}%`,
-          title: `${formatCurrency(point.revenue / 100)} (${point.job_count} jobs)`,
+          title: `${formatCurrency(point.revenue / 100)} (${point.job_count} ${point.job_count === 1 ? 'job' : 'jobs'})`,
         }),
         el('span', { 'data-bn-bar-label': '' }, point.period),
       ),
@@ -407,7 +336,7 @@ function renderPipelinePanel(
 
   const summary = el(
     'dl',
-    { 'data-bn-summary': '' },
+    { 'data-bn-summary': 'metrics' },
     summaryCard('Conversion rate', `${data.conversionRate.toFixed(1)}%`),
     summaryCard(
       'Avg time to convert',

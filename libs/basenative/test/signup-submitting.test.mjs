@@ -67,11 +67,29 @@ function harness(respond, options = {}) {
   sandbox.window = sandbox;
   vm.runInNewContext(src, sandbox);
   const submit = () => form.fire('submit', { preventDefault() {} });
-  return { status, email, consent, button, label, submit, release, calls };
+  return { doc, form, status, email, consent, button, label, submit, release, calls };
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 10));
 const json = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
+
+test('invalid signup reveals a fitting form without pushing the focused field behind the header or keyboard', async () => {
+  const viewport = { height: 320 };
+  const h = harness(() => assert.fail('validation must stay local'), { visualViewport: viewport, innerHeight: 844 });
+  const scrolls = [];
+  h.doc.querySelector = () => ({ getBoundingClientRect: () => ({ height: 64 }) });
+  h.form.getBoundingClientRect = () => ({ height: 256 });
+  h.form.scrollIntoView = options => scrolls.push({ ...options });
+  h.email.value = '';
+  await h.submit();
+  assert.deepEqual(scrolls, [{ block: 'nearest', inline: 'nearest', behavior: 'instant' }]);
+  viewport.height--;
+  await h.submit();
+  assert.equal(scrolls.length, 1);
+  assert.equal(h.email.getAttribute('aria-invalid'), 'true');
+  assert.equal(h.status.getAttribute('role'), 'alert');
+  assert.equal(h.calls.length, 0);
+});
 
 for (const stage of ['request', 'response body']) {
   test('a stalled ' + stage + ' releases the form and never resends on its own', async () => {
@@ -243,6 +261,38 @@ function requestHarness(choices, options = {}) {
       for (const option of choices) if (option.checked) this.append('sms_consent', option.value);
     }
   } });
+}
+
+for (const failure of ['render', 'read and reset']) {
+  test('private request recovers after the widget throws during ' + failure, { timeout: 3000 }, async () => {
+    let broken = true, renders = 0, reads = 0;
+    const h = requestHarness([element({ value: 'yes' }), element({ value: 'no', checked: true })], {
+      turnstile: {
+        render() {
+          renders++;
+          if (broken && failure === 'render') throw Error('widget unavailable');
+          return 0;
+        },
+        getResponse() {
+          reads++;
+          if (broken) throw Error('widget unavailable');
+          return 'fresh';
+        },
+        reset() { throw Error('widget unavailable'); },
+      },
+    });
+    await h.submit();
+    assert.equal(h.button.disabled, false);
+    assert.equal(h.button.getAttribute('aria-busy'), 'false');
+    assert.match(h.status.textContent, /confirm you are human/);
+    assert.equal(h.calls.length, 0);
+    broken = false;
+    await h.submit();
+    assert.equal(renders, 2);
+    assert.equal(reads, failure === 'render' ? 1 : 2);
+    assert.equal(h.calls.length, 1);
+    assert.equal(h.calls[0].token, 'fresh');
+  });
 }
 
 for (const outcome of ['server error', 'timeout']) {

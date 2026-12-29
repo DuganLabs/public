@@ -937,10 +937,63 @@ function checkChoice(data){
 }
 `;
 
+// Refocusing an already active email field leaves a below-fold validation
+// message out of sight. Move only enough to show both, without scrolling the
+// focused control away when zoom or the keyboard leaves too little space.
+const SIGNUP_VISIBILITY = `const reveal=()=>{
+  const header=document.querySelector('.nav-chrome,.bar')?.getBoundingClientRect().height??0;
+  if(f.getBoundingClientRect?.().height+header<=(window.visualViewport?.height??window.innerHeight))
+    f.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'instant'})
+};
+`;
+
 // Opt-in feedback for request forms. Keep the live region outside the busy
 // button so its updates are announced even when that button is disabled.
 const REQUEST_FEEDBACK = `
 let slow;
+let problem;
+// The widget may disappear between polls. End this attempt rather than
+// throwing from the interval forever with the submit button disabled.
+const readToken=()=>{try{return turnstile.getResponse(wid)}catch{tsBad=true;return ''}};
+const widgetFailed=()=>{ready=null;wid=undefined;inter=false;tsErr=false};
+// The live region travels to the invalid control. Keep other descriptions
+// (such as SMS terms) intact without reading a phone error for every input.
+const describeProblem=()=>{
+  for(const el of f.querySelectorAll('[aria-invalid=true],[aria-describedby~="status"]')){
+    const ids=(el.getAttribute('aria-describedby')||'').split(/\\s+/).filter(id=>id&&id!=='status');
+    if(el.getAttribute('aria-invalid')==='true')ids.push('status');
+    if(ids.length)el.setAttribute('aria-describedby',ids.join(' '));
+    else el.removeAttribute('aria-describedby')
+  }
+};
+const positionFeedback=(msg,isErr)=>{
+  if(!msg){
+    for(const el of f.querySelectorAll?.('[aria-invalid=true]')||[])el.removeAttribute('aria-invalid');
+    if(problem){describeProblem();btn.after(s)}
+    problem=null;
+    return
+  }
+  const field=isErr&&f.querySelector('[aria-invalid=true]');
+  if(field){
+    describeProblem();
+    problem=field;
+    const row=field.closest('fieldset')||field.closest('.lf-row,.consent');
+    row?.after(s);
+    field.scrollIntoView({block:'center',behavior:'instant'})
+  }else if(!inter){
+    s.scrollIntoView?.({block:'nearest',behavior:'instant'})
+  }
+};
+const clearProblem=e=>{
+  if(problem&&e.target.name===problem.name)say('',false)
+};
+f.addEventListener('input',clearProblem);
+f.addEventListener('change',clearProblem);
+const restoreFocus=()=>{
+  if(!s.classList.contains('err'))return;
+  const target=problem||btn;
+  if(!document.activeElement||document.activeElement===document.body)target.focus({preventScroll:true})
+};
 const label=t=>{
   if(!btn||btn.textContent===t)return;
   btn.textContent=t;
@@ -964,21 +1017,21 @@ const verifying=()=>progress(VERIFY,inter?MSG.verifyPrompt:'Verifying your reque
 `;
 
 const signupClient = ({ requireChoice = false, request = false } = {}) => `(()=>{const f=document.getElementById('lead');const MSG=${JSON.stringify(requireChoice ? ERRORS : SIGNUP_ERRORS)};if(!f)return;f.noValidate=true;const s=document.getElementById('status');const em=f.email;const co=f.consent;const key=f.dataset.sitekey;let wid,ready,inter=false,tsErr=false,waiting=false,tsBad=false,abortWait=null,btn=null,btnLabel='';const BUSY='${request ? 'Sending request…' : 'Requesting…'}',VERIFY='Verifying…';${request ? REQUEST_FEEDBACK : 'const label=(t)=>{if(btn)btn.textContent=t};'}const reserve=()=>{if(!btn||!btn.style||btn.style.minWidth||typeof btn.cloneNode!=='function'||!f.parentNode||typeof getComputedStyle!=='function')return;const c=btn.cloneNode(true);const cs=getComputedStyle(btn);c.removeAttribute('id');c.style.cssText='position:absolute;visibility:hidden;pointer-events:none;min-width:0;width:auto';c.style.font=cs.font;c.style.letterSpacing=cs.letterSpacing;c.style.padding=cs.padding;c.style.border=cs.border;let w=0;for(const t of [btnLabel,VERIFY,BUSY]){c.textContent=t;f.parentNode.append(c);w=Math.max(w,c.getBoundingClientRect().width)}c.remove();if(w>0)btn.style.minWidth='min(100%,'+Math.ceil(w)+'px)'};const restore=()=>{if(!btn)return;btn.disabled=false;btn.setAttribute('aria-busy','false');label(btnLabel)};const promptCheck=()=>{if(waiting&&inter){label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)}};const tsFail=()=>{if(!waiting)return;tsBad=true;if(abortWait)abortWait()};
-const say=(msg,isErr)=>{${request ? 'if(s.textContent===msg)return;' : ''}s.className=isErr?'status err':'status';s.setAttribute('role',isErr?'alert':'status');s.setAttribute('aria-live',isErr?'assertive':'polite');s.textContent=msg};
-const load=()=>ready||(ready=new Promise((res,rej)=>{if(!key){res();return}window.__ts=()=>{wid=turnstile.render('#ts',{sitekey:key,action:'lead',appearance:'interaction-only','before-interactive-callback':()=>{${request ? 'if(btn.disabled&&!waiting)return;' : ''}inter=true;if(waiting)label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)},'after-interactive-callback':()=>{inter=false;if(waiting){${request ? 'verifying()' : 'label(BUSY);say(BUSY,false)'}}},'error-callback':()=>{tsErr=true;tsFail();return true},'expired-callback':()=>{tsFail()},'timeout-callback':()=>{tsFail()}});res()};const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__ts&render=explicit';sc.async=true;sc.onerror=()=>{ready=null;rej(new Error('verify'))};document.head.append(sc)}));
-const token=()=>new Promise((res,rej)=>{if(!key){res('');return}let n=0;let t;if(tsBad){rej(new Error('verify'));return}const stop=()=>{clearInterval(t);abortWait=null};abortWait=()=>{stop();rej(new Error('verify'))};t=setInterval(()=>{const v=turnstile.getResponse(wid);if(v){stop();res(v)}else if(tsErr||tsBad||++n>(inter?1200:150)){stop();rej(new Error('verify'))}else promptCheck()},100);promptCheck()});
-em.addEventListener('input',()=>{em.removeAttribute('aria-invalid');if(s.classList.contains('err'))say('',false)});
-co.addEventListener('change',()=>{co.removeAttribute('aria-invalid');if(s.classList.contains('err'))say('',false)});
+const say=(msg,isErr)=>{${request ? 'if(msg&&s.textContent===msg)return;' : ''}s.className=isErr?'status err':'status';s.setAttribute('role',isErr?'alert':'status');s.setAttribute('aria-live',isErr?'assertive':'polite');s.textContent=msg${request ? ';positionFeedback(msg,isErr)' : ''}};
+const load=()=>ready||(ready=new Promise((res,rej)=>{if(!key){res();return}window.__ts=()=>{${request ? 'try{' : ''}wid=turnstile.render('#ts',{sitekey:key,action:'lead',appearance:'interaction-only','before-interactive-callback':()=>{${request ? 'if(btn.disabled&&!waiting)return;' : ''}inter=true;if(waiting)label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)},'after-interactive-callback':()=>{inter=false;if(waiting){${request ? 'verifying()' : 'label(BUSY);say(BUSY,false)'}}},'error-callback':()=>{tsErr=true;tsFail();return true},'expired-callback':()=>{tsFail()},'timeout-callback':()=>{tsFail()}});res()${request ? "}catch{widgetFailed();rej(new Error('verify'))}" : ''}};const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__ts&render=explicit';sc.async=true;sc.onerror=()=>{ready=null;rej(new Error('verify'))};document.head.append(sc)}));
+const token=()=>new Promise((res,rej)=>{if(!key){res('');return}let n=0;let t;if(tsBad){rej(new Error('verify'));return}const stop=()=>{clearInterval(t);abortWait=null};abortWait=()=>{stop();rej(new Error('verify'))};t=setInterval(()=>{const v=${request ? 'readToken()' : 'turnstile.getResponse(wid)'};if(v){stop();res(v)}else if(tsErr||tsBad||++n>(inter?1200:150)){stop();rej(new Error('verify'))}else promptCheck()},100);promptCheck()});
+${request ? '' : `em.addEventListener('input',()=>{em.removeAttribute('aria-invalid');if(s.classList.contains('err'))say('',false)});
+co.addEventListener('change',()=>{co.removeAttribute('aria-invalid');if(s.classList.contains('err'))say('',false)});`}
 f.addEventListener('focusin',()=>{load().catch(()=>{})},{once:true});btn=f.querySelector('button[type="submit"]');btnLabel=btn?btn.textContent:'';const arm=()=>{try{reserve()}catch{}};if(document.fonts&&document.fonts.ready)document.fonts.ready.then(arm);else arm();
-${requireChoice ? SMS_VALIDATION : ''}f.addEventListener('submit',async(e)=>{e.preventDefault();if(btn.disabled)return;em.removeAttribute('aria-invalid');co.removeAttribute('aria-invalid');say('',false);
-if(!em.value||!em.checkValidity()){em.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.email)},true);em.focus();return}
-for(const n of ['name','phone','service','zip']){const el=f.elements[n];if(!el)continue;el.removeAttribute('aria-invalid');const v=el.value.trim();const d=v.replace(/\\D/g,'');const ok=n==='phone'?(d.length===10||(d.length===11&&d[0]==='1')):n==='zip'?/^\\d{5}$/.test(v):!!v;if(!ok){el.setAttribute('aria-invalid','true');say(MSG[n],true);el.focus();return}}
-if(!co.checked){co.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.consent)},true);co.focus();return}
+${requireChoice ? SMS_VALIDATION : request ? '' : SIGNUP_VISIBILITY}f.addEventListener('submit',async(e)=>{e.preventDefault();if(btn.disabled)return;em.removeAttribute('aria-invalid');co.removeAttribute('aria-invalid');say('',false);
+if(!em.value||!em.checkValidity()){em.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.email)},true);em.focus();${request ? '' : 'reveal();'}return}
+for(const n of ['name','phone','service','zip']){const el=f.elements[n];if(!el)continue;el.removeAttribute('aria-invalid');const v=el.value.trim();const d=v.replace(/\\D/g,'');const ok=n==='phone'?${request ? '/^1?[2-9]\\d{9}$/.test(d)' : "(d.length===10||(d.length===11&&d[0]==='1'))"}:n==='zip'?/^\\d{5}$/.test(v):!!v;if(!ok){el.setAttribute('aria-invalid','true');say(MSG[n],true);el.focus();return}}
+if(!co.checked){co.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.consent)},true);co.focus();${request ? '' : 'reveal();'}return}
 ${requireChoice ? 'if(!checkChoice(new FormData(f)))return;\n' : ''}const b=f.querySelector('button[type="submit"]');const bl=b.textContent;btn=b;btnLabel=bl;reserve();b.disabled=true;b.setAttribute('aria-busy','true');${request ? 'verifying();' : `if(inter){label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)}else{label(BUSY);say(BUSY,false)}`}waiting=true;tsBad=false;
 const fields=[em,co,...['name','phone','service','zip'${requireChoice ? '' : ",'sms_consent'"}].map(n=>f.elements[n])${requireChoice ? ',...sms' : ''}].filter(el=>el&&!el.disabled);
 const values=fields.map(el=>[el.value,el.checked]);
 const tpl=document.getElementById('joined-tpl');
-const reset=()=>{if(key&&wid!==undefined){tsErr=false;try{turnstile.reset(wid)}catch{}}};
+const reset=()=>{if(key&&wid!==undefined){tsErr=false;try{turnstile.reset(wid)}catch{${request ? 'widgetFailed()' : ''}}}};
 let sending=false,timer;
 try{
   await Promise.race([load(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('widget')),15000)})]);
@@ -1008,6 +1061,6 @@ ${request ? "  progress(BUSY,'Sending your request. Please keep this page open.'
 }finally{
   clearTimeout(timer);${request ? 'clearTimeout(slow);' : ''}waiting=false;abortWait=null;
   if(sending)for(const el of fields)el.disabled=false;
-  restore()
+  restore()${request ? ';restoreFocus()' : ''}
 }});})();`;
 const CLIENT = signupClient();

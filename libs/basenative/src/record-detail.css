@@ -84,6 +84,103 @@
     font-size: max(1rem, 1em);
   }
 }
+/* Metric summaries and plots can be composed with any record view. Scope
+   the metric definition list separately from identity and billing lists. */
+[data-bn-summary="metrics"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3, .75rem);
+  margin: 0 0 var(--spacing-4, 1rem);
+}
+[data-bn-summary="metrics"] > [data-bn-summary-card] {
+  /* Share the row equally, including a lone metric on the final line. */
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+}
+[data-bn-summary-card] {
+  display: grid;
+  align-content: start;
+  gap: var(--spacing-1, .25rem);
+  padding: var(--spacing-3, .75rem) var(--spacing-4, 1rem);
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-rim);
+  border-radius: var(--radius-md, .75rem);
+  overflow-wrap: anywhere;
+}
+[data-bn-summary-card] dt {
+  font: 600 .8125rem/1.4 var(--glass-sans);
+  color: var(--glass-muted);
+}
+[data-bn-summary-card] dd {
+  margin: 0;
+  font: 400 1.5rem/1.25 var(--glass-display);
+  font-variant-numeric: tabular-nums;
+}
+[data-bn-bar-chart] {
+  /* One definite plot height for percentage fills. Scroll the periods
+     together so all columns keep the same baseline. */
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  overflow-x: auto;
+  gap: var(--spacing-2, .5rem);
+  block-size: 14rem;
+  padding: var(--spacing-3, .75rem);
+  border: 1px solid var(--glass-rim);
+  border-radius: var(--radius-lg, 1rem);
+  background: var(--glass-surface);
+}
+[data-bn-bar] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--spacing-1, .25rem);
+  align-items: end;
+  text-align: center;
+}
+[data-bn-bar-fill] {
+  background: var(--glass-primary);
+  border-radius: var(--radius-sm, .5rem) var(--radius-sm, .5rem) 0 0;
+  min-block-size: 2px;
+}
+[data-bn-bar-label] {
+  white-space: nowrap;
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--glass-muted);
+}
+[data-bn-funnel] {
+  display: grid;
+  gap: var(--spacing-3, .75rem);
+  container: bn-funnel / inline-size;
+}
+[data-bn-funnel-stage] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--spacing-1, .25rem) var(--spacing-3, .75rem);
+  align-items: center;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+[data-bn-funnel-bar] {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  background: var(--glass-fill);
+  border-radius: var(--radius-full, 999px);
+  block-size: 1.25rem;
+}
+[data-bn-funnel-fill] {
+  background: var(--glass-primary);
+  block-size: 100%;
+  border-radius: inherit;
+}
+@container bn-funnel (min-width: 20rem) {
+  [data-bn-funnel-stage] { grid-template-columns: 8rem 1fr 4rem; }
+  [data-bn-funnel-bar] { grid-column: auto; grid-row: auto; }
+}
+@media (forced-colors: active) {
+  [data-bn-bar-fill], [data-bn-funnel-fill] { background: CanvasText; }
+}
 @media screen {
   /* The adopted record sheet serves both field and office layouts. Bind
      the older host vocabulary at the shell, including portal dialogs that
@@ -240,6 +337,22 @@
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
   }
+  /* Keep the account action in reach while the wordmark font loads, even
+     with doubled text. Shrink the gaps before trimming a long brand. */
+  [data-bn-shell] [data-bn-shell-header] {
+    padding-inline: min(var(--gp-space-3), 3vw);
+    column-gap: min(var(--gp-space-3), 3vw);
+  }
+  [data-bn-shell] [data-bn-shell-brand] {
+    min-inline-size: 0;
+    gap: min(var(--gp-space-2), 2vw);
+  }
+  [data-bn-shell-brand] > span {
+    min-inline-size: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   [data-bn-shell] [data-bn-shell-rail] {
     background: var(--glass-canvas);
     border-inline-end: none;
@@ -314,10 +427,52 @@
     outline-offset: -2px;
     box-shadow: none;
   }
-  [data-bn-shell] [data-bn="tab-list"] [role="tab"]:focus-visible { outline-offset: -3px; }
+  /* Keep the focus ring inside the scrollport, including the first and
+     last controls. Segments share one rim instead of outlining each item. */
+  [data-bn-shell] :is([data-bn="tab-list"], [data-bn-segmented]) [role="tab"]:focus-visible {
+    outline: 2px solid var(--glass-primary);
+    outline-offset: -3px;
+    box-shadow: none;
+  }
+  [data-bn-shell] [data-bn-segmented] > [data-bn-button] {
+    flex-shrink: 0;
+    border-color: transparent;
+    min-block-size: var(--size-target-min, 2.75rem);
+  }
+  [data-bn-shell] [data-bn-segmented] > [role="tab"][aria-selected="false"] {
+    font-weight: 500;
+    color: var(--glass-muted);
+  }
+  [data-bn-shell] [data-bn="tabs"][data-variant="pills"] [data-bn="tab-list"] {
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+  @media (max-width: 40rem) {
+    [data-bn-shell] [data-bn="tabs"][data-variant="pills"] [data-bn="tab"] {
+      padding-inline: var(--spacing-2, .5rem);
+    }
+    /* Long filter sets need visible choices even without a scrollbar. */
+    [data-bn-shell] [data-bn-segmented=""][role="tablist"] {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+      border-radius: var(--radius-lg, 1rem);
+    }
+    [data-bn-shell] [data-bn-segmented=""] > [role="tab"] {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      padding-inline: var(--spacing-2, .5rem);
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-bn-shell] :is([data-bn-segmented], [data-bn="tab-list"]) [role="tab"][aria-selected="false"]:hover {
+      background: var(--glass-low);
+      color: var(--glass-ink);
+    }
+  }
   [data-bn-shell] :is([data-bn-list-route] > header, [data-bn-route-header]) h1 {
     font: 400 clamp(1.75rem, 1.25rem + 1.5vw, 2.25rem)/1.2 var(--glass-display);
     letter-spacing: -.015em;
+    text-wrap: balance;
   }
   [data-bn-list-route] > header:not([data-bn-record-heading]) {
     /* Wrap actions as a group before they squeeze the title into a sliver.
@@ -345,6 +500,7 @@
     /* Keep short sets of tabs in view without shrinking their tap targets. */
     [data-bn-shell] [data-bn-segmented="balanced"] {
       display: grid;
+      container: bn-segments / inline-size;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       border-radius: var(--gp-radius-xl);
     }
@@ -354,7 +510,79 @@
       padding-inline: var(--spacing-2, .5rem);
     }
   }
-  [data-bn-list-route] > header p { line-height: 1.45; }
+  @container bn-segments (max-width: 16rem) {
+    [data-bn-segmented="balanced"] > [role="tab"] { grid-column: 1 / -1; }
+  }
+  [data-bn-list-route] > header p {
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  /* At enlarged text sizes the search, editor columns and actions can
+     each be wider than the pane. Preserve their normal desktop widths. */
+  [data-bn-list-route] [data-bn-toolbar] [data-bn-search] {
+    min-inline-size: min(100%, 12rem);
+  }
+  [data-bn-list-route] [data-bn-toolbar] > :is(select, input, [data-bn-picker-host]) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  [data-bn-list-route] :is([data-bn-panel], [data-bn-panel-form], [data-bn-field]) {
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+  }
+  [data-bn-panel-form] [data-bn-field] > label {
+    color: var(--glass-ink);
+    line-height: 1.4;
+  }
+  [data-bn-panel] :is(header, footer) {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+  [data-bn-list-route] :is(header, [data-bn-toolbar], [data-bn-panel-form] footer) [data-bn-button] {
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 60rem) {
+    [data-bn-panel-form] [data-bn-field-grid] {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    }
+  }
+  @media (max-width: 40rem) {
+    [data-bn-panel-form] footer [data-bn-button] { flex: 1 1 auto; }
+  }
+  @media (pointer: coarse) {
+    [data-bn-list-route] :is([data-bn-panel-form], [data-bn-toolbar]) [data-bn-input] {
+      min-block-size: max(44px, var(--size-target-min, 2.75rem));
+      font-size: max(1rem, 1em);
+    }
+  }
+  [data-bn-list-route] :is([data-bn-empty], [data-bn-loading], [data-bn-error]) {
+    margin-block: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+  }
+  [data-bn-list-route] [data-bn-loading][role="status"]:not([hidden]) {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--spacing-2, .5rem);
+    padding: var(--spacing-4, 1rem);
+    border-style: solid;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-bn-list-route] [data-bn-loading][role="status"]::before {
+      content: "";
+      flex: none;
+      inline-size: 1em;
+      block-size: 1em;
+      border: 2px solid currentColor;
+      border-inline-end-color: transparent;
+      border-radius: 50%;
+      animation: bn-record-loading 1s linear infinite;
+    }
+    @keyframes bn-record-loading { to { transform: rotate(1turn); } }
+  }
   /* Both button labels share one grid cell. Reserve the larger width even
      before a request starts, keeping neighbouring controls in place. */
   button[data-bn-button][data-bn-action-size] {

@@ -23,7 +23,7 @@ test('keyboard signup, verification and invitation notice at three widths in bot
         const x = fixture(t);
         const page = await browser.newPage({
           viewport: { width, height: width === 390 ? 844 : 900 },
-          deviceScaleFactor: width === 390 ? 3 : 1, colorScheme, serviceWorkers: 'block', offline: true, bypassCSP: false,
+          deviceScaleFactor: width === 390 ? 3 : 1, hasTouch: width === 390, colorScheme, serviceWorkers: 'block', offline: true, bypassCSP: false,
         });
         t.after(() => page.close());
         page.setDefaultTimeout(5000);
@@ -59,13 +59,45 @@ test('keyboard signup, verification and invitation notice at three widths in bot
         const choice = colorScheme === 'light' ? 'accept' : 'reject';
         await page.locator('[data-cmp-action="' + choice + '"]:visible').first().click();
         await capture('empty');
+        const layout = await page.evaluate(() => {
+          const box = selector => document.querySelector(selector).getBoundingClientRect();
+          const introduction = box('.hero.solo'), panel = box('main>.wrap>.signup');
+          return {
+            aligned: Math.abs(box('.nav .brand').left - introduction.left) <= 1,
+            stacked: introduction.bottom <= panel.top && Math.abs(introduction.left - panel.left) <= 1,
+            paired: introduction.right < panel.left && panel.bottom <= innerHeight
+              && Math.abs(introduction.top + introduction.bottom - panel.top - panel.bottom) <= 2,
+          };
+        });
+        assert.deepEqual(layout, { aligned: true, stacked: width < 1024, paired: width >= 1024 });
+        // The unmodified signup form fits a short screen, but browser focus
+        // alone leaves its validation message below the fold. Check before
+        // any screenshot helper scrolls the page back to the top.
+        const checkValidation = async field => {
+          for (const selector of ['#lead-default-' + field + ':focus', '#status[role=alert]']) {
+            assert.ok(await page.locator(selector).evaluate(el => {
+              const { top, bottom } = el.getBoundingClientRect();
+              const header = document.querySelector('.nav-chrome,.bar')?.getBoundingClientRect().bottom ?? 0;
+              return top >= header && bottom <= innerHeight && bottom > top;
+            }), selector);
+          }
+        };
+        if (width === 390) {
+          await page.setViewportSize({ width, height: 568 });
+          await page.locator('#lead button[type=submit]').tap();
+          await checkValidation('email');
+          await page.setViewportSize({ width, height: 844 });
+        }
         await page.locator('#lead-default-email').press('Enter');
         await page.locator('#status[role=alert]').waitFor();
-        assert.ok(await page.locator('#lead-default-email:focus').count());
+        await checkValidation('email');
         await capture('invalid');
+        if (width === 390) await page.setViewportSize({ width, height: 480 });
         await page.locator('#lead-default-email').fill(email);
         await page.locator('#lead-default-email').press('Enter');
         await page.locator('#lead-default-consent:focus').waitFor();
+        await checkValidation('consent');
+        if (width === 390) await page.setViewportSize({ width, height: 844 });
         await page.keyboard.press('Space');
         await page.locator('#lead button[type=submit]').press('Enter');
         try {
@@ -320,7 +352,8 @@ test('expired code to a fresh touch signup at 320px with doubled text', { timeou
       t.after(() => page.close());
       page.setDefaultTimeout(6000);
       const session = await page.context().newCDPSession(page);
-      await session.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+      const doubleText = () => session.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+      await doubleText();
       await page.context().addCookies([{ url: base + '/', name: CMP_COOKIE_NAME, value: encodeConsentCookieValue({}), secure: true }]);
       const errors = [], posts = [];
       page.on('pageerror', e => errors.push(e.name));
@@ -367,6 +400,10 @@ test('expired code to a fresh touch signup at 320px with doubled text', { timeou
       assert.equal(page.url(), base + '/');
       await reflow('fresh');
       await page.screenshot({ path: out + '/' + slug + '-320-' + colorScheme + '-fresh.png', fullPage: true, animations: 'disabled' });
+      // Full-page capture can reset Chromium's text-size emulation in this
+      // document. Restore and verify it before interacting with the form.
+      await doubleText();
+      await reflow('before validation');
       await page.locator('#lead-default-email').fill(email);
       await page.locator('#lead button[type=submit]').tap();
       await page.locator('#lead-default-consent:focus').waitFor();

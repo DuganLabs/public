@@ -12,6 +12,35 @@ test.describe('Customers Page', () => {
     await mockApi(page, [['/api/customers', customersResponse()]]);
   });
 
+  test('search and customer editor reflow at twice the default text size', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 852 });
+    await page.goto('/customers');
+    await page.addStyleTag({
+      content: ':root { font-size: 200% !important; }',
+    });
+    await page.getByTestId('customers-new').click();
+    const form = page.locator('[data-bn-panel-form]');
+    await expect(form).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
+    expect(
+      await form
+        .locator('input, select, button, textarea')
+        .evaluateAll((items) =>
+          items.every((item) => {
+            const rect = item.getBoundingClientRect();
+            return (
+              rect.left >= 0 && rect.right <= innerWidth && rect.height >= 44
+            );
+          }),
+        ),
+    ).toBe(true);
+  });
+
   test('should display the customers page', async ({ page }) => {
     await page.goto('/customers', { waitUntil: 'load', timeout: 30000 });
     await expect(page.locator('h1')).toContainText('Customers', {

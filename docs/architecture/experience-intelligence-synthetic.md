@@ -1,5 +1,7 @@
 # Experience Intelligence: synthetic HiPower proof
 
+The [operational log review](experience-operations.md) is the separate source of production diagnostic evidence. It cannot enroll people in this experiment or establish causal lift.
+
 T971013's first runnable slice is intentionally offline. It follows the Experience Intelligence/BaseNative reference's opportunity, observed evidence, inferred hypothesis, reviewed experiment and retained knowledge record. It is not the prototype UI and does not add an instrumentation endpoint, replay, release operation, AI call, or provider traffic.
 
 Run:
