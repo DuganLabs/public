@@ -510,3 +510,17 @@ ${NATIVE_CONTROL_CSS}`.replace(/\/\*[\s\S]*?\*\//g, '');
 
 export const CSS = baseCss();
 export const PAGE_CSS = baseCss(PAGE_LIGHT_GUARD, `:is([data-theme="dark"],${PAGE_DARK_ROOT})`);
+
+// Wide comparison tables keep both axes in view instead of switching to cards.
+export const METRIC_TABLE_CSS = String.raw`
+.metric-table{overflow:auto;max-inline-size:100%;max-block-size:70vh;margin-block-start:var(--spacing-3);isolation:isolate;border:1px solid var(--color-border-separator);border-radius:var(--size-radius-lg);background:var(--color-background-grouped-2)}
+.metric-table table{border-spacing:0;inline-size:max-content;min-inline-size:100%;font:var(--font-subheadline);font-variant-numeric:tabular-nums}
+.metric-table :is(th,td){text-align:start;padding:var(--spacing-3);border-block-end:var(--size-hairline) solid var(--color-border-separator)}
+.metric-table th{font-weight:var(--font-weight-semibold);overflow-wrap:anywhere}
+.metric-table thead{position:sticky;inset-block-start:0;z-index:1;background:var(--color-background-grouped-3)}
+.metric-table thead th{max-inline-size:min(9rem,40vw);vertical-align:bottom}
+.metric-table th:first-child{position:sticky;inset-inline-start:0;max-inline-size:min(13rem,40vw);border-inline-end:1px solid var(--color-border-separator);background:var(--color-background-grouped-2)}
+.metric-table thead th:first-child{background:var(--color-background-grouped-3)}
+.metric-table td{white-space:nowrap}
+.metric-table .metric-value{text-align:end}
+`;

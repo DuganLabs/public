@@ -12,6 +12,13 @@
     "greenput-kit"
   ],
   "targets": {
+    "e2e": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node --test libs/pm/test/scorecard-browser.mjs"
+      }
+    },
     "test": {
       "executor": "nx:run-commands",
       "cache": true,
