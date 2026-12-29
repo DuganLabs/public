@@ -2,7 +2,7 @@
 // sanitized evidence snapshot describes a recorded observation, never access.
 import { bnAccordion, bnGroupedList, html } from '@duganlabs/basenative';
 import { bnWorkspaceSection } from '@duganlabs/basenative/evidence';
-import { TENANT_EXPERIENCES } from '@duganlabs/greenput/experiences';
+import { buildFactoryInventory } from '@duganlabs/greenput/factory-inventory';
 
 export const STUDIO_ROUTE_EVIDENCE_KEY = 'studio-route-evidence/v1';
 const environments = Object.freeze({
@@ -24,8 +24,12 @@ const surfaces = Object.freeze({
   account: 'Account', alias: 'Tenant redirect', app: 'Application', api: 'API', demo: 'Demo',
   brand: 'Brand assets', docs: 'Documentation', play: 'Game experience',
 });
-const tenants = Object.values(TENANT_EXPERIENCES);
-const routes = new Map(tenants.flatMap(tenant => tenant.routes.map(route => [route.hostname, tenant.siteId])));
+// Consume the shared factory projection, not another host inventory authority.
+// The dated, sanitized owner observations below are deliberately separate:
+// HTTP results and scoped paths do not imply provider binding or role proof.
+const inventory = buildFactoryInventory();
+const tenants = inventory.tenants;
+const routes = new Map(tenants.flatMap(tenant => tenant.canonicalHosts.map(route => [route.hostname, tenant.siteId])));
 const safePaths = new Set(['/', '/*', '/owner', '/owner/*']);
 const day = 24 * 60 * 60 * 1000;
 const plural = (n, label) => n + ' ' + label + (n === 1 ? '' : 's');
@@ -78,7 +82,7 @@ function itemGroup(title, items) {
 }
 
 function projectGroup(tenant, byHost, now) {
-  const items = tenant.routes.map(route => {
+  const items = tenant.canonicalHosts.map(route => {
     const intent = 'Intended ' + (surfaces[route.surface] ?? route.surface) + ' · ' + route.publication +
       ' · ' + (route.access === 'public' ? 'Public policy' : 'Intended roles: ' + route.roles.join(', '));
     const recorded = (byHost.get(route.hostname) ?? []).map(row => environments[row.environment] + ' ' +
@@ -103,7 +107,8 @@ export async function studioRoutesView(source, { now = Date.now(), costsAvailabl
     if (!byHost.has(row.hostname)) byHost.set(row.hostname, []);
     byHost.get(row.hostname).push(row);
   }
-  const envCoverage = Object.entries(environments).map(([environment, title]) => {
+  const envCoverage = inventory.environments.map(({ environment }) => {
+    const title = environments[environment];
     const found = rows.filter(row => row.environment === environment);
     const hosts = new Set(found.map(row => row.hostname)).size;
     const stale = found.filter(row => now - row.observed > day).length;
