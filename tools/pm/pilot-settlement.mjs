@@ -4,7 +4,16 @@
 // store (F25) or the configured production store (F26). Never override dl-leads.
 // Supply the independent GreenPut reference:
 // --workspace-id=... --platform-lead-id=... --created-at=<lead ISO UTC>
-// --job-id=... --revision-id=... --fee-cents=... . F26 also takes
+// --job-id=... --revision-id=... --fee-cents=... .
+// F25 additionally takes --fee-receipt=<absolute private JSON path>. An
+// independent reviewer must verify the provider record and refund history.
+// Supply only source 'hipowerinc', environment 'staging', reviewId, reviewedAt,
+// platformCreatedAt, jobId, revisionId, bookedAt, refundedCents (zero), and
+// intent {object, id, livemode, status, customer, amount, amount_received,
+// currency, created, metadata: {kind, workspace_id, lead_id, meter_event_id}}.
+// Times are ISO UTC except intent.created (provider Unix seconds). Never use
+// an unfiltered provider response, client secret, contact or payment method.
+// F26 instead takes
 // --payment-id=... --invoice-cents=... --settlement-receipt=<private JSON path>.
 // F26 JSON is an independently reviewed record outside the repo. Include:
 //   source 'hipowerinc', environment 'production', reviewId, attribution (direct,
@@ -67,7 +76,15 @@ const scope = `
     AND NOT EXISTS (SELECT 1 FROM lead_meter_events other WHERE other.id<>m.id
       AND (other.job_id=j.id OR (other.workspace_id=l.workspace_id AND other.lead_id=l.id)))`;
 
-const feeSql = 'SELECT 1 AS collected ' + booking + scope;
+// Join the merchant's billing customer. Match provider identifiers
+// inside the selected store so none of them appear in output or result rows.
+const feeSql = 'SELECT 1 AS collected ' + booking + `
+  JOIN workspaces w ON w.id=m.workspace_id
+  ${scope}
+    AND m.id=? AND m.stripe_payment_intent_id=? AND w.stripe_customer_id=?
+    AND a.booked_at=? AND unixepoch(m.invoiced_at)>=? AND julianday(m.invoiced_at)<=julianday(?)
+    AND NOT EXISTS (SELECT 1 FROM deposits WHERE stripe_payment_intent_id=m.stripe_payment_intent_id)
+    AND NOT EXISTS (SELECT 1 FROM workspace_usage_ledger WHERE stripe_payment_intent_id=m.stripe_payment_intent_id)`;
 
 // Prepare, never execute, the real F25 statement on a disposable local schema.
 // SQLite includes the exclusions for deposits, invoice payments and other fees.
@@ -162,6 +179,33 @@ const validTime = at => typeof at === 'string' && Number.isFinite(Date.parse(at)
   && new Date(at).toISOString() === at && Date.parse(at) <= Date.now();
 const reference = id => typeof id === 'string' && /^[\w-]{1,128}$/.test(id);
 
+// Compare a minimal, independently obtained test-mode Stripe projection to
+// chargeOrConfirm's metadata. Provenance still requires independent review.
+const exact = (value, fields) => value && typeof value === 'object' && !Array.isArray(value)
+  && Object.keys(value).length === fields.length && fields.every(field => Object.hasOwn(value, field));
+
+function matchesFee(proof, [workspace, lead, at, job, revision, fee]) {
+  if (!exact(proof, ['source', 'environment', 'reviewId', 'reviewedAt', 'platformCreatedAt',
+    'jobId', 'revisionId', 'bookedAt', 'refundedCents', 'intent'])) return false;
+  const pi = proof.intent;
+  if (!exact(pi, ['object', 'id', 'livemode', 'status', 'customer', 'amount', 'amount_received',
+    'currency', 'created', 'metadata'])) return false;
+  const meta = pi.metadata;
+  return proof.source === 'hipowerinc' && proof.environment === 'staging' && reference(proof.reviewId)
+    && proof.platformCreatedAt === at && proof.jobId === job && proof.revisionId === revision
+    && validTime(proof.bookedAt) && validTime(proof.reviewedAt) && at <= proof.bookedAt
+    && proof.bookedAt <= proof.reviewedAt && proof.refundedCents === 0
+    && pi.object === 'payment_intent' && pi.livemode === false && pi.status === 'succeeded'
+    && typeof pi.id === 'string' && /^pi_[a-zA-Z0-9]{1,128}$/.test(pi.id)
+    && typeof pi.customer === 'string' && /^cus_[a-zA-Z0-9]{1,128}$/.test(pi.customer)
+    && pi.currency === 'usd' && pi.amount === fee && pi.amount_received === fee
+    && Number.isSafeInteger(pi.created) && pi.created >= Math.floor(Date.parse(proof.bookedAt) / 1000)
+    && pi.created <= Math.floor(Date.parse(proof.reviewedAt) / 1000)
+    && exact(meta, ['kind', 'workspace_id', 'lead_id', 'meter_event_id'])
+    && meta.kind === 'lead_fee' && meta.workspace_id === workspace && meta.lead_id === lead
+    && reference(meta.meter_event_id);
+}
+
 // Compare a separately reviewed, redacted F26 receipt. Its provenance,
 // permissions and real customer outcome must be reviewed independently.
 function matchesReview(proof, [workspace, lead, at, job, revision, fee, payment, gross]) {
@@ -180,7 +224,6 @@ function matchesReview(proof, [workspace, lead, at, job, revision, fee, payment,
 function reconcileRows(rows, proof) {
   if (rows.length !== 1) return fail('expected one matching GreenPut receipt');
   const row = rows[0];
-  if (!proof) return row.collected === 1 ? pass('collected once') : fail('missing collection');
   const { amount, subtotal, issuedAt } = invoiceAmounts(row);
   const quoted = estimatedValueCents({ low: row.quote_low, high: row.quote_high });
   const changes = JSON.parse(row.changes);
@@ -222,7 +265,8 @@ export async function checkPilotSettlement(args = [], {
   if (!Array.isArray(args) || Array.from(args).some(arg => typeof arg !== 'string')) return fail('invalid receipt arguments');
   if (args.some(arg => arg.startsWith('--live'))) return fail('read-only verifier');
   if (!args.length) return skip('no independent GreenPut booking receipt supplied');
-  const files = args.filter(arg => arg.startsWith('--settlement-receipt='));
+  const prefix = invoice ? '--settlement-receipt=' : '--fee-receipt=';
+  const files = args.filter(arg => arg.startsWith(prefix));
   if (invoice && !files.length) return skip('independent F26 payment and receipt review missing');
   const keys = ['workspace-id', 'platform-lead-id', 'created-at', 'job-id', 'revision-id', 'fee-cents'];
   if (invoice) keys.push('payment-id', 'invoice-cents');
@@ -236,25 +280,30 @@ export async function checkPilotSettlement(args = [], {
     if (found.length !== 1 || !valid) return fail('missing, ambiguous or invalid ' + key);
     params.push(cents ? Number(raw) : raw);
   }
-  if (args.length !== keys.length + Number(invoice)) return fail('unexpected receipt fields');
+  if (args.length !== keys.length + files.length || files.length > 1 || files[0] === prefix) return fail('unexpected receipt fields');
+  if (!files.length) return skip('independent F25 test-mode provider receipt missing');
   const db = process.env.VERIFY_GREENPUT_D1_ID;
-  if (!invoice) {
-    const schema = await checkStageFeeSchema({ db, check });
-    if (schema.status !== 'PASS') return schema;
-  } else if (check === d1check) {
-    const issue = databaseIssue(db, true);
+  if (check === d1check) {
+    const issue = databaseIssue(db, invoice);
     if (issue) return issue;
   }
   try {
-    const proof = invoice && readReceipt(files[0].slice('--settlement-receipt='.length));
-    if (invoice && !matchesReview(proof, params)) return fail('invalid or mismatched settlement review');
-    if (invoice) {
-      const routed = await checkAcquisition(proof, leads);
-      if (routed.status !== 'PASS') return routed;
+    const proof = readReceipt(files[0].slice(prefix.length));
+    if (!invoice) {
+      if (!matchesFee(proof, params)) return fail('invalid or mismatched F25 test-mode receipt');
+      const schema = await checkStageFeeSchema({ db, check });
+      if (schema.status !== 'PASS') return schema;
+      const pi = proof.intent;
+      const bound = [...params, pi.metadata.meter_event_id, pi.id, pi.customer, proof.bookedAt, pi.created, proof.reviewedAt];
+      return await check(feeSql, rows => rows.length === 1 && rows[0].collected === 1
+        ? pass('one receiver fee matches the reviewed test-mode PaymentIntent')
+        : fail('expected one matching GreenPut fee receipt'), bound, db);
     }
-    const offline = proof?.method === 'verified-offline';
-    const sql = invoice ? invoiceSql(offline) : feeSql;
-    return await check(sql, rows => reconcileRows(rows, proof), offline ? params.slice(0, 6) : params, db);
+    if (!matchesReview(proof, params)) return fail('invalid or mismatched settlement review');
+    const routed = await checkAcquisition(proof, leads);
+    if (routed.status !== 'PASS') return routed;
+    const offline = proof.method === 'verified-offline';
+    return await check(invoiceSql(offline), rows => reconcileRows(rows, proof), offline ? params.slice(0, 6) : params, db);
   } catch {
     return fail('could not reconcile the scoped receipt');
   }

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DatabaseSync, constants } from 'node:sqlite';
 import { requestFixture, submit, choose } from '../../services/tenant-site/test/_service-requests.mjs';
 import { checkPilotSettlement, checkStageFeeSchema } from './pilot-settlement.mjs';
@@ -8,20 +10,76 @@ import { checkPilotSettlement, checkStageFeeSchema } from './pilot-settlement.mj
 const schema = readFileSync(new URL('../../apps/greenput-platform/workspace/schema.sql', import.meta.url), 'utf8');
 const named = ['--workspace-id=fixture-workspace', '--platform-lead-id=fixture-lead',
   '--created-at=2026-01-01T00:00:00.000Z', '--job-id=fixture-job', '--revision-id=fixture-revision', '--fee-cents=500'];
+const receipt = '--fee-receipt=fixture';
+function feeReceipt() {
+  return {
+    source: 'hipowerinc', environment: 'staging', reviewId: 'fixture-review',
+    reviewedAt: '2026-01-01T00:00:04.000Z', platformCreatedAt: '2026-01-01T00:00:00.000Z',
+    jobId: 'fixture-job', revisionId: 'fixture-revision', bookedAt: '2026-01-01T00:00:01.250Z',
+    refundedCents: 0,
+    intent: {
+      object: 'payment_intent', id: 'pi_FixtureFee', livemode: false, status: 'succeeded',
+      customer: 'cus_FixtureShop', currency: 'usd', amount: 500, amount_received: 500,
+      created: Date.parse('2026-01-01T00:00:01.000Z') / 1000,
+      metadata: { kind: 'lead_fee', workspace_id: 'fixture-workspace', lead_id: 'fixture-lead', meter_event_id: 'fixture-meter' },
+    },
+  };
+}
 
 test('missing or ambiguous references never query a store', async () => {
   let reads = 0;
   const check = () => { reads++; throw Error('unexpected query'); };
   assert.equal((await checkPilotSettlement([], { check })).status, 'SKIPPED');
   assert.equal((await checkPilotSettlement(undefined, { check })).status, 'SKIPPED');
+  assert.equal((await checkPilotSettlement(named, { check })).status, 'SKIPPED');
   for (const args of [null, [null], ['--live'], ['--lead-id=3'], ['--workspace-id=x', '--workspace-id=y'],
     named.slice(0, 5), [...named, named[0]], [...named, '--extra'], [...named.slice(0, 5), '--fee-cents=0'],
+    [...named, receipt, receipt], [...named, '--fee-receipt='], [...named, '--settlement-receipt=wrong'],
     named.map(a => a.startsWith('--created-at=') ? '--created-at=not-a-time' : a)]) {
     assert.equal((await checkPilotSettlement(args, { check })).status, 'FAIL');
   }
   assert.equal(reads, 0);
   assert.notEqual((await checkStageFeeSchema()).status, 'PASS');
   assert.equal((await checkStageFeeSchema({ db: 'unapproved' })).status, 'FAIL');
+});
+
+test('F25 rejects live, partial, stale, conflicting or unredacted evidence before any lookup', async () => {
+  let calls = 0;
+  const check = () => { calls++; throw Error('unexpected lookup'); };
+  const rejected = async readReceipt => {
+    const result = await checkPilotSettlement([...named, receipt], { readReceipt, check });
+    assert.equal(result.status, 'FAIL');
+    assert.doesNotMatch(result.detail, /fixture|pi_|cus_|private marker/i);
+  };
+  await rejected(() => { throw Error('private marker'); });
+  await rejected(() => null);
+  await rejected(() => ({ ...feeReceipt(), intent: null }));
+  for (const [part, changes] of [
+    ['review', { source: 'other', environment: 'production', reviewId: '', jobId: 'other',
+      revisionId: 'other', platformCreatedAt: '2025-01-01T00:00:00.000Z', bookedAt: 'invalid',
+      reviewedAt: '2026-01-01T00:00:01.000Z', refundedCents: 1, extra: 'private marker' }],
+    ['intent', { object: 'invoice', id: 'pi_FixtureFee_secret_value', customer: 'other',
+      status: 'processing', currency: 'eur', amount: 501, amount_received: 499, livemode: true,
+      created: 1, client_secret: 'private marker', metadata: null }],
+    ['metadata', { kind: 'job_payment', meter_event_id: '', lead_id: 'other', workspace_id: 'other',
+      extra: 'private marker' }],
+  ]) {
+    for (const [key, value] of Object.entries(changes)) {
+      const record = feeReceipt();
+      const target = part === 'review' ? record : part === 'intent' ? record.intent : record.intent.metadata;
+      target[key] = value;
+      await rejected(() => record);
+    }
+  }
+  for (const livemode of [undefined, null, 'false', 0]) {
+    const record = feeReceipt();
+    record.intent.livemode = livemode;
+    await rejected(() => record);
+  }
+  const late = feeReceipt();
+  late.intent.created += 5;
+  await rejected(() => late);
+  assert.equal(calls, 0);
 });
 
 test('F25 schema check projects only required metadata including deposit and payment exclusions', async () => {
@@ -44,8 +102,10 @@ test('F25 schema check projects only required metadata including deposit and pay
   assert.doesNotMatch(JSON.stringify(projection.params), /fixture|2026-01-01/);
   assert.deepEqual([...reads].sort(), ['json_each', 'pragma_table_info', 'sqlite_master']);
   const required = JSON.parse(projection.params[0]);
-  assert.equal(Object.keys(required).length, 14);
-  assert.deepEqual(required.deposits, ['job_id']);
+  assert.equal(Object.keys(required).length, 16);
+  assert.deepEqual(required.workspaces, ['id', 'stripe_customer_id']);
+  assert.deepEqual(required.deposits, ['job_id', 'stripe_payment_intent_id']);
+  assert.deepEqual(required.workspace_usage_ledger, ['stripe_payment_intent_id']);
   assert.deepEqual(required.payments, ['stripe_payment_intent_id']);
   assert.ok(required.lead_meter_events.includes('payment_status'));
   for (const row of projection.rows) {
@@ -63,7 +123,7 @@ test('F25 reports only missing required tables and columns, never attempting an 
     ALTER TABLE lead_meter_events RENAME COLUMN payment_status TO private_status;
     ALTER TABLE deposits RENAME COLUMN job_id TO private_job;`);
   const calls = [];
-  const result = await checkPilotSettlement(named, { check(sql, judge, params) {
+  const result = await checkPilotSettlement([...named, receipt], { readReceipt: feeReceipt, check(sql, judge, params) {
     calls.push(sql);
     return judge(db.prepare(sql).all(...params));
   } });
@@ -75,7 +135,7 @@ test('F25 reports only missing required tables and columns, never attempting an 
 test('unavailable F25 metadata stops the lookup and redacts query exceptions', async () => {
   for (const status of ['FAIL', 'SKIPPED']) {
     let calls = 0;
-    const result = await checkPilotSettlement(named, { check() {
+    const result = await checkPilotSettlement([...named, receipt], { readReceipt: feeReceipt, check() {
       calls++;
       if (status === 'FAIL') throw Error('private marker');
       return { status, detail: 'unavailable' };
@@ -93,12 +153,14 @@ async function fixture(t) {
   const db = site.portal;
   Object.assign(site.env, { ENVIRONMENT: 'staging', SELF_BOOKING_COLLECTION_WORKSPACE_ID: 'test-business' });
   const { book } = await choose(site, await submit(site));
+  db.exec("UPDATE workspaces SET stripe_customer_id='cus_FixtureShop' WHERE id='test-business'");
   assert.equal((await book()).status, 303);
   assert.equal((await book()).status, 303);
   const lead = db.prepare('SELECT id,created_at FROM leads').get();
   const job = db.prepare('SELECT id,total FROM jobs').get();
-  const args = ['--workspace-id=test-business', '--platform-lead-id=' + lead.id, '--created-at=' + lead.created_at,
+  const base = ['--workspace-id=test-business', '--platform-lead-id=' + lead.id, '--created-at=' + lead.created_at,
     '--job-id=' + job.id, '--revision-id=version', '--fee-cents=500'];
+  const args = [...base, receipt];
   const proof = {
     source: 'hipowerinc', environment: 'production', reviewId: 'synthetic-review', attribution: 'direct',
     receiverId: 1, leadId: 12, createdAt: lead.created_at, workspaceId: 'test-business', platformLeadId: lead.id,
@@ -108,10 +170,15 @@ async function fixture(t) {
     netCents: job.total - 100, bookedAt: db.prepare('SELECT booked_at FROM consumer_service_bookings').get().booked_at,
     changes: [],
   };
+  const fee = { ...feeReceipt(), platformCreatedAt: lead.created_at, jobId: job.id, revisionId: 'version',
+    bookedAt: proof.bookedAt, reviewedAt: proof.bookedAt };
+  fee.intent.created = Math.floor(Date.parse(fee.bookedAt) / 1000);
+  fee.intent.metadata = { kind: 'lead_fee', workspace_id: 'test-business', lead_id: lead.id,
+    meter_event_id: db.prepare('SELECT id FROM lead_meter_events').get().id };
   const check = async (sql, judge, params) => {
     assert.match(sql, /^SELECT /);
     const rows = db.prepare(sql).all(...params);
-    assert.doesNotMatch(JSON.stringify(rows), /@|intent-fixture|receipt\.invalid/);
+    assert.doesNotMatch(JSON.stringify(rows), /@|pi_FixtureFee|cus_FixtureShop|intent-fixture|receipt\.invalid/);
     return judge(rows);
   };
   const leads = async (sql, params) => {
@@ -123,9 +190,9 @@ async function fixture(t) {
     return { rows: [{ ...pilot, id: 20, outcome: 'route', retry: null, at: lead.created_at },
       { ...pilot, id: 21, outcome: 'accepted', retry: null, at: lead.created_at }] };
   };
-  const paid = () => [...args, '--payment-id=fixture-payment', '--invoice-cents=' + proof.grossCents, '--settlement-receipt=mock'];
+  const paid = () => [...base, '--payment-id=fixture-payment', '--invoice-cents=' + proof.grossCents, '--settlement-receipt=mock'];
   const verify = async (invoice = false, input = invoice ? paid() : args) =>
-    (await checkPilotSettlement(input, { invoice, check, leads, readReceipt: () => proof })).status;
+    (await checkPilotSettlement(input, { invoice, check, leads, readReceipt: () => invoice ? proof : fee })).status;
   // The real Worker stamps the booking with Node's clock. SQLite can trail
   // it on Windows. Wait only for the database clock to reach the booking.
   const reached = db.prepare("SELECT julianday('now') >= julianday(?) AS ready");
@@ -135,7 +202,7 @@ async function fixture(t) {
   assert.equal(reached.get(proof.bookedAt).ready, 1);
   function collect() {
     db.prepare(`UPDATE lead_meter_events SET status='invoiced',payment_status='paid',
-      stripe_payment_intent_id='intent-fixture-fee',invoiced_at=?`).run(proof.bookedAt);
+      stripe_payment_intent_id='pi_FixtureFee',invoiced_at=?`).run(proof.bookedAt);
   }
   function invoice() {
     // Construct the test timeline with the same clock as the approvals.
@@ -150,7 +217,7 @@ async function fixture(t) {
       SELECT 'fixture-payment',workspace_id,id,customer_id,total,'succeeded',
         'intent-fixture-customer','https://receipt.invalid/',? FROM jobs`).run(proof.settledAt);
   }
-  return { db, verify, args, collect, invoice, pay, proof };
+  return { db, verify, args, collect, invoice, pay, proof, fee };
 }
 
 test('independent offline receipt, never a manual status or conflicting provider payment', async t => {
@@ -191,6 +258,62 @@ test('one matching receiver fee only after collection, preserved after subsequen
   assert.equal(await verify(), 'FAIL');
 });
 
+test('F25 binds a single reviewed test intent to the exact merchant, meter, booking and time', async t => {
+  const { db, args, verify, collect, fee } = await fixture(t);
+  collect();
+  assert.equal(await verify(false, args.slice(0, -1)), 'SKIPPED', 'a paid ledger alone is incomplete');
+  assert.equal(await verify(), 'PASS');
+  for (const mutation of [
+    "UPDATE workspaces SET stripe_customer_id='cus_AnotherShop'",
+    "UPDATE lead_meter_events SET stripe_payment_intent_id='pi_AnotherIntent'",
+    "UPDATE lead_meter_events SET refund_reason='platform_fault'",
+    "UPDATE lead_meter_events SET payment_status='processing'",
+    "UPDATE lead_meter_events SET price_usd=price_usd+1",
+    "UPDATE consumer_service_bookings SET booked_at=datetime(booked_at,'+1 second')",
+    `INSERT INTO payments(id,workspace_id,job_id,customer_id,amount,status,stripe_payment_intent_id)
+      SELECT 'customer-payment',workspace_id,id,customer_id,total,'succeeded','pi_FixtureFee' FROM jobs`,
+    `INSERT INTO deposits(id,workspace_id,job_id,amount_cents,fee_cents)
+      SELECT 'deposit',workspace_id,id,2000,500 FROM jobs`,
+    `INSERT INTO workspace_usage_ledger(id,workspace_id,kind,amount_micro_usd,balance_after_micro_usd,stripe_payment_intent_id)
+      VALUES('topup','test-business','topup',100,100,'pi_FixtureFee')`,
+  ]) {
+    db.exec('SAVEPOINT mismatch');
+    db.exec(mutation);
+    assert.equal(await verify(), 'FAIL', mutation);
+    db.exec('ROLLBACK TO mismatch; RELEASE mismatch');
+  }
+  fee.intent.metadata.meter_event_id = 'other';
+  assert.equal(await verify(), 'FAIL');
+});
+
+test('F25 reads the minimal private projection and binds provider fields without printing them', async () => {
+  const evidence = feeReceipt();
+  using temp = mkdtempDisposableSync(join(tmpdir(), 'fee-fixture-'));
+  const path = join(temp.path, 'receipt.json');
+  writeFileSync(path, JSON.stringify(evidence));
+  const calls = [];
+  using db = new DatabaseSync(':memory:');
+  db.exec(schema);
+  const check = (sql, judge, params) => {
+    if (sql.includes('sqlite_master')) return judge(db.prepare(sql).all(...params));
+    calls.push(params);
+    assert.doesNotMatch(sql, /pi_FixtureFee|cus_FixtureShop/);
+    return judge([{ collected: 1 }]);
+  };
+  const run = file => checkPilotSettlement([...named, '--fee-receipt=' + file], { check });
+  const result = await run(path);
+  assert.equal(result.status, 'PASS');
+  writeFileSync(path, '{invalid');
+  for (const file of [path, 'relative.json', path + '.missing', join(import.meta.dirname, 'verify-cards.json')]) {
+    const invalid = await run(file);
+    assert.equal(invalid.status, 'FAIL');
+    assert.ok(!invalid.detail.includes(file));
+  }
+  assert.deepEqual(calls.map(params => params.slice(6)), [['fixture-meter', 'pi_FixtureFee',
+    'cus_FixtureShop', evidence.bookedAt, evidence.intent.created, evidence.reviewedAt]]);
+  assert.doesNotMatch(result.detail, /fixture|pi_|cus_/i);
+});
+
 test('a signed credit requires the exact approved change on the agreed price', async t => {
   const { db, verify, collect, invoice, pay, proof } = await fixture(t);
   collect();
@@ -226,7 +349,7 @@ test('require the same customer, booking, independent intent, exact invoice and 
     "UPDATE payments SET job_id=NULL",
     "UPDATE payments SET customer_id=NULL",
     "UPDATE payments SET receipt_url=NULL",
-    "UPDATE payments SET stripe_payment_intent_id='intent-fixture-fee'",
+    "UPDATE payments SET stripe_payment_intent_id='pi_FixtureFee'",
     "UPDATE payments SET currency='eur'",
     "UPDATE payments SET amount=amount+1",
     "UPDATE job_line_items SET total=total+1",
