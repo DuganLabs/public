@@ -1,0 +1,87 @@
+name: Isolated product staging
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Reviewed full main SHA for the synthetic stage
+        type: string
+        required: true
+      scope:
+        description: Empty D1 schemas only after offline paired browser checks
+        type: choice
+        options: [hold, prepare-empty-synthetic-stores]
+        required: true
+        default: hold
+permissions:
+  contents: read
+concurrency:
+  group: isolated-product-staging
+  cancel-in-progress: false
+jobs:
+  paired:
+    if: github.repository == 'DuganLabs/public' && github.ref == 'refs/heads/main' && github.actor_id == '23459839' && github.run_attempt == 1 && inputs.source == github.sha && inputs.scope == 'prepare-empty-synthetic-stores'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GAME_SOURCE: '2d0c48efde80a32bef7c85a94e6a6f4b564d711b'
+      GAME_RUN: '52412555441'
+      GAME_ARCHIVE: 'cb954712b499a1564eb1b3d0c86e6132168fbae3a8618581b54bb874d401c860'
+      GAME_TREE: 'dee897dc4930ae8c16a728c29c68b9e441095898e37166245c6376551ffb2b58'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: python3 -B tools/deploy/test/stage_pair_test.py
+      - name: Verify and extract the two pinned CI builds for offline testing only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/deploy/stage_pair.py
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm --dir tools/audit exec playwright install --with-deps chromium
+      - name: Exercise actual bundled routes with synthetic users and no network
+        env:
+          TENANT_WORKER_SHA256: 81b7608fc71ae340ee1325185268fbf5cf655517baf1592e7bc6b7d2060eacc2
+          T4BS_ARTIFACT_SHA256: ${{ env.GAME_TREE }}
+        run: node --test services/tenant-site/test/t4bs-play-browser.mjs
+  stores:
+    needs: paired
+    runs-on: ubuntu-24.04
+    environment: staging
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: node --test tools/deploy/test/isolated-*.test.mjs tools/deploy/test/synthetic-ddl.test.mjs
+      # No product bundle or package installation in this job. Authentication
+      # is scoped to the metadata and empty-schema step, outside the browsers.
+      - name: Check both inventories and prepare only the three new empty D1 stores
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          STAGE_SOURCE: ${{ inputs.source }}
+          STAGE_SCOPE: ${{ inputs.scope }}
+        run: node tools/deploy/isolated-product-stage.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: synthetic-stage-${{ github.sha }}-${{ github.run_id }}
+          path: isolated-stage-receipt.json
+          if-no-files-found: error
+          retention-days: 7
