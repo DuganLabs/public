@@ -50,9 +50,9 @@ describe('renderReportsRoute', () => {
     dispose = null;
   });
 
-  it('defaults to revenue tab and shows summary cards', async () => {
+  async function mountReports(revenue = REVENUE) {
     const fake = createFakeFetch();
-    fake.respond('/api/reports/revenue', () => jsonResponse({ data: REVENUE }));
+    fake.respond('/api/reports/revenue', () => jsonResponse({ data: revenue }));
     fake.respond('/api/reports/pipeline', () =>
       jsonResponse({ data: PIPELINE }),
     );
@@ -64,49 +64,66 @@ describe('renderReportsRoute', () => {
     );
     const deps = buildTestDeps({ fetch: fake.fetch });
     const view = renderReportsRoute(deps);
-    dispose = view.dispose;
+    dispose = () => {
+      view.dispose();
+      view.element.remove();
+    };
     document.body.append(view.element);
     await tick();
     await tick();
     await tick();
+    return view.element;
+  }
 
-    expect(view.element.querySelector('[data-bn-summary]')).not.toBeNull();
-    const cards = view.element.querySelectorAll('[data-bn-summary-card] dd');
+  it('shows revenue totals and readable period values on a common scale', async () => {
+    const root = await mountReports();
+    const cards = root.querySelectorAll('[data-bn-summary-card] dd');
     expect(cards[0]?.textContent).toBe('$2,500');
     expect(cards[1]?.textContent).toBe('10');
     expect(cards[2]?.textContent).toBe('$250');
+    const chart = root.querySelector('[data-bn-bar-chart]');
+    expect(chart?.querySelector('caption')?.textContent).toBe(
+      'Revenue by period',
+    );
+    const rows = chart?.querySelectorAll('tbody tr');
+    expect(rows).toHaveLength(2);
+    expect(rows?.[0]?.textContent).toContain('2026-02');
+    expect(rows?.[0]?.textContent).toContain('4 jobs');
+    expect(rows?.[0]?.textContent).toContain('$1,000');
+    const bars = chart?.querySelectorAll('[data-bn-bar-fill]');
+    expect(bars?.[0]?.getAttribute('value')).toBe('100000');
+    expect(bars?.[0]?.getAttribute('max')).toBe('150000');
+    expect(bars?.[1]?.getAttribute('max')).toBe('150000');
+    expect(root.querySelector('[data-bn-empty]')).toBeNull();
+  });
+
+  it('keeps zero totals and offers a different range instead of an empty chart', async () => {
+    const root = await mountReports({
+      ...REVENUE,
+      byPeriod: [],
+      summary: { totalRevenue: 0, jobCount: 0, averageJobValue: 0 },
+      topCustomers: [],
+    });
+    expect(root.querySelector('[data-bn-summary-card] dd')?.textContent).toBe(
+      '$0',
+    );
+    expect(root.querySelector('[data-bn-bar-chart]')).toBeNull();
+    const empty = root.querySelector('[data-bn-empty][role="status"]');
+    expect(empty?.textContent).toContain('No paid jobs');
+    expect(empty?.textContent).toContain('date range');
   });
 
   it('switches to the pipeline tab and renders the funnel', async () => {
-    const fake = createFakeFetch();
-    fake.respond('/api/reports/revenue', () => jsonResponse({ data: REVENUE }));
-    fake.respond('/api/reports/pipeline', () =>
-      jsonResponse({ data: PIPELINE }),
-    );
-    fake.respond('/api/reports/campaigns', () =>
-      jsonResponse({ data: { from: '', to: '', campaigns: [] } }),
-    );
-    fake.respond('/api/reports/technicians', () =>
-      jsonResponse({ data: { from: '', to: '', technicians: [] } }),
-    );
-    const deps = buildTestDeps({ fetch: fake.fetch });
-    const view = renderReportsRoute(deps);
-    dispose = view.dispose;
-    document.body.append(view.element);
+    const root = await mountReports();
+    root
+      .querySelector<HTMLButtonElement>('[data-testid="reports-tab-pipeline"]')
+      ?.click();
     await tick();
     await tick();
 
-    (
-      view.element.querySelector(
-        '[data-testid="reports-tab-pipeline"]',
-      ) as HTMLButtonElement
-    ).click();
-    await tick();
-    await tick();
-
-    const funnel = view.element.querySelector('[data-bn-funnel]');
+    const funnel = root.querySelector('[data-bn-funnel]');
     expect(funnel).not.toBeNull();
-    const stages = view.element.querySelectorAll('[data-bn-funnel-stage]');
+    const stages = root.querySelectorAll('[data-bn-funnel-stage]');
     expect(stages).toHaveLength(4);
   });
 });

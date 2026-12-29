@@ -76,7 +76,7 @@ const SHEET = defineSheet(`
 [data-bn-shell] {
   min-height: 100dvh;
   display: grid;
-  grid-template-rows: auto 1fr auto auto;
+  grid-template-rows: auto 1fr auto;
   grid-template-columns: minmax(0, 1fr);
   background: var(--gp-bg);
 }
@@ -94,9 +94,20 @@ const SHEET = defineSheet(`
   -webkit-font-smoothing: antialiased;
 }
 
+@media (width < 64rem) {
+  :root:has([data-bn-shell]) {
+    scroll-padding-block: calc(var(--gp-shell-top) + var(--gp-space-2))
+      calc(var(--gp-shell-h) + env(safe-area-inset-bottom, 0px) + var(--gp-space-2));
+  }
+  [data-bn-shell] > main, [data-bn-shell-thumbbar] {
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  }
+}
 [data-bn-shell-header] {
-  block-size: var(--gp-shell-h);
-  padding-inline: var(--gp-space-3);
+  min-block-size: var(--gp-shell-top);
+  padding-block-start: env(safe-area-inset-top, 0px);
+  padding-inline: max(var(--gp-space-3), env(safe-area-inset-left, 0px))
+    max(var(--gp-space-3), env(safe-area-inset-right, 0px));
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -255,7 +266,7 @@ const SHEET = defineSheet(`
   justify-items: center;
   align-content: center;
   gap: 2px;
-  min-block-size: 3.25rem;
+  min-block-size: var(--gp-shell-h);
   inline-size: 100%;
   background: none;
   border: 0;
@@ -338,7 +349,7 @@ const SHEET = defineSheet(`
 
 @media (min-width: 64rem) {
   [data-bn-shell] {
-    grid-template-rows: 1fr auto;
+    grid-template-rows: 1fr;
     grid-template-columns: 14rem minmax(0, 1fr);
   }
   [data-bn-shell-header],
@@ -403,16 +414,16 @@ main[data-bn-main] {
 }
 
 /* Viewport-bounded content (conversation stream) consumes the actual main
-   track between shell chrome, footer and safe-area-aware thumbbar. Other
+   track between shell chrome and safe-area-aware thumbbar. Other
    routes retain normal document scrolling. */
 [data-bn-shell]:has([data-bn-chat]) {
   block-size: var(--gp-visual-viewport-height, 100dvh);
   min-block-size: 0;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 [data-bn-shell]:has([data-bn-chat]) > main[data-bn-main] { min-block-size: 0; }
 @media (min-width: 64rem) {
-  [data-bn-shell]:has([data-bn-chat]) { grid-template-rows: minmax(0, 1fr) auto; }
+  [data-bn-shell]:has([data-bn-chat]) { grid-template-rows: minmax(0, 1fr); }
 }
 
 [data-bn-route-error] {
@@ -447,7 +458,6 @@ const ROUTE_RENDERERS: Partial<Record<RouteName, RouteRender>> = {
   inventory: renderInventoryRoute,
   estimates: renderEstimatesRoute,
   reports: renderReportsRoute,
-  settings: renderSettingsRoute,
   jobs: renderJobsRoute,
   'chat-list': renderChatListRoute,
   'not-found': renderNotFoundRoute,
@@ -701,6 +711,16 @@ export function renderShell(
   // Bare wrapper holds either the full shell or just the bare main slot.
   const root = el('div', { 'data-bn-app-root': '' });
 
+  // The build supplies a single BaseNative control. Give it to Settings
+  // independently of the workspace role and any workspace API requests.
+  const appearance = footer?.querySelector<HTMLFieldSetElement>(
+    'fieldset[data-bn="appearance"]',
+  );
+  const renderers: Partial<Record<RouteName, RouteRender>> = {
+    ...ROUTE_RENDERERS,
+    settings: () => renderSettingsRoute(deps, appearance),
+  };
+
   // iOS browsers may resize the visual viewport without resizing the layout
   // viewport when a keyboard appears. Preserve the shell track instead of
   // letting the composer fall behind browser chrome. Ignore pinch zoom.
@@ -737,16 +757,12 @@ export function renderShell(
           'data-bn-bare': '',
         });
         root.append(skipLink, bareMainNode);
-        if (footer) root.append(footer);
       }
       return bareMainNode;
     }
     bareMainNode = null;
     if (!shellRoot.isConnected) {
       clear(root);
-      // Move the same BaseNative control between layouts so a route change
-      // cannot reset an override, even if local storage is unavailable.
-      if (footer) shellRoot.insertBefore(footer, thumbBar);
       root.append(skipLink, shellRoot);
     }
     return main;
@@ -754,6 +770,9 @@ export function renderShell(
 
   function disposeView(): void {
     if (currentView) {
+      if (footer && appearance && currentView.element.contains(appearance)) {
+        footer.append(appearance);
+      }
       currentView.dispose();
       currentView = null;
     }
@@ -762,6 +781,13 @@ export function renderShell(
   function mountView(slot: HTMLElement, view: RouteView): void {
     clear(slot);
     slot.append(view.element);
+    // Refresh from the shared controller even if the preference changed
+    // in another tab while this control was detached from the document.
+    if (appearance && root.contains(appearance)) {
+      document.dispatchEvent(
+        new CustomEvent('bn:appearance-mount', { detail: appearance }),
+      );
+    }
     currentView = view;
   }
 
@@ -821,6 +847,19 @@ export function renderShell(
       currentParamsKey = paramsKey;
       disposeView();
 
+      if (footer) {
+        if (
+          bare &&
+          !route?.meta?.requiresAuth &&
+          routeName !== 'portal-home' &&
+          routeName !== 'portal-chat'
+        ) {
+          root.append(footer);
+        } else {
+          footer.remove();
+        }
+      }
+
       if (!routeName) {
         // No match yet (very first paint or unknown route) — leave slot empty.
         return;
@@ -833,7 +872,7 @@ export function renderShell(
       }
 
       const paramRenderer = PARAM_ROUTE_RENDERERS[routeName];
-      const renderer = ROUTE_RENDERERS[routeName];
+      const renderer = renderers[routeName];
       if (!paramRenderer && !renderer) {
         showError(slot, `Route '${routeName}' is not yet migrated.`);
         return;

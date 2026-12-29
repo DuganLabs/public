@@ -325,6 +325,118 @@
     align-items: center;
   }
   [data-bn-list-route] > header p { line-height: 1.45; }
+  /* Metric summaries become a single list on phones, keeping each value
+     beside its label and leaving room for the result below it. */
+  [data-bn-shell] [data-bn-summary]:has(> [data-bn-summary-card]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--gp-space-3);
+    margin-block-end: var(--gp-space-4);
+  }
+  [data-bn-shell] [data-bn-summary-card] {
+    background: var(--gp-surface);
+    border-radius: var(--gp-radius-md);
+    padding: var(--gp-space-3) var(--gp-space-4);
+    box-shadow: var(--gp-shadow-sm);
+    display: grid;
+    gap: var(--gp-space-1);
+    overflow-wrap: anywhere;
+  }
+  [data-bn-shell] [data-bn-summary-card] dt {
+    font-size: var(--gp-text-xs);
+    color: var(--gp-text-muted);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  [data-bn-shell] [data-bn-summary-card] dd {
+    margin: 0;
+    font-family: var(--gp-font-display);
+    font-size: var(--gp-text-2xl);
+  }
+  @media (width < 36rem) {
+    [data-bn-shell] [data-bn-summary]:has(> [data-bn-summary-card]) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      background: var(--gp-surface);
+      border-radius: var(--gp-radius-md);
+      padding: var(--gp-space-1) var(--gp-space-4);
+      box-shadow: var(--gp-shadow-sm);
+    }
+    [data-bn-shell] [data-bn-summary-card] {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: var(--gp-space-2) 0;
+      background: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    [data-bn-shell] [data-bn-summary-card] + [data-bn-summary-card] {
+      border-block-start: 1px solid var(--gp-rule);
+    }
+    [data-bn-shell] [data-bn-summary-card] dd { font-size: var(--gp-text-lg); }
+    [data-bn-shell] [data-bn-summary] + [data-bn-empty] { padding: var(--gp-space-3); }
+  }
+  /* Keep both columns aligned so that bars share the same scale even
+     when ordinary tables switch to stacked records. */
+  [data-bn-shell] [data-bn-bar-chart][data-bn-table-wrap],
+  [data-bn-shell] [data-bn-bar-chart] [data-bn="table-container"] { container-name: none; }
+  [data-bn-shell] [data-bn-bar-chart] table { table-layout: fixed; overflow-wrap: anywhere; }
+  [data-bn-shell] [data-bn-bar-fill] { display: block; --color-accent-600: var(--gp-primary); }
+  /* A filter group needs its own row before its intrinsic width starts
+     squeezing the title. Size both native fields and enhanced hosts. */
+  [data-bn-list-route] > header:has(> [data-bn-toolbar]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-bn-list-route] > header > [data-bn-toolbar] > :is(select[data-bn-input], [data-bn-picker-host]) {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  @media (min-width: 48rem) {
+    [data-bn-list-route] > header:has(> [data-bn-toolbar]) {
+      grid-template-columns: minmax(0, 1fr) fit-content(50%);
+    }
+  }
+  /* Fit the label first, then share the spare space. Retain scrolling
+     for enlarged text or longer localized labels. */
+  [data-bn-shell] [data-bn-tab-layout="fit"] [data-bn="tab-list"] {
+    max-inline-size: 100%;
+    overflow-x: auto;
+    align-self: stretch;
+  }
+  [data-bn-shell] [data-bn-tab-layout="fit"] [data-bn="tab-list"] [role="tab"] {
+    flex: 1 0 auto;
+    white-space: nowrap;
+    font-weight: var(--gp-weight-semibold);
+    padding-inline: var(--gp-space-1);
+    font-size: var(--gp-text-xs);
+  }
+  @media (min-width: 23rem) {
+    [data-bn-shell] [data-bn-tab-layout="fit"] [data-bn="tab-list"] [role="tab"] {
+      font-size: var(--gp-text-sm);
+    }
+  }
+  @media (min-width: 48rem) {
+    [data-bn-shell] [data-bn-tab-layout="fit"] [data-bn="tab-list"] {
+      align-self: start;
+    }
+    [data-bn-shell] [data-bn-tab-layout="fit"] [data-bn="tab-list"] [role="tab"] {
+      padding-inline: var(--gp-space-4);
+    }
+  }
+  @media (width < 64rem) {
+    [data-bn-shell] [data-bn-tab-layout="fit"] [data-bn="tab-list"] {
+      position: sticky;
+      inset-block-start: calc(var(--gp-shell-top) + var(--gp-space-1));
+      z-index: 1;
+    }
+    [data-bn-tab-layout="fit"] [role="tabpanel"],
+    [data-bn-tab-layout="fit"] [role="tabpanel"] :focus {
+      scroll-margin-block-start: calc(var(--gp-tap-min) + var(--gp-space-4));
+    }
+  }
   [data-bn-shell] [data-bn-day] {
     text-transform: none;
     font: 500 .8125rem/1.45 var(--glass-mono);

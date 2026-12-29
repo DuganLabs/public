@@ -6,6 +6,7 @@
 
 import { effect, signal } from '@basenative/runtime';
 import { createResource } from '@basenative/fetch';
+import { renderProgress } from '@greenput/shared/design';
 import type { PlatformDeps } from '../../deps.js';
 import type {
   CampaignReport,
@@ -18,6 +19,8 @@ import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, type Cleanup } from '../../lib/dom.js';
 import { formatCurrency } from '../../lib/format.js';
+import { fromHtml } from '../../lib/html.js';
+import { mountTabs } from '../shared/tabs.js';
 import {
   fill,
   mountTable,
@@ -50,33 +53,6 @@ const TABS: ReadonlyArray<{ value: TabName; label: string }> = [
 ];
 
 const REPORTS_SHEET = defineSheet(`
-[data-bn-bar-chart] {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr));
-  gap: var(--gp-space-2);
-  align-items: end;
-  height: 14rem;
-  padding: var(--gp-space-3);
-  background: var(--gp-surface);
-  border-radius: var(--gp-radius-lg);
-  box-shadow: var(--gp-shadow-sm);
-}
-[data-bn-bar] {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  gap: var(--gp-space-1);
-  align-items: end;
-  text-align: center;
-}
-[data-bn-bar] [data-bn-bar-fill] {
-  background: var(--gp-primary);
-  border-radius: var(--gp-radius-sm) var(--gp-radius-sm) 0 0;
-  min-height: 2px;
-}
-[data-bn-bar] [data-bn-bar-label] {
-  font-size: var(--gp-text-xs);
-  color: var(--gp-text-muted);
-}
 [data-bn-funnel] { display: grid; gap: var(--gp-space-2); }
 [data-bn-funnel-stage] {
   display: grid;
@@ -95,31 +71,6 @@ const REPORTS_SHEET = defineSheet(`
   background: var(--gp-primary);
   height: 100%;
   border-radius: inherit;
-}
-[data-bn-summary] {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: var(--gp-space-3);
-  margin-block-end: var(--gp-space-4);
-}
-[data-bn-summary-card] {
-  background: var(--gp-surface);
-  border-radius: var(--gp-radius-md);
-  padding: var(--gp-space-3) var(--gp-space-4);
-  box-shadow: var(--gp-shadow-sm);
-  display: grid;
-  gap: var(--gp-space-1);
-}
-[data-bn-summary-card] dt {
-  font-size: var(--gp-text-xs);
-  color: var(--gp-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-[data-bn-summary-card] dd {
-  margin: 0;
-  font-family: var(--gp-font-display);
-  font-size: var(--gp-text-2xl);
 }
 `);
 
@@ -166,6 +117,7 @@ export function renderReportsRoute(deps: PlatformDeps): RouteView {
 
   // ── header ─────────────────────────────────────────────────────────────
   const rangeSelect = el('select', {
+    name: 'range',
     'data-bn-input': '',
     'data-testid': 'reports-range',
     'aria-label': 'Date range',
@@ -183,6 +135,7 @@ export function renderReportsRoute(deps: PlatformDeps): RouteView {
   });
 
   const periodSelect = el('select', {
+    name: 'period',
     'data-bn-input': '',
     'data-testid': 'reports-period',
     'aria-label': 'Aggregation period',
@@ -208,38 +161,33 @@ export function renderReportsRoute(deps: PlatformDeps): RouteView {
   );
 
   // ── tabs ───────────────────────────────────────────────────────────────
-  const tabs = el('div', { 'data-bn-segmented': '', role: 'tablist' });
-  function renderTabs(active: TabName): void {
-    clear(tabs);
-    for (const t of TABS) {
-      const btn = el(
-        'button',
-        {
-          type: 'button',
-          'data-bn-button': '',
-          'data-testid': `reports-tab-${t.value}`,
-          role: 'tab',
-          'aria-selected': active === t.value ? 'true' : 'false',
-        },
-        t.label,
-      );
-      if (active === t.value) btn.setAttribute('data-bn-active', '');
-      btn.addEventListener('click', () => tab.set(t.value));
-      tabs.append(btn);
-    }
+  // Keep the same buttons mounted so activation preserves keyboard focus.
+  const views = TABS.map(({ value, label }) => ({
+    id: value,
+    label,
+    testId: `reports-tab-${value}`,
+    content: el('div', {}),
+  }));
+  const tabs = mountTabs({
+    id: 'reports',
+    tabs: views,
+    active: tab(),
+    onChange: (id) => tab.set(id as TabName),
+  });
+  tabs.element.setAttribute('data-bn-tab-layout', 'fit');
+  tabs.element
+    .querySelector('[role="tablist"]')
+    ?.setAttribute('aria-label', 'Reports');
+  for (const panel of tabs.element.querySelectorAll('[role="tabpanel"]')) {
+    panel.setAttribute('tabindex', '0');
   }
-  renderTabs('revenue');
-  cleanups.push(
-    effect(() => {
-      renderTabs(tab());
-    }).dispose,
-  );
-
-  const panel = el('div', { 'data-bn-report-panel': '' });
+  cleanups.push(tabs.dispose);
 
   cleanups.push(
     effect(() => {
       const active = tab();
+      const panel = views.find((view) => view.id === active)?.content;
+      if (!panel) return;
       clear(panel);
       if (active === 'revenue') {
         panel.append(
@@ -281,8 +229,7 @@ export function renderReportsRoute(deps: PlatformDeps): RouteView {
     'section',
     { 'data-bn-list-route': '', 'data-bn-route': 'reports' },
     header,
-    tabs,
-    panel,
+    tabs.element,
   );
 
   return {
@@ -341,29 +288,56 @@ function renderRevenuePanel(
   );
   wrap.append(summary);
 
-  // Bar chart by period
-  const max = Math.max(1, ...data.byPeriod.map((p) => p.revenue));
-  const chart = el('div', {
-    'data-bn-bar-chart': '',
-    role: 'img',
-    'aria-label': 'Revenue by period',
-  });
-  for (const point of data.byPeriod) {
-    const heightPct = (point.revenue / max) * 100;
-    chart.append(
+  if (data.byPeriod.length) {
+    const max = Math.max(1, ...data.byPeriod.map((p) => p.revenue));
+    const chart = el('div', {
+      'data-bn-bar-chart': '',
+      'data-bn-table-wrap': '',
+    });
+    mountTable(chart, {
+      caption: 'Revenue by period',
+      rows: data.byPeriod,
+      columns: [
+        {
+          key: 'period',
+          label: 'Period',
+          value: (p) => p.period,
+          cell: (p, td) => {
+            td.setAttribute('data-bn-bar-label', '');
+            const jobs = `${p.job_count} ${p.job_count === 1 ? 'job' : 'jobs'}`;
+            fill(td, ...twoLines(p.period, jobs));
+          },
+        },
+        {
+          key: 'revenue',
+          label: 'Revenue',
+          align: 'end',
+          value: (p) => formatCurrency(p.revenue / 100),
+          cell: (p, td) => {
+            // The amount is already accessible as text in the cell.
+            td.append(
+              fromHtml(
+                renderProgress({
+                  value: p.revenue,
+                  max,
+                  attrs: 'data-bn-bar-fill aria-hidden="true"',
+                }),
+              ),
+            );
+          },
+        },
+      ],
+    });
+    wrap.append(chart);
+  } else {
+    wrap.append(
       el(
-        'div',
-        { 'data-bn-bar': '' },
-        el('div', {
-          'data-bn-bar-fill': '',
-          style: `height: ${heightPct}%`,
-          title: `${formatCurrency(point.revenue / 100)} (${point.job_count} jobs)`,
-        }),
-        el('span', { 'data-bn-bar-label': '' }, point.period),
+        'p',
+        { 'data-bn-empty': '', role: 'status' },
+        'No paid jobs in this period. Try a different date range.',
       ),
     );
   }
-  wrap.append(chart);
 
   // Top customers table
   if (data.topCustomers.length) {

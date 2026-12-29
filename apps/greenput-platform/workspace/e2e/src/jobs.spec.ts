@@ -71,6 +71,71 @@ test.describe('Jobs Page', () => {
     );
   });
 
+  test.describe('Mobile calendar frame', () => {
+    test.use({ hasTouch: true, serviceWorkers: 'block' });
+
+    for (const colorScheme of ['light', 'dark'] as const) {
+      test(`one rounded scroll area for the week in ${colorScheme}`, async ({
+        page,
+        context,
+        baseURL,
+      }) => {
+        const origin = new URL(baseURL ?? 'http://localhost:4200');
+        // eslint-disable-next-line playwright/no-skipped-test
+        test.skip(
+          !['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname),
+          'Local synthetic calendar only',
+        );
+        await context.routeWebSocket('**/*', (socket) => socket.close());
+        // The page's mockApi fixture handles all API requests first.
+        await context.route('**/*', (route) =>
+          new URL(route.request().url()).origin === origin.origin
+            ? route.continue()
+            : route.abort(),
+        );
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.emulateMedia({ colorScheme });
+        await page.goto('/jobs');
+        await page.getByTestId('jobs-view-calendar').tap();
+        const calendarRegion = page.locator(
+          '[data-bn-jobs-calendar] > [data-bn="calendar"]',
+        );
+        await expect(calendarRegion).toContainText('HVAC Installation');
+        const box = await calendarRegion.evaluate((calendar) => {
+          const host = calendar.parentElement!;
+          const sidebar = document.querySelector('[data-bn-jobs-sidebar]')!;
+          const style = getComputedStyle(calendar);
+          const rect = calendar.getBoundingClientRect();
+          return {
+            wrapperBorder: getComputedStyle(host).borderWidth,
+            wrapperRadius: getComputedStyle(host).borderRadius,
+            border: style.borderWidth,
+            radius: style.borderRadius,
+            sidebarRadius: getComputedStyle(sidebar).borderRadius,
+            fillsHost: rect.width === host.getBoundingClientRect().width,
+            fitsViewport: rect.left >= 0 && rect.right <= innerWidth,
+            scrollable: calendar.scrollWidth > calendar.clientWidth,
+          };
+        });
+        expect(box).toMatchObject({
+          wrapperBorder: '0px',
+          wrapperRadius: '0px',
+          border: '1px',
+          radius: box.sidebarRadius,
+          fillsHost: true,
+          fitsViewport: true,
+          scrollable: true,
+        });
+        expect(parseFloat(box.radius)).toBeGreaterThan(0);
+        await expect(calendarRegion).toHaveAccessibleName(/\d{4}/);
+        await calendarRegion.press('ArrowRight');
+        await expect
+          .poll(() => calendarRegion.evaluate((el) => el.scrollLeft))
+          .toBeGreaterThan(0);
+      });
+    }
+  });
+
   test('should show empty state when no jobs', async ({ page }) => {
     await mockApi(page, [
       ['/api/opportunities', opportunitiesResponse([])],
@@ -86,7 +151,7 @@ test.describe('Jobs Page', () => {
 
   test('should navigate to jobs from dashboard', async ({ page }) => {
     await page.goto('/dashboard', { waitUntil: 'load', timeout: 30000 });
-    await page.click('a[href="/jobs"]');
+    await page.getByTestId('shell-nav-jobs').click();
     await expect(page).toHaveURL(/\/jobs/);
   });
 });

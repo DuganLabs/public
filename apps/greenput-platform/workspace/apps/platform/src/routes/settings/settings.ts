@@ -331,7 +331,10 @@ const SETTINGS_SHEET = defineSheet(`
 }
 `);
 
-export function renderSettingsRoute(deps: PlatformDeps): RouteView {
+export function renderSettingsRoute(
+  deps: PlatformDeps,
+  appearance?: HTMLFieldSetElement | null,
+): RouteView {
   adoptSheet(LIST_ROUTE_SHEET);
   adoptSheet(SHARE_LINK_SHEET);
   adoptSheet(SETTINGS_SHEET);
@@ -347,7 +350,7 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
       'div',
       {},
       el('h1', {}, 'Settings'),
-      el('p', {}, 'Manage your business profile, services, schedule and team.'),
+      el('p', {}, 'Manage your appearance and workspace.'),
     ),
   );
 
@@ -488,6 +491,13 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
     'section',
     { 'data-bn-list-route': '', 'data-bn-route': 'settings' },
     header,
+    appearance &&
+      el(
+        'div',
+        { 'data-bn-toolbar': '' },
+        el('strong', {}, 'Theme on this device'),
+        appearance,
+      ),
     layout,
   );
 

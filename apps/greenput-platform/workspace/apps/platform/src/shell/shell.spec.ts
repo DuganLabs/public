@@ -30,6 +30,51 @@ describe('renderShell', () => {
     expect(shell.element.querySelector('[data-bn-bare]')).not.toBeNull();
   });
 
+  it('moves one theme control from sign-in to Settings for a technician, even when workspace access fails', async () => {
+    history.replaceState(null, '', '/login');
+    const fake = createFakeFetch();
+    fake.respond('/api/workspace', () => new Response(null, { status: 403 }));
+    fake.respond('/api/audit', () =>
+      jsonResponse({ data: [], meta: { total: 0, page: 1, perPage: 25 } }),
+    );
+    const deps = buildTestDeps({ fetch: fake.fetch });
+    const footer = document.createElement('footer');
+    const theme = document.createElement('fieldset');
+    theme.dataset.bn = 'appearance';
+    footer.append(theme);
+    const shell = renderShell(deps, footer);
+    dispose = shell.dispose;
+    document.body.append(shell.element);
+    expect(shell.element.contains(footer)).toBe(true);
+    expect(footer.contains(theme)).toBe(true);
+
+    deps.auth.setUser({
+      id: 'tech',
+      email: 'tech@example.com',
+      firstName: 'Test',
+      lastName: 'Member',
+      role: 'tech',
+      workspaceId: 'w1',
+    });
+    await deps.router.navigate('/activity');
+    expect(shell.element.contains(footer)).toBe(false);
+    expect(shell.element.contains(theme)).toBe(false);
+    const link = shell.element.querySelector<HTMLAnchorElement>(
+      '[data-testid="shell-mobile-nav-settings"]',
+    );
+    expect(link?.getAttribute('href')).toBe('/settings');
+    link?.click();
+    await tick();
+    expect(theme.closest('[data-bn-route="settings"]')).not.toBeNull();
+    expect(shell.element.contains(footer)).toBe(false);
+
+    await deps.router.navigate('/activity');
+    expect(shell.element.contains(theme)).toBe(false);
+    await deps.router.navigate('/login');
+    expect(shell.element.contains(footer)).toBe(true);
+    expect(footer.contains(theme)).toBe(true);
+  });
+
   it('resolves a customer signup bookmark before rendering a missing page', async () => {
     history.replaceState(null, '', '/portal/signup');
     const deps = createDeps({ fetch: createFakeFetch().fetch, baseUrl: '' });

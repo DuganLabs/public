@@ -191,15 +191,11 @@ const JOBS_SHEET = defineSheet(`
   padding-inline: var(--gp-space-3);
 }
 
-/* The grid itself is @basenative/components renderCalendar; it already reads
-   the bridged --bn-* palette, so a scheduled block is slate, work in motion
-   is copper and money in is green — the same four families as the badges.
-   Only the container chrome and the day/hour rhythm are set here. */
+/* BaseNative's calendar owns the frame and both scroll axes. Resolve its
+   radius here so it uses the same shell token as the adjacent sidebar. */
 [data-bn-jobs-calendar] {
-  background: var(--gp-surface);
-  border: 1px solid var(--gp-rule);
-  border-radius: var(--gp-radius-lg);
-  overflow: hidden;
+  min-inline-size: 0;
+  --radius-container: var(--gp-radius-lg);
 }
 [data-bn-jobs-calendar] [data-bn="calendar-day-header"] {
   font-size: var(--gp-text-2xs);
@@ -227,7 +223,6 @@ const JOBS_SHEET = defineSheet(`
   [data-bn-week-nav] { flex-wrap: wrap; }
   /* Below 60rem the week grid scrolls sideways inside its own container
      rather than pushing the document wide. */
-  [data-bn-jobs-calendar] { overflow-x: auto; }
   [data-bn-jobs-calendar] [data-bn="calendar-grid"] { min-width: 46rem; }
 }
 `);
@@ -1032,7 +1027,7 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
   cleanups.push(pager.dispose);
 
   // ── calendar view ──────────────────────────────────────────────────────
-  const weekTitle = el('h2', {});
+  const weekTitle = el('h2', { id: 'jobs-week-title' });
   const prevWeekBtn = el(
     'button',
     {
@@ -1269,6 +1264,8 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
         fromHtml(
           renderCalendar({
             id: 'jobs-calendar',
+            attrs:
+              'role="region" aria-labelledby="jobs-week-title" tabindex="0"',
             startDate: localDate(start),
             // UTC ISO timestamps as the API returns them: the component
             // buckets and positions them by local date and hour, marks today
