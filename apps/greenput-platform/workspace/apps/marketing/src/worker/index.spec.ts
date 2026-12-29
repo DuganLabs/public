@@ -177,10 +177,10 @@ describe('marketing worker', () => {
     expect(html).toMatch(/agree to be contacted/);
   });
 
-  it('renders the vertical rate bands on /pricing', async () => {
+  it('makes clear that confirmed-booking rates are disclosed before activation, not published as unsupported trade bands', async () => {
     const html = await (await fetchUrl('/pricing')).text();
-    expect(html).toContain('Higher value');
-    expect(html).toContain('Solar/EV Charger');
+    expect(html).toContain('Review your rate for each eligible service');
+    expect(html).not.toContain('Solar/EV Charger');
   });
 
   it('adds FAQPage JSON-LD on /pricing, matching the rendered FAQ copy', async () => {
@@ -204,11 +204,13 @@ describe('marketing worker', () => {
       mainEntity: Array<{ name: string; acceptedAnswer: { text: string } }>;
     };
     expect(faqPage['@type']).toBe('FAQPage');
-    expect(faqPage.mainEntity[0].name).toBe('Why no subscription tiers?');
+    expect(faqPage.mainEntity[0].name).toBe(
+      'When is the contractor charged for a lead?',
+    );
     expect(html).toContain(faqPage.mainEntity[0].name);
   });
 
-  it('adds Service JSON-LD on /pricing, describing the delivered-lead offer', async () => {
+  it('adds Service JSON-LD on /pricing, describing the confirmed-booking offer', async () => {
     const html = await (await fetchUrl('/pricing')).text();
     const matches = [
       ...html.matchAll(
@@ -222,7 +224,9 @@ describe('marketing worker', () => {
       description: string;
     };
     expect(service.provider['@id']).toBe('https://greenput.com/#organization');
-    expect(service.description).toContain('one price per delivered lead');
+    expect(service.description).toContain(
+      'qualified lead at confirmed booking',
+    );
   });
 
   it('serves /llms.txt with the machine-readable entity summary', async () => {
@@ -231,7 +235,9 @@ describe('marketing worker', () => {
     expect(res.headers.get('content-type')).toMatch(/text\/plain/);
     const body = await res.text();
     expect(body).toContain('# Greenput');
-    expect(body).toContain('one price per delivered lead');
+    expect(body).toContain(
+      'qualified lead at confirmed booking, not at inquiry, delivery or acceptance',
+    );
     expect(body).toContain('not affiliated with or endorsed by Tesla');
     // the /ai page shows an illustrated walkthrough — the protocol
     // captures it once described were removed in PR #209
@@ -270,7 +276,7 @@ describe('marketing worker', () => {
     expect(html).not.toContain('Lead Qualified');
     // the fee event is booking, on the homepage pipeline step itself
     expect(html).toContain(
-      'At booking, the contractor pays the per-lead price',
+      'At confirmed booking, the contractor pays the disclosed fee for that qualified lead',
     );
     // the dual-feedback-loops section (Oct 18 ship packet, Fix 3) sits
     // after the pipeline, and the closing CTA states the beta stage
@@ -281,7 +287,9 @@ describe('marketing worker', () => {
     );
     // llms.txt states the same fee event
     const llms = await (await fetchUrl('/llms.txt')).text();
-    expect(llms).toContain('The fee is charged at booking');
+    expect(llms).toContain(
+      'qualified lead at confirmed booking, not at inquiry, delivery or acceptance',
+    );
     expect(llms).not.toContain('fee is recorded when a shop accepts');
   });
 
@@ -459,7 +467,7 @@ describe('Investors page (/investors)', () => {
     expect(html).toContain('<title>For Investors — Greenput</title>');
     // the canonical entity sentence, verbatim
     expect(html).toContain(
-      'Greenput is the operating system for trade contractors — a lead-to-payment platform that charges one price per delivered lead, so contractors pay for booked jobs, not bought leads.',
+      'Greenput is the operating system for trade contractors — a lead-to-payment platform designed to charge the receiving contractor for a qualified lead only when the job is booked.',
     );
     expect(html).toContain('post-money SAFE');
     expect(html).toContain('$8M cap');
@@ -473,13 +481,15 @@ describe('Investors page (/investors)', () => {
     );
     // the model’s settled terms (Canonical Model v14, 2026-10-24: deposit
     // abolished, referral fees abolished — the fee bills at booking, and
-    // bilateral confirmation locks the details; it is never the billing gate)
-    expect(html).toContain('One price, billed at booking');
+    // job changes require affirmative approval and do not create another fee)
+    expect(html).toContain('Qualified leads, billed at confirmed booking');
     expect(html).toContain(
-      'At booking, the contractor pays the per-lead price',
+      'At confirmed booking, the contractor pays the disclosed fee for that qualified lead',
     );
-    expect(html).toContain('bilateral confirmation');
-    expect(html).toContain('never the billing gate');
+    expect(html).toContain('changes require affirmative customer approval');
+    expect(html).toContain(
+      'No charge applies just for receiving or accepting it',
+    );
     expect(html).not.toContain('billed on acceptance');
     expect(html).not.toContain('billing on acceptance');
     expect(html).not.toContain('second confirmation is what bills');

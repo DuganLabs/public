@@ -158,7 +158,7 @@ describe('v4 marketing pages', () => {
     expect(home).toContain(`$${topUp} top-up`);
     expect(home).toContain(`$${threshold}`);
     expect(home).toContain(
-      'At booking, the contractor pays the per-lead price',
+      'At confirmed booking, the contractor pays the disclosed fee for that qualified lead',
     );
   });
 });
