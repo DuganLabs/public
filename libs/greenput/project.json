@@ -16,6 +16,7 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/**/*",
+        "{workspaceRoot}/apps/greenput-platform/workspace/schema.sql",
         "{workspaceRoot}/apps/greenput-platform/workspace/migrations/*.sql",
         "{workspaceRoot}/services/leads/src/**/*.js",
         "{workspaceRoot}/services/leads/test/_d1.mjs",
@@ -23,9 +24,12 @@
         "{workspaceRoot}/libs/basenative/src/**/*.js",
         "{workspaceRoot}/services/tenant-site/tenants/*/content.json",
         "{workspaceRoot}/services/tenant-site/tenants/*/brand/**/*",
+        "{workspaceRoot}/services/tenant-site/rehearsal/*.sql",
+        "{workspaceRoot}/services/leads/rehearsal/*.sql",
         "{workspaceRoot}/apps/greenput-platform/workspace/apps/platform/public/{favicon*,apple-touch-icon.png,og-image.png,icon-192.png,icon-512.png,maskable.png,manifest.json}",
         "{workspaceRoot}/apps/greenput-platform/workspace/apps/platform/src/brand.generated.ts",
         "{workspaceRoot}/tools/brand/**/*",
+        "{workspaceRoot}/tools/deploy/consumer-account-schema.mjs",
         "{workspaceRoot}/services/tenant-site/wrangler.toml",
         "{workspaceRoot}/services/tenant-site/deploy.json",
         "{workspaceRoot}/.github/workflows/ci.yml"
