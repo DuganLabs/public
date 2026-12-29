@@ -480,10 +480,12 @@ export default {
       LEADS: { fetch: (url, init) => mailEvent(env, new Request(url, init)) },
     };
     for (const msg of batch.messages) {
-      if (batch.queue === 'dl-mail-events' && msg.body?.kind === 'hipower.request-receipt.v1') {
+      const sms = msg.body?.kind === 'hipower.request-sms.v1';
+      if (batch.queue === 'dl-mail-events' && (sms || msg.body?.kind === 'hipower.request-receipt.v1')) {
         // An ambiguous provider response must not cause another delivery.
-        try { await processReceiptApproval(env, msg.body); }
-        catch { console.error('request receipt outcome unavailable'); }
+        try {
+          if (!sms || (msg.attempts ?? 1) === 1) await processReceiptApproval(env, msg.body);
+        } catch { console.error('request receipt outcome unavailable'); }
         msg.ack();
         continue;
       }
