@@ -11,6 +11,8 @@
 import { iso, sha256, hashEmail, seal, unseal } from './ledger.js';
 import { subjectIdFor, eraseConsentSubject } from './consent-ledger.js';
 import { recordDsarStepAudit } from './audit-log.js';
+import { leadScrubFields, PSEUDONYM_PREFIX } from './dsar-erasure-sql.js';
+import { reviewedErasureRoute } from './reviewed-dsar-erasure.js';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const GDPR_DEADLINE_DAYS = 30;
@@ -23,7 +25,7 @@ export const VERIFICATION_TTL_MS = 15 * 60 * 1000; // 15 minutes
 export const MAX_VERIFICATION_ATTEMPTS = 5;
 export const DEFAULT_EXPORT_TTL_SECONDS = 3600; // 1 hour
 export const MAX_EXPORT_TTL_SECONDS = 7 * 24 * 3600; // 7 days
-export const PSEUDONYM_PREFIX = 'erased:';
+export { PSEUDONYM_PREFIX };
 
 export const DSAR_REQUEST_TYPES = Object.freeze(['access', 'export', 'correction', 'erasure']);
 export const DSAR_JURISDICTIONS = Object.freeze(['gdpr', 'ccpa', 'both']);
@@ -1052,10 +1054,7 @@ export async function applyDsarCorrection(env, requestUid, body = {}, now = Date
 
 // ---- Erasure / Pseudonymization + Legal Exceptions + Contractor Notices ----
 
-const LEAD_SCRUB_SQL =
-  "UPDATE leads SET email = '" + PSEUDONYM_PREFIX + "' || id," +
-  ' name = NULL, phone = NULL, zip = NULL, interest = NULL, ip_hash = NULL, user_agent = NULL, host = NULL,' +
-  " doi_nonce = NULL, doi_code_hash = NULL, doi_code_expires_at = NULL WHERE id = ? AND email NOT LIKE '" + PSEUDONYM_PREFIX + "%'";
+const LEAD_SCRUB_SQL = `UPDATE leads SET ${leadScrubFields} WHERE id = ? AND email NOT LIKE '${PSEUDONYM_PREFIX}%'`;
 
 /**
  * Execute DSAR erasure:
@@ -1480,6 +1479,7 @@ export async function handleDsarRoute(request, env, url, now = Date.now()) {
   const reqMatch = url.pathname.match(/^\/dsar\/requests\/([^/]+)(?:\/([^/]+))?$/);
   if (reqMatch) {
     const [, uid, action] = reqMatch;
+    if (action === 'reviewed-erasure') return reviewedErasureRoute(request, env, uid, now);
     if (!action) {
       if (!isRead) return jsonRes({ error: 'method-not-allowed' }, 405);
       const r = await getDsarRequest(env, uid, now);
@@ -1510,6 +1510,7 @@ export async function handleDsarRoute(request, env, url, now = Date.now()) {
       return jsonRes(r.body, r.status);
     }
     if (action === 'erase') {
+      if (env.DSAR_ERASURE_SCOPE === 'isolated-synthetic') return jsonRes({ error: 'review-required' }, 409);
       const r = await executeDsarErasure(env, uid, body, now);
       return jsonRes(r.body, r.status);
     }
