@@ -34,12 +34,12 @@ export async function checkRolePreflight(get) {
   const inventory = await assertUnbound(get, ids, { reservedWorkers, reservedPages });
   assert.ok(inventory.workers > 0 && inventory.pages > 0, 'Account inventory unavailable');
   for (const { id, name } of databases) {
-    const { result } = await get('/d1/database/' + id);
-    assert.ok(result?.uuid === id && result.name === name, 'Unexpected D1 identity');
+    const { result, success = true } = await get('/d1/database/' + id);
+    assert.ok(success === true && result?.uuid === id && result.name === name, 'Unexpected D1 identity');
   }
   for (const [, id, title] of kv) {
-    const { result } = await get('/storage/kv/namespaces/' + id);
-    assert.ok(result?.id === id && result.title === title, 'Unexpected KV identity');
+    const { result, success = true } = await get('/storage/kv/namespaces/' + id);
+    assert.ok(success === true && result?.id === id && result.title === title, 'Unexpected KV identity');
   }
   return {
     scope: 'isolated-role-metadata-only',

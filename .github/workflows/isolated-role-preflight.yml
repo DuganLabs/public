@@ -9,8 +9,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: isolated-product-staging
-  cancel-in-progress: false
+  group: isolated-role-preflight
+  queue: max
 jobs:
   preflight:
     if: github.repository == 'DuganLabs/public' && github.ref == 'refs/heads/main' && github.actor_id == '23459839' && github.run_attempt == 1 && inputs.source == github.sha

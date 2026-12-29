@@ -60,6 +60,7 @@ test('stops for existing targets, either Pages binding, storage drift, and missi
     } }] }]),
     [d1Path(gameId), { result: { uuid: gameId, name: 'unreviewed' } }],
     [kvPath(kvId), { result: { id: kvId, title: 'unreviewed' } }],
+    [d1Path(gameId), { ...fixture().get(d1Path(gameId)), success: false }],
   ];
   for (const [path, reply] of cases) {
     const replies = fixture().set(path, reply);
