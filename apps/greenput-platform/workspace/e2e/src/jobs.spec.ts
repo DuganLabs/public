@@ -71,6 +71,32 @@ test.describe('Jobs Page', () => {
     );
   });
 
+  test.describe('New job from a future week', () => {
+    test.use({ timezoneId: 'America/Los_Angeles' });
+
+    test('uses the visible local week and recomputes the slot on reopen', async ({
+      page,
+    }) => {
+      // Tuesday afternoon locally, already Wednesday in UTC.
+      await page.clock.setFixedTime(new Date('2026-12-30T00:15:00Z'));
+      await page.goto('/jobs');
+      await page.getByTestId('jobs-view-calendar').press('Enter');
+      await page.getByTestId('jobs-next-week').press('Enter');
+      await expect(page).toHaveURL(/week=2027-01-03/);
+      const start = page.getByTestId('jobs-form-scheduledStart');
+      const end = page.getByTestId('jobs-form-scheduledEnd');
+      await page.getByTestId('jobs-new').press('Enter');
+      await expect(start).toHaveValue('2027-01-03T09:00');
+      await expect(end).toHaveValue('2027-01-03T11:00');
+      await page.getByRole('button', { name: 'Cancel' }).press('Enter');
+      await page.getByTestId('jobs-today').press('Enter');
+      await page.getByTestId('jobs-new').press('Enter');
+      await expect(start).toHaveValue('2026-12-29T17:00');
+      await expect(end).toHaveValue('2026-12-29T19:00');
+      await page.getByRole('button', { name: 'Cancel' }).press('Enter');
+    });
+  });
+
   test('should show empty state when no jobs', async ({ page }) => {
     await mockApi(page, [
       ['/api/opportunities', opportunitiesResponse([])],

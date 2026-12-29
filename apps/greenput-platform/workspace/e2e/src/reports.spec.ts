@@ -90,6 +90,36 @@ test.describe('Reports Page', () => {
     });
   });
 
+  for (const width of [410, 1440]) {
+    test(`shows a readable status instead of a blank Revenue chart at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 852 });
+      await page.route('**/api/reports/revenue**', (route) =>
+        route.fulfill({
+          json: {
+            data: {
+              ...mockRevenue.data,
+              byPeriod: [],
+              summary: { totalRevenue: 0, jobCount: 0, averageJobValue: 0 },
+            },
+          },
+        }),
+      );
+      await page.goto('/reports');
+      await expect(page.getByTestId('reports-range')).toHaveValue('12m');
+      await expect(page.getByTestId('reports-period')).toHaveValue('month');
+      const panel = page.locator('[data-bn-report-panel]');
+      const status = panel.getByRole('status');
+      await expect(status).toContainText(/no paid jobs/i);
+      await expect(status).toBeInViewport({ ratio: 1 });
+      await expect(panel.getByRole('img')).toHaveCount(0);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+    });
+  }
+
   for (const width of [320, 393, 768, 1440]) {
     test(`keeps the heading and controls readable at ${width}px`, async ({
       page,

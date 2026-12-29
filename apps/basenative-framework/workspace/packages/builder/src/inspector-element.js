@@ -65,11 +65,44 @@ export class BnBuilderInspector extends HTMLElement {
   }
 
   _bindEffect() {
+    let previous;
     this._effect = effect(() => {
       this.state.tree();
-      this.state.selection();
-      this._render();
+      const id = this.state.selection();
+      const node = id && this.state.getNode(id);
+      if (node && previous?.id === node.id && previous.type === node.type) {
+        this._syncFields(previous, node);
+      } else {
+        this._render();
+      }
+      previous = node;
     });
+  }
+
+  _syncFields(previous, node) {
+    // Keep the browser's editing session (selection, composition and native
+    // undo) intact. Only a changed enum needs the host's select mounted again.
+    const def = this.palette.get(node.type);
+    if (def?.props.some((p) => p.kind === 'enum' && previous.props[p.name] !== node.props[p.name])) {
+      this._render();
+      return;
+    }
+    for (const field of this.querySelectorAll('input[data-bn-prop]')) {
+      const name = field.dataset.bnProp;
+      const binding = field.dataset.bnBinding === 'true';
+      const before = binding ? previous.bindings[name]?.ref : previous.props[name];
+      const value = binding ? node.bindings[name]?.ref : node.props[name];
+      if (before === value) continue;
+      if (field.type === 'checkbox') {
+        field.checked = Boolean(value);
+        continue;
+      }
+      // A number or binding can have an in-progress spelling that already
+      // represents the model value. Don't write it back on every input.
+      const current = binding ? field.value.trim() : field.value;
+      if (field.type === 'number' && field.valueAsNumber === value) continue;
+      if (current !== String(value ?? '')) field.value = value ?? '';
+    }
   }
 
   _render() {
@@ -113,8 +146,15 @@ export class BnBuilderInspector extends HTMLElement {
   }
 
   _wire() {
-    this.addEventListener('input', (e) => this._handleChange(e));
+    if (this._wired) return;
+    this._wired = true;
+    // Preedit is transient. Commit only the final value to Builder history.
+    this.addEventListener('input', (e) => {
+      if (!e.isComposing) this._handleChange(e);
+    });
+    this.addEventListener('compositionend', (e) => this._handleChange(e));
     this.addEventListener('change', (e) => this._handleChange(e));
+    this.addEventListener('submit', (e) => e.preventDefault());
     this.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-bn-action]');
       if (!btn || !this.state) return;

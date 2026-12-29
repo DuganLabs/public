@@ -199,7 +199,7 @@
   .bn-tree__toggle:focus-visible,
   .bn-inspector__input:focus-visible,
   .bn-inspector__select:focus-visible {
-    outline: 2px solid var(--site-brand);
+    outline: 2px solid var(--color-border-focus, CanvasText);
     outline-offset: 1px;
   }
 
@@ -744,12 +744,12 @@
   }
 
   .bn-inspector__btn:focus-visible {
-    outline: 2px solid var(--site-brand);
+    outline: 2px solid var(--color-border-focus, CanvasText);
     outline-offset: 1px;
   }
 
   .bn-inspector__btn--danger {
-    color: var(--bn-plat-color-accents-red, #ff5f57);
+    color: var(--color-danger-strong, CanvasText);
   }
 
   /* ── Export panel (site view, styled here with the app) ──────────── */

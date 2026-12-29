@@ -1247,6 +1247,7 @@ ${items}
 }
 
 // ../../packages/builder/src/inspector.js
+var PANEL = '<div class="bn-inspector" role="group" aria-label="Property inspector">';
 function renderField(nodeId, prop, value, binding, options = {}) {
   const id = `bn-prop-${nodeId}-${prop.name}`;
   const label = escapeHtml(prop.label || prop.name);
@@ -1278,22 +1279,22 @@ function renderField(nodeId, prop, value, binding, options = {}) {
 function renderInspector(state, palette, options = {}) {
   const selectedId = state.selection.peek ? state.selection.peek() : state.selection();
   if (!selectedId) {
-    return '<div class="bn-inspector" aria-label="Property inspector"><p class="bn-inspector__empty">Select a component to edit its properties.</p><p class="bn-inspector__empty">Click a component on the canvas to select it \u2014 its properties, duplicate, and remove live here.</p></div>';
+    return PANEL + '<p class="bn-inspector__empty">Select a component to edit its properties.</p><p class="bn-inspector__empty">Click a component on the canvas to select it \u2014 its properties, duplicate, and remove live here.</p></div>';
   }
   const node = state.getNode(selectedId);
   if (!node) {
-    return '<div class="bn-inspector" aria-label="Property inspector"><p class="bn-inspector__empty">Component not found.</p></div>';
+    return PANEL + '<p class="bn-inspector__empty">Component not found.</p></div>';
   }
   const def = palette.get(node.type);
   const heading = `<header class="bn-inspector__header"><h3 class="bn-inspector__title">${escapeHtml(def?.label || node.type)}</h3><p class="bn-inspector__id">${escapeHtml(node.id)}</p></header>`;
   if (!def || !def.props.length) {
-    return `<div class="bn-inspector" aria-label="Property inspector">${heading}<p class="bn-inspector__empty">No editable properties.</p></div>`;
+    return PANEL + heading + '<p class="bn-inspector__empty">No editable properties.</p></div>';
   }
   const fields = def.props.map(
     (prop) => renderField(node.id, prop, node.props[prop.name], node.bindings[prop.name], options)
   ).join("\n");
   const actions = `<footer class="bn-inspector__actions"><button type="button" data-bn="bn-inspector-action" data-bn-action="duplicate" data-bn-node="${escapeHtml(node.id)}" class="bn-inspector__btn">Duplicate</button><button type="button" data-bn="bn-inspector-action" data-bn-action="remove" data-bn-node="${escapeHtml(node.id)}" class="bn-inspector__btn bn-inspector__btn--danger">Remove</button></footer>`;
-  return `<div class="bn-inspector" aria-label="Property inspector">${heading}<form class="bn-inspector__form" data-bn-inspector-form="${escapeHtml(node.id)}">${fields}</form>` + actions + `</div>`;
+  return PANEL + heading + `<form class="bn-inspector__form" data-bn-inspector-form="${escapeHtml(node.id)}">${fields}</form>` + actions + `</div>`;
 }
 
 // ../../packages/builder/src/palette-element.js
@@ -1793,11 +1794,39 @@ var BnBuilderInspector = class extends HTMLElement {
     }
   }
   _bindEffect() {
+    let previous;
     this._effect = effect(() => {
       this.state.tree();
-      this.state.selection();
-      this._render();
+      const id = this.state.selection();
+      const node = id && this.state.getNode(id);
+      if (node && previous?.id === node.id && previous.type === node.type) {
+        this._syncFields(previous, node);
+      } else {
+        this._render();
+      }
+      previous = node;
     });
+  }
+  _syncFields(previous, node) {
+    const def = this.palette.get(node.type);
+    if (def?.props.some((p) => p.kind === "enum" && previous.props[p.name] !== node.props[p.name])) {
+      this._render();
+      return;
+    }
+    for (const field of this.querySelectorAll("input[data-bn-prop]")) {
+      const name = field.dataset.bnProp;
+      const binding = field.dataset.bnBinding === "true";
+      const before = binding ? previous.bindings[name]?.ref : previous.props[name];
+      const value = binding ? node.bindings[name]?.ref : node.props[name];
+      if (before === value) continue;
+      if (field.type === "checkbox") {
+        field.checked = Boolean(value);
+        continue;
+      }
+      const current = binding ? field.value.trim() : field.value;
+      if (field.type === "number" && field.valueAsNumber === value) continue;
+      if (current !== String(value ?? "")) field.value = value ?? "";
+    }
   }
   _render() {
     if (!this.state || !this.palette) {
@@ -1834,8 +1863,14 @@ var BnBuilderInspector = class extends HTMLElement {
     }
   }
   _wire() {
-    this.addEventListener("input", (e) => this._handleChange(e));
+    if (this._wired) return;
+    this._wired = true;
+    this.addEventListener("input", (e) => {
+      if (!e.isComposing) this._handleChange(e);
+    });
+    this.addEventListener("compositionend", (e) => this._handleChange(e));
     this.addEventListener("change", (e) => this._handleChange(e));
+    this.addEventListener("submit", (e) => e.preventDefault());
     this.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-bn-action]");
       if (!btn || !this.state) return;
