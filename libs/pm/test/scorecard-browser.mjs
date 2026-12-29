@@ -50,7 +50,12 @@ function checkGeometry(table) {
 }
 
 test('scorecard keeps native headers and readable, keyboard-scrollable metrics', async t => {
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  // Test native arrow-key movement without racing a pending scroll animation
+  // when changing the heading and jumping to the other end of the table.
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    args: ['--disable-smooth-scrolling'],
+  });
   t.after(() => browser.close());
   for (const width of [320, 410, 900, 1440]) for (const colorScheme of ['light', 'dark']) {
     await t.test(width + ' ' + colorScheme, async t => {
