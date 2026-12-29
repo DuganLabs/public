@@ -25,7 +25,7 @@
         "{projectRoot}/**/*"
       ],
       "options": {
-        "command": "node --test 'libs/basenative/test/*.test.mjs'"
+        "command": "node --test \"libs/basenative/test/*.test.mjs\""
       }
     },
     "e2e": {

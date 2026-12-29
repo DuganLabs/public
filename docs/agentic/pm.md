@@ -54,6 +54,20 @@ pm/epics.generated.mjs                  parsed pm/EPICS.md for the portfolio Wor
 - Agents change these files only through PRs, so every change gets review, history and CI.
 - D1 is a **mirror** for the UI (phase 2), never the source of truth.
 
+### Compare an existing checkout with main
+
+Before assigning open work, refresh the remote reference with `git fetch origin main`
+and run `node tools/pm/reconcile.mjs` from the checkout you are assessing.
+Use `--ref=<commit>` to pin a review or `--json` to save the comparison privately.
+The report compares the app and card ID across the current files, including
+uncommitted work, and the named Git tree. It separates active work, backlog and
+additional upstream work. It never writes cards, changes branches or fetches.
+
+Check referenced PRs against the merged change and the applicable acceptance
+evidence. Review changed titles and missing IDs before carrying work forward.
+An absent card has no implied disposition. Keep deployment, consent, receipt
+and commercial acceptance separate from the engineering status.
+
 ### Cards: `apps/<app>/pm/cards/<ID>.md` (one file per card)
 
 ```md

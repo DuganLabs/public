@@ -63,7 +63,7 @@ test("forbids unscope, other tenants, production, extra fields and raw identifie
   batch.events[0].email = "synthetic data that must not be stored";
   assert.throws(() => evaluate(batch, syntheticScope), /unexpected event fields/);
   delete batch.events[0].email;
-  batch.events[0].source = "a raw click identifier";
+  batch.events.find((e) => e.kind === "exposure").source = "a raw click identifier";
   assert.throws(() => evaluate(batch, syntheticScope), /unsupported source/);
 });
 
@@ -104,4 +104,49 @@ test("orphan outcomes never add commercial evidence and small samples remain inc
   const result = evaluate(batch, syntheticScope);
   assert.equal(result.treatment.verifiedNetCents, null);
   assert.equal(result.evidence.signal, "inconclusive");
+});
+
+test("each grant must still cover research at evaluation, including the exact expiry boundary", () => {
+  const batch = fixture();
+  batch.grants[0].purpose = "analytics";
+  batch.grants[1].consentVersion = "prior-version";
+  batch.grants[2].expiresAt = batch.measuredAt;
+  batch.grants[3].gpc = true;
+  const result = evaluate(batch, syntheticScope);
+  for (const arm of [result.baseline, result.treatment]) {
+    assert.deepEqual([arm.assignments, arm.attachments, arm.exposures], [46, 46, 46]);
+    assert.equal(arm.zeroNetInvoices, 0);
+  }
+  assert.equal(result.rejectedRows, batch.events.filter((e) => e.session <= 4).length);
+  delete batch.grants[3].gpc;
+  assert.throws(() => evaluate(batch, syntheticScope), /unexpected consent fields/);
+});
+
+test("a reviewed assignment, an attached render and a visible exposure are different observations", () => {
+  const batch = fixture();
+  const refs = batch.events.filter((e) => e.kind === "attachment").map((e) => e.render);
+  assert.equal(new Set(refs).size, 8); // Two revisions, two themes and two height classes.
+  batch.events = batch.events.filter((e) => e.session !== 1 && (e.session !== 3 || e.kind === "attachment"));
+  const { baseline } = evaluate(batch, syntheticScope);
+  assert.deepEqual([baseline.assignments, baseline.attachments, baseline.exposures], [48, 47, 46]);
+  assert.equal(baseline.qualifiedBookings, 10);
+});
+
+test("exposure requires an earlier matching render with visibility evidence", () => {
+  for (const patch of [
+    { foreground: false }, { settled: false }, { intersecting: null },
+    { at: 2_999 }, { render: "unregistered" },
+  ]) {
+    const batch = fixture();
+    Object.assign(batch.events.find((e) => e.kind === "exposure"), patch);
+    assert.throws(() => evaluate(batch, syntheticScope), /visible settled|prior render attachment/);
+  }
+  const batch = fixture();
+  const first = batch.events.find((e) => e.kind === "attachment");
+  first.heightClass = "unknown";
+  assert.throws(() => evaluate(batch, syntheticScope), /unsupported render variant/);
+  first.heightClass = "regular";
+  assert.throws(() => evaluate(batch, syntheticScope), /incorrect render reference/);
+  batch.events = batch.events.filter((e) => e !== first);
+  assert.throws(() => evaluate(batch, syntheticScope), /prior render attachment/);
 });

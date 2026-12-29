@@ -5,6 +5,7 @@ export const HIPOWER_EXPERIMENT = Object.freeze({
   service: "ev-charger-install",
   surface: "intake",
   purpose: "experience-intelligence",
+  consentVersion: "hipower-intake-01-v1",
   baseline: "baseline-01",
   treatment: "variant-01",
   field: "charger-details",
@@ -20,7 +21,8 @@ const MAX_SESSION = 99999;
 const MAX_CENTS = 1_000_000_000;
 const common = ["at", "kind", "session", "component", "revision"];
 const layouts = Object.freeze({
-  exposure: ["source"],
+  attachment: ["render", "theme", "heightClass"],
+  exposure: ["source", "render", "foreground", "settled", "intersecting"],
   validationError: ["slot", "code"],
   accessibilityIssue: ["slot", "code"],
   quote: ["quote"],
@@ -28,6 +30,7 @@ const layouts = Object.freeze({
   invoice: ["booking", "invoice", "paymentState", "netPaidCents"],
 });
 const components = Object.freeze({
+  attachment: "section",
   exposure: "section",
   validationError: "field",
   accessibilityIssue: "field",
@@ -53,6 +56,22 @@ function at(value) {
   requireRule(range(value, 0, Number.MAX_SAFE_INTEGER), "invalid monotonic time");
   return value;
 }
+// Closed fixture references only. No visitor images, screen dimensions or DOM.
+export function hiPowerRenderReference(revision, theme, heightClass) {
+  requireRule(choices(revision, plan.baseline, plan.treatment) && choices(theme, "light", "dark")
+    && choices(heightClass, "short", "regular"), "unsupported render variant");
+  return [plan.id, revision, plan.surface, theme, heightClass].join(":");
+}
+
+// The experiment-specific grant, not a general analytics choice, controls every
+// contribution until the earlier of withdrawal, GPC or the exclusive expiry.
+export function isActiveHiPowerGrant(grant, now) {
+  return grant?.purpose === plan.purpose && grant.consentVersion === plan.consentVersion
+    && grant.gpc === false && grant.revokedAt === null
+    && Number.isSafeInteger(grant.grantedAt) && grant.grantedAt >= 0 && grant.grantedAt <= now
+    && Number.isSafeInteger(grant.expiresAt) && now < grant.expiresAt
+    && grant.expiresAt - grant.grantedAt <= plan.retentionDays * DAY;
+}
 function median(values) {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
@@ -72,7 +91,7 @@ function sourceOutcomes() {
   return { quotes: 0, qualifiedBookings: 0, knownInvoiceOutcomes: 0, unknownInvoiceOutcomes: 0, verifiedNetCents: 0 };
 }
 function emptyArm() {
-  return { exposures: 0, quotes: 0, qualifiedBookings: 0, validationIssues: 0, accessibilityIssues: 0,
+  return { assignments: 0, attachments: 0, exposures: 0, quotes: 0, qualifiedBookings: 0, validationIssues: 0, accessibilityIssues: 0,
     knownInvoiceOutcomes: 0, unknownInvoiceOutcomes: 0, positiveNetInvoices: 0, zeroNetInvoices: 0,
     verifiedNetCents: 0, source: { direct: 0, campaign: 0, unknown: 0 }, outcomesBySource: { direct: sourceOutcomes(), campaign: sourceOutcomes(), unknown: sourceOutcomes() }, durations: [] };
 }
@@ -87,10 +106,11 @@ function finishArm({ durations, ...arm }) {
 }
 
 /**
- * @typedef {{at:number, kind:'exposure', session:number, component:'section', revision:string, source:'direct'|'campaign'|'unknown'}} Exposure
+ * @typedef {{at:number, kind:'attachment', session:number, component:'section', revision:string, render:string, theme:'light'|'dark', heightClass:'short'|'regular'}} Attachment
+ * @typedef {{at:number, kind:'exposure', session:number, component:'section', revision:string, render:string, foreground:true, settled:true, intersecting:true, source:'direct'|'campaign'|'unknown'}} Exposure
  * @typedef {{at:number,kind:'validationError'|'accessibilityIssue'|'quote'|'booking'|'invoice',session:number,component:'field'|'button'|'section',revision:string,slot?:'charger-details',code?:'required'|'invalid'|'keyboard'|'label',quote?:number,booking?:number,invoice?:number,paymentState?:'verified'|'unknown',netPaidCents?:number|null}} SemanticEvent
- * @typedef {{session:number, assignment:'baseline'|'treatment', grantedAt:number, revokedAt:number|null}} ConsentGrant
- * @typedef {{mode:'synthetic',tenant:'hipowerinc',experiment:'hipower-intake-01',purpose:'experience-intelligence',service:'ev-charger-install',measuredAt:number,review:{reviewedAt:number,publishedAt:number,rollbackAt:number|null},grants:ConsentGrant[],events:(Exposure|SemanticEvent)[]}} PilotBatch
+ * @typedef {{session:number, assignment:'baseline'|'treatment', purpose:string, consentVersion:string, gpc:boolean, grantedAt:number, expiresAt:number, revokedAt:number|null}} ConsentGrant
+ * @typedef {{mode:'synthetic',tenant:'hipowerinc',experiment:'hipower-intake-01',purpose:'experience-intelligence',service:'ev-charger-install',measuredAt:number,review:{reviewedAt:number,publishedAt:number,rollbackAt:number|null},grants:ConsentGrant[],events:(Attachment|Exposure|SemanticEvent)[]}} PilotBatch
  */
 
 /**
@@ -108,7 +128,6 @@ export function evaluateHiPowerLearning(input, scope) {
   requireRule(input.tenant === scope.tenant && input.mode === scope.mode && input.experiment === plan.id
     && input.purpose === plan.purpose && input.service === plan.service, "denied batch scope");
   const measuredAt = at(input.measuredAt);
-  const expireBefore = Math.max(0, measuredAt - plan.retentionDays * DAY);
   const review = input.review;
   exact(review, ["reviewedAt", "publishedAt", "rollbackAt"], "review and publication receipt required");
   requireRule(at(review.reviewedAt) < at(review.publishedAt) && review.publishedAt <= measuredAt,
@@ -118,12 +137,16 @@ export function evaluateHiPowerLearning(input, scope) {
   }
 
   const grants = new Map();
+  const arms = { baseline: emptyArm(), treatment: emptyArm() };
   for (const g of rows(input.grants)) {
-    exact(g, ["session", "assignment", "grantedAt", "revokedAt"], "unexpected consent fields");
+    exact(g, ["session", "assignment", "purpose", "consentVersion", "gpc", "grantedAt", "expiresAt", "revokedAt"], "unexpected consent fields");
     requireRule(range(g.session, 1, MAX_SESSION) && !grants.has(g.session)
       && choices(g.assignment, "baseline", "treatment") && at(g.grantedAt) <= measuredAt
+      && at(g.expiresAt) > g.grantedAt && g.expiresAt - g.grantedAt <= plan.retentionDays * DAY
+      && typeof g.gpc === "boolean"
       && (g.revokedAt === null || (at(g.revokedAt) >= g.grantedAt && g.revokedAt <= measuredAt)), "invalid grant");
     grants.set(g.session, g);
+    if (isActiveHiPowerGrant(g, measuredAt)) arms[g.assignment].assignments++;
   }
   const accepted = new Map();
   let rejectedRows = 0;
@@ -145,13 +168,17 @@ export function evaluateHiPowerLearning(input, scope) {
         : event.paymentState === "unknown" && event.netPaidCents === null, "invalid settled outcome");
     }
     const grant = grants.get(event.session);
-    // A revoked grant purges that session even if it consented at collection.
-    if (!grant || grant.revokedAt !== null || grant.grantedAt > time || time < expireBefore) {
+    if (!isActiveHiPowerGrant(grant, measuredAt) || grant.grantedAt > time) {
       rejectedRows++;
       continue;
     }
     const revision = grant.assignment === "baseline" ? plan.baseline : plan.treatment;
     requireRule(event.revision === revision, "revision does not match assignment");
+    if (kind === "attachment") {
+      requireRule(event.render === hiPowerRenderReference(revision, event.theme, event.heightClass), "incorrect render reference");
+      requireRule(time >= review.publishedAt && (review.rollbackAt === null || time < review.rollbackAt),
+        "attachment outside measurement window");
+    }
     let session = accepted.get(event.session);
     if (!session) accepted.set(event.session, session = new Map());
     const stored = session.get(kind);
@@ -162,11 +189,17 @@ export function evaluateHiPowerLearning(input, scope) {
     }
   }
 
-  const arms = { baseline: emptyArm(), treatment: emptyArm() };
   const outcomeOwners = { quote: new Set(), booking: new Set(), invoice: new Set() };
   for (const [sessionId, events] of accepted) {
+    const arm = arms[grants.get(sessionId).assignment];
+    const attachment = events.get("attachment");
+    if (attachment) arm.attachments++;
     const exposure = events.get("exposure");
     if (!exposure) continue; // Never attribute orphan downstream rows.
+    requireRule(attachment && exposure.at > attachment.at && exposure.render === attachment.render,
+      "matching prior render attachment required");
+    requireRule(exposure.foreground === true && exposure.settled === true && exposure.intersecting === true,
+      "visible settled exposure required");
     requireRule(exposure.at >= review.publishedAt && (review.rollbackAt === null || exposure.at < review.rollbackAt),
       "exposure outside measurement window");
     const q = events.get("quote");
@@ -183,7 +216,6 @@ export function evaluateHiPowerLearning(input, scope) {
     const val = events.get("validationError");
     const a11y = events.get("accessibilityIssue");
     requireRule((!val || val.at > exposure.at) && (!a11y || a11y.at > exposure.at), "issue before exposure");
-    const arm = arms[grants.get(sessionId).assignment];
     const source = arm.outcomesBySource[exposure.source];
     arm.exposures++;
     arm.source[exposure.source]++;
