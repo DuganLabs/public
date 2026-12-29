@@ -229,7 +229,8 @@ function renderRevenuePanel(
   err: Error | null,
 ): HTMLElement {
   const wrap = el('div', {});
-  if (loading && !data) {
+  // A refresh retains the previous range's data until the request settles.
+  if (loading) {
     wrap.append(
       el('p', { 'data-bn-loading': '', role: 'status' }, 'Loading revenue…'),
     );
@@ -246,7 +247,9 @@ function renderRevenuePanel(
     return wrap;
   }
   if (!data) {
-    wrap.append(el('p', { 'data-bn-empty': '' }, 'No revenue data.'));
+    wrap.append(
+      el('p', { 'data-bn-empty': '', role: 'status' }, 'No revenue data.'),
+    );
     return wrap;
   }
 
@@ -264,9 +267,33 @@ function renderRevenuePanel(
       formatCurrency(data.summary.averageJobValue / 100),
     ),
   );
-  wrap.append(summary);
+  wrap.append(summary, renderRevenueChart(data));
 
-  // Bar chart by period
+  // Top customers table
+  if (data.topCustomers.length) {
+    const host = el('div', { 'data-bn-table-wrap': '' });
+    mountTable(host, {
+      columns: TOP_CUSTOMER_COLUMNS,
+      rows: data.topCustomers,
+    });
+    wrap.append(host);
+  }
+  return wrap;
+}
+
+function renderRevenueChart(data: RevenueReport): HTMLElement {
+  // The API groups paid jobs only. An empty series and zero-value jobs
+  // both lack bars to plot, but only the former implies no paid work.
+  if (data.byPeriod.every((point) => point.revenue === 0)) {
+    const message =
+      data.summary.totalRevenue !== 0
+        ? 'No revenue breakdown available for this date range.'
+        : data.summary.jobCount === 0
+          ? 'No paid jobs in this date range. Try a different range to see revenue.'
+          : `Revenue was ${formatCurrency(0)} for this date range.`;
+    return el('p', { 'data-bn-empty': '', role: 'status' }, message);
+  }
+
   const max = Math.max(1, ...data.byPeriod.map((p) => p.revenue));
   const chart = el('div', {
     'data-bn-bar-chart': '',
@@ -275,7 +302,7 @@ function renderRevenuePanel(
     'aria-description': data.byPeriod
       .map((p) => `${p.period}: ${formatCurrency(p.revenue / 100)}`)
       .join(', '),
-    tabindex: data.byPeriod.length ? '0' : null,
+    tabindex: '0',
   });
   for (const point of data.byPeriod) {
     const heightPct = (point.revenue / max) * 100;
@@ -292,18 +319,7 @@ function renderRevenuePanel(
       ),
     );
   }
-  wrap.append(chart);
-
-  // Top customers table
-  if (data.topCustomers.length) {
-    const host = el('div', { 'data-bn-table-wrap': '' });
-    mountTable(host, {
-      columns: TOP_CUSTOMER_COLUMNS,
-      rows: data.topCustomers,
-    });
-    wrap.append(host);
-  }
-  return wrap;
+  return chart;
 }
 
 // ── Pipeline panel ───────────────────────────────────────────────────────
