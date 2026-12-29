@@ -33,7 +33,7 @@
       "executor": "nx:run-commands",
       "cache": false,
       "options": {
-        "command": "node --test libs/pm/test/board-browser.mjs"
+        "command": "node --test \"libs/pm/test/*-browser.mjs\""
       }
     }
   }
