@@ -6,9 +6,8 @@
    produce three separate on-demand chunks AND cleave their unique
    strings out of the eager bundle.
 
-   We run `vite build` once in `before()` and parse the resulting
-   asset-manifest.json + chunk contents. ~80 ms on this repo, fast
-   enough to run on every `npm test`. */
+   Nx provides the exact Pages output via the test target's build
+   dependency. Standalone tests still build the client locally. */
 
 import { describe, it, before } from "node:test";
 import assert from "node:assert/strict";
@@ -17,7 +16,8 @@ import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = process.cwd();
-const DIST = join(ROOT, "dist");
+const pagesBuild = process.env.T4BS_TEST_PAGES_BUILD === "1";
+const DIST = pagesBuild ? join(ROOT, "../../../dist/apps/t4bs-game") : join(ROOT, "dist");
 
 describe("vite build chunk split (PR #64)", () => {
   let manifest;
@@ -30,10 +30,9 @@ describe("vite build chunk split (PR #64)", () => {
   let eagerSharedChunks = [];
 
   before(() => {
-    /* Always rebuild so the assertion reflects current source. The
-       build is tiny (~50 ms in CI). Suppress stdout so node:test's
-       output stays clean. */
-    execSync("npm run build --silent", { cwd: ROOT, stdio: "pipe" });
+    // Never launch a second Vite writer or fall back to stale local
+    // output when the Pages artifact is missing from an Nx run.
+    if (!pagesBuild) execSync("npm run build --silent", { cwd: ROOT, stdio: "pipe" });
 
     if (!existsSync(join(DIST, "asset-manifest.json"))) {
       throw new Error("asset-manifest.json missing — vite build did not produce manifest");
