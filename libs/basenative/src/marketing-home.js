@@ -34,7 +34,7 @@ main > section:is(:first-child,:last-child){
   --color-focus-ring:var(--color-text-inverse);
 }
 :root main > section:first-child > header > :is(menu,menu + p){
-  margin-inline:0;justify-content:flex-start;
+  margin-inline:0;justify-self:start;justify-content:flex-start;inline-size:100%;
 }
 @media(max-width:23rem){
   main > section:first-child > header > menu > li{flex:1 1 100%}
