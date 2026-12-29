@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { promoteWorker } from '../promote-worker.mjs';
+import { promoteWorker, verifyLeadsBoundary } from '../promote-worker.mjs';
 import { runAutomatic } from '../auto-release.mjs';
 import { verifyTenantSites } from '../verify-tenant-sites.mjs';
 
@@ -19,11 +19,17 @@ const source = 'a'.repeat(40);
 function fixture(project = 'greenput-api') {
   const api = project === 'greenput-api';
   const marketing = project === 'greenput-marketing';
+  const leads = project === 'dl-leads';
   const script_runtime = api
     ? { compatibility_date: '2026-04-23', compatibility_flags: ['nodejs_compat'], migration_tag: 'v1' }
     : marketing ? { compatibility_date: '2026-04-23', compatibility_flags: ['nodejs_compat'] }
       : { compatibility_date: '2026-11-01', compatibility_flags: [] };
-  const bindings = api ? [
+  const bindings = leads ? [
+    { name: 'DB', type: 'd1', id: '18f13f55-ba7d-4323-ac39-0b67e5703d79' },
+    { name: 'EMAIL', type: 'send_email' },
+    { name: 'EMAIL_FROM', type: 'plain_text', text: 'leads@notify.greenput.com' },
+    ...['TURNSTILE_SECRETS', 'IP_SALT', 'BOOKING_LINK_SECRET'].map(name => ({ name, type: 'secret_text' })),
+  ] : api ? [
     { name: 'DB', type: 'd1', id: 'ec38a8c4-b992-4a92-b809-27554ae806af' },
     { name: 'CHAT_ROOM', type: 'durable_object_namespace', class_name: 'ChatRoom', namespace_id: 'room' },
     { name: 'SESSIONS', type: 'kv_namespace', namespace_id: 'bd581f8f43214a1f96463bcaf13b4f82' },
@@ -91,6 +97,74 @@ function fixture(project = 'greenput-api') {
   });
   return state;
 }
+
+test('leads requires an owner dispatch on this main build and inherits only the pinned resources', async t => {
+  const project = 'dl-leads';
+  const before = process.env;
+  t.after(() => { process.env = before; });
+  const dispatch = { ...before, GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_ACTOR_ID: '23459839',
+    GITHUB_REF: 'refs/heads/main', GITHUB_REPOSITORY: 'DuganLabs/public', GITHUB_RUN_ATTEMPT: '1',
+    GITHUB_SHA: source, TARGET: project, PREVIOUS: previous };
+  for (const change of [{ GITHUB_EVENT_NAME: 'workflow_run' }, { GITHUB_SHA: 'f'.repeat(40) },
+    { GITHUB_ACTOR_ID: '1' }, { GITHUB_RUN_ATTEMPT: '2' }, { PREVIOUS: candidate }]) {
+    process.env = { ...dispatch, ...change };
+    const f = fixture(project);
+    await assert.rejects(f.run(), /manual owner/);
+    assert.deepEqual(f.calls, []);
+  }
+  process.env = dispatch;
+  for (const mutate of [
+    f => { f.resources.bindings[0].id = 'wrong'; },
+    f => { f.resources.bindings[1].type = 'service'; },
+    f => { f.resources.bindings[2].text = 'other@example.com'; },
+    f => { f.resources.bindings.splice(3, 1); },
+    f => { f.resources.bindings.push({ name: 'EXTRA', type: 'plain_text' }); },
+    f => { f.exposure.enabled = true; },
+    f => { f.exposure.previews_enabled = true; },
+    f => { f.active.versions[0].version_id = candidate; },
+    f => { f.onUpload = () => { f.predecessor = candidate; }; },
+    f => { f.onUpload = () => { f.uploaded.bindings.shift(); }; },
+  ]) {
+    const f = fixture(project);
+    mutate(f);
+    await assert.rejects(f.run());
+    assert.equal(f.traffic.length, 0);
+  }
+  const f = fixture(project);
+  assert.deepEqual(await f.run(), { version: candidate, deployment: id('4') });
+  assert.deepEqual([...f.form.keys()], ['metadata', 'index.js']);
+  assert.deepEqual(JSON.parse(f.form.get('metadata')).bindings,
+    f.resources.bindings.map(({ name }) => ({ name, type: 'inherit' })));
+  assert.deepEqual(f.calls.filter(c => c.startsWith('POST')), ['POST /versions?bindings_inherit=strict', 'POST /deployments']);
+  const rollback = fixture(project);
+  await assert.rejects(rollback.run({ verify: phase => phase !== 'post' }), /Previous deployment restored/);
+  assert.deepEqual(rollback.traffic.map(t => t.versions[0].version_id), [candidate, previous]);
+});
+
+test('leads boundary checks are read-only and reject routes, domains, partial inventories and wrong tenants', async () => {
+  const verify = (patch = {}) => verifyLeadsBoundary(async (url, init) => {
+    assert.equal(init.method, 'GET');
+    assert.equal(init.redirect, 'error');
+    assert.equal(init.credentials, 'omit');
+    if (url === 'https://hipowerinc.com/') {
+      assert.ok(!new Headers(init.headers).has('Authorization'));
+      return new Response('<form action="/api/lead">', { headers: { 'x-greenput-tenant': patch.tenant ?? 'hipowerinc' } });
+    }
+    const base = 'https://api.cloudflare.com/client/v4';
+    const data = {
+      ['/accounts/' + account + '/workers/domains?service=dl-leads']: patch.domains ?? [],
+      ['/zones?account.id=' + account + '&per_page=50']: [{ id: account }],
+      ['/zones/' + account + '/workers/routes']: patch.routes ?? [{ script: 'gp-tenant-site' }],
+    };
+    assert.ok(url.startsWith(base));
+    const result = data[url.slice(base.length)];
+    return Response.json({ success: true, result, result_info: { total_count: patch.count ?? result.length } });
+  });
+  await verify();
+  for (const patch of [{ tenant: 'wrong' }, { domains: [{}] }, { routes: [{ script: 'dl-leads' }] }, { count: 99 }]) {
+    await assert.rejects(verify(patch));
+  }
+});
 
 test('marketing inherits bindings and the pinned asset bundle without an asset upload', async () => {
   const f = fixture('greenput-marketing');
