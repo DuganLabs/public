@@ -130,3 +130,8 @@ For E21, E22 and E23, Review carries forward local work awaiting independent che
   - apps: all
   - why: Use the shared configuration, editorial and access contracts. Preserve legacy workflows until the replacement passes the same journeys.
   - doc: docs/architecture/ecosystem.md
+- [proposed] E24 - Dogfood one configurable GreenPut product factory with BaseNative
+  - priority: P1
+  - apps: all
+  - why: Reconcile the existing shared rendering and tenant preparation implementations into a usable owner factory with trusted cross-store identity, per-tenant CMS, zero bespoke source, measured cost and Experience Intelligence. P2 real merchant and bank-data validation are explicitly gated, not prerequisites to synthetic P1 engineering.
+  - doc: docs/architecture/product-factory-plan.md
