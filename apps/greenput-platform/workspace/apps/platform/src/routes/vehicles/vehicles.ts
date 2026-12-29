@@ -6,6 +6,7 @@
 
 import { effect, signal, type Signal } from '@basenative/runtime';
 import { createResource } from '@basenative/fetch';
+import { GP_ICONS } from '@greenput/shared/design';
 import type {
   ApiResponse,
   Vehicle,
@@ -15,6 +16,7 @@ import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
+import { fromHtml } from '../../lib/html.js';
 import { statusBadge } from '../shared/badge.js';
 import { buildPanel } from '../shared/panel.js';
 import { field as formField } from '../shared/field.js';
@@ -272,7 +274,11 @@ function renderCards(
       el(
         'header',
         {},
-        el('span', { 'data-bn-vehicle-icon': '', 'aria-hidden': 'true' }, '🚐'),
+        el(
+          'span',
+          { 'data-bn-vehicle-icon': '', 'aria-hidden': 'true' },
+          fromHtml(GP_ICONS.vehicles),
+        ),
         el(
           'div',
           {},

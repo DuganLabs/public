@@ -6,6 +6,7 @@
 
 import { effect, signal } from '@basenative/runtime';
 import { createResource } from '@basenative/fetch';
+import { GP_ICON_MAIL, GP_ICON_STAR } from '@greenput/shared/design';
 import type {
   ApiResponse,
   Review,
@@ -16,6 +17,7 @@ import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
+import { fromHtml } from '../../lib/html.js';
 import { statusBadge } from '../shared/badge.js';
 import { formatRelativeTime } from '../../lib/format.js';
 import { buildPanelForm } from '../shared/panel.js';
@@ -88,7 +90,11 @@ export function renderReviewsRoute(deps: PlatformDeps): RouteView {
       el(
         'header',
         {},
-        el('span', { 'data-bn-stats-icon': '', 'aria-hidden': 'true' }, '★'),
+        el(
+          'span',
+          { 'data-bn-stats-icon': '', 'aria-hidden': 'true' },
+          fromHtml(GP_ICON_STAR),
+        ),
         el(
           'div',
           {},
@@ -324,7 +330,7 @@ function renderReviewList(
             'data-bn-star': i < review.rating ? 'filled' : 'empty',
             'aria-hidden': 'true',
           },
-          '★',
+          fromHtml(GP_ICON_STAR),
         ),
       );
     }
@@ -392,7 +398,11 @@ function renderRequestList(
         el(
           'header',
           {},
-          el('span', { 'data-bn-icon': '', 'aria-hidden': 'true' }, '📩'),
+          el(
+            'span',
+            { 'data-bn-icon': '', 'aria-hidden': 'true' },
+            fromHtml(GP_ICON_MAIL),
+          ),
           el(
             'div',
             {},
@@ -415,15 +425,14 @@ function renderRequestList(
   }
 }
 
-function platformIcon(platform: string): string {
+function platformIcon(platform: string): string | DocumentFragment {
   const icons: Record<string, string> = {
     google: 'G',
     yelp: 'Y',
     nextdoor: 'N',
     facebook: 'F',
-    internal: '★',
   };
-  return icons[platform] ?? '★';
+  return icons[platform] ?? fromHtml(GP_ICON_STAR);
 }
 
 function toggle(node: HTMLElement, visible: boolean): void {

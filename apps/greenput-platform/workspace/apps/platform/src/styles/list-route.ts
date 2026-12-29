@@ -76,6 +76,12 @@ export const LIST_ROUTE_SHEET = defineSheet(`
   flex: 1 1 14rem;
   min-width: 12rem;
 }
+[data-bn-route='inventory'] [data-bn-toolbar] > label[data-bn-checkbox] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gp-space-2);
+  min-block-size: var(--gp-tap-min);
+}
 [data-bn-toolbar] > select[data-bn-input],
 [data-bn-toolbar] > input[data-bn-input]:not([data-bn-search]) {
   inline-size: auto;
@@ -578,7 +584,8 @@ select[data-bn-input] { cursor: pointer; }
   gap: 1px;
   color: var(--gp-copper-500);
 }
-[data-bn-star='empty'] { color: var(--gp-ink-200); }
+[data-bn-star='filled'] > svg { fill: currentColor; }
+[data-bn-star='empty'] { color: var(--color-text-label); }
 
 [data-bn-stats] {
   display: grid;
