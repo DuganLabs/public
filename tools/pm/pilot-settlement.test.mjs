@@ -1,13 +1,88 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync, constants } from 'node:sqlite';
 import { requestFixture, submit, choose } from '../../services/tenant-site/test/_service-requests.mjs';
-import { checkPilotSettlement } from './pilot-settlement.mjs';
+import { checkPilotSettlement, checkStageFeeSchema } from './pilot-settlement.mjs';
+
+const schema = readFileSync(new URL('../../apps/greenput-platform/workspace/schema.sql', import.meta.url), 'utf8');
+const named = ['--workspace-id=fixture-workspace', '--platform-lead-id=fixture-lead',
+  '--created-at=2026-01-01T00:00:00.000Z', '--job-id=fixture-job', '--revision-id=fixture-revision', '--fee-cents=500'];
 
 test('missing or ambiguous references never query a store', async () => {
-  const check = () => assert.fail('unexpected query');
+  let reads = 0;
+  const check = () => { reads++; throw Error('unexpected query'); };
   assert.equal((await checkPilotSettlement([], { check })).status, 'SKIPPED');
-  for (const args of [['--live'], ['--lead-id=3'], ['--workspace-id=x', '--workspace-id=y']]) {
+  assert.equal((await checkPilotSettlement(undefined, { check })).status, 'SKIPPED');
+  for (const args of [null, [null], ['--live'], ['--lead-id=3'], ['--workspace-id=x', '--workspace-id=y'],
+    named.slice(0, 5), [...named, named[0]], [...named, '--extra'], [...named.slice(0, 5), '--fee-cents=0'],
+    named.map(a => a.startsWith('--created-at=') ? '--created-at=not-a-time' : a)]) {
     assert.equal((await checkPilotSettlement(args, { check })).status, 'FAIL');
+  }
+  assert.equal(reads, 0);
+  assert.notEqual((await checkStageFeeSchema()).status, 'PASS');
+  assert.equal((await checkStageFeeSchema({ db: 'unapproved' })).status, 'FAIL');
+});
+
+test('F25 schema check projects only required metadata including deposit and payment exclusions', async () => {
+  using db = new DatabaseSync(':memory:');
+  db.exec(schema);
+  const reads = new Set();
+  db.setAuthorizer((action, table) => {
+    if (action === constants.SQLITE_READ) reads.add(table);
+    return constants.SQLITE_OK;
+  });
+  let projection;
+  const result = await checkStageFeeSchema({ db: 'fixture-stage', check(sql, judge, params, store) {
+    const rows = db.prepare(sql).all(...params);
+    projection = { sql, params, store, rows };
+    return judge(rows);
+  } });
+  assert.equal(result.status, 'PASS');
+  assert.equal(projection.store, 'fixture-stage');
+  assert.match(projection.sql, /^SELECT /);
+  assert.doesNotMatch(JSON.stringify(projection.params), /fixture|2026-01-01/);
+  assert.deepEqual([...reads].sort(), ['json_each', 'pragma_table_info', 'sqlite_master']);
+  const required = JSON.parse(projection.params[0]);
+  assert.equal(Object.keys(required).length, 14);
+  assert.deepEqual(required.deposits, ['job_id']);
+  assert.deepEqual(required.payments, ['stripe_payment_intent_id']);
+  assert.ok(required.lead_meter_events.includes('payment_status'));
+  for (const row of projection.rows) {
+    assert.deepEqual(Object.keys(row), ['table_name', 'column_name']);
+    assert.ok(required[row.table_name].includes(row.column_name));
+  }
+});
+
+test('F25 reports only missing required tables and columns, never attempting an incompatible booking read', async () => {
+  using db = new DatabaseSync(':memory:');
+  db.exec(schema);
+  db.exec(`ALTER TABLE consumer_service_bookings RENAME TO private_bookings;
+    CREATE VIEW consumer_service_bookings AS SELECT * FROM private_bookings;
+    ALTER TABLE consent_records RENAME TO private_consent;
+    ALTER TABLE lead_meter_events RENAME COLUMN payment_status TO private_status;
+    ALTER TABLE deposits RENAME COLUMN job_id TO private_job;`);
+  const calls = [];
+  const result = await checkPilotSettlement(named, { check(sql, judge, params) {
+    calls.push(sql);
+    return judge(db.prepare(sql).all(...params));
+  } });
+  assert.deepEqual(result, { status: 'FAIL', detail: 'F25 staging schema missing tables consent_records, consumer_service_bookings; columns deposits.job_id, lead_meter_events.payment_status' });
+  assert.equal(calls.length, 1);
+  assert.doesNotMatch(calls[0], / AS collected/);
+});
+
+test('unavailable F25 metadata stops the lookup and redacts query exceptions', async () => {
+  for (const status of ['FAIL', 'SKIPPED']) {
+    let calls = 0;
+    const result = await checkPilotSettlement(named, { check() {
+      calls++;
+      if (status === 'FAIL') throw Error('private marker');
+      return { status, detail: 'unavailable' };
+    } });
+    assert.equal(calls, 1);
+    assert.equal(result.status, status);
+    assert.doesNotMatch(result.detail, /private marker/);
   }
 });
 

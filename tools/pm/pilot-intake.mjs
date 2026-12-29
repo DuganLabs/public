@@ -11,6 +11,32 @@ import { isAbsolute, relative, sep } from 'node:path';
 import { ROOT, d1check, fail, pass, read, skip } from './verify-lib.mjs';
 import { checkPilotLead } from './pilot-lead.mjs';
 
+// The public signup and the private pilot are separate surfaces. A widget
+// elsewhere on the page must not be accepted as evidence for this form.
+export function checkSignupWidget(html, key) {
+  if (!key || /^[123]x0{4,}/.test(key)) return fail('missing or test Turnstile sitekey');
+  const markup = html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+  const forms = (markup.match(/<form\b[^>]*>[\s\S]*?<\/form>/gi) || [])
+    .filter(form => /\sid="lead"(?=[\s>])/.test(form.split('>')[0] + '>'));
+  if (forms.length !== 1) return fail('expected exactly one signup form');
+  const [form] = forms;
+  const tag = form.split('>')[0];
+  if (!/\smethod="post"/i.test(tag) || !/\saction="\/api\/lead"/.test(tag)
+      || !/<input\b[^>]*\sname="email"/i.test(form) || !/<input\b[^>]*\sname="consent"/i.test(form)) {
+    return fail('unexpected signup form contract');
+  }
+  if (/\sname="(?:name|phone|service|zip|sms_consent)"/i.test(form)) {
+    return fail('public signup contains private pilot fields');
+  }
+  const widgets = (form.match(/<[a-z][^>]*>/gi) || [])
+    .filter(element => /\sclass="(?:[^"]*\s)?cf-turnstile(?:\s[^"]*)?"/.test(element));
+  const keys = [...form.matchAll(/\sdata-(?:turnstile-)?sitekey="([^"]*)"/g)];
+  return widgets.length === 1 && /\sdata-sitekey="/.test(widgets[0]) && keys.length &&
+    keys.every(m => m[1] === key)
+    ? pass('configured public signup widget only, no pilot contact collected')
+    : fail('missing, competing or mismatched signup widget');
+}
+
 // Use the historical publication interval, never today's current FSM pointer.
 // Keep answers, contact information, private IDs and quote URLs in D1.
 const serviceSql = `SELECT 1 AS correlated
