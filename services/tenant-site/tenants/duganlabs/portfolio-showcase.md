@@ -2,15 +2,17 @@
 
 This is an opt-in, source-only design candidate. It does **not** change the
 current D1 release, seed, live route, public prelaunch link policy, or sign-in
-and consent behavior. The ten fixed public sibling apexes are cataloged in
-portfolio-showcase.json; the studio itself is the eleventh identity. A project
+and consent behavior. All eleven public identities, including the studio, are represented in
+portfolio-showcase.json. A project
 description is not a statement of availability.
 
 The generic BaseNative showcase hook renders the grouped cards from bounded
 data and uses the existing decorative identity illustration and brand marks.
 Neither a manifest nor a custom hostname can request the hook implicitly.
-The hook refuses unregistered marks, duplicate identities, arbitrary origins,
-private and app paths. No remote artwork, scripts, or screenshots are used.
+The host must inject a reviewed, per-identity public-origin allowlist independently
+of editable portfolio data; without it, the grid is hidden. The hook rejects
+unregistered marks, duplicate identities, non-HTTPS or unapproved origins,
+and paths or query strings; it does not rely on a .com naming convention. No remote artwork, scripts, or screenshots are used.
 
 Review the local specimen alongside the existing studio content. Next
 integrate a validated portfolio section into the normal GreenPut owner

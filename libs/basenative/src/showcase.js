@@ -37,7 +37,20 @@ export function showcaseArt(mark, siteId) {
 }
 
 const textField = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
-export function validPortfolio(portfolio) {
+function isPublicOrigin(value) {
+  if (typeof value !== 'string' || value.length > 253) return false;
+  try {
+    const u = new URL(value);
+    return u.protocol === 'https:' && u.username === '' && u.password === ''
+      && u.port === '' && u.pathname === '/' && u.search === '' && u.hash === ''
+      && u.hostname.includes('.') && !/^(?:private|admin|account|app)\./.test(u.hostname)
+      && !/^(?:localhost|(?:\d{1,3}\.){3}\d{1,3})$/.test(u.hostname)
+      && !u.hostname.endsWith('.local') && !u.hostname.endsWith('.localhost');
+  } catch { return false; }
+}
+export function validPortfolio(portfolio, allowedOrigins) {
+  // This mapping is injected by the trusted host configuration, never by editable content.
+  if (!allowedOrigins || typeof allowedOrigins !== 'object' || Array.isArray(allowedOrigins)) return false;
   if (!textField(portfolio?.heading, 80) || !textField(portfolio?.intro, 280)
       || !Array.isArray(portfolio.groups) || portfolio.groups.length < 1 || portfolio.groups.length > 6) return false;
   const registered = new Set();
@@ -45,19 +58,21 @@ export function validPortfolio(portfolio) {
     && Array.isArray(group.items) && group.items.length >= 1 && group.items.length <= 8
     && group.items.every(item => {
       if (typeof item?.mark !== 'string' || !Object.hasOwn(marks, item.mark)
-          || registered.has(item.mark) || item.publicOrigin !== 'https://' + item.mark + '.com/'
+          || registered.has(item.mark) || !Object.hasOwn(allowedOrigins, item.mark)
+          || item.publicOrigin !== allowedOrigins[item.mark] || !isPublicOrigin(item.publicOrigin)
           || !textField(item.name, 40) || !textField(item.description, 180)) return false;
       registered.add(item.mark);
       return true;
     }));
 }
-export function portfolioGrid(portfolio) {
-  if (!validPortfolio(portfolio)) return '';
+export function portfolioGrid(portfolio, allowedOrigins) {
+  if (!validPortfolio(portfolio, allowedOrigins)) return '';
   return bnSection({ variant: 'wrap', content: html`<section id="portfolio" data-bn="portfolio" aria-labelledby="portfolio-heading">
     ${kicker('Explore the portfolio')}<h2 id="portfolio-heading">${portfolio.heading}</h2>
     <p class="lede">${portfolio.intro}</p>
     ${portfolio.groups.map(group => html`<div data-bn="portfolio-group"><h3>${group.title}</h3><ul data-bn="portfolio-grid">
       ${group.items.map(item => html`<li><a href="${item.publicOrigin}">
+        <span data-bn="portfolio-illustration">${bnIdentityIllustration(item.mark) ?? ''}</span>
         <span data-bn="portfolio-mark">${raw(inlineMark({brand:{mark:item.mark}}))}</span>
         <h4>${item.name}</h4><p>${item.description}</p>
         <span data-bn="portfolio-link">Visit public site ${symbol('arrow')}</span>
@@ -79,6 +94,8 @@ export const PORTFOLIO_CSS = IDENTITY_CSS + `
 [data-bn="portfolio-grid"] a:focus-visible{outline:2px solid var(--color-tint-strong,var(--color-tint));outline-offset:3px}
 [data-bn="portfolio-grid"] h4{font:650 1.125rem/1.3 var(--glass-sans);margin:0;color:var(--glass-primary)}
 [data-bn="portfolio-grid"] p{margin:0;line-height:1.5;color:var(--glass-muted)}
+[data-bn="portfolio-illustration"]{display:grid;place-items:center;inline-size:100%;block-size:8rem;overflow:hidden;border-radius:var(--radius-lg,1rem);background:var(--glass-surface)}
+[data-bn="portfolio-illustration"] .identity-illustration{inline-size:min(100%,10rem);max-block-size:8rem;order:0}
 [data-bn="portfolio-mark"]{inline-size:3rem;block-size:3rem;display:grid;place-items:center;background:var(--glass-surface);border:1px solid var(--glass-rim);border-radius:var(--radius-lg,1rem);color:var(--color-tint-strong,var(--color-tint))}
 [data-bn="portfolio-mark"] .mk{inline-size:2rem;block-size:2rem}
 [data-bn="portfolio-mark"] .mk-t{fill:none}

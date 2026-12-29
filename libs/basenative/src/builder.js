@@ -824,7 +824,7 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
     const output = entry.render(section.props ?? {}, ctx);
     if (section.type !== 'lead-capture-form' || !runtimeHooks.showcase) return output;
     const { feature, buttonPreview: preview, portfolio } = runtimeHooks.showcase;
-    return html`${portfolioGrid(portfolio)}${featureRow(feature)}${preview ? buttonPreview(safeHref(preview.source)) : ''}${output}`;
+    return html`${portfolioGrid(portfolio, runtimeHooks.portfolioAllowedOrigins)}${featureRow(feature)}${preview ? buttonPreview(safeHref(preview.source)) : ''}${output}`;
   });
 
   // Only the trusted renderer may opt into the first-party identity stage.
