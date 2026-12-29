@@ -86,6 +86,7 @@ export async function studioCosts(source, { tenant, sites }) {
     links: [portfolio ? { href: '/operations#costs', label: 'Studio costs' }
       : { href: privateWorkspace(tenant), label: 'Product board' }],
     content: html`${billing}
+      <p>Recorded expenses and eligible pass-through charges are separate. Costs paid directly by a merchant are not necessarily in this snapshot; unrecorded payer and spend are unknown. Included allowance is shown only where supplied.</p>
       ${report ? section('Charges and usage', charges(totals.usage), 'No dated charges recorded.') : ''}
       ${report ? section(portfolio ? 'Shared plans and estimates' : 'Plans and estimates', commitments,
         'No plan commitments recorded. Estimates are excluded from expenses.') : ''}`,
