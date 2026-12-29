@@ -36,7 +36,7 @@ proof = entry("tenant-product-review-" + source + "-1", 3, proof_bytes)
 wrong_bytes = blob("receipt.json", json.dumps({**valid_proof, "sha256": "b" * 64}))
 wrong = entry("tenant-product-review-" + source + "-1", 4, wrong_bytes)
 
-def run(target, artifacts, digest, expected=None):
+def run(target, artifacts, digest, expected=None, *, manual=False, downloads=None, workflow=None, owner=True):
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         event = {"action": "completed", "repository": {"full_name": module.REPO}, "workflow_run": {
@@ -45,7 +45,8 @@ def run(target, artifacts, digest, expected=None):
             "run_attempt": 1, "status": "completed", "conclusion": "success"}}
         event_file = root / "event.json"
         event_file.write_text(json.dumps(event))
-        record = {**event["workflow_run"], "path": ".github/workflows/ci.yml"}
+        path = workflow or ("greenput" if target == "greenput-marketing" else "ci")
+        record = {**event["workflow_run"], "path": f".github/workflows/{path}.yml"}
         calls = []
         def fake_api(path, binary=False):
             calls.append(path)
@@ -55,11 +56,13 @@ def run(target, artifacts, digest, expected=None):
             if path == "artifacts/2/zip" and binary: return ordinary_bytes
             if path == "artifacts/3/zip" and binary: return proof_bytes
             if path == "artifacts/4/zip" and binary: return wrong_bytes
+            if binary and downloads and path in downloads: return downloads[path]
             raise AssertionError("Unexpected archive request")
         module.api = fake_api
         env = {"TARGET": target, "SOURCE": source, "RUN_ID": "123", "ARCHIVE": digest,
                "GITHUB_REF": "refs/heads/main", "GITHUB_REPOSITORY": module.REPO,
-               "GITHUB_EVENT_NAME": "workflow_run", "GITHUB_EVENT_PATH": str(event_file),
+               "GITHUB_EVENT_NAME": "workflow_dispatch" if manual else "workflow_run", "GITHUB_EVENT_PATH": str(event_file),
+               "GITHUB_ACTOR_ID": "23459839" if owner else "99",
                "GITHUB_SHA": source, "RUNNER_TEMP": folder}
         if expected is None:
             try:
@@ -71,6 +74,10 @@ def run(target, artifacts, digest, expected=None):
         module.prepare(env)
         assert (root / "promotion/dist/index.js").read_bytes() == expected
         assert len([call for call in calls if call.endswith("/zip")]) == (2 if target == "gp-tenant-site" else 1)
+        if target == "greenput-marketing":
+            receipt = json.loads((root / "promotion/marketing-module.json").read_text(encoding="utf-8"))
+            assert receipt == {"target": target, "source": source, "run": "123", "archive": digest,
+                               "sha256": hashlib.sha256(expected).hexdigest()}
 
 run("gp-tenant-site-staging", [stage, ordinary], stage["digest"][7:], b"synthetic stage module")
 run("gp-tenant-site-staging", [ordinary], ordinary["digest"][7:])
@@ -81,3 +88,25 @@ run("gp-tenant-site", [stage, ordinary, wrong], ordinary["digest"][7:])
 run("gp-tenant-site", [stage], stage["digest"][7:])
 run("gp-tenant-site-staging", [stage, ordinary], ordinary["digest"][7:])
 run("gp-tenant-site-staging", [stage, stage, ordinary], stage["digest"][7:])
+
+marketing_module = b"synthetic marketing module"
+marketing_bytes = blob("index.js", marketing_module)
+provenance = {"id": 123, "head_sha": source, "head_branch": "main"}
+marketing = {**entry("marketing-worker-bundle", 5, marketing_bytes), "workflow_run": provenance}
+marketing_options = {"manual": True, "downloads": {"artifacts/5/zip": marketing_bytes}}
+run("greenput-marketing", [marketing, ordinary], marketing["digest"][7:], marketing_module, **marketing_options)
+run("greenput-marketing", [marketing], marketing["digest"][7:])
+run("greenput-marketing", [marketing], marketing["digest"][7:], owner=False, **marketing_options)
+run("greenput-marketing", [marketing], marketing["digest"][7:], workflow="ci", **marketing_options)
+run("greenput-marketing", [marketing], "b" * 64, **marketing_options)
+run("greenput-marketing", [marketing, marketing], marketing["digest"][7:], **marketing_options)
+run("greenput-api", [marketing], marketing["digest"][7:], workflow="greenput", **marketing_options)
+run("greenput-marketing", [{**marketing, "workflow_run": {**provenance, "head_sha": "b" * 40}}],
+    marketing["digest"][7:], **marketing_options)
+extra = io.BytesIO()
+with zipfile.ZipFile(extra, "w") as bundle:
+    bundle.writestr("index.js", marketing_module)
+    bundle.writestr("assets/unexpected.webp", b"not an expected bundle member")
+wrong_marketing = {**entry("marketing-worker-bundle", 6, extra.getvalue()), "workflow_run": provenance}
+run("greenput-marketing", [wrong_marketing], wrong_marketing["digest"][7:], manual=True,
+    downloads={"artifacts/6/zip": extra.getvalue()})
