@@ -187,3 +187,101 @@ test('missing email binding or an unavailable suppression check fails closed wit
   assert.equal(events().filter(e => e === 'receipt_failed').length, 2);
   assert.deepEqual(sent, []);
 });
+
+// Queue messages carry only a single-use reference. No recipient data comes
+// from the queue, and the existing suppression and receipt checks still apply.
+async function authorized(t) {
+  const f = fixture(t);
+  const { env, post, db } = f;
+  delete env.HIPOWER_RECEIPTS_ENABLED;
+  await post({ smsConsent: true, smsConsentVersion: 'sms-v1' });
+  env.HIPOWER_RECEIPTS_ENABLED = 'true';
+  const body = { kind: 'hipower.request-receipt.v1', ticket: 'a'.repeat(64) };
+  const approve = () => db.prepare(`INSERT INTO lead_events (lead_id,tenant_id,type,meta)
+    SELECT l.id,l.tenant_id,'private_email_authorized',json_object('submitId',e.id,'channel','email','ticket',?)
+    FROM leads l JOIN consent_events e ON e.lead_id = l.id AND e.event='submit'`).run(body.ticket);
+  const run = async (payload = body, queue = 'dl-mail-events') => {
+    let ack = 0;
+    await worker.queue({ queue, messages: [{ body: payload, ack: () => ack++, retry: () => assert.fail() }] }, env);
+    assert.equal(ack, 1);
+  };
+  return { ...f, approve, run, body };
+}
+
+test('a scoped prior request gets one email, even after concurrent queue and form replays', async t => {
+  const { sent, approve, run, events, post } = await authorized(t);
+  approve();
+  await Promise.all([run(), run()]);
+  await post();
+  await run();
+  assert.deepEqual(events(), ['created', 'unrouted', 'private_email_authorized', 'receipt_claimed', 'receipt_accepted']);
+  assert.deepEqual(sent.map(m => m.to), [pilot.email]);
+});
+
+test('queue cannot choose recipient, override the sender, or send without a fresh matching approval', async t => {
+  const { db, env, sent, approve, run, body } = await authorized(t);
+  await run();
+  approve();
+  await run({ ...body, email: 'other@example.com' });
+  await run({ ...body, ticket: 'b'.repeat(64) });
+  await run(body, 'wrong-queue');
+  env.HIPOWER_RECEIPTS_ENABLED = 'false';
+  await run();
+  env.HIPOWER_RECEIPTS_ENABLED = 'true';
+  db.exec("UPDATE lead_events SET at=datetime('now','-11 minutes') WHERE type='private_email_authorized'");
+  await run();
+  approve();
+  approve();
+  await run();
+  assert.deepEqual(sent, []);
+});
+
+for (const reason of ['withdrawal','contact change','duplicate','booking','suppression']) {
+  test('approved receipt still checks ' + reason, async t => {
+    const { db, env, sent, approve, run } = await authorized(t);
+    approve();
+    if (reason === 'withdrawal') db.exec("UPDATE leads SET status='unsubscribed'");
+    if (reason === 'contact change') db.exec("UPDATE leads SET email='changed@example.com'");
+    if (reason === 'duplicate') db.exec("INSERT INTO lead_events (lead_id,tenant_id,type) SELECT id,tenant_id,'duplicate' FROM leads");
+    if (reason === 'booking') db.exec("INSERT INTO bookings (lead_id,tenant_id,contractor_id) SELECT id,tenant_id,1 FROM leads");
+    if (reason === 'suppression') await addInternalDnc(env, { email: pilot.email, channels: ['email'] });
+    await run();
+    assert.deepEqual(sent, []);
+  });
+}
+
+test('email remains independent if a new opt-in has no verified SMS sender', async t => {
+  const { sent, events, post } = fixture(t);
+  await post({ smsConsent: true, smsConsentVersion: 'sms-v1' });
+  assert.ok(events().includes('sms_receipt_unavailable'));
+  assert.equal(events().includes('sms_receipt_accepted'), false);
+  assert.equal(sent.length, 1);
+});
+
+test('only an explicit current text opt-in produces one separate SMS request', async t => {
+  const { env, sent, post, events } = fixture(t);
+  const expected = 'AC' + '1'.repeat(32);
+  const service = 'MG' + '2'.repeat(32);
+  env.TWILIO_ACCOUNT_SID = expected;
+  env.TWILIO_AUTH_TOKEN = 'a'.repeat(32);
+  env.HIPOWER_SMS_SENDER = JSON.stringify({
+    accountSid: expected, messagingServiceSid: service, source: site.source, purpose: 'request_receipt',
+    registration: 'a2p-10dlc', verified: true, optOutReady: true, verifiedAt: new Date().toISOString(),
+  });
+  const texts = [];
+  const challenge = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url !== 'https://api.twilio.com/2010-04-01/Accounts/' + expected + '/Messages.json') return challenge(url, options);
+    texts.push(options.body.get('To'));
+    return Response.json({ account_sid: expected, messaging_service_sid: service, to: pilot.phone,
+      sid: 'SM' + '3'.repeat(32), status: 'queued' }, { status: 201 });
+  });
+  const grant = { smsConsent: true, smsConsentVersion: 'sms-v1' };
+  await post(grant);
+  await post(grant);
+  await post({ email: 'no@example.com', phone: '+12025550145', smsConsent: false });
+  await post({ email: 'old@example.com', phone: '+12025550146', ...grant, smsConsentVersion: 'old' });
+  assert.deepEqual(texts, [pilot.phone]);
+  assert.equal(sent.length, 3);
+  assert.equal(events().filter(e => e === 'sms_receipt_accepted').length, 1);
+});

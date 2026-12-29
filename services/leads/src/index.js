@@ -20,7 +20,7 @@
 //   GET  /leads?source=&q=&format=json|csv
 import { tenantExperience } from '../../../libs/greenput/src/experiences.js';
 import { routeLead } from './routing.js';
-import { canAcknowledge, acknowledgeRequest } from './request-receipt.js';
+import { canAcknowledge, acknowledgeRequest, processReceiptApproval } from './request-receipt.js';
 import { detectSpamSignals, flagSpamLead, reclaimSpamRow } from './spam.js';
 import { recordLeadSaleShareFlag } from './sale-share.js';
 import { isSyntheticEmail } from './synthetic.js';
@@ -235,7 +235,8 @@ async function storeLead(b, env, ctx, ipHash, textHash, now, onRow, receipt) {
     // consent first, then let routing finish its independent duplicate check.
     if (receipt && routed && reclaimedId == null && res.meta.changes === 1) {
       const submitId = await onRow({ id: newId, email: b.email, source: b.source, host: b.host });
-      const task = routed.then(() => acknowledgeRequest(env, newId, submitId, b.email))
+      const phone = smsConsent && b.smsConsentVersion === 'sms-v1' ? b.phone : null;
+      const task = routed.then(() => acknowledgeRequest(env, newId, submitId, b.email, phone))
         .catch(() => console.error('request receipt outcome unavailable'));
       if (ctx?.waitUntil) ctx.waitUntil(task);
       else await task;
@@ -479,6 +480,13 @@ export default {
       LEADS: { fetch: (url, init) => mailEvent(env, new Request(url, init)) },
     };
     for (const msg of batch.messages) {
+      if (batch.queue === 'dl-mail-events' && msg.body?.kind === 'hipower.request-receipt.v1') {
+        // An ambiguous provider response must not cause another delivery.
+        try { await processReceiptApproval(env, msg.body); }
+        catch { console.error('request receipt outcome unavailable'); }
+        msg.ack();
+        continue;
+      }
       const ev = fromProviderMailEvent(msg.body);
       if (!ev) {
         msg.ack();
