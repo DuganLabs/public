@@ -1,5 +1,6 @@
 import { Router, IRequest } from 'itty-router';
 import type { Env } from './env';
+import { drainSelfBookedLeadFees } from './lib/lead-fee-billing';
 import { requireAuth, corsHeaders } from './middleware/auth';
 import { applySecurityHeaders } from './middleware/security';
 import { withErrorHandler } from './middleware/error-handler';
@@ -525,6 +526,9 @@ async function routerFetch(
 const handleFetch = withErrorHandler(routerFetch);
 
 export default {
+  async scheduled(_event: ScheduledController, env: Env): Promise<void> {
+    await drainSelfBookedLeadFees(env);
+  },
   async fetch(
     request: Request,
     env: Env,

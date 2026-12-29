@@ -186,6 +186,7 @@ describe('recordLeadMeter', () => {
       null,
       null,
       0,
+      null,
     );
   });
 
@@ -215,6 +216,7 @@ describe('recordLeadMeter', () => {
       'job-1',
       'delivery-1',
       1,
+      null,
     );
   });
 

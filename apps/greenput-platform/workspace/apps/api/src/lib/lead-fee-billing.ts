@@ -12,7 +12,13 @@ import {
   type StripePaymentIntent,
 } from './stripe';
 import { retryFailedUsageTopUpForCustomer } from './usage-balance';
-import { isDemoWorkspaceSlug } from '@greenput/shared/models';
+import {
+  isDemoWorkspaceSlug,
+  PROTECTED_SELF_BOOKING_FEE_STATES_SQL,
+  SELF_BOOKING_FEE_CLAIMED,
+  SELF_BOOKING_FEE_QUEUED,
+  SELF_BOOKING_FEE_RECONCILE,
+} from '@greenput/shared/models';
 
 /**
  * Immediate lead-fee charges.
@@ -64,8 +70,8 @@ import { isDemoWorkspaceSlug } from '@greenput/shared/models';
  * payment_intent.succeeded webhook does the same: it marks a pending
  * row paid and does not un-waive. See docs/billing-lead-fees.md.
  *
- * There is no cron. POST /api/billing/lead-fees/collect charges whatever is
- * still pending. payment_method.attached, customer.updated, and
+ * An opt-in isolated staging scheduler owns only new self-booking first
+ * attempts. POST /api/billing/lead-fees/collect handles other pending fees. payment_method.attached, customer.updated, and
  * setup_intent.succeeded call retryLeadFeesForStripeCustomer, which is the
  * same collect for the workspace that owns that Stripe customer, and which
  * also retries a failed SMS usage top-up.
@@ -157,15 +163,44 @@ export async function chargeBookedLeadFee(
   env: Env,
   meterEventId: string,
 ): Promise<LeadFeeChargeResult> {
+  return chargeWithFailureRecord(env, meterEventId, false);
+}
+
+function isProtectedSelfBookingFee(state: string | null): boolean {
+  return (
+    state === SELF_BOOKING_FEE_QUEUED ||
+    state === SELF_BOOKING_FEE_CLAIMED ||
+    state === SELF_BOOKING_FEE_RECONCILE
+  );
+}
+
+async function chargeWithFailureRecord(
+  env: Env,
+  meterEventId: string,
+  claimedSelfBooking: boolean,
+): Promise<LeadFeeChargeResult> {
   try {
-    return await chargeOne(env, meterEventId);
+    return await chargeOne(env, meterEventId, claimedSelfBooking);
   } catch (err) {
     // The booking write has already committed. A Stripe failure records
     // the miss and must not fail that request.
     const paymentIntentId =
       err instanceof StripeError ? err.paymentIntentId : null;
+    const paymentStatus =
+      claimedSelfBooking && !paymentIntentId
+        ? SELF_BOOKING_FEE_RECONCILE
+        : 'failed';
     try {
-      await setPendingPayment(env, meterEventId, 'failed', paymentIntentId);
+      if (paymentStatus === SELF_BOOKING_FEE_RECONCILE) {
+        await recordSelfBookingReconciliation(env, meterEventId);
+      } else {
+        await setPendingPayment(
+          env,
+          meterEventId,
+          paymentStatus,
+          paymentIntentId,
+        );
+      }
     } catch {
       // The row may already be gone or no longer pending.
     }
@@ -176,7 +211,7 @@ export async function chargeBookedLeadFee(
     return {
       meterEventId,
       status: 'pending',
-      paymentStatus: 'failed',
+      paymentStatus: row?.payment_status ?? paymentStatus,
       stripePaymentIntentId: row?.stripe_payment_intent_id ?? paymentIntentId,
       outcome: 'failed',
     };
@@ -193,6 +228,7 @@ export async function chargePendingLeadFees(
       await env.DB.prepare(
         `SELECT id FROM lead_meter_events
           WHERE workspace_id = ? AND status = 'pending' AND price_usd > 0
+            AND COALESCE(payment_status, '') NOT IN (${PROTECTED_SELF_BOOKING_FEE_STATES_SQL})
           ORDER BY created_at`,
       )
         .bind(workspaceId)
@@ -217,6 +253,71 @@ export async function chargePendingLeadFees(
     paid,
     stillPending: Number(left?.n ?? 0),
   };
+}
+
+/**
+ * Bounded, staging/test-mode-only drain of the atomic self-booking outbox.
+ * No public route, historical sweep, new Stripe customer, or automatic retry
+ * after a claimed/ambiguous attempt. Stripe's existing event key and verified
+ * webhook correlate settlement; an interrupted claim remains visible and
+ * blocks delivery until reconciled. A claim acquired by this tick alone can
+ * enter the charge path. A missing binding/configuration never charges.
+ */
+export async function drainSelfBookedLeadFees(env: Env): Promise<number> {
+  const workspaceId = env.SELF_BOOKING_COLLECTION_WORKSPACE_ID?.trim();
+  if (
+    env.ENVIRONMENT !== 'staging' ||
+    !workspaceId ||
+    !env.STRIPE_SECRET_KEY?.startsWith('sk_test_')
+  )
+    return 0;
+
+  const candidates =
+    (
+      await env.DB.prepare(
+        `SELECT e.id
+       FROM lead_meter_events e
+       JOIN jobs j ON j.id = e.job_id AND j.workspace_id = e.workspace_id
+       JOIN opportunities o ON o.id = j.opportunity_id
+                           AND o.workspace_id = e.workspace_id AND o.lead_id = e.lead_id
+       JOIN leads l ON l.id = e.lead_id AND l.qualified_at IS NOT NULL
+       JOIN workspaces w ON w.id = e.workspace_id AND w.slug <> 'demo'
+      WHERE e.workspace_id = ? AND e.status = 'pending'
+        AND e.payment_status = ? AND e.delivery_id IS NULL
+        AND e.stripe_payment_intent_id IS NULL AND e.price_usd >= 0.5
+      ORDER BY e.created_at, e.id LIMIT 4`,
+      )
+        .bind(workspaceId, SELF_BOOKING_FEE_QUEUED)
+        .all<{ id: string }>()
+    ).results ?? [];
+
+  let attempted = 0;
+  for (const { id } of candidates) {
+    const claim = await env.DB.prepare(
+      `UPDATE lead_meter_events SET payment_status = ?
+        WHERE id = ? AND workspace_id = ? AND status = 'pending'
+          AND payment_status = ? AND stripe_payment_intent_id IS NULL`,
+    )
+      .bind(SELF_BOOKING_FEE_CLAIMED, id, workspaceId, SELF_BOOKING_FEE_QUEUED)
+      .run();
+    if ((claim.meta?.changes ?? 0) !== 1) continue;
+    attempted++;
+    await chargeWithFailureRecord(env, id, true);
+  }
+  return attempted;
+}
+
+async function recordSelfBookingReconciliation(
+  env: Env,
+  id: string,
+): Promise<void> {
+  await env.DB.prepare(
+    `UPDATE lead_meter_events SET payment_status = ?
+      WHERE id = ? AND status = 'pending' AND payment_status = ?
+        AND stripe_payment_intent_id IS NULL`,
+  )
+    .bind(SELF_BOOKING_FEE_RECONCILE, id, SELF_BOOKING_FEE_CLAIMED)
+    .run();
 }
 
 /**
@@ -286,6 +387,14 @@ export async function refundLeadFee(
     );
   }
 
+  if (
+    row.status === 'pending' &&
+    (row.payment_status === SELF_BOOKING_FEE_CLAIMED ||
+      row.payment_status === SELF_BOOKING_FEE_RECONCILE)
+  ) {
+    throw reconciliationRequired();
+  }
+
   let stripeRefundId: string | null = null;
   if (row.status === 'invoiced' && row.stripe_payment_intent_id) {
     const refund = await refundPaymentIntent(env, row.stripe_payment_intent_id);
@@ -293,21 +402,33 @@ export async function refundLeadFee(
   }
 
   const now = new Date().toISOString();
-  await env.DB.prepare(
+  const updated = await env.DB.prepare(
     `UPDATE lead_meter_events
         SET status = 'refunded',
             refund_reason = ?,
             notes = ?
-      WHERE id = ? AND status IN ('pending', 'invoiced')`,
+      WHERE id = ? AND status = ?
+        AND COALESCE(payment_status, '') NOT IN (?, ?)`,
   )
     .bind(
       reason,
       `Refunded (${reason}) on ${now}: the only refund cases are proven fraud and platform fault (FR-1.4).`,
       meterEventId,
+      row.status,
+      SELF_BOOKING_FEE_CLAIMED,
+      SELF_BOOKING_FEE_RECONCILE,
     )
     .run();
 
+  if ((updated.meta?.changes ?? 0) === 0) throw reconciliationRequired();
   return { meterEventId, status: 'refunded', reason, stripeRefundId };
+}
+
+function reconciliationRequired(): LeadFeeRefundError {
+  return new LeadFeeRefundError(
+    'COLLECTION_RECONCILIATION_REQUIRED',
+    'Verify the current provider outcome before reversing a fee whose collection may have started.',
+  );
 }
 
 /**
@@ -373,9 +494,16 @@ export async function reconcileLeadFeeCharge(
 async function chargeOne(
   env: Env,
   meterEventId: string,
+  claimedSelfBooking: boolean,
 ): Promise<LeadFeeChargeResult> {
   const row = await loadRow(env, meterEventId);
-  if (!row || row.status !== 'pending') {
+  if (
+    !row ||
+    row.status !== 'pending' ||
+    (claimedSelfBooking
+      ? row.payment_status !== SELF_BOOKING_FEE_CLAIMED
+      : isProtectedSelfBookingFee(row.payment_status))
+  ) {
     return resultFrom(row, 'skipped_not_pending', meterEventId);
   }
   // The public demo shop is never charged: no Stripe call, no row change.
@@ -400,7 +528,15 @@ async function chargeOne(
     };
   }
 
-  const customerId = await ensureCustomer(env, row);
+  // Auto-collection does not provision a provider account/customer. If
+  // the reviewed tenant lost its saved billing relationship, pause it.
+  const customerId = claimedSelfBooking
+    ? row.stripe_customer_id
+    : await ensureCustomer(env, row);
+  if (!customerId) {
+    await setPendingPayment(env, row.id, 'failed', null);
+    return { ...resultFrom(row, 'no_payment_method'), paymentStatus: 'failed' };
+  }
   // A withdrawal between the insert and the charge leaves the fee waived.
   // Do not open a PaymentIntent for a row that is no longer pending.
   if (!(await isPending(env, row.id))) {
@@ -410,11 +546,9 @@ async function chargeOne(
 
   const paymentMethodId = await savedCardId(env, customerId);
   if (!paymentMethodId) {
-    await setPendingPayment(env, row.id, 'no_payment_method', null);
-    return {
-      ...resultFrom(row, 'no_payment_method'),
-      paymentStatus: 'no_payment_method',
-    };
+    const paymentStatus = claimedSelfBooking ? 'failed' : 'no_payment_method';
+    await setPendingPayment(env, row.id, paymentStatus, null);
+    return { ...resultFrom(row, 'no_payment_method'), paymentStatus };
   }
 
   if (!(await isPending(env, row.id))) {
@@ -432,7 +566,11 @@ async function chargeOne(
       cents,
     );
   } catch (err) {
-    if (!(err instanceof StripeError)) throw err;
+    if (
+      !(err instanceof StripeError) ||
+      (claimedSelfBooking && !err.paymentIntentId)
+    )
+      throw err;
     await setPendingPayment(env, row.id, 'failed', err.paymentIntentId);
     const current = await loadRow(env, row.id);
     return {

@@ -616,6 +616,81 @@ function isolatedBusiness(cleanup) {
   );
 }
 
+it('collects one staged HiPower account booking fee without manual or card-update interaction', async () => {
+  const cleanup = [];
+  try {
+    const site = await isolatedBusiness(cleanup);
+    const workspaceId = 'test-business';
+    const customerId = 'cus_account_booking_fixture';
+    Object.assign(site.env, {
+      ENVIRONMENT: 'staging',
+      SELF_BOOKING_COLLECTION_WORKSPACE_ID: workspaceId,
+    });
+    site.portal.prepare('UPDATE workspaces SET stripe_customer_id=?,lead_fee_override_usd=1 WHERE id=?')
+      .run(customerId, workspaceId);
+    const day = 86400000;
+    site.portal.prepare('UPDATE consumer_data_policies SET access_ms=?,retention_ms=?')
+      .run(4 * day, 5 * day);
+    await site.grant();
+    await publishReplacement(site, { id: 'tester', workspaceId, role: 'owner' });
+    const path = await submit(site);
+    const { book } = await choose(site, path);
+    const metered = () => site.portal.prepare(
+      'SELECT id, status, payment_status, stripe_payment_intent_id FROM lead_meter_events',
+    ).all();
+    expect(metered()).toHaveLength(0);
+
+    expect((await book()).status).toBe(303);
+    expect((await book()).status).toBe(303);
+    expect(metered()).toHaveLength(1);
+    const [{ id }] = metered();
+    expect(metered()[0]).toMatchObject({
+      status: 'pending', payment_status: 'self_booking_queued',
+    });
+    const calls = [];
+    const fake = vi.spyOn(globalThis, 'fetch');
+    const original = fake.getMockImplementation();
+    fake.mockImplementation(async (input, init) => {
+      const url = new URL(String(input));
+      expect(url.origin).toBe('https://api.stripe.com');
+      if (url.pathname === '/v1/customers/' + customerId && init.method === 'GET') {
+        return Response.json({ id: customerId, invoice_settings: { default_payment_method: 'pm_fixture' } });
+      }
+      if (url.pathname === '/v1/payment_intents' && init.method === 'POST') {
+        const params = new URLSearchParams(init.body);
+        calls.push({
+          amount: params.get('amount'),
+          meter: params.get('metadata[meter_event_id]'),
+          key: new Headers(init.headers).get('idempotency-key'),
+        });
+        return Response.json({ id: 'pi_meter_fixture', status: 'succeeded', amount: 100, currency: 'usd' });
+      }
+      throw Error('Fixture received an unexpected provider request');
+    });
+    try {
+      const stagedApi = {
+        DB: site.env.GREENPUT_DB, ENVIRONMENT: 'staging',
+        STRIPE_SECRET_KEY: 'sk_test_account_booking_fixture',
+        SELF_BOOKING_COLLECTION_WORKSPACE_ID: workspaceId,
+      };
+      await Promise.all([
+        apiWorker.scheduled({}, stagedApi), apiWorker.scheduled({}, stagedApi),
+      ]);
+      await apiWorker.scheduled({}, stagedApi);
+    } finally {
+      fake.mockImplementation(original);
+    }
+    expect(calls).toEqual([{ amount: '100', meter: id, key: 'lead-fee-' + id }]);
+    expect(metered()[0]).toMatchObject({
+      status: 'invoiced', payment_status: 'paid', stripe_payment_intent_id: 'pi_meter_fixture',
+    });
+    expect(site.portal.prepare('SELECT count(*) AS n FROM payments').get().n).toBe(0);
+  } finally {
+    for (const dispose of cleanup) await dispose();
+  }
+});
+
+
 const contractorBrowser = process.env.GREENPUT_CONTRACTOR_BROWSER === '1';
 if (contractorBrowser) {
   it.each([390, 1440])(

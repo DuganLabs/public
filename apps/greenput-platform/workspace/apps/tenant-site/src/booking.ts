@@ -13,6 +13,7 @@ import {
 } from '../../../libs/shared/models/src/lead-rate-card.ts';
 import {
   OUTSTANDING_LEAD_FEES_SQL,
+  SELF_BOOKING_FEE_QUEUED,
   WORKSPACE_STRIPE_CUSTOMER_SQL,
 } from '../../../libs/shared/models/src/lead-receive-gate.ts';
 import type {
@@ -365,6 +366,8 @@ export interface BookQuotedJobInput {
   /** Injected so the caller owns id generation (and tests stay deterministic). */
   newId: () => string;
   now?: Date;
+  /** Server-selected staging cohort; no caller-supplied checkout input. */
+  enqueueFirstFeeAttempt?: boolean;
 }
 
 export type BookQuotedJobOutcome =
@@ -405,6 +408,7 @@ interface LeadRow {
   state: string | null;
   zip: string | null;
   status: string;
+  qualified_at: string | null;
   estimated_value: number | null;
 }
 
@@ -450,10 +454,9 @@ const str = (answers: Record<string, unknown>, key: string): string => {
  * The public demo shop (`isDemoWorkspaceSlug`) is never billed: it skips
  * both gates and records no fee, so nothing can later be charged.
  *
- * This Worker holds no Stripe key, so it records the fee and does not
- * charge it: the row is collected by the API's `chargePendingLeadFees`
- * (`POST /api/billing/lead-fees/collect`, or the Stripe card-update
- * webhooks), as any other pending fee is.
+ * This Worker has no Stripe key. In the opt-in staging cohort a qualified
+ * self-booking marks its positive fee in the same atomic commit; the API
+ * Worker alone claims and attempts collection. Legacy rows are untouched.
  */
 export async function bookQuotedJob(
   input: BookQuotedJobInput,
@@ -485,6 +488,8 @@ export async function bookQuotedJob(
     .first<WorkspaceLeadFeeRow>();
   // The demo shop is never billed: no gate, no fee row.
   const billable = !isDemoWorkspaceSlug(feeWorkspace?.slug);
+  const stagedCollection = billable && input.enqueueFirstFeeAttempt === true;
+  if (stagedCollection && !lead.qualified_at) return { kind: 'no_lead' };
 
   if (billable) {
     const outstanding = await db
@@ -725,6 +730,12 @@ export async function bookQuotedJob(
          WHERE id = ? AND status <> 'converted'`,
       )
       .bind(opportunityId, nowIso, lead.id),
+    // Recheck consent, pricing and any pre-existing outstanding fee before
+    // writing this booking's own pending fee. This is still one D1 batch:
+    // failure of the guard or later meter insert rolls everything back.
+    ...(input.commitGuard
+      ? input.commitGuard({ jobId, customerId, opportunityId })
+      : []),
     // The fee for this booking (WS-1): one pending row per lead per shop,
     // the API's own insert. Not a priority (rescue) booking, no delivery.
     // None for the demo shop, which is never billed.
@@ -742,6 +753,9 @@ export async function bookQuotedJob(
               jobId,
               null,
               0,
+              stagedCollection && Math.round(feeUsd * 100) >= 50
+                ? SELF_BOOKING_FEE_QUEUED
+                : null,
             ),
         ]
       : []),
@@ -764,9 +778,6 @@ export async function bookQuotedJob(
          VALUES (?,?,?,'job',?,'created',?,?)`,
       )
       .bind(newId(), workspaceId, attributedTo, jobId, meta, nowIso),
-    ...(input.commitGuard
-      ? input.commitGuard({ jobId, customerId, opportunityId })
-      : []),
   ]);
 
   if (lane === null) return { kind: 'taken' };

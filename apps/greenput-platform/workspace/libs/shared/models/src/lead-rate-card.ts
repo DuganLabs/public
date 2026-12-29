@@ -317,10 +317,10 @@ export class UnmappedLeadServiceError extends Error {
  * `ON CONFLICT(lead_id, workspace_id) DO NOTHING` makes a rebook at the
  * same shop a no-op, so a lead is never billed twice by one shop. Binds,
  * in order: id, workspace_id, lead_id, vertical, service_type, price_usd,
- * job_id, delivery_id, priority (0/1).
+ * job_id, delivery_id, priority (0/1), initial payment_status (nullable).
  */
 export const LEAD_METER_INSERT_SQL = `INSERT INTO lead_meter_events
        (id, workspace_id, lead_id, vertical, service_type, price_usd, status, created_at,
-        job_id, delivery_id, priority)
-     VALUES (?, ?, ?, ?, ?, ?, 'pending', datetime('now'), ?, ?, ?)
+        job_id, delivery_id, priority, payment_status)
+     VALUES (?, ?, ?, ?, ?, ?, 'pending', datetime('now'), ?, ?, ?, ?)
      ON CONFLICT(lead_id, workspace_id) DO NOTHING`;
