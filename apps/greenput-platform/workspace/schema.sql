@@ -673,8 +673,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_consumers_email ON consumers(email) WHERE 
 
 -- ── Lead pool (offers + transfers) ────────────────────────────────
 -- The network pool mechanism: a lead is OFFERED from one workspace to
--- another (only with the consumer's reroute consent — the grant's
--- allow_network_reroute), and on acceptance it MOVES: leads.workspace_id
+-- another under verified, recipient-specific consent for one lead
+-- revision and wording version. On acceptance it MOVES: leads.workspace_id
 -- is re-pointed, a transfer row records the move, a fresh consent record
 -- grants the receiver the same fields. Pool acceptance bills nothing; the
 -- per-lead fee bills to the RECEIVER when the lead is booked (WS-1).
@@ -688,6 +688,8 @@ CREATE TABLE IF NOT EXISTS lead_offers (
   status            TEXT NOT NULL DEFAULT 'offered' CHECK(status IN ('offered','accepted','declined','expired','withdrawn')),
   offered_at        TEXT NOT NULL,
   responded_at      TEXT,
+  origin_consent_id TEXT REFERENCES consent_records(id),
+  origin_consent_digest TEXT,
   created_at        TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -702,10 +704,23 @@ CREATE TABLE IF NOT EXISTS lead_transfers (
   consumer_id       TEXT NOT NULL REFERENCES consumers(id) ON DELETE CASCADE,
   from_workspace_id TEXT NOT NULL,
   to_workspace_id   TEXT NOT NULL,
+  origin_consent_id TEXT REFERENCES consent_records(id),
+  receiver_consent_id TEXT REFERENCES consent_records(id) DEFERRABLE INITIALLY DEFERRED,
   created_at        TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_lead_transfers_lead ON lead_transfers(lead_id);
+
+CREATE TRIGGER IF NOT EXISTS trg_pool_offer_binding
+BEFORE UPDATE OF origin_consent_id,origin_consent_digest ON lead_offers
+BEGIN
+  SELECT RAISE(ABORT,'immutable pool offer binding');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_pool_transfer_receipt
+BEFORE UPDATE ON lead_transfers
+BEGIN
+  SELECT RAISE(ABORT,'immutable pool transfer receipt');
+END;
 
 -- ── Consent records ─────────────────────────────────────────────
 -- The persisted consent record (gap C2): one row per consumer grant to
@@ -726,6 +741,11 @@ CREATE TABLE IF NOT EXISTS consent_records (
   fields                TEXT NOT NULL, -- JSON array of grant-model field names
   purpose               TEXT NOT NULL DEFAULT 'quote-and-schedule',
   allow_network_reroute INTEGER NOT NULL DEFAULT 0,
+  reroute_to_workspace_id TEXT REFERENCES workspaces(id),
+  reroute_verified_at TEXT,
+  reroute_expires_at TEXT,
+  reroute_lead_version TEXT,
+  reroute_wording_version TEXT,
   source                TEXT NOT NULL, -- intake_quote | tenant_site_form | public_form | manual_entry | mcp_booking | pool_offer
   consent_text          TEXT NOT NULL, -- the exact words the consumer agreed to
   granted_at            TEXT NOT NULL,

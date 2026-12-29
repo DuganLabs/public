@@ -6,3 +6,6 @@ pm/EPICS.md text eol=lf
 libs/basenative/TOKEN-MAP.md text eol=lf
 apps/t4bs/private/seed.sql text eol=lf
 *.sh text eol=lf
+# Bash migration checks compare schema rows and parse SQL directives verbatim.
+apps/greenput-platform/workspace/migrations/*.tsv text eol=lf
+apps/greenput-platform/workspace/migrations/*.sql text eol=lf
