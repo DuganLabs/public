@@ -3,11 +3,17 @@
   "identityMark": "duganlabs",
   "portfolio": {
     "heading": "Our projects",
-    "intro": "Eleven identities, each with its own purpose. DuganLabs is the studio you are visiting now; the other ten have their own public sites. Availability varies by project.",
+    "intro": "Eleven independent identities, each with its own purpose. Availability varies by project.",
     "groups": [
       {
         "title": "The tools we build with",
         "items": [
+          {
+            "mark": "duganlabs",
+            "name": "DuganLabs",
+            "description": "The independent studio bringing these projects together.",
+            "publicOrigin": "https://duganlabs.com/"
+          },
           {
             "mark": "basenative",
             "name": "BaseNative",
