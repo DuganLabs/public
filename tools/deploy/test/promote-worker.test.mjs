@@ -18,15 +18,23 @@ const source = 'a'.repeat(40);
 
 function fixture(project = 'greenput-api') {
   const api = project === 'greenput-api';
+  const marketing = project === 'greenput-marketing';
   const script_runtime = api
     ? { compatibility_date: '2026-04-23', compatibility_flags: ['nodejs_compat'], migration_tag: 'v1' }
-    : { compatibility_date: '2026-11-01', compatibility_flags: [] };
+    : marketing ? { compatibility_date: '2026-04-23', compatibility_flags: ['nodejs_compat'] }
+      : { compatibility_date: '2026-11-01', compatibility_flags: [] };
   const bindings = api ? [
     { name: 'DB', type: 'd1', id: 'ec38a8c4-b992-4a92-b809-27554ae806af' },
     { name: 'CHAT_ROOM', type: 'durable_object_namespace', class_name: 'ChatRoom', namespace_id: 'room' },
     { name: 'SESSIONS', type: 'kv_namespace', namespace_id: 'bd581f8f43214a1f96463bcaf13b4f82' },
     { name: 'FILES', type: 'r2_bucket', bucket_name: 'greenput-files' },
     { name: 'ENVIRONMENT', type: 'plain_text', text: 'production' },
+  ] : marketing ? [
+    { name: 'DB', type: 'd1', id: 'ec38a8c4-b992-4a92-b809-27554ae806af' },
+    { name: 'EMAIL', type: 'send_email' },
+    { name: 'ENVIRONMENT', type: 'plain_text', text: 'production' },
+    { name: 'CONTACT_WORKSPACE_SLUG', type: 'plain_text', text: 'duganlabs' },
+    { name: 'EMAIL_FROM', type: 'plain_text', text: 'leads@notify.greenput.com' },
   ] : [
     { name: 'DB', type: 'd1', id: '18f13f55-ba7d-4323-ac39-0b67e5703d79' },
     { name: 'GAME_DB', type: 'd1', id: '390583c4-e2b5-434b-8939-6f69d842b1af' },
@@ -37,13 +45,13 @@ function fixture(project = 'greenput-api') {
     { name: 'UPSTREAM_GREENPUT', type: 'service', service: 'greenput-marketing' },
     { name: 'APP_PENDINGBUSINESS', type: 'service', service: 'pending-business' },
   ];
-  bindings.push({ name: 'ALIAS', type: 'secret_text', text: 'never-echo' });
+  if (!marketing) bindings.push({ name: 'ALIAS', type: 'secret_text', text: 'never-echo' });
   const resources = { bindings, script_runtime };
   const uploaded = structuredClone(resources);
   uploaded.bindings.reverse();
-  delete uploaded.bindings[0].text;
+  if (!marketing) delete uploaded.bindings[0].text;
   const state = {
-    resources, uploaded, latest: previous, exposure: { enabled: false, previews_enabled: false },
+    resources, uploaded, latest: previous, predecessor: previous, exposure: { enabled: marketing, previews_enabled: marketing },
     active: { id: id('3'), strategy: 'percentage', versions: [{ version_id: previous, percentage: 100 }] },
     calls: [], traffic: [], checks: 0,
   };
@@ -54,7 +62,7 @@ function fixture(project = 'greenput-api') {
     state.calls.push(options.method + ' ' + path);
     const ok = result => Response.json({ success: true, result });
     if (options.method === 'GET') {
-      if (path === '/versions') return ok({ items: [{ id: state.latest }] });
+      if (path === '/versions') return ok({ items: [{ id: state.latest }, { id: state.predecessor }] });
       if (path === '/deployments') return ok({ deployments: [state.active, ...(state.history ?? [])] });
       if (state.failed && path === '/versions/' + state.failed.id) {
         state.onRecovery?.();
@@ -83,6 +91,51 @@ function fixture(project = 'greenput-api') {
   });
   return state;
 }
+
+test('marketing inherits bindings and the pinned asset bundle without an asset upload', async () => {
+  const f = fixture('greenput-marketing');
+  const checks = [];
+  assert.deepEqual(await f.run({ verify: async (phase, id) => checks.push([phase, id]) }),
+    { version: candidate, deployment: id('4') });
+  assert.deepEqual(checks, [['pre', previous], ['candidate', candidate], ['post', candidate]]);
+  assert.deepEqual([...f.form.keys()], ['metadata', 'index.js']);
+  assert.deepEqual(JSON.parse(f.form.get('metadata')), {
+    main_module: 'index.js', compatibility_date: '2026-04-23', compatibility_flags: ['nodejs_compat'],
+    bindings: f.resources.bindings.map(({ name }) => ({ name, type: 'inherit' })),
+    keep_assets: true, annotations: { 'workers/message': source },
+  });
+  assert.deepEqual(f.traffic.map(t => t.versions), [[{ version_id: candidate, percentage: 100 }]]);
+});
+
+test('marketing refuses a different binding, exposure or asset inheritance source before activation', async () => {
+  for (const mutate of [
+    f => { f.resources.bindings.push({ name: 'UNREVIEWED', type: 'plain_text' }); },
+    f => { f.resources.bindings[0].id = id('9'); },
+    f => { f.exposure.previews_enabled = false; },
+    f => { f.onUpload = () => { f.predecessor = id('9'); }; },
+    f => { f.onUpload = () => { f.uploaded.bindings.find(b => b.name === 'EMAIL').type = 'service'; }; },
+  ]) {
+    const f = fixture('greenput-marketing');
+    mutate(f);
+    await assert.rejects(f.run());
+    assert.equal(f.traffic.length, 0);
+    assert.ok(!f.calls.some(call => call.includes('assets-upload')));
+  }
+  const f = fixture('greenput-marketing');
+  await assert.rejects(f.run({ verify: async phase => phase !== 'candidate' }), /Unpublished marketing version/);
+  assert.equal(f.traffic.length, 0);
+});
+
+test('a failed live marketing check rolls back once and verifies the restored public assets', async () => {
+  const f = fixture('greenput-marketing');
+  const checks = [];
+  await assert.rejects(f.run({ verify: async (phase, version) => {
+    checks.push([phase, version]);
+    return phase !== 'post';
+  } }), /Previous deployment restored and checked/);
+  assert.deepEqual(f.traffic.map(t => t.versions[0].version_id), [candidate, previous]);
+  assert.deepEqual(checks.at(-1), ['rollback', previous]);
+});
 
 for (const project of ['gp-tenant-site', 'greenput-api']) {
   test(project + ' uploads the pinned module with named inheritance only and verifies traffic', async () => {

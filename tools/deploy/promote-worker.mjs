@@ -31,6 +31,19 @@ const profiles = {
       ENVIRONMENT: { type: 'plain_text', text: 'production' },
     },
   },
+  'greenput-marketing': {
+    date: '2026-04-23',
+    flags: ['nodejs_compat'],
+    keepAssets: true,
+    exposed: true,
+    required: {
+      DB: { type: 'd1', id: 'ec38a8c4-b992-4a92-b809-27554ae806af' },
+      EMAIL: { type: 'send_email' },
+      ENVIRONMENT: { type: 'plain_text', text: 'production' },
+      CONTACT_WORKSPACE_SLUG: { type: 'plain_text', text: 'duganlabs' },
+      EMAIL_FROM: { type: 'plain_text', text: 'leads@notify.greenput.com' },
+    },
+  },
 };
 const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
 function check(ok, message) {
@@ -38,7 +51,7 @@ function check(ok, message) {
 }
 
 function resources(project, details) {
-  const { date, flags, migration, required } = profiles[project];
+  const { date, flags, migration, required, keepAssets } = profiles[project];
   const { script_runtime: runtime, bindings } = details.resources ?? {};
   check(runtime?.compatibility_date === date && isDeepStrictEqual(runtime.compatibility_flags ?? [], flags)
     && (runtime.migration_tag ?? undefined) === migration, 'Unexpected Worker runtime');
@@ -56,6 +69,7 @@ function resources(project, details) {
     check(Object.entries(expected).every(([key, value]) => actual?.[key] === value),
       'Production Worker resource mismatch');
   }
+  if (keepAssets) check(byName.size === Object.keys(required).length, 'Unexpected marketing binding');
   return byName;
 }
 
@@ -66,6 +80,7 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
     && typeof fetcher === 'function', 'Invalid Worker release pins');
   const code = new Uint8Array(bytes);
   check(createHash('sha256').update(code).digest('hex') === sha256, 'Worker artifact digest mismatch');
+  const { date, flags, keepAssets, exposed = false } = profiles[project];
   const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env;
   check(/^[a-f0-9]{32}$/.test(account) && token?.trim(), 'Missing Worker release configuration');
   const base = 'https://api.cloudflare.com/client/v4/accounts/' + account + '/workers/scripts/' + project;
@@ -91,10 +106,11 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
       && entry.versions[0]?.version_id === version && entry.versions[0].percentage === 100;
   }
 
-  async function current(active, latest, deployment, recovery) {
+  async function current(active, latest, deployment, recovery, inheritanceSource) {
     const { items } = await request('/versions');
     const newest = Array.isArray(items) && items[0]?.id;
     check(uuid(newest) && (newest === latest || recovery), 'Latest Worker version changed');
+    if (inheritanceSource) check(items[1]?.id === inheritanceSource, 'Marketing asset inheritance source changed');
     const { deployments } = await request('/deployments');
     const head = Array.isArray(deployments) && deployments[0];
     check(serving(head, active) && (!deployment || head.id === deployment), 'Active Worker deployment changed');
@@ -121,7 +137,7 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
     const bindings = resources(project, details);
     if (reference) check(isDeepStrictEqual(bindings, reference), 'Worker bindings changed');
     const exposure = await request('/subdomain');
-    check(exposure.enabled === false && exposure.previews_enabled === false, 'Unexpected Worker exposure');
+    check(exposure.enabled === exposed && exposure.previews_enabled === exposed, 'Unexpected Worker exposure');
     return bindings;
   }
 
@@ -138,19 +154,19 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
   check(!preflight, 'Worker preflight failed. ' + preflight);
   const initial = await inspect(previous);
   const original = await current(previous, previous, null, project === 'gp-tenant-site' ? initial : null);
-  const { date, flags } = profiles[project];
   const form = new FormData();
   // This endpoint inherits from latest. Do not allow an intervening upload to select new resources.
   form.set('metadata', JSON.stringify({
     main_module: 'index.js', compatibility_date: date, compatibility_flags: flags,
     bindings: [...initial.keys()].map(name => ({ name, type: 'inherit' })),
+    ...(keepAssets ? { keep_assets: true } : {}),
     annotations: { 'workers/message': source },
   }));
   form.set('index.js', new Blob([code], { type: 'application/javascript+module' }), 'index.js');
   const { id: version } = await request('/versions?bindings_inherit=strict', form);
   check(uuid(version) && version !== previous && version !== original.latest, 'Invalid Worker candidate');
   await inspect(version, initial);
-  await current(previous, version, original.id);
+  await current(previous, version, original.id, undefined, keepAssets ? previous : undefined);
 
   async function deploy(target) {
     const result = await request('/deployments', JSON.stringify({
@@ -161,6 +177,10 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
     return result.id;
   }
 
+  if (keepAssets) {
+    check(!await publicFailure('candidate', version), 'Unpublished marketing version failed its public checks');
+    await current(previous, version, original.id, undefined, previous);
+  }
   await beforeActivate();
   const deployment = await deploy(version);
   let diagnostic = '';
@@ -182,5 +202,9 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
   const rollback = await deploy(previous);
   await current(previous, version, rollback);
   await inspect(previous, initial);
+  if (keepAssets) {
+    check(!await publicFailure('rollback', previous), 'Previous marketing Worker restored but public verification failed');
+    await current(previous, version, rollback);
+  }
   throw new Error('Worker postcheck failed. Previous deployment restored and checked.' + (diagnostic && ' ' + diagnostic));
 }

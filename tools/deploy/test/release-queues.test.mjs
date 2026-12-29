@@ -43,7 +43,10 @@ test('manual and automatic releases share the same target locks across workflows
     "deploy-production-${{ (inputs.target == 't4bs' || inputs.target == 'gp-tenant-site') && 'tenant-site-worker' || 'greenput' }}", 'production');
   lock(release.jobs['auto-promote'],
     "deploy-production-${{ github.event.workflow_run.name == 'CI' && 'tenant-site-worker' || 'greenput' }}", 'production');
-  assert.deepEqual(release.on.workflow_dispatch.inputs.target.options.sort(), ['gp-tenant-site', 'greenput-api', 'greenput-app', 't4bs']);
+  assert.deepEqual(release.on.workflow_dispatch.inputs.target.options.sort(),
+    ['gp-tenant-site', 'greenput-api', 'greenput-app', 'greenput-marketing', 't4bs']);
+  assert.match(release.jobs.promote.if, /github.event_name == 'workflow_dispatch'/);
+  assert.match(release.jobs.promote.steps[0].with['fetch-depth'], /inputs.target == 'greenput-marketing' && '0'/);
   assert.deepEqual(gp.jobs['deploy-pages'].needs, ['deploy-worker']);
   for (const job of [release.jobs['auto-stage'], release.jobs['auto-promote']]) {
     assert.match(job.if, /workflow_run\.conclusion == 'success'/);

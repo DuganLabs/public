@@ -83,14 +83,18 @@ def prepare(env):
                 and event_run["head_repository"]["full_name"] == REPO
                 and event["repository"]["full_name"] == REPO and event_run["actor"]["id"] == 23459839
                 and event_run["run_attempt"] == 1 and event_run["status"] == "completed"
-                and event_run["conclusion"] == "success" and target != "t4bs", "Unexpected automatic release event")
+                and event_run["conclusion"] == "success" and target not in ("t4bs", "greenput-marketing"),
+                "Unexpected automatic release event")
     else:
         require(env["GITHUB_EVENT_NAME"] == "workflow_dispatch" and target != "gp-tenant-site-staging",
                 "Expected manual main dispatch")
+        if target == "greenput-marketing":
+            require(env.get("GITHUB_ACTOR_ID") == "23459839", "Expected owner marketing dispatch")
     require(re.fullmatch("[a-f0-9]{40}", source) and re.fullmatch("[1-9][0-9]*", run)
             and re.fullmatch("[a-f0-9]{64}", digest), "Invalid build identity")
     name = {"t4bs": "dist-" + source, "gp-tenant-site": "dist-" + source,
-            "gp-tenant-site-staging": "public-stage-" + source, "greenput-app": "platform-dist", "greenput-api": "worker-bundle"}[target]
+            "gp-tenant-site-staging": "public-stage-" + source, "greenput-app": "platform-dist",
+            "greenput-api": "worker-bundle", "greenput-marketing": "marketing-worker-bundle"}[target]
     workflow = "ci" if target in ("t4bs", "gp-tenant-site", "gp-tenant-site-staging") else "greenput"
     path = "runs/" + run
     record = api(path)
@@ -108,6 +112,10 @@ def prepare(env):
         require(len(matches) == 1 and not matches[0]["expired"], "Missing or ambiguous artifact")
         a = matches[0]
         require(0 < a["size_in_bytes"] < 100 * 1024**2, "Invalid artifact size")
+        if target == "greenput-marketing":
+            build = a.get("workflow_run") or {}
+            require(build.get("id") == int(run) and build.get("head_sha") == source
+                    and build.get("head_branch") == "main", "Marketing artifact source mismatch")
         data = api(f"artifacts/{int(a['id'])}/zip", True)
         sha = hashlib.sha256(data).hexdigest()
         require((pin is None or pin == sha) and a["digest"] == "sha256:" + sha, "Archive digest mismatch")
@@ -133,6 +141,20 @@ def prepare(env):
         extract(root / "build.zip", root / "dist")
         require((root / "dist/index.html").is_file() and not (root / "dist/_worker.js").exists(),
                 "Expected a static Pages build")
+    elif target == "greenput-marketing":
+        with zipfile.ZipFile(root / "build.zip") as bundle:
+            members = bundle.namelist()
+            require(members.count("index.js") == 1
+                    and len(members) == len(set(members))
+                    and set(members) <= {"index.js", "index.js.map", "README.md"},
+                    "Expected a marketing code-only archive")
+        extract(root / "build.zip", root / "dist", single="index.js")
+        module = (root / "dist/index.js").read_bytes()
+        require(len(module) > 0, "Missing marketing module")
+        (root / "marketing-module.json").write_text(json.dumps({
+            "target": target, "source": source, "run": run, "archive": digest,
+            "sha256": hashlib.sha256(module).hexdigest(),
+        }), encoding="utf-8")
     else:
         extract(root / "build.zip", root / "dist", "tenant-site-worker/" if workflow == "ci" and target != "gp-tenant-site-staging" else "", "index.js")
 

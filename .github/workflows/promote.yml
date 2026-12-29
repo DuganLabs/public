@@ -15,6 +15,7 @@ on:
           - t4bs
           - greenput-app
           - greenput-api
+          - greenput-marketing
           - gp-tenant-site
       source:
         description: Full main commit of the successful push
@@ -59,6 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          fetch-depth: ${{ inputs.target == 'greenput-marketing' && '0' || '1' }}
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         if: inputs.target == 't4bs' || inputs.target == 'greenput-app'

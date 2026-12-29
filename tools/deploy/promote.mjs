@@ -11,10 +11,11 @@ import { promoteWorker } from './promote-worker.mjs';
 import { publicChecks } from './public-check.mjs';
 import { autoContext } from './auto-release.mjs';
 import { stagePublicPreview } from './stage-public-preview.mjs';
+import { marketingAssets, marketingPublicChecks, verifyMarketingModule } from './verify-marketing.mjs';
 
 const sha = value => createHash('sha256').update(value).digest('hex');
 const { TARGET: project, SOURCE: source, PREVIOUS: previous, RUN_ID, ARCHIVE, RUNNER_TEMP,
-  TREE, SHARED, GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_REPOSITORY } = process.env;
+  TREE, SHARED, GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_REPOSITORY, GITHUB_SHA } = process.env;
 const automatic = GITHUB_EVENT_NAME === 'workflow_run';
 const root = join(RUNNER_TEMP, 'promotion');
 const file = path => readFileSync(join(root, path));
@@ -37,11 +38,12 @@ async function checkShared() {
 }
 
 async function beforeActivate() {
-  if (!automatic) return;
+  if (!automatic && project !== 'greenput-marketing') return;
   const r = await fetch('https://api.github.com/repos/DuganLabs/public/git/ref/heads/main', {
     headers: { Authorization: 'Bearer ' + process.env.GH_TOKEN, Accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(10000),
   });
-  assert.ok(r.ok && (await r.json()).object?.sha === source, 'Main advanced before activation');
+  const expected = automatic ? source : GITHUB_SHA;
+  assert.ok(r.ok && (await r.json()).object?.sha === expected, 'Main advanced before activation');
 }
 
 async function releasePages() {
@@ -131,6 +133,15 @@ async function promote() {
       && !display.headers.has('set-cookie'), 'Public staging display failed');
     await display.body?.cancel();
     return result;
+  }
+  if (project === 'greenput-marketing') {
+    assert.equal(process.env.GITHUB_ACTOR_ID, '23459839', 'Expected owner marketing dispatch');
+    const assets = marketingAssets(source, GITHUB_SHA);
+    const receipt = JSON.parse(file('marketing-module.json'));
+    const sha256 = verifyMarketingModule({ receipt, source, run: RUN_ID, archive: ARCHIVE, bytes });
+    console.log('Marketing Worker SHA-256', sha256);
+    await beforeActivate();
+    return promoteWorker({ project, source, previous, bytes, sha256, beforeActivate, verify: marketingPublicChecks(assets) });
   }
   const sha256 = sha(bytes);
   console.log('Worker SHA-256', sha256);
