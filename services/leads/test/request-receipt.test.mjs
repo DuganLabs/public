@@ -1,11 +1,12 @@
 import './_ts.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { d1, acceptCurrentTerms } from './_d1.mjs';
 import worker from '../src/index.js';
 import { hashEmail } from '../src/ledger.js';
 import { addInternalDnc } from '../src/opt-out.js';
-import { subjectIdFor, recordF21Event } from '../src/consent-ledger.js';
+import { subjectIdFor, recordF21Event, appendConsentRecord } from '../src/consent-ledger.js';
 import { renderedConsent, CONSENT_VERSION } from '../../../libs/greenput/src/consent.js';
 import { contentToSiteManifest, memoryTenantConfigStore } from '../../../libs/greenput/src/tenant-config.js';
 import { createTenantSiteWorker } from '../../tenant-site/src/index.js';
@@ -200,9 +201,9 @@ async function authorized(t) {
   const approve = () => db.prepare(`INSERT INTO lead_events (lead_id,tenant_id,type,meta)
     SELECT l.id,l.tenant_id,'private_email_authorized',json_object('submitId',e.id,'channel','email','ticket',?)
     FROM leads l JOIN consent_events e ON e.lead_id = l.id AND e.event='submit'`).run(body.ticket);
-  const run = async (payload = body, queue = 'dl-mail-events') => {
+  const run = async (payload = body, queue = 'dl-mail-events', attempts = 1) => {
     let ack = 0;
-    await worker.queue({ queue, messages: [{ body: payload, ack: () => ack++, retry: () => assert.fail() }] }, env);
+    await worker.queue({ queue, messages: [{ body: payload, attempts, ack: () => ack++, retry: () => assert.fail() }] }, env);
     assert.equal(ack, 1);
   };
   return { ...f, approve, run, body };
@@ -285,3 +286,158 @@ test('only an explicit current text opt-in produces one separate SMS request', a
   assert.equal(sent.length, 3);
   assert.equal(events().filter(e => e === 'sms_receipt_accepted').length, 1);
 });
+
+// Model an original verified submission and prior private email authorization.
+// The SMS approval is independent and binds the exact D1 enrollment snapshot.
+async function historicalText(t, withEmail = true) {
+  const f = await authorized(t);
+  const { db, env, sent, approve, run } = f;
+  if (withEmail) {
+    approve();
+    await run();
+    assert.equal(sent.length, 1);
+  }
+  const account = 'AC' + '1'.repeat(32);
+  const service = 'MG' + '2'.repeat(32);
+  env.TWILIO_ACCOUNT_SID = account;
+  env.TWILIO_AUTH_TOKEN = 'a'.repeat(32);
+  env.HIPOWER_SMS_SENDER = JSON.stringify({
+    accountSid: account, messagingServiceSid: service, source: site.source, purpose: 'request_receipt',
+    registration: 'toll-free', verified: true, optOutReady: true, verifiedAt: new Date().toISOString(),
+  });
+  const http = t.mock.method(globalThis, 'fetch', async () => Response.json({
+    account_sid: account, messaging_service_sid: service, to: pilot.phone,
+    sid: 'SM' + '3'.repeat(32), status: 'queued',
+  }, { status: 201 }));
+  const body = { kind: 'hipower.request-sms.v1', ticket: 'b'.repeat(64) };
+  const digest = value => createHash('sha256').update(value).digest('hex');
+  function approveText(ticket = body.ticket) {
+    const row = db.prepare(`SELECT l.id,l.tenant_id,l.phone,l.sms_consent_at,e.id AS submit_id
+      FROM leads l JOIN consent_events e ON e.lead_id=l.id AND e.event='submit'
+      WHERE l.email=? AND l.source='hipowerinc'`).get(pilot.email);
+    const proof = digest(JSON.stringify([body.kind, ticket, row.tenant_id, row.id, row.submit_id,
+      row.sms_consent_at, row.phone]));
+    const meta = JSON.stringify({ channel: 'sms', submitId: row.submit_id, ticketHash: digest(ticket), recipientProof: proof });
+    return db.prepare(`INSERT INTO lead_events(lead_id,tenant_id,type,meta)
+      SELECT id,tenant_id,'private_sms_authorized',? FROM leads WHERE id=? AND tenant_id=? AND phone=?
+        AND sms_consent=1 AND sms_consent_version='sms-v1' AND sms_consent_at=?`)
+      .run(meta, row.id, row.tenant_id, row.phone, row.sms_consent_at).lastInsertRowid;
+  }
+  const textEvents = () => f.events().filter(type => type.startsWith('sms_receipt_'));
+  return { ...f, body, http, approveText, textEvents };
+}
+
+test('one authorized historical SMS despite concurrent replay, without another email or contact in new event data', async t => {
+  const { db, sent, http, run, body, approveText, textEvents } = await historicalText(t);
+  const approvalId = approveText();
+  await Promise.all([run(body), run(body)]);
+  await run(body);
+  const next = { ...body, ticket: 'c'.repeat(64) };
+  approveText(next.ticket);
+  await run(next);
+  assert.equal(sent.length, 1);
+  assert.equal(http.mock.callCount(), 1);
+  const [url, options] = http.mock.calls[0].arguments;
+  assert.match(url, /^https:\/\/api\.twilio\.com\/.*\/Messages\.json$/);
+  assert.equal(options.body.get('To'), pilot.phone);
+  assert.match(options.body.get('Body'), /HiPowerInc.*STOP.*HELP/);
+  assert.deepEqual(textEvents(), ['sms_receipt_claimed', 'sms_receipt_accepted']);
+  const rows = db.prepare('SELECT meta FROM lead_events WHERE id>=? ORDER BY id').all(approvalId);
+  assert.equal(JSON.parse(rows[1].meta).approvalId, approvalId);
+  for (const value of [pilot.phone, pilot.email, body.ticket, next.ticket]) {
+    assert.equal(JSON.stringify(rows).includes(value), false);
+  }
+});
+
+test('SMS requires a distinct unambiguous approval, the exact queue and a current verified sender before claim', async t => {
+  const { env, db, body, approveText, run, textEvents, sent, http } = await historicalText(t);
+  await run(body);
+  await run({ ...body, ticket: 'a'.repeat(64) }); // Email ticket.
+  approveText();
+  await run(body, 'other');
+  await run({ ...body, ticket: 'c'.repeat(64) });
+  await run({ ...body, phone: pilot.phone });
+  await run({ ...body, kind: 'hipower.request-receipt.v1' });
+  const sender = JSON.parse(env.HIPOWER_SMS_SENDER);
+  for (const change of [{ verified: false }, { optOutReady: false }, { registration: 'pending' },
+    { verifiedAt: new Date(Date.now() - 90000000).toISOString() }]) {
+    env.HIPOWER_SMS_SENDER = JSON.stringify({ ...sender, ...change });
+    await run(body);
+  }
+  delete env.HIPOWER_SMS_SENDER;
+  await run(body);
+  env.HIPOWER_SMS_SENDER = JSON.stringify(sender);
+  await run(body, 'dl-mail-events', 2);
+  db.exec("UPDATE lead_events SET at=datetime('now','-11 minutes') WHERE type='private_sms_authorized'");
+  await run(body);
+  approveText(); // Same ticket must never be reused.
+  await run(body);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(textEvents(), []);
+  assert.equal(http.mock.callCount(), 0);
+});
+
+test('SMS cannot target another enrollment, a changed phone or grant, a duplicate or an existing booking', async t => {
+  const { db, body, approveText, run, textEvents, http } = await historicalText(t);
+  approveText();
+  for (const mutation of [
+    "UPDATE leads SET phone='+12025550149'", "UPDATE leads SET email='other@example.com'",
+    "UPDATE leads SET sms_consent=0", "UPDATE leads SET sms_consent_version='old'",
+    "UPDATE leads SET sms_consent_at=NULL", "UPDATE leads SET consent_version='old'",
+    "UPDATE leads SET status='unsubscribed'", "UPDATE leads SET turnstile='fail'",
+    "UPDATE leads SET host='hipowerinc.com'",
+    "UPDATE lead_events SET meta=json_set(meta,'$.submitId',999) WHERE type='private_sms_authorized'",
+    "UPDATE lead_events SET meta=json_set(meta,'$.recipientProof','wrong') WHERE type='private_sms_authorized'",
+    "UPDATE lead_events SET meta=json_set(meta,'$.channel','email') WHERE type='private_sms_authorized'",
+    "UPDATE lead_events SET meta=json_set(meta,'$.submitId',999) WHERE type='receipt_accepted'",
+    "INSERT INTO lead_events(lead_id,tenant_id,type) SELECT id,tenant_id,'duplicate' FROM leads",
+    "INSERT INTO lead_events(lead_id,tenant_id,type) SELECT id,tenant_id,'sms_receipt_unknown' FROM leads",
+    "INSERT INTO bookings (lead_id,tenant_id,contractor_id) SELECT id,tenant_id,1 FROM leads",
+    "INSERT INTO consent_events(lead_id,event,source,created_at) SELECT id,'unsubscribe',source,created_at FROM leads",
+    "INSERT INTO suppressions(email_hash,reason,created_at) SELECT email_hash,'complaint',created_at FROM consent_events",
+  ]) {
+    db.exec('SAVEPOINT unchanged');
+    db.exec(mutation);
+    const before = textEvents();
+    await run(body);
+    assert.deepEqual(textEvents(), before, mutation);
+    db.exec('ROLLBACK TO unchanged; RELEASE unchanged');
+  }
+  assert.equal(http.mock.callCount(), 0);
+});
+
+test('a historical SMS approval alone cannot select an unrelated request lacking the prior email receipt', async t => {
+  const { sent, body, run, approveText, textEvents, http } = await historicalText(t, false);
+  approveText();
+  await run(body);
+  assert.deepEqual(textEvents(), []);
+  assert.deepEqual(sent, []);
+  assert.equal(http.mock.callCount(), 0);
+});
+
+for (const condition of ['withdrawal', 'STOP', 'changed after claim', 'lost response']) {
+  test('historical SMS fails closed without another attempt after ' + condition, async t => {
+    const { db, env, sent, body, approveText, run, textEvents, http } = await historicalText(t);
+    const log = t.mock.method(console, 'error', () => undefined);
+    approveText();
+    if (condition === 'withdrawal') {
+      await appendConsentRecord(env, { subjectId: await subjectIdFor(env, pilot.email), channel: 'sms',
+        purpose: '*', eventType: 'revoke', captureMethod: 'sms_inbound' });
+    } else if (condition === 'STOP') {
+      await addInternalDnc(env, { phone: pilot.phone, channels: ['sms'] });
+    } else if (condition === 'changed after claim') {
+      const prepare = env.DB.prepare;
+      env.DB.prepare = sql => {
+        if (sql.includes('FROM internal_dnc')) db.exec("UPDATE leads SET phone='+12025550149'");
+        return prepare(sql);
+      };
+    } else http.mock.mockImplementation(() => { throw new Error(pilot.phone); });
+    await run(body);
+    await run(body);
+    const lost = condition === 'lost response';
+    assert.equal(http.mock.callCount(), lost ? 1 : 0);
+    assert.equal(sent.length, 1);
+    assert.deepEqual(textEvents(), ['sms_receipt_claimed', lost ? 'sms_receipt_unknown' : 'sms_receipt_suppressed']);
+    assert.equal(log.mock.callCount(), 0);
+  });
+}
