@@ -47,6 +47,7 @@ export function main(log = console.log) {
   const selfTests = [
     'tools/pm/verify-failclosed.test.mjs', 'tools/pm/verify-ci.test.mjs',
     'tools/pm/pilot-intake.test.mjs', 'tools/pm/pilot-settlement.test.mjs',
+    'tools/pm/private-request.test.mjs',
   ];
   for (const selfTest of selfTests) {
   if (existsSync(path.join(ROOT, selfTest))) {
