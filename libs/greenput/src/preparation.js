@@ -1,12 +1,12 @@
 // Only the primary platform owner can prepare a tenant. Use the existing
 // generator in isolation. No route can attach a hostname or activate leads.
-import { baseSecurityHeaders, htmlHeaders, json, validateBrand, withBrand } from '@duganlabs/basenative';
+import { baseSecurityHeaders, htmlHeaders, json, withBrand } from '@duganlabs/basenative';
 import { bnWorkspaceDirectory, evidencePage } from '@duganlabs/basenative/evidence';
 import { enrollmentFields, enrollmentResponse } from './enrollment.js';
-import { TENANT_EXPERIENCES, canAccessExperience, createExperienceRegistry, resolveExperience } from './experiences.js';
+import { TENANT_EXPERIENCES, canAccessExperience, resolveExperience } from './experiences.js';
 import { resolveExperiencePrincipal } from './invitations.js';
-import { provisionTenantBusiness } from './onboarding.js';
-import { memoryTenantConfigStore } from './tenant-config.js';
+import { PREPARATION_INPUTS as inputs, PREPARATION_IDENTIFIERS as identifiers,
+  normalizePreparationFields as normalize, isPreparationSlug, prepareTenantDraft } from './factory-provision.js';
 import { TenantRequestError } from './tenant-request.js';
 
 const form = { cookieName: '__Host-preparation', maxBytes: 8192 };
@@ -20,48 +20,6 @@ const operatorScope = 'created_by=? AND (prepared_by IS NULL OR prepared_by=?)';
 const currentSite = `p.revision=(SELECT MAX(revision) FROM tenant_site_preparations WHERE slug=p.slug)
   AND ${operatorScope}`;
 const privatePreview = 'https://private.greenput.com/preview/provision/';
-const slugPattern = /^[a-z0-9][a-z0-9-]{0,22}[a-z0-9]$/;
-const reserved = new Set([
-  'admin',
-  'account',
-  'app',
-  'www',
-  'api',
-  'demo',
-  'docs',
-  'private',
-  'brand',
-  'play',
-  'mail',
-  'portal',
-  'assets',
-  'status',
-  'preview',
-  'staging',
-  'support',
-  'auth',
-  'billing',
-  'login',
-  'constructor',
-  'prototype',
-]);
-const inputs = [
-  { name: 'name', label: 'Business name', maxlength: 80 },
-  { name: 'primary', label: 'Brand color in #rrggbb format', pattern: '#[0-9a-fA-F]{6}', maxlength: 7 },
-  { name: 'headline', label: 'Signup headline', maxlength: 120 },
-  {
-    name: 'summary',
-    label: 'Description (20–160 characters)',
-    minlength: 20,
-    maxlength: 160,
-    multiline: true,
-    rows: 3,
-  },
-];
-const identifiers = [
-  { name: 'slug', label: 'Site key (2–24 lowercase letters, numbers or hyphens)', maxlength: 24 },
-  { name: 'domain', label: 'Proposed domain without www', maxlength: 245 },
-];
 const hidden = (name, value) => ({ name, value, type: 'hidden' });
 const missing = () => json({ error: 'not-found' }, 404);
 const denied = () => json({ error: 'forbidden' }, 403);
@@ -71,57 +29,8 @@ function check(ok, reason, status = 422) {
 }
 
 function generate(fields) {
-  const { slug, domain, name, primary, headline, summary } = fields;
-  check(
-    slugPattern.test(slug) &&
-      !reserved.has(slug) &&
-      !Object.hasOwn(TENANT_EXPERIENCES, slug) &&
-      !resolveExperience(slug + '.greenput.com'),
-    'Choose a unique site key outside the reserved platform names.',
-  );
-  check(
-    !reserved.has(domain.split('.')[0]) &&
-      !Object.values(TENANT_EXPERIENCES).some((t) => domain === t.domain || domain.endsWith('.' + t.domain)),
-    'Choose a separate business domain outside the portfolio.',
-  );
-  let tenant;
-  try {
-    tenant = createExperienceRegistry([{ siteId: slug, domain, platformAlias: true }])[slug];
-  } catch {
-    throw new TenantRequestError(422, 'Check the site key and domain. Omit protocols, paths and prefixes.');
-  }
-  const brand = { primary, mark: slug, description: summary };
-  check(validateBrand(brand).length === 0, 'Check the six-digit brand color and description length.');
-  const store = memoryTenantConfigStore();
-  try {
-    const result = provisionTenantBusiness(store, {
-      tenantId: 1,
-      slug,
-      domain,
-      name,
-      brand,
-      headline,
-      idea: summary,
-      signup: { enabled: true, doubleOptIn: { enabled: true } },
-    });
-    return { tenant, manifest: result.manifest };
-  } catch {
-    throw new TenantRequestError(422, 'Review the business information and brand color. Use plain text only.');
-  }
-}
-
-function normalize(data) {
-  const safe = {};
-  for (const { name, maxlength } of [...inputs, ...identifiers]) {
-    const text = data[name]?.trim();
-    check(
-      text && text.length <= maxlength && !/[<>\u0000-\u001f]/.test(text),
-      'Complete every field with plain text within the stated limits.',
-    );
-    safe[name] = text;
-  }
-  safe.domain = safe.domain.toLowerCase();
-  return safe;
+  const { tenant, manifest } = prepareTenantDraft(fields);
+  return { tenant, manifest };
 }
 
 function restore(row) {
@@ -431,7 +340,7 @@ async function preparationPage(request, env, { principal, manifest, preview, non
     return json({ error: 'method-not-allowed' }, 405);
   const db = env.DB;
   if (!db?.prepare) return json({ error: 'preparation-unavailable' }, 503);
-  if (slug && !slugPattern.test(slug)) return missing();
+  if (slug && !isPreparationSlug(slug)) return missing();
   const row =
     slug &&
     (await db
