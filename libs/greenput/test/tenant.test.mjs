@@ -91,6 +91,7 @@ test('the contract rejects unsafe or inconsistent tenants', () => {
   bad({ leadForm: { fields: ['email'] } }, /leadForm\.fields/);
   bad({ leadForm: { fields: ['service'] } }, /leadForm\.services/);
   bad({ leadForm: { fields: ['phone'] } }, /smsConsent: required/);
+  bad({ leadForm: { fields: ['phone'], smsConsent: { ...pilot().leadForm.smsConsent, requireChoice: 'yes' } } }, /smsConsent\.requireChoice/);
   bad({ leadForm: { fields: ['phone'], smsConsent: { version: 'v 1', text: 'x' } } }, /smsConsent\.version/);
   bad({ leadForm: { fields: ['phone'], smsConsent: { version: 'v1', text: 'Texts.' } } }, /smsConsent\.text/);
   bad({ leadForm: { fields: ['zip'], smsConsent: { version: 'v1', text: 'Rates apply. STOP' } } }, /needs the phone field/);
