@@ -136,7 +136,8 @@ test('24 spacing fixtures and 8 extra T4BS heights bind empty and invalid render
   };
   assert.equal(summary.canonical, 24);
   assert.equal(summary.unknownFrames, 40);
-  assert.ok(summary.visibleField > 0 && summary.visibleAlert > 0);
+  assert.equal(summary.visibleField, summary.t4bsAssigned);
+  assert.equal(summary.visibleAlert, summary.t4bsAssigned);
   t.diagnostic(JSON.stringify(summary));
   const dir = 'dist/audit/signup-timeline';
   mkdirSync(dir, { recursive: true });

@@ -67,11 +67,29 @@ function harness(respond, options = {}) {
   sandbox.window = sandbox;
   vm.runInNewContext(src, sandbox);
   const submit = () => form.fire('submit', { preventDefault() {} });
-  return { status, email, consent, button, label, submit, release, calls };
+  return { doc, form, status, email, consent, button, label, submit, release, calls };
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 10));
 const json = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
+
+test('invalid signup reveals a fitting form without pushing the focused field behind the header or keyboard', async () => {
+  const viewport = { height: 320 };
+  const h = harness(() => assert.fail('validation must stay local'), { visualViewport: viewport, innerHeight: 844 });
+  const scrolls = [];
+  h.doc.querySelector = () => ({ getBoundingClientRect: () => ({ height: 64 }) });
+  h.form.getBoundingClientRect = () => ({ height: 256 });
+  h.form.scrollIntoView = options => scrolls.push({ ...options });
+  h.email.value = '';
+  await h.submit();
+  assert.deepEqual(scrolls, [{ block: 'nearest', inline: 'nearest', behavior: 'instant' }]);
+  viewport.height--;
+  await h.submit();
+  assert.equal(scrolls.length, 1);
+  assert.equal(h.email.getAttribute('aria-invalid'), 'true');
+  assert.equal(h.status.getAttribute('role'), 'alert');
+  assert.equal(h.calls.length, 0);
+});
 
 for (const stage of ['request', 'response body']) {
   test('a stalled ' + stage + ' releases the form and never resends on its own', async () => {

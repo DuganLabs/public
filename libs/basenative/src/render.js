@@ -937,6 +937,16 @@ function checkChoice(data){
 }
 `;
 
+// Refocusing an already active email field leaves a below-fold validation
+// message out of sight. Move only enough to show both, without scrolling the
+// focused control away when zoom or the keyboard leaves too little space.
+const SIGNUP_VISIBILITY = `const reveal=()=>{
+  const header=document.querySelector('.nav-chrome,.bar')?.getBoundingClientRect().height??0;
+  if(f.getBoundingClientRect?.().height+header<=(window.visualViewport?.height??window.innerHeight))
+    f.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'instant'})
+};
+`;
+
 // Opt-in feedback for request forms. Keep the live region outside the busy
 // button so its updates are announced even when that button is disabled.
 const REQUEST_FEEDBACK = `
@@ -1013,10 +1023,10 @@ const token=()=>new Promise((res,rej)=>{if(!key){res('');return}let n=0;let t;if
 ${request ? '' : `em.addEventListener('input',()=>{em.removeAttribute('aria-invalid');if(s.classList.contains('err'))say('',false)});
 co.addEventListener('change',()=>{co.removeAttribute('aria-invalid');if(s.classList.contains('err'))say('',false)});`}
 f.addEventListener('focusin',()=>{load().catch(()=>{})},{once:true});btn=f.querySelector('button[type="submit"]');btnLabel=btn?btn.textContent:'';const arm=()=>{try{reserve()}catch{}};if(document.fonts&&document.fonts.ready)document.fonts.ready.then(arm);else arm();
-${requireChoice ? SMS_VALIDATION : ''}f.addEventListener('submit',async(e)=>{e.preventDefault();if(btn.disabled)return;em.removeAttribute('aria-invalid');co.removeAttribute('aria-invalid');say('',false);
-if(!em.value||!em.checkValidity()){em.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.email)},true);em.focus();return}
+${requireChoice ? SMS_VALIDATION : request ? '' : SIGNUP_VISIBILITY}f.addEventListener('submit',async(e)=>{e.preventDefault();if(btn.disabled)return;em.removeAttribute('aria-invalid');co.removeAttribute('aria-invalid');say('',false);
+if(!em.value||!em.checkValidity()){em.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.email)},true);em.focus();${request ? '' : 'reveal();'}return}
 for(const n of ['name','phone','service','zip']){const el=f.elements[n];if(!el)continue;el.removeAttribute('aria-invalid');const v=el.value.trim();const d=v.replace(/\\D/g,'');const ok=n==='phone'?${request ? '/^1?[2-9]\\d{9}$/.test(d)' : "(d.length===10||(d.length===11&&d[0]==='1'))"}:n==='zip'?/^\\d{5}$/.test(v):!!v;if(!ok){el.setAttribute('aria-invalid','true');say(MSG[n],true);el.focus();return}}
-if(!co.checked){co.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.consent)},true);co.focus();return}
+if(!co.checked){co.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.consent)},true);co.focus();${request ? '' : 'reveal();'}return}
 ${requireChoice ? 'if(!checkChoice(new FormData(f)))return;\n' : ''}const b=f.querySelector('button[type="submit"]');const bl=b.textContent;btn=b;btnLabel=bl;reserve();b.disabled=true;b.setAttribute('aria-busy','true');${request ? 'verifying();' : `if(inter){label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)}else{label(BUSY);say(BUSY,false)}`}waiting=true;tsBad=false;
 const fields=[em,co,...['name','phone','service','zip'${requireChoice ? '' : ",'sms_consent'"}].map(n=>f.elements[n])${requireChoice ? ',...sms' : ''}].filter(el=>el&&!el.disabled);
 const values=fields.map(el=>[el.value,el.checked]);
