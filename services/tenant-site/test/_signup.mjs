@@ -39,5 +39,5 @@ export function fixture(t) {
     source: 'spoofed', consent_version: 'spoofed', consent: 'yes', email, ...extra,
   });
   const lookup = (source) => db.prepare('SELECT * FROM leads WHERE source = ?').get(source);
-  return { db, env, siteEnv, LEADS, mailer, request, signup, lookup, entries, dispatch };
+  return { db, env, siteEnv, LEADS, mailer, request, signup, lookup, entries, dispatch, store };
 }
