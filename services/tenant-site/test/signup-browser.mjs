@@ -59,6 +59,17 @@ test('keyboard signup, verification and invitation notice at three widths in bot
         const choice = colorScheme === 'light' ? 'accept' : 'reject';
         await page.locator('[data-cmp-action="' + choice + '"]:visible').first().click();
         await capture('empty');
+        const layout = await page.evaluate(() => {
+          const box = selector => document.querySelector(selector).getBoundingClientRect();
+          const introduction = box('.hero.solo'), panel = box('main>.wrap>.signup');
+          return {
+            aligned: Math.abs(box('.nav .brand').left - introduction.left) <= 1,
+            stacked: introduction.bottom <= panel.top && Math.abs(introduction.left - panel.left) <= 1,
+            paired: introduction.right < panel.left && panel.bottom <= innerHeight
+              && Math.abs(introduction.top + introduction.bottom - panel.top - panel.bottom) <= 2,
+          };
+        });
+        assert.deepEqual(layout, { aligned: true, stacked: width < 1024, paired: width >= 1024 });
         // The unmodified signup form fits a short screen, but browser focus
         // alone leaves its validation message below the fold. Check before
         // any screenshot helper scrolls the page back to the top.

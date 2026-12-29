@@ -765,6 +765,19 @@ const disclosure = `@layer components {
   .grouped-disclosure[open] summary svg{transform:rotate(180deg)}
 }`;
 
+// Pair an unillustrated introduction with its single next step. Keep the
+// original reading order and the same outside gutters as navigation.
+const signupIntroduction = `
+main>.wrap>.hero.solo{padding-block:0}
+main>.wrap>.signup{margin-block:0;border-block-start:1px solid var(--glass-rim);padding-block-start:var(--spacing-5)}
+main>.wrap>.signup>.lede{margin-block-start:0;color:var(--glass-ink)}
+main[data-template]{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:var(--spacing-7);padding-block:clamp(2rem,6vw,5rem)}
+@media(min-width:64rem){
+  main[data-template]{inline-size:100%;max-inline-size:1120px;margin-inline:auto;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:0}
+  main>.wrap>.signup{padding:var(--spacing-7) var(--spacing-6) var(--spacing-1);background:var(--glass-pane);border-radius:var(--size-radius-2xl);border:1px solid var(--glass-rim);box-shadow:var(--glass-shadow)}
+}
+`;
+
 // Public documents opt into the shared material only when the host serves the
 // packaged faces. Keep tenant accents, hero geometry and consent markup intact.
 const publicMaterial = GLASS_FONTS + GLASS_CSS + `
@@ -828,6 +841,13 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
     const { feature, buttonPreview: preview, portfolio } = runtimeHooks.showcase;
     return html`${portfolioGrid(portfolio, runtimeHooks.portfolioAllowedOrigins)}${featureRow(feature)}${preview ? buttonPreview(safeHref(preview.source)) : ''}${output}`;
   });
+
+  if (runtimeHooks.pageAppearance && runtimeHooks.publicGlass && runtimeHooks.joinedNote
+      && !runtimeHooks.showcase && !runtimeHooks.identityIllustration && !runtimeHooks.publication
+      && ctx.pagePath === '/'
+      && page.sections.length === 2 && page.sections[0].type === 'hero'
+      && !page.sections[0].props?.visualItems?.length && page.sections[1].type === 'lead-capture-form'
+      && page.sections[1].props?.mode === 'email-signup') css += signupIntroduction;
 
   // Only the trusted renderer may opt into the first-party identity stage.
   // Keep existing showcases and custom compositions on their reviewed layout.
