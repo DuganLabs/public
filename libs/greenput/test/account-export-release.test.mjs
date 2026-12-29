@@ -9,6 +9,7 @@ import { ACCOUNT_EXPORT_VERSION, leadsExportFields, leadsSubjectExportFields } f
 import { platformExportTables } from '../src/account-export-map.js';
 import { downloadSignedAccountExport, prepareSignedAccountExport } from '../src/account-export-release.js';
 import { accountCheck } from '../src/platform-dsar.js';
+import { assertPoolRefusals } from './account-pool-fixture.mjs';
 
 const schema = new URL('../../../apps/greenput-platform/workspace/schema.sql', import.meta.url);
 const rehearsal = new URL('../../../services/tenant-site/rehearsal/001-account-export-snapshots.sql', import.meta.url);
@@ -86,6 +87,17 @@ async function issue(options) {
   assert.equal(response.headers.get('cache-control'), 'private, no-store');
   return (await response.json()).token;
 }
+
+test('unresolved pool records prevent issuing a new signed export without writing either store', async t => {
+  const f = await fixture(t);
+  await assertPoolRefusals(f, consumerId, async stage => {
+    const response = await prepareSignedAccountExport(f.options);
+    assert.equal(response.status, 409, stage);
+    assert.deepEqual(await response.json(), { error: 'coverage-review-required' }, stage);
+    assert.equal(f.snapshot(), undefined, stage);
+    assert.equal(f.claimed(), 0, stage);
+  });
+});
 
 test('both export maps account for the tracked schema inventory and declared Leads stores', () => {
   assert.deepEqual(platformExportTables, [...accountSchemaCandidates().tables.map(x => x.table), 'consumer_data_events',

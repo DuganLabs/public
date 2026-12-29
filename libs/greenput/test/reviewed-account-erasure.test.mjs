@@ -13,6 +13,7 @@ import { leadsExportFields } from '../src/account-export-contract.js';
 import { platformExportTables } from '../src/account-export-map.js';
 import { reviewAccountErasure } from '../src/reviewed-account-erasure.js';
 import { accountCheck } from '../src/platform-dsar.js';
+import { assertPoolRefusals } from './account-pool-fixture.mjs';
 
 const email = 'synthetic+whole-account@example.com';
 const consumerId = 'fixture-member';
@@ -176,6 +177,18 @@ test('a read-only plan precedes an audited erasure that preserves tenant work, f
   assert.equal((await verifyAuditChain(f.env)).body.ok, true);
   assert.throws(() => db.exec('DELETE FROM account_erasure_commits'), /append-only/);
   assert.throws(() => leads.exec('DELETE FROM dsar_account_erasure_receipts'), /append-only/);
+});
+
+test('unresolved pool records stop erasure before either store is changed', async t => {
+  const f = await fixture(t);
+  await assertPoolRefusals(f, consumerId, async stage => {
+    for (const dryRun of [true, false]) {
+      assert.deepEqual(await reviewAccountErasure({ ...f.input, dryRun }),
+        { status: 409, state: 'coverage-review-required', dryRun }, stage);
+    }
+    assert.deepEqual(f.calls, [], stage);
+    assert.equal(f.leadState().status, 'verified', stage);
+  });
 });
 
 test('a dated hold, independent retention, or unknown identity blocks writes to both stores', async t => {
