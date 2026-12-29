@@ -3,6 +3,7 @@ import { bnWorkspaceDirectory, bnWorkspaceSection, evidencePage } from '@duganla
 import { readBoundedText } from '@duganlabs/greenput/tenant-request';
 import { articleAvailability, isEditorialSite } from '@duganlabs/greenput/editorial-collections';
 import { OWNER_MOUNTS } from './private-hosts.js';
+import { releasePolicy } from './publication-access.js';
 
 // The owner has already been verified against this tenant.
 // The existing full lead report also returns contacts, other sources and
@@ -105,7 +106,7 @@ function publishingSection(tenant, { comingSoon, published, draft }, editor, hou
 }
 
 // Called only after the primary owner and active apex have been verified.
-export async function tenantOverview(tenant, env, { links, brand, nonce, head, entry }) {
+export async function tenantOverview(tenant, env, { links, brand, nonce, head, entry, editorFor }) {
   const state = await publicationState(env.DB, tenant);
   const extra = {
     'cache-control': 'private, no-store, no-transform', 'x-robots-tag': 'noindex, nofollow, noarchive',
@@ -116,7 +117,7 @@ export async function tenantOverview(tenant, env, { links, brand, nonce, head, e
   if (head) return new Response(null, { headers });
   const mount = OWNER_MOUNTS[tenant.siteId] ?? '';
   const workspace = 'https://private.' + tenant.domain + mount;
-  const editor = env.TENANT_PUBLICATION_SITE === tenant.siteId ? workspace + '/publish' : null;
+  const editor = await editorFor?.(tenant);
   const householdReady = env.HOUSEHOLD_APP_ENABLED === 'true';
   const tools = links.filter(({ href }) => href !== '/overview');
   const stats = await confirmedLeads(env.LEADS, tenant.siteId).catch(() => null);
@@ -147,7 +148,7 @@ export async function tenantOverview(tenant, env, { links, brand, nonce, head, e
       : html`<p>Lead counts are unavailable.</p>
         ${bnButton({ href: '/overview', label: 'Retry lead counts', variant: 'ghost' })}`}`);
   const editorial = editor && isEditorialSite(tenant.siteId);
-  const launchEnabled = env.TENANT_LAUNCH_SITE===tenant.siteId;
+  const launchEnabled = releasePolicy(env, tenant.siteId).launch;
   const counts = editorial && !state.comingSoon && launchEnabled ? await verifiedArticleAvailability(env.DB,tenant,entry,state).catch(()=>null) : null;
   const body = evidencePage(brand, {
     nonce, path: '/overview', title: 'Site overview', context: 'Administration · ' + tenant.domain,

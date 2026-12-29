@@ -9,6 +9,7 @@ import { dormantReaderPage } from '../../../libs/greenput/src/reader-interface.j
 import { getDsarRequest } from '../../../libs/greenput/src/dsar.js';
 import { fontResponse } from './font-response.js';
 import { serviceRequestSummary } from './service-requests.js';
+import { releasePolicy } from './publication-access.js';
 
 import { invitedPlayerClaim } from './t4bs-player-claim.js';
 import { isT4bsMembershipPath, t4bsMembership } from './t4bs-membership.js';
@@ -107,8 +108,9 @@ export async function registrationRoute(request, env, { store, registry = TENANT
       });
       const resolveReaderPublication = async site => {
         const release = registry[site];
+        const policy = releasePolicy(env, site);
         return release ? { entry: await store.getActiveByHostname(release.domain),
-          publicationSite: env.TENANT_PUBLICATION_SITE, launchSite: env.TENANT_LAUNCH_SITE } : null;
+          publicationSite: policy.configured ? site : null, launchSite: policy.launch ? site : null } : null;
       };
       const email = env.GREENPUT_READER_EMAIL_ENABLED === 'true' && typeof env.LEADS?.fetch === 'function';
       return await dormantReaderPage(request, env, { tenant, identity, manifest, resolveReaderPublication,

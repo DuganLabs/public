@@ -1,5 +1,5 @@
 export { CREDIT_TEXT, CREDIT_LINKS, footerCredit, footerBadge, BADGE_APEX } from './footer.js';
-export { BILLING, LEAD_FIELDS, PRIVATE_FORM_PATH, validateTenant, assertTenant, describeTenant, createTenant } from './tenant.js';
+export { BILLING, LEAD_FIELDS, PRIVATE_FORM_PATH, validateTenant, assertTenant, describeTenant, createTenant, ownerPublishingLink } from './tenant.js';
 export { CONSENT_VERSION } from './consent.js';
 export { TURNSTILE_WIDGETS, sitekeyAllows, validateSignup, describeSignup } from './signup.js';
 export { STATES, TRANSITIONS, DOI_DEFAULTS, canTransition, countsAsLead, validateDoubleOptIn, resolveDoubleOptIn, verificationCodeEmail, noopMailer, memoryMailer, assertMailer } from './doi.js';

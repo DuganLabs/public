@@ -19,6 +19,7 @@ import { archiveAdmin } from './archive.js';
 import { activeEntry, registrationContext } from './registration-routes.js';
 import { frameworkConfigured, frameworkReviewPage } from './framework-review.js';
 import { reviewProjectInquiries, inquiriesConfigured } from './project-inquiries.js';
+import { releasePolicy } from './publication-access.js';
 
 const headers = {
   'cache-control': 'private, no-store, no-transform', 'referrer-policy': 'no-referrer',
@@ -77,7 +78,8 @@ function adminTools(tenant, env) {
   }
   if (inquiriesConfigured(env, tenant)) links.push({href:'/inquiries',label:'Project inquiries'});
   if (jobScheduleConfigured(env, tenant)) links.push({href:'/jobs',label:'Job schedule'});
-  if (env.WARRENMD_ARCHIVE_ENABLED === 'true' && tenant === TENANT_EXPERIENCES.warrenmd && env.TENANT_PUBLICATION_SITE === tenant.siteId && env.TENANT_LAUNCH_SITE === tenant.siteId) links.push({href:'/archive',label:'Archive materials'});
+  const release = releasePolicy(env, tenant.siteId);
+  if (env.WARRENMD_ARCHIVE_ENABLED === 'true' && tenant === TENANT_EXPERIENCES.warrenmd && release.configured && release.launch) links.push({href:'/archive',label:'Archive materials'});
   if (env.VISITNORTHWOOD_CLAIMS_ENABLED === 'true' && tenant === TENANT_EXPERIENCES.visitnorthwood && tenant.registration === 'owner-only' && tenant.capabilities.includes('directory')) links.push({href:'/claims',label:'Listing claims'});
   if (estimatesConfigured(env, TENANT_EXPERIENCES, tenant)) {
     links.push({href:'/services',label:'Service estimates'});
@@ -93,7 +95,7 @@ export { adminTools };
 // Supplying an adapter is required in addition to the product's opt-in.
 // The caller provides only handlers shipped in this build. Session APIs
 // and invite redemption continue to use registrationRoute.
-export async function privateApplication(request, env, {store, auth, nonce, adapters = {}}) {
+export async function privateApplication(request, env, {store, auth, nonce, editorFor, adapters = {}}) {
   const url = new URL(request.url);
   const match = resolveExperience(url.hostname);
   if (!match) return null;
@@ -225,7 +227,7 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
       });
       if (overview && !url.search) {
         if (!read) return fail(405,'method-not-allowed');
-        return await tenantOverview(tenant,env,{links,brand,nonce,entry,head:request.method === 'HEAD'});
+        return await tenantOverview(tenant,env,{links,brand,nonce,entry,editorFor,head:request.method === 'HEAD'});
       }
       if (!read || url.search) return fail(404,'not-found');
       return page(actionPage(brand,{nonce,title:'Administration',text:'Choose a workspace.',links:[

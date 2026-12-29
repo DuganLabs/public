@@ -1,7 +1,5 @@
-// Private editorial commands use the existing owner session and the exact
-// tenant hostname. A release flag can enable one mapped site, never a wildcard.
+// Private editorial commands resolve authority again on every request.
 import { renderPublicPreview } from '@duganlabs/basenative';
-import { allowedOwners, requireOwner } from '@duganlabs/basenative/auth/access';
 import { baseSecurityHeaders, htmlHeaders, json } from '@duganlabs/basenative/headers';
 import { mountPaths, OWNER_PATHS } from '@duganlabs/basenative/render';
 import { revisionEditor } from '@duganlabs/basenative/revision-editor';
@@ -9,7 +7,8 @@ import { COLLECTION_ARTICLE_LIMITS, COPY_LIMITS, PublicationError, tenantPublish
 import { readBoundedText, TenantRequestError } from '@duganlabs/greenput/tenant-request';
 import { articleCollections, isEditorialSite, collectionManifest, articleHeld, articleProfiles, articleView, AUTHOR_BIO_LIMIT } from '@duganlabs/greenput/editorial-collections';
 import { draftReturn, libraryView } from './draft-library.js';
-import { OWNER_MOUNTS, portfolioContent } from './private-hosts.js';
+import { OWNER_MOUNTS } from './private-hosts.js';
+import { publicationTarget, releasePolicy } from './publication-access.js';
 
 const privateHeaders = {
   'cache-control': 'private, no-store, no-transform',
@@ -44,7 +43,7 @@ async function command(request, articleEditor, limits) {
   const fields = articleEditor
     ? ['article','author','category'].includes(action) ? ['editing', 'returnList', ...Object.keys(limits)] : ['hold', 'resume'].includes(action) && ['slug','returnList']
     : action === 'save' ? ['headline', 'summary']
-      : ['publish', 'rollback'].includes(action) ? ['version']
+      : ['approve', 'publish', 'rollback'].includes(action) ? ['version']
         : ['launch', 'pause'].includes(action) && [];
   const generation = params.get('generation');
   if (!fields || !/^(0|[1-9]\d*)$/.test(generation)
@@ -69,9 +68,9 @@ export function preview(state, path, nonce, head, registry) {
   return new Response(head ? null : rendered.html.replace('<style>', '<style nonce="' + nonce + '">'), { headers });
 }
 
-export async function publicationRoute(request, env, entry, branded, nonce, { registry } = {}) {
+export async function publicationRoute(request, env, entry, branded, nonce, { registry, authorize, scoped } = {}) {
   const siteId = entry.config.manifest.siteId;
-  if (env.TENANT_PUBLICATION_SITE !== siteId) return null;
+  if (!scoped && !releasePolicy(env, siteId).configured) return null;
   const mount = OWNER_MOUNTS[siteId] ?? '';
   const editorPath = mount + '/publish';
   const previewHref = mount + '/preview';
@@ -85,22 +84,22 @@ export async function publicationRoute(request, env, entry, branded, nonce, { re
   const limits = profileKind ? {slug:72,title:profileKind==='author'?80:60,summary:260,...(profileKind==='author'?{biography:AUTHOR_BIO_LIMIT,source:512,citation:260}:{})} : articleEditor ? COLLECTION_ARTICLE_LIMITS : COPY_LIMITS;
   const isPreview = action === previewHref || action.startsWith(previewHref + '/articles/') || editorial && /^\/(authors|categories)\/[a-z0-9-]+$/.test(action.slice(previewHref.length)) || (editorial && ['/articles', ...choices.map(choice => choice.path)].some(path => action === previewHref + path));
   if (action !== editorPath && !articleEditor && !isPreview) return null;
-  if (entry.role !== 'private_owner' || entry.hostname !== url.hostname || entry.slug !== siteId ||
-      entry.config.status !== 'published' || url.origin !== 'https://private.' + branded.domain ||
-      !portfolioContent(siteId, branded.domain) || (articleEditor && !editorial))
+  const target = publicationTarget(entry);
+  if (!target || url.origin !== 'https://' + target.ownerHost || (articleEditor && !editorial))
     return fail(404, 'not-found');
   const head = request.method === 'HEAD';
   if (!head && request.method !== 'GET' && (request.method !== 'POST' || isPreview)) return fail(405, 'read-only');
   if (!env.DB?.prepare) return fail(503, 'unavailable');
   try {
-    const who = await requireOwner(request, env);
-    if (who.role !== 'owner' || who.dev || who.email.toLowerCase() !== allowedOwners(env)[0])
-      return fail(403, 'owner-required');
-    const launchEnabled = env.TENANT_LAUNCH_SITE === siteId &&
-      (siteId !== 'theduganhouse' || env.HOUSEHOLD_APP_ENABLED === 'true');
-    const publisher = tenantPublisher(env.DB, { tenantId: entry.tenantId, siteId,
-      authority: { owner: true, siteId, launch: launchEnabled } });
-    if (isPreview) return preview(await publisher.read(), action.slice(previewHref.length) || '/', nonce, head, registry);
+    const authority = await authorize(entry);
+    if (!authority) return fail(403, 'publishing-forbidden');
+    const launchEnabled = authority.launch;
+    const publisher = tenantPublisher(env.DB, { tenantId: entry.tenantId, siteId, authority });
+    if (isPreview) {
+      const state = await publisher.read();
+      if (scoped && url.search && url.search !== '?revision=' + state.draft) return fail(409, 'stale-preview');
+      return preview(state, action.slice(previewHref.length) || '/', nonce, head, registry);
+    }
 
     let submitted, error, invalidField, returnContext, status = 200;
     let editing = url.searchParams.get('edit');
@@ -165,11 +164,14 @@ export async function publicationRoute(request, env, entry, branded, nonce, { re
     const token = /^[a-f0-9]{32}$/.test(saved) ? saved : crypto.randomUUID().replaceAll('-', '');
     const notices = { save: 'Private draft saved.', article: 'Article saved to the private draft.', author:'Author saved to the private draft.', category:'Category saved to the private draft.',
       hold: 'Article held in the draft. Publish to withdraw it.', resume: 'Hold lifted in the draft.',
-      publish: 'Revision published.', rollback: 'Revision restored.', launch: 'Revision is visible.', pause: 'Coming-soon page restored.' };
+      approve: 'Draft approved for publication.', publish: 'Revision published.', rollback: 'Revision restored.', launch: 'Revision is visible.', pause: 'Coming-soon page restored.' };
     const result = url.searchParams.get('result');
+    const previewPath = path => previewHref + path + (scoped && state.draft ? '?revision=' + state.draft : '');
     const page = revisionEditor(branded, {
-      nonce, email: who.email, paths: mount ? mountPaths(mount) : OWNER_PATHS,
-      action, previewHref, token, state, article, savedArticle, error, invalidField, launchEnabled, profileKind, profiles:state.manifest ? articleProfiles(state.manifest) : {}, articlesPath:articles, library,
+      nonce, email: authority.email, context: scoped ? 'Private site workspace' : undefined, paths: mount ? mountPaths(mount) : OWNER_PATHS,
+      action, previewPath, token, state, article, savedArticle, error, invalidField, launchEnabled,
+      approvalRequired: authority.approvalRequired, pauseEnabled: authority.pause !== false,
+      profileKind, profiles: state.manifest ? articleProfiles(state.manifest) : {}, articlesPath: articles, library,
       articlesHref: editorial && !state.invalidDraft ? articleEditor ? editorPath : articles : null,
       notice: Object.hasOwn(notices, result) ? notices[result] : null, limits, collectionChoices: choices,
       publicOrigin: 'https://' + branded.domain, sourceRequired: siteId === 'warrenmd',
