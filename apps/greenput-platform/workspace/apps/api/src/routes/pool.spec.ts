@@ -141,9 +141,19 @@ it('upgrades existing records without inferring a recipient, approval or transfe
       resolve(ROOT, 'migrations/060-pool-authorization.sql'),
       'utf8',
     );
-    for (const line of migration.split(/\r?\n/)) {
-      if (line && !line.startsWith('--')) old.raw.exec(line);
+    // Mirror migrate.sh's statement boundaries for additive columns.
+    // A compound trigger cannot be applied in that mode.
+    expect(migration.startsWith('-- @apply: per-statement')).toBe(true);
+    for (const stmt of migration.replace(/--.*$/gm, '').split(';')) {
+      if (stmt.trim()) old.raw.exec(stmt);
     }
+    const triggers = readFileSync(
+      resolve(ROOT, 'migrations/061-pool-receipt-triggers.sql'),
+      'utf8',
+    );
+    expect(triggers).not.toContain('@apply: per-statement');
+    old.raw.exec(triggers);
+    old.raw.exec(triggers);
     expect(old.rows('consent_records')).toMatchObject([
       {
         id: 'old',
@@ -163,6 +173,9 @@ it('upgrades existing records without inferring a recipient, approval or transfe
     ]);
     expect(() =>
       old.raw.exec("UPDATE lead_transfers SET origin_consent_id='old'"),
+    ).toThrow(/immutable/);
+    expect(() =>
+      old.raw.exec("UPDATE lead_offers SET origin_consent_id='old'"),
     ).toThrow(/immutable/);
   } finally {
     old.close();
