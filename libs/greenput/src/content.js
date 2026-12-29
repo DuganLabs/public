@@ -91,6 +91,7 @@ export function validateContent(c) {
     if (lf?.fields?.includes('service')) need(Array.isArray(lf.services) && lf.services.length >= 1 && lf.services.length <= 12 && lf.services.every((x) => typeof x === 'string' && x.length > 0 && x.length <= 60), 'leadForm.services: 1-12 strings (<= 60 chars)');
     if (lf?.smsConsent !== undefined) {
       need(lf.fields?.includes('phone'), 'leadForm.smsConsent needs the phone field');
+      need(lf.smsConsent?.requireChoice === undefined || (c.privateForm === true && typeof lf.smsConsent.requireChoice === 'boolean'), 'leadForm.smsConsent.requireChoice: boolean on a private form');
       need(typeof lf.smsConsent?.version === 'string' && /^[a-z0-9-]{1,20}$/.test(lf.smsConsent.version), 'leadForm.smsConsent.version: 1-20 chars [a-z0-9-]');
       need(typeof lf.smsConsent?.text === 'string' && /STOP/.test(lf.smsConsent.text) && /rates/i.test(lf.smsConsent.text) && lf.smsConsent.text.length <= 500, 'leadForm.smsConsent.text: <= 500 chars, must mention message/data rates and STOP');
     }

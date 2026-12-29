@@ -110,16 +110,52 @@ describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
     }
     assert.ok(form.includes(hipower.leadForm.services[0]));
     assert.match(form, /about my request/);
-    for (const fields of [{ consent: '' }, { service: 'not-listed' }, { zip: 'bad' }]) {
-      assert.equal((await post(origin, cookie, fields)).status, 400);
+    assert.doesNotMatch(form, /novalidate| checked\b/);
+    assert.match(form, /name="consent" value="yes" required/);
+    assert.match(form, /<fieldset[^>]*>\s*<legend>May we text you about this request\? \(Required\)<\/legend>/);
+    assert.ok(form.includes(hipower.leadForm.smsConsent.text));
+    const radios = form.match(/<input[^>]*name="sms_consent"[^>]*>/g);
+    assert.equal(radios.length, 2);
+    for (const answer of ['yes', 'no']) {
+      assert.ok(radios.some(r => r.includes('id="sms_consent_' + answer + '" type="radio" name="sms_consent" value="' + answer + '" required')));
+      assert.ok(form.includes('<label for="sms_consent_' + answer + '">'));
+    }
+    for (const [fields, error] of [
+      [{ consent: '', sms_consent: 'yes' }, 'consent'], [{ service: 'not-listed', sms_consent: 'no' }, 'service'],
+      [{ zip: 'bad', sms_consent: 'no' }, 'zip'], [{}, 'sms_consent'], [{ sms_consent: '' }, 'sms_consent'],
+      [{ sms_consent: 'on' }, 'sms_consent'], [{ sms_consent: 'no,yes' }, 'sms_consent'],
+    ]) {
+      const result = await post(origin, cookie, fields);
+      assert.equal(result.status, 400);
+      assert.equal((await result.json()).error, error);
     }
     assert.equal(submitted.length, 0);
-    assert.equal((await post(origin, cookie)).status, 200);
+    for (const table of ['leads', 'lead_events', 'consent_events'])
+      assert.equal(db.prepare('SELECT count(*) AS n FROM ' + table).get().n, 0);
+    assert.equal((await post(origin, cookie, { sms_consent: 'no', sms_consent_version: 'ignored' })).status, 200);
     const row = await receipt(form, page);
+    assert.equal(row.sms_consent_version, null);
+    assert.equal(row.sms_consent_at, null);
+    assert.equal(submitted[0].smsConsent, undefined);
     assert.deepEqual([row.phone, row.zip, row.service, row.sms_consent, row.status],
       ['+12025550194', '90001', hipower.leadForm.services[0], 0, 'confirmed']);
     assert.deepEqual(db.prepare('SELECT type FROM lead_events WHERE lead_id = ? ORDER BY id').all(row.id).map(e => e.type),
       ['created', 'unrouted']);
+  });
+
+  it('HiPower affirmative SMS choice uses the displayed version and the same email consent proof', async t => {
+    const { get, post, receipt, submitted } = hiPowerFixture(t);
+    const origin = 'https://private.hipowerinc.com';
+    const page = origin + '/lead-form';
+    const cookie = await ownerCookie();
+    const form = (await (await get(page, cookie)).text()).match(/<form id="lead"[^>]*>[\s\S]*?<\/form>/)[0];
+    const response = await post(origin, cookie, { sms_consent: 'yes', sms_consent_version: 'ignored' });
+    assert.equal(response.status, 200);
+    const row = await receipt(form, page);
+    assert.equal(submitted[0].smsConsent, true);
+    assert.equal(row.sms_consent, 1);
+    assert.equal(row.sms_consent_version, hipower.leadForm.smsConsent.version);
+    assert.ok(row.sms_consent_at);
   });
 
   it('HiPower apex ignores posted pilot fields and cannot trigger contractor routing', async t => {

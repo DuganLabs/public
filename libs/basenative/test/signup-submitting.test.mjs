@@ -4,13 +4,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { landing } from '../src/render.js';
+import { landing, leadFormPage } from '../src/render.js';
 import { withBrand } from '../src/brand.js';
 
 const site = withBrand({ name: 'GreenPut', domain: 'greenput.com', source: 'greenput', headline: 'GreenPut', idea: 'x', brand: { primary: '#1d6b4f' } });
 
-function clientScript() {
-  const doc = String(landing(site, {}, { nonce: 'n' }));
+function clientScript(choices) {
+  const doc = choices ? String(leadFormPage({
+    ...site, privateForm: true, leadForm: { fields: ['phone'], smsConsent: { requireChoice: true, text: 'Text me.' } },
+  }, {}, { nonce: 'n', email: 'owner@example.com' })) : String(landing(site, {}, { nonce: 'n' }));
   const m = doc.match(/<script nonce="n">([\s\S]*?)<\/script>/);
   assert.ok(m, 'landing inlines the signup client script');
   const label = doc.match(/<button class="btn" type="submit"[^>]*>((?:[^<]|<(?!\/button>))*)<\/button>/);
@@ -169,8 +171,8 @@ test('a pending contact request has one submit and restores its own controls aft
 // client script against a mocked window.turnstile.
 const PROMPT = 'Complete the check above to continue.';
 
-function tsHarness({ late = false, ...options } = {}) {
-  const { src, label } = clientScript();
+function tsHarness({ late = false, choices, ...options } = {}) {
+  const { src, label } = clientScript(choices);
   const status = element({ className: 'status', textContent: '' });
   status.classList = { contains: (c) => String(status.className).split(/\s+/).includes(c) };
   const email = element({ value: 'synthetic+turnstile@example.com', checkValidity: () => true });
@@ -180,6 +182,10 @@ function tsHarness({ late = false, ...options } = {}) {
     email, consent, elements: {}, dataset: { sitekey: '1x00000000000000000000AA' }, action: '/api/lead',
     querySelector: (sel) => (sel === 'button[type="submit"]' ? button : null),
   });
+  if (choices) {
+    form.dataset.smsChoice = '';
+    form.elements.sms_consent = choices;
+  }
   form.replaceWith = () => {};
   const doc = {
     getElementById: (id) => ({ lead: form, status, 'joined-tpl': { content: { cloneNode: () => ({}) } } })[id] ?? null,
@@ -227,6 +233,44 @@ test('late widget load after the deadline waits for a new user submit', async ()
   assert.equal(h.calls.length, 0);
   await h.submit();
   assert.equal(h.calls.length, 1);
+});
+
+test('required text preference focuses an unanswered group and rejects edits while Turnstile waits', async () => {
+  let focused = false;
+  const yes = element({ value: 'yes', checked: false });
+  yes.focus = () => { focused = true; };
+  const no = element({ value: 'no', checked: false });
+  const choices = [yes, no];
+  const h = tsHarness({ choices, FormData: class extends FormData {
+    constructor(form) {
+      super();
+      if (form.consent.checked) this.set('consent', 'yes');
+      for (const option of choices) if (option.checked) this.append('sms_consent', option.value);
+    }
+  } });
+  await h.submit();
+  assert.ok(focused);
+  assert.equal(h.status.getAttribute('role'), 'alert');
+  assert.match(h.status.textContent, /Choose Yes or No/);
+  for (const el of choices) assert.equal(el.getAttribute('aria-invalid'), 'true');
+  yes.checked = true;
+  await yes.fire('change');
+  for (const el of choices) assert.equal(el.getAttribute('aria-invalid'), null);
+  assert.equal(h.status.textContent, '');
+  await h.focus();
+  await flush();
+  const pending = h.submit();
+  await flush();
+  yes.checked = false;
+  no.checked = true;
+  h.mock.response = 'local';
+  await pending;
+  assert.match(h.status.textContent, /nothing was sent/i);
+  assert.equal(h.calls.length, 0);
+  h.mock.response = 'fresh';
+  await h.submit();
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0].token, 'fresh');
 });
 
 for (const field of ['email', 'consent']) {
