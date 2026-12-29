@@ -15,6 +15,8 @@ Cloudflare’s stored Workflow step `Synthetic reader withdrawal and reconciliat
 
 ## Account coverage for F15 and F16
 
+The whole-account erasure proposal groups the signed export inventory by ownership, retention and product impact. [Owner decision](account-erasure-decision.md)
+
 Run `node tools/deploy/consumer-account-schema.mjs` against the checked-in schema. It uses a disposable SQLite catalog and reports 36 candidate platform tables from the current schema. Its inventory follows declared foreign keys and recognized account and subject columns. It includes linked customer work, payment records, requests, holds, passkey records, grants and reader choices. Use the output to review tenant and ownership joins, resolve application-only references, and establish export scope and retention for each applicable store.
 
 `services/leads/test/reviewed-dsar-erasure.test.mjs` calls the existing Leads Worker entrypoint and the unregistered account service on separate disposable databases. The Leads action requires `DSAR_ERASURE_SCOPE=isolated-synthetic`, a verified synthetic address, and the exact current case, subject, operator and approval. The SQL in `services/leads/rehearsal/001-reviewed-dsar-erasure.sql` belongs to the isolated rehearsal only. Both a failed audit insert and a rejected review roll back local writes. The service reads the matching commit and audit after a lost reply. Retries preserve later signups and reader choices. Held inquiries and cases with delivery history pause for reconciliation.
