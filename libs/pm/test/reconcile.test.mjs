@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempDisposableSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { reconcile, summary } from '../../../tools/pm/reconcile.mjs';
 import { product } from './fixtures.mjs';
 
@@ -25,6 +26,8 @@ test('reconciliation includes private edits, separates boards and never infers c
   card('a', 'T1', 'done', 'Published', '- pr: https://github.com/DuganLabs/public/pull/42\n');
   card('b', 'T1', 'blocked');
   card('a', 'T2', 'dropped');
+  // Closed on both sides, so this owner-closed card contributes only to the totals.
+  card('b', 'T2', 'done', 'Reviewed', '- closed_by: owner\n');
   git('add', '.');
   git('commit', '-qm', 'reference');
   const revision = git('rev-parse', 'HEAD');
@@ -42,6 +45,15 @@ test('reconciliation includes private edits, separates boards and never infers c
   ]);
   assert.equal(report.rows[0].titleChanged, true);
   assert.match(summary(report), /b\/T3 +idea -> absent/);
+  const cli = (...args) => execFileSync(process.execPath,
+    [fileURLToPath(new URL('../../../tools/pm/reconcile.mjs', import.meta.url)), '--ref=HEAD', ...args],
+    { cwd: root, encoding: 'utf8' });
+  const json = JSON.parse(cli('--json'));
+  assert.deepEqual(json.referenceClosed, { done: 2, dropped: 1 });
+  assert.equal(json.productionEvidence, 'not_assessed');
+  const text = cli();
+  assert.match(text, /Reference board totals.*2 done, 1 dropped/);
+  assert.match(text, /Production evidence not assessed/);
   assert.equal(git('status', '--porcelain'), before);
   card('a', 'T2', 'bogus');
   assert.throws(() => reconcile(root, 'HEAD'), /bogus/);
