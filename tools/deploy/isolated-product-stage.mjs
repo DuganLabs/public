@@ -77,10 +77,13 @@ export async function prepareStage(request, receipt) {
   const checkEmpty = async (id, sql) => {
     const probes = sql.filter(s => s.startsWith('CREATE TABLE ')).map(s => {
       const table = /^CREATE TABLE ([a-z_]+) /.exec(s)[1];
-      return 'SELECT EXISTS (SELECT 1 FROM "' + table + '" LIMIT 1) AS populated';
+      return 'EXISTS (SELECT 1 FROM "' + table + '" LIMIT 1)';
     });
-    const rows = await query(id, probes.join(' UNION ALL '));
-    assert.ok(rows.length === probes.length && rows.every(x => x.populated === 0), 'Expected empty synthetic tables');
+    // D1 allows at most five compound SELECT terms. Use a single scalar
+    // projection even for the ten game and thirteen treasury tables.
+    assert.ok(probes.length > 0);
+    const rows = await query(id, 'SELECT ' + probes.join(' + ') + ' AS populated');
+    assert.ok(rows.length === 1 && rows[0].populated === 0, 'Expected empty synthetic tables');
   };
   const plans = [];
   receipt.databases = {};
