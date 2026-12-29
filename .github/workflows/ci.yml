@@ -381,7 +381,15 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: pnpm --dir tools/audit exec playwright install --with-deps chromium
+      # The browser cache says nothing about the runner's OS packages.
+      # Check with this lockfile's Playwright before contacting apt mirrors.
+      - name: Prepare Chromium for affected end-to-end tests
+        timeout-minutes: 5
+        run: |
+          if ! pnpm --dir tools/audit exec playwright install-deps --dry-run chromium; then
+            pnpm --dir tools/audit exec playwright install-deps chromium
+          fi
+          pnpm --dir tools/audit exec playwright install chromium
       - name: Resolve Nx affected SHAs
         id: nx_shas
         continue-on-error: true
