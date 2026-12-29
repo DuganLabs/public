@@ -48,8 +48,17 @@ const mutable = {
 
 export async function tableCounts(db, tables) {
   if (!tables.length || tables.some(name => !/^[a-z][a-z0-9_]*$/.test(name))) throw new Error('Unexpected fixture table');
-  const { results } = await db.prepare(tables.map(name => `SELECT '${name}' AS name,count(*) AS n FROM ${name}`).join(' UNION ALL ')).all();
-  return Object.fromEntries(results.map(row => [row.name, row.n]));
+  const statements = [];
+  for (let start = 0; start < tables.length; start += 16) {
+    const group = tables.slice(start, start + 16).map(name => `'${name}',(SELECT count(*) FROM ${name})`);
+    statements.push(db.prepare(`SELECT json_object(${group.join(',')}) AS counts`));
+  }
+  const groups = await db.batch(statements);
+  const counts = Object.assign({}, ...groups.map(group => JSON.parse(group.results[0].counts)));
+  if (Object.keys(counts).length !== tables.length || tables.some(name => !Number.isSafeInteger(counts[name]))) {
+    throw new Error('Unexpected fixture row counts');
+  }
+  return counts;
 }
 
 export async function assertHistoricalRows(db, part, expected) {

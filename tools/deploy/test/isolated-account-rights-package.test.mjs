@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmdirSync, unlinkSync, writeFil
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
-import { fixtureStores, rightsScope, sqlFiles } from '../isolated-account-rights-contract.mjs';
+import { fixtureStores, rightsScope, sqlFiles, tableCounts } from '../isolated-account-rights-contract.mjs';
 import { checkRightsPreflight, historicalRightsTopology, historicalRightsVersions, rightsBaselines, rightsReceipt,
   rightsTopology, verifyRightsPackage } from '../isolated-account-rights-package.mjs';
 
@@ -103,4 +103,18 @@ test('a retained PR artifact grants no hosted dispatch and the workflow uses the
   assert.match(workflow, /node tools\/deploy\/build-worker\.mjs leads/);
   assert.match(workflow, /contents: read/);
   assert.doesNotMatch(workflow, /workflow_dispatch|environment:|secrets\.|deploy-production|CLOUDFLARE/);
+});
+
+test('the historical fixture count query stays within D1 compound SQL limits', async () => {
+  const tables = Object.keys(baselines.account.counts);
+  const db = { prepare: statement => statement, async batch(statements) {
+    assert.ok(statements.length > 1);
+    return statements.map(statement => {
+      assert.doesNotMatch(statement, /UNION/);
+      const names = [...statement.matchAll(/'([a-z0-9_]+)',\(SELECT count\(\)/g)].map(match => match[1]);
+      assert.ok(names.length <= 16);
+      return { results: [{ counts: JSON.stringify(Object.fromEntries(names.map(name => [name, baselines.account.counts[name]]))) }] };
+    });
+  } };
+  assert.deepEqual(await tableCounts(db, tables), baselines.account.counts);
 });

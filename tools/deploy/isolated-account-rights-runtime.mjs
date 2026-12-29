@@ -10,6 +10,7 @@ import { assertFixtureSchema, assertHistoricalRows, rightsScope } from './isolat
 
 globalThis.fetch = async () => { throw new Error('External transport disabled for account rights proof'); };
 const unavailable = () => new Response(null, { status: 404 });
+const denied = () => ({ status: 404, body: '' });
 export default { fetch: unavailable };
 
 const check = (value, label) => { if (!value) throw new Error('Account rights proof: ' + label); };
@@ -28,23 +29,24 @@ export class PrivateAccountRightsLeads extends WorkerEntrypoint {
   async run(request, fixture) {
     if (!bindings(this.env) || fixture?.run !== this.env.EXPECTED_RUN || fixture.source !== this.env.EXPECTED_SOURCE
       || !/^dsar_[a-f0-9]{16,64}$/.test(fixture.requestUid ?? '')
-      || !/^[a-zA-Z0-9+/]{43}=$/.test(fixture.key ?? '') || request.method !== 'POST') return unavailable();
+      || !/^[a-zA-Z0-9+/]{43}=$/.test(fixture.key ?? '') || request.method !== 'POST') return denied();
     const { origin, pathname, search } = new URL(request.url);
     const base = '/dsar/requests/' + fixture.requestUid + '/';
-    if (origin !== 'https://leads.internal' || search || !pathname.startsWith(base)) return unavailable();
+    if (origin !== 'https://leads.internal' || search || !pathname.startsWith(base)) return denied();
     const action = pathname.slice(base.length);
     const exportActions = ['export-snapshot', 'export-snapshot-check'];
     const erasureActions = ['account-erasure-plan', 'account-erasure-apply', 'account-erasure-finish'];
     const allowed = fixture.kind === 'export' ? exportActions : ['erase', 'held'].includes(fixture.kind) ? erasureActions : [];
-    if (!allowed.includes(action) || (fixture.auditFailure && action !== 'account-erasure-finish')) return unavailable();
+    if (!allowed.includes(action) || (fixture.auditFailure && action !== 'account-erasure-finish')) return denied();
     let db = this.env.LEADS_DB;
     if (fixture.auditFailure) {
       const { accountCommitId } = await request.clone().json();
-      if (!/^[a-f0-9-]{36}$/.test(accountCommitId ?? '')) return unavailable();
+      if (!/^[a-f0-9-]{36}$/.test(accountCommitId ?? '')) return denied();
       db = faultAtEnd(db, duplicateAudit, accountCommitId);
     }
-    return leadsProduct.fetch(request, { DB: db, CONSENT_ENC_KEY: fixture.key,
+    const response = await leadsProduct.fetch(request, { DB: db, CONSENT_ENC_KEY: fixture.key,
       DSAR_EXPORT_SCOPE: 'isolated-synthetic', DSAR_ERASURE_SCOPE: 'isolated-synthetic' }, this.ctx);
+    return { status: response.status, body: await response.text() };
   }
 }
 
@@ -96,8 +98,11 @@ async function proof(env) {
     await assertHistoricalRows(db, part, RIGHTS_BASELINE[part]);
   }
   const options = (fixture, auditFailure = false) => ({ scope: 'isolated-synthetic', db: account, ...fixture,
-    leads: { fetch: req => env.RIGHTS_LEADS.run(req, { kind: fixture.kind, requestUid: fixture.requestUid,
-      key: leads.CONSENT_ENC_KEY, source: env.EXPECTED_SOURCE, run: env.EXPECTED_RUN, auditFailure }) } });
+    leads: { async fetch(req) {
+      const response = await env.RIGHTS_LEADS.run(req, { kind: fixture.kind, requestUid: fixture.requestUid,
+        key: leads.CONSENT_ENC_KEY, source: env.EXPECTED_SOURCE, run: env.EXPECTED_RUN, auditFailure });
+      return new Response(response.body, { status: response.status });
+    } } });
   const now = Date.now();
   const exportCase = await seed({ account, leads, runner: env }, 'export', now);
   const signingKey = await crypto.subtle.generateKey({ name: 'HMAC', hash: 'SHA-256', length: 256 }, false, ['sign', 'verify']);
