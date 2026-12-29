@@ -235,19 +235,101 @@ test('late widget load after the deadline waits for a new user submit', async ()
   assert.equal(h.calls.length, 1);
 });
 
-test('required text preference focuses an unanswered group and rejects edits while Turnstile waits', async () => {
-  let focused = false;
-  const yes = element({ value: 'yes', checked: false });
-  yes.focus = () => { focused = true; };
-  const no = element({ value: 'no', checked: false });
-  const choices = [yes, no];
-  const h = tsHarness({ choices, FormData: class extends FormData {
+function requestHarness(choices, options = {}) {
+  return tsHarness({ choices, ...options, FormData: class extends FormData {
     constructor(form) {
       super();
       if (form.consent.checked) this.set('consent', 'yes');
       for (const option of choices) if (option.checked) this.append('sms_consent', option.value);
     }
   } });
+}
+
+for (const outcome of ['server error', 'timeout']) {
+  test('private request announces each phase, blocks duplicates and recovers after ' + outcome, { timeout: 5000 }, async () => {
+    const choices = [element({ value: 'yes', checked: false }), element({ value: 'no', checked: true })];
+    const timers = new Map();
+    const fire = (ms) => {
+      const timer = [...timers].find(([, delay]) => delay === ms)?.[0];
+      assert.ok(timer, 'expected a pending timer for ' + ms);
+      timers.delete(timer);
+      timer();
+    };
+    const started = Promise.withResolvers();
+    const reply = Promise.withResolvers();
+    const motion = outcome === 'server error';
+    let count = 0, spins = 0;
+    const h = requestHarness(choices, {
+      setTimeout(fn, ms) { timers.set(fn, ms); return fn; },
+      clearTimeout(fn) { timers.delete(fn); },
+      matchMedia: (q) => ({ matches: motion && q === '(prefers-reduced-motion: no-preference)' }),
+      fetch(url, { method, signal, body }) {
+        count++;
+        started.resolve({ method, body });
+        if (count > 1) return json(200, { ok: true });
+        signal.addEventListener('abort', () => reply.reject(new Error('aborted')));
+        return reply.promise;
+      },
+    });
+    h.button.prepend = (spinner) => {
+      assert.equal(spinner.className, 'spin');
+      assert.equal(spinner.getAttribute('aria-hidden'), 'true');
+      spins++;
+    };
+    const pending = h.submit();
+    assert.equal(h.button.textContent, 'Verifying…');
+    assert.equal(h.button.disabled, true);
+    assert.equal(h.button.getAttribute('aria-busy'), 'true');
+    assert.equal(h.status.getAttribute('role'), 'status');
+    assert.equal(h.status.getAttribute('aria-live'), 'polite');
+    assert.match(h.status.textContent, /Verifying/);
+    await h.submit();
+    fire(7000);
+    assert.match(h.status.textContent, /Nothing has been sent/);
+    await sleep(15);
+    h.cb('before-interactive-callback');
+    assert.equal(h.status.textContent, PROMPT);
+    h.cb('after-interactive-callback');
+    assert.equal(h.button.textContent, 'Verifying…');
+    assert.equal(count, 0);
+    h.mock.response = 'fresh';
+    const { method, body } = await started.promise;
+    assert.equal(method, 'POST');
+    assert.equal(body.get('sms_consent'), 'no');
+    assert.equal(h.button.textContent, 'Sending request…');
+    assert.match(h.status.textContent, /Sending your request/);
+    assert.equal(spins, motion ? 2 : 0);
+    const controls = [h.button, h.email, h.consent, ...choices];
+    assert.ok(controls.every((el) => el.disabled));
+    await h.submit();
+    assert.equal(count, 1);
+    fire(7000);
+    assert.match(h.status.textContent, /Still waiting for confirmation/);
+    if (outcome === 'timeout') fire(30000);
+    else reply.resolve(json(503, { ok: false, message: 'Please try again.' }));
+    await pending;
+    assert.equal(count, 1);
+    assert.equal(h.status.getAttribute('role'), 'alert');
+    assert.match(h.status.textContent, outcome === 'timeout' ? /Check Leads before trying again/ : /Please try again/);
+    assert.equal(h.button.textContent, h.label);
+    assert.equal(h.button.getAttribute('aria-busy'), 'false');
+    assert.ok(controls.every((el) => !el.disabled));
+    assert.ok(choices[1].checked);
+    assert.equal(timers.size, 0);
+    h.mock.response = 'retry';
+    await h.submit();
+    assert.equal(count, 2);
+    assert.equal(timers.size, 0);
+  });
+}
+
+test('required text preference focuses an unanswered group and rejects edits while Turnstile waits', async () => {
+  let focused = false;
+  const yes = element({ value: 'yes', checked: false });
+  yes.focus = () => { focused = true; };
+  const no = element({ value: 'no', checked: false });
+  const choices = [yes, no];
+  const h = requestHarness(choices);
   await h.submit();
   assert.ok(focused);
   assert.equal(h.status.getAttribute('role'), 'alert');
