@@ -68,13 +68,18 @@ function wilson(k, n) {
   const width = (z / d) * Math.sqrt(p * (1 - p) / n + z ** 2 / (4 * n ** 2));
   return [Math.max(0, center - width), Math.min(1, center + width)];
 }
+function sourceOutcomes() {
+  return { quotes: 0, qualifiedBookings: 0, knownInvoiceOutcomes: 0, unknownInvoiceOutcomes: 0, verifiedNetCents: 0 };
+}
 function emptyArm() {
   return { exposures: 0, quotes: 0, qualifiedBookings: 0, validationIssues: 0, accessibilityIssues: 0,
     knownInvoiceOutcomes: 0, unknownInvoiceOutcomes: 0, positiveNetInvoices: 0, zeroNetInvoices: 0,
-    verifiedNetCents: 0, source: { direct: 0, campaign: 0, unknown: 0 }, durations: [] };
+    verifiedNetCents: 0, source: { direct: 0, campaign: 0, unknown: 0 }, outcomesBySource: { direct: sourceOutcomes(), campaign: sourceOutcomes(), unknown: sourceOutcomes() }, durations: [] };
 }
 function finishArm({ durations, ...arm }) {
-  return { ...arm, quoteCompletionRate: arm.exposures ? arm.quotes / arm.exposures : null,
+  const outcomesBySource = Object.fromEntries(Object.entries(arm.outcomesBySource).map(([source, rollup]) =>
+    [source, { ...rollup, verifiedNetCents: rollup.knownInvoiceOutcomes ? rollup.verifiedNetCents : null }]));
+  return { ...arm, outcomesBySource, quoteCompletionRate: arm.exposures ? arm.quotes / arm.exposures : null,
     qualifiedBookingRate: arm.exposures ? arm.qualifiedBookings / arm.exposures : null,
     // A known zero is distinguishable from no verified financial outcomes.
     verifiedNetCents: arm.knownInvoiceOutcomes ? arm.verifiedNetCents : null,
@@ -179,19 +184,25 @@ export function evaluateHiPowerLearning(input, scope) {
     const a11y = events.get("accessibilityIssue");
     requireRule((!val || val.at > exposure.at) && (!a11y || a11y.at > exposure.at), "issue before exposure");
     const arm = arms[grants.get(sessionId).assignment];
+    const source = arm.outcomesBySource[exposure.source];
     arm.exposures++;
     arm.source[exposure.source]++;
     arm.quotes += Number(Boolean(q));
+    source.quotes += Number(Boolean(q));
     arm.validationIssues += Number(Boolean(val));
     arm.accessibilityIssues += Number(Boolean(a11y));
     if (!b) continue;
     arm.qualifiedBookings++;
+    source.qualifiedBookings++;
     arm.durations.push(b.at - exposure.at);
     if (!i || i.paymentState === "unknown") {
       arm.unknownInvoiceOutcomes++;
+      source.unknownInvoiceOutcomes++;
       continue;
     }
     arm.knownInvoiceOutcomes++;
+    source.knownInvoiceOutcomes++;
+    source.verifiedNetCents += i.netPaidCents;
     arm.verifiedNetCents += i.netPaidCents;
     if (i.netPaidCents > 0) arm.positiveNetInvoices++;
     else arm.zeroNetInvoices++;
@@ -217,7 +228,7 @@ export function evaluateHiPowerLearning(input, scope) {
       observation: "synthetic validation and accessibility issue counts by variant",
       hypothesis: "clearer charger details reduce intake friction",
       variant: plan.treatment,
-      publication: { ...review, scope: "synthetic" },
+      publication: { reviewedAt: review.reviewedAt, publishedAt: review.publishedAt, rollbackAt: review.rollbackAt, scope: "synthetic" },
       decision: "retain-baseline", // This evaluator cannot promote even a statistically favorable simulation.
       reason: accessibilityRegression ? "accessibility-guardrail" : "synthetic-only",
     },
