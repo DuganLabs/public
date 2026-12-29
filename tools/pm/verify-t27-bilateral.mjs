@@ -20,6 +20,6 @@ await report.check('Staff booking, receiver rates, retries, pauses and reversals
   () => runPilotSuite('fees'));
 await report.check('Automatic saved-card collection on a staged self-booking (isolated Worker fixtures)',
   () => runPilotSuite('journey'));
-await report.check('Named GreenPut booking has one collected receiver fee and no deposit',
+await report.check('Named booking matches one reviewed test-mode merchant PaymentIntent and no deposit',
   () => checkPilotSettlement(process.argv.slice(2)));
 process.exitCode = report.finish();
