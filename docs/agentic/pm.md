@@ -78,6 +78,34 @@ Run `node --test services/tenant-site/test/pm-mirror.test.mjs services/tenant-si
 after generating the boards. The flag is off by default. Live migration,
 import, writer fencing, cutover and rollback require separate review.
 
+#### P5 handoff contract for task cards
+
+The [offline rehearsal](../../services/tenant-site/test/pm-authority.test.mjs)
+models one writer grant per tenant. Each transition compares the current
+phase, generation, mirror version, Git SHA and task digest, then increments
+the generation. The original mirror epoch stays at 1 throughout the test.
+
+| Phase | Allowed operation | Condition for leaving |
+| --- | --- | --- |
+| Git | Admit and merge card proposals | Stop admission, drain or reject pending changes and pin the final revision. |
+| Frozen | Import only that revision | Verify the immutable event, projection and Markdown round-trip against the pinned digest. |
+| D1 | Exercise the synthetic EI lease and receipt | Fence D1 writes before exporting. |
+| Export | Read cards and the full board list | Verify the restored definitions before granting Git a new generation. |
+
+Run `node --test services/tenant-site/test/pm-authority.test.mjs` after
+generating the boards. The fixture uses the owner action handler with a
+simulated PR client and ref update. Its SQLite guards exist only in memory.
+It checks normalized card parity, including empty boards, with no intervening
+D1 card edits. A changed projection keeps both writers fenced. A later D1
+editor would need a verified export of its latest committed revision.
+
+The missing live boundary is enforcement at the Git ref update for
+`apps/*/pm/cards/*.md`. Owner actions, CLI writes, merge-proof automation
+and manual PRs must share the fence, including changes admitted before
+the freeze. A prior green PR check can become stale. D1 writes must bind
+the same generation in the mutation and persist it on every claim. Briefs,
+product files and epics remain in Git.
+
 ### Cards: `apps/<app>/pm/cards/<ID>.md` (one file per card)
 
 ```md
