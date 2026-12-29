@@ -61,7 +61,7 @@ export function operatorByline(c) {
   return `${c.name} is operated by ${c.legalName}, a sole proprietorship`;
 }
 
-function orgJsonLd(c) {
+export function orgJsonLd(c) {
   if (!c.legalName) return '';
   const payload = JSON.stringify({
     '@context': 'https://schema.org',
@@ -69,7 +69,7 @@ function orgJsonLd(c) {
     name: c.name,
     legalName: c.legalName,
     url: `https://${c.domain}`,
-  });
+  }).replaceAll('<', '\\u003c');
   return `<script type="application/ld+json">${payload}</script>`;
 }
 
@@ -606,11 +606,12 @@ function serviceTerms(c) {
   <p>By using the site you agree to these terms and our <a href="/privacy">Privacy policy</a>.</p>`;
 }
 
-export function publishedNotice(c, key) {
+export function publishedNotice(c, key, hasTerms = false) {
   if (key === 'privacy') return privacyNotice(c, false);
   if (key !== 'terms') return '';
   // Only sites with a legalName previously published the standard terms.
   if (c.legalName) return serviceTerms(c);
+  if (hasTerms) return html`<p>These terms cover text confirmations for ${c.name} service requests. See our <a href="/privacy">Privacy policy</a> for how we use your information.</p>`;
   return html`<p>${c.name} has not published separate terms of service on this page.</p>
     <p>For information about signing up and managing your data, see the <a href="/privacy">Privacy policy</a>.</p>`;
 }

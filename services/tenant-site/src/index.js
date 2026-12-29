@@ -22,6 +22,7 @@ import { publicArchive } from './archive.js';
 import { householdPublic, householdComingSoon } from './household-public.js';
 import { documentationHost } from './documentation-host.js';
 import { matchShowcase, photoResponse, waitlistManifest } from './showcase.js';
+import { greenputContact, requestNotice } from './public-contact.js';
 import {
   renderPublicPreview,
   renderSitePage,
@@ -940,6 +941,9 @@ export function createTenantSiteWorker({
       const ownerMount = OWNER_MOUNTS[siteId] ?? '';
       const notice = (pathname === '/privacy' || pathname === '/terms') && portfolio;
       const waitlist = portfolio && pathname === '/' && homePage?.template === 'LandingPage';
+      // portfolioContent already requires both the exact site and its public apex.
+      const operator = siteId === 'greenput' && portfolio?.legalName ? portfolio : null;
+      const contact = operator && isRead && pathname === '/contact';
       const joinedNote = waitlist && turnstileSiteKey && tenantDescriptor.signup.doubleOptIn?.enabled
         ? { title: 'Check your inbox', text: 'If you received a 6-digit code, enter it below to confirm your email.', code: true }
         : null;
@@ -951,7 +955,7 @@ export function createTenantSiteWorker({
         : undefined;
       const hooks = {
         leadFormAction: '/api/lead',
-        turnstileSiteKey,
+        turnstileSiteKey: contact ? '' : turnstileSiteKey,
         consentVersion: CONSENT_VERSION,
         // The public consent layer renders one settings link with a no-script fallback.
         onPrivacySettingsHref: ownerHost ? '/cookie-settings' : undefined,
@@ -960,11 +964,17 @@ export function createTenantSiteWorker({
         pageAppearance: !ownerHost,
         publicGlass,
         siteIcons: canonicalIconIdentity,
-        ...(notice ? { legalBody: key => publishedNotice(notice, key) } : {}),
+        ...(operator && (waitlist || notice || contact) ? { operator } : {}),
+        ...(notice ? {
+          legalBody: key => publishedNotice(notice, key, siteId === 'hipowerinc'),
+          legalSections: key => requestNotice(siteId, key),
+        } : {}),
         ...(waitlist ? { privacyLinkPrefix: 'See our ', showcase, leadError, joinedNote } : {}),
         legalDocs: [
           { label: 'Privacy', href: '/privacy' },
           { label: 'Terms', href: '/terms' },
+          ...(operator ? [{ label: 'Contact', href: '/contact' }] : []),
+          ...(notice && siteId === 'hipowerinc' ? [{ label: 'SMS support', href: 'https://greenput.com/contact' }] : []),
         ],
         ...renderHooks,
       };
@@ -1015,14 +1025,14 @@ export function createTenantSiteWorker({
         }
         const releasedCollection = archive?.shelf || publishedCollections.get(pathname) || (releasedSite && /^\/(authors|categories)\//.test(pathname) ? collectionManifest(manifest,pathname,{registry,now}) : null);
         const releasedArticle = releasedSite && editorialRecord(manifest.pages.find(page => page.path === pathname), siteId, { now, manifest });
-        if (portfolio && !waitlist && !releasedArticle && !releasedCollection && !(notice && manifest.pages.some(page =>
+        if (portfolio && !waitlist && !contact && !releasedArticle && !releasedCollection && !(notice && manifest.pages.some(page =>
           page.path === pathname && page.template === 'LegalProsePage'))) {
           throw new Error('Unavailable during prelaunch');
         }
         editorialPage = Boolean(releasedCollection || releasedArticle);
         listedEditorial = Boolean(releasedCollection || releasedArticle && !releasedArticle.unlisted && !manifest.pages.find(page=>page.path==='/')?.meta?.noindex);
         directoryFilter = Boolean(releasedCollection && ((pathname === '/directory' && siteId === 'visitnorthwood') || (pathname === '/articles' && siteId === 'boxsized')));
-        let published = releasedCollection || (releasedArticle ? articleView(manifest,pathname,{now}) : null) || (waitlist
+        let published = contact ? greenputContact(manifest) : releasedCollection || (releasedArticle ? articleView(manifest,pathname,{now}) : null) || (waitlist
           ? waitlistManifest(manifest, homePage, tenantDescriptor.consentText.signup, showcase)
           : notice ? { ...manifest, header: { links: [] }, footer: {} } : manifest);
         const publishChannels=channels && (listedEditorial || waitlist);

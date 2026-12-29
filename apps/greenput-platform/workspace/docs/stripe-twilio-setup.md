@@ -112,22 +112,22 @@ until the pilot is ready for live charges).
 Twilio rejected the business profile with 18601: the association between
 the registered business name and the website could not be verified.
 
-The public operator line is config. `OPERATOR_LEGAL_NAME` defaults to
-**Greenput LLC** and `OPERATOR_MAILING_ADDRESS` is empty
-(`apps/marketing/src/worker/geo/entity.ts`). The marketing site shows
-"Operated by Greenput LLC" and the contact form, with no personal name
-and no street. That line is on the footer, `/contact`, `/privacy`, and
-`/terms`. Organization JSON-LD `legalName` is the same constant.
-`llms.txt` has no address and no personal name. A home street or a
-personal legal name must not be written into those constants, the HTML,
-or the schema.
+The public GreenPut waitlist runs on the shared tenant-site Worker.
+Its sole proprietor byline and Organization JSON-LD use the existing
+`legalName` in `services/tenant-site/tenants/greenput/content.json`.
+Keep it aligned with `OPERATOR_LEGAL_NAME` in
+`apps/marketing/src/worker/geo/entity.ts`. The public
+[contact page](https://greenput.com/contact) uses the business support
+email from that same module. Keep private contact details and registration
+records out of the site, source and logs.
 
-SMS copy on those two pages covers the only messages this product sends:
-one-time login and verification codes, and lead notifications. Both pages
-say frequency varies, message and data rates may apply, STOP opts out,
-HELP gets help, consent is not a condition of purchase, and mobile
-numbers are not shared for third-party marketing.
+Before resubmission, check the rendered [waitlist](https://greenput.com/),
+[privacy policy](https://greenput.com/privacy) and
+[terms of service](https://greenput.com/terms) against the registered
+operator. The HiPowerInc request program also has its own
+[privacy policy](https://hipowerinc.com/privacy) and
+[SMS terms](https://hipowerinc.com/terms). The optional text confirms a
+service request. Joining a waitlist does not authorize SMS.
 
-Resubmitting the Twilio profile is manual, and only after this marketing
-Worker is deployed so https://greenput.com actually serves the new pages.
-This change does not deploy and does not send SMS.
+Verify the public pages after the tenant-site release. Updating the pages
+does not submit or approve a Twilio registration or enable sending.
