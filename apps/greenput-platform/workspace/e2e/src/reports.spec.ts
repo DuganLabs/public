@@ -23,11 +23,15 @@ const mockUser = {
 const mockRevenue = {
   data: {
     period: 'month',
-    from: '2025-04-01',
-    to: '2026-04-01',
-    byPeriod: [{ period: '2025-12', revenue: 75000, job_count: 8 }],
+    from: '2026-01-01',
+    to: '2026-12-31',
+    byPeriod: Array.from({ length: 12 }, (_, i) => ({
+      period: `2026-${String(i + 1).padStart(2, '0')}`,
+      revenue: (i + 1) * 10000,
+      job_count: i + 1,
+    })),
     byServiceType: [],
-    summary: { totalRevenue: 75000, jobCount: 8, averageJobValue: 9375 },
+    summary: { totalRevenue: 780000, jobCount: 78, averageJobValue: 10000 },
     topCustomers: [],
   },
 };
@@ -141,10 +145,80 @@ test.describe('Reports Page', () => {
     });
   }
 
-  test('should display revenue data when loaded', async ({ page }) => {
-    await page.goto('/reports', { waitUntil: 'load', timeout: 30000 });
-    // Page should render without errors
-    await expect(page.locator('h1')).toBeVisible({ timeout: 15000 });
+  for (const width of [320, 1440]) {
+    test(`scales revenue on a single baseline at ${width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 852 });
+      await page.goto('/reports');
+      const chart = page.getByRole('img', { name: 'Revenue by period' });
+      const bars = chart.locator('[data-bn-bar-fill]');
+      await expect(bars).toHaveCount(12);
+      await page.evaluate(() => document.fonts.ready);
+      const boxes = await bars.evaluateAll((nodes) =>
+        nodes.map((bar) => {
+          const { bottom, height } = bar.getBoundingClientRect();
+          return { bottom, height };
+        }),
+      );
+      const peak = boxes[11]!;
+      expect(peak.height).toBeGreaterThan(100);
+      for (const [i, bar] of boxes.entries()) {
+        expect(Math.abs(bar.bottom - peak.bottom)).toBeLessThan(1);
+        expect(
+          Math.abs(bar.height - (peak.height * (i + 1)) / 12),
+        ).toBeLessThan(1);
+      }
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+    });
+  }
+
+  test('the revenue chart scrolls by keyboard on a phone-sized screen', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 852 });
+    await page.goto('/reports');
+    const chart = page.getByRole('img', { name: 'Revenue by period' });
+    const last = chart.getByText('2026-12');
+    await expect(last).toBeAttached();
+    await chart.focus();
+    await chart.press('ArrowRight');
+    await expect
+      .poll(() => chart.evaluate((el) => el.scrollLeft))
+      .toBeGreaterThan(0);
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+  });
+
+  test('enlarged text leaves room for pipeline bars and all four tabs', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 852 });
+    await page.goto('/reports');
+    await page.addStyleTag({
+      content: ':root { font-size: 200% !important; }',
+    });
+    await page.getByRole('tab', { name: 'Pipeline' }).click();
+    const stages = page.locator('[data-bn-funnel-bar]');
+    await expect(stages).toHaveCount(4);
+    await page.evaluate(() => document.fonts.ready);
+    expect(
+      await stages.evaluateAll((bars) =>
+        bars.every((bar) => bar.clientWidth > 0),
+      ),
+    ).toBe(true);
+    expect(
+      await page
+        .getByRole('tab')
+        .evaluateAll((tabs) =>
+          tabs.every((tab) => tab.scrollWidth <= tab.clientWidth + 1),
+        ),
+    ).toBe(true);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320);
   });
 
   test('should show error state when API fails', async ({ page }) => {

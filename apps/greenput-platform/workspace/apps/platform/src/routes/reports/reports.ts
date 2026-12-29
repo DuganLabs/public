@@ -50,11 +50,18 @@ const TABS: ReadonlyArray<{ value: TabName; label: string }> = [
 ];
 
 const REPORTS_SHEET = defineSheet(`
+[data-bn-route="reports"] {
+  container: reports / inline-size;
+}
 [data-bn-bar-chart] {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr));
+  /* Stretch every bar over the same plot height so percentage fills have
+     a definite basis. Keep all periods on one baseline even on a phone. */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  overflow-x: auto;
   gap: var(--gp-space-2);
-  align-items: end;
   height: 14rem;
   padding: var(--gp-space-3);
   background: var(--gp-surface);
@@ -63,7 +70,7 @@ const REPORTS_SHEET = defineSheet(`
 }
 [data-bn-bar] {
   display: grid;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: var(--gp-space-1);
   align-items: end;
   text-align: center;
@@ -74,6 +81,7 @@ const REPORTS_SHEET = defineSheet(`
   min-height: 2px;
 }
 [data-bn-bar] [data-bn-bar-label] {
+  white-space: nowrap;
   font-size: var(--gp-text-xs);
   color: var(--gp-text-muted);
 }
@@ -120,6 +128,22 @@ const REPORTS_SHEET = defineSheet(`
   margin: 0;
   font-family: var(--gp-font-display);
   font-size: var(--gp-text-2xl);
+  overflow-wrap: anywhere;
+}
+/* At large text sizes the stage name and count can exhaust the entire
+   row. Give the bar its own row before it collapses to zero width. */
+@container reports (max-width: 16rem) {
+  [data-bn-segmented="balanced"] > [role="tab"] { grid-column: 1 / -1; }
+  [data-bn-summary] { grid-template-columns: minmax(0, 1fr); }
+  [data-bn-summary-card] dt { overflow-wrap: anywhere; }
+  [data-bn-funnel-stage] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--gp-space-1);
+  }
+  [data-bn-funnel-bar] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }
 `);
 
@@ -347,6 +371,10 @@ function renderRevenuePanel(
     'data-bn-bar-chart': '',
     role: 'img',
     'aria-label': 'Revenue by period',
+    'aria-description': data.byPeriod
+      .map((p) => `${p.period}: ${formatCurrency(p.revenue / 100)}`)
+      .join(', '),
+    tabindex: data.byPeriod.length ? '0' : null,
   });
   for (const point of data.byPeriod) {
     const heightPct = (point.revenue / max) * 100;
@@ -357,7 +385,7 @@ function renderRevenuePanel(
         el('div', {
           'data-bn-bar-fill': '',
           style: `height: ${heightPct}%`,
-          title: `${formatCurrency(point.revenue / 100)} (${point.job_count} jobs)`,
+          title: `${formatCurrency(point.revenue / 100)} (${point.job_count} ${point.job_count === 1 ? 'job' : 'jobs'})`,
         }),
         el('span', { 'data-bn-bar-label': '' }, point.period),
       ),
