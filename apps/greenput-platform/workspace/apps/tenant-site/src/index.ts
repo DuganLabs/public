@@ -13,7 +13,7 @@ import {
   tenantScript,
 } from './render';
 import { renderProposalPage } from './proposal';
-import { minifyCss } from '@greenput/shared/design';
+import { greenputFavicon, minifyCss } from '@greenput/shared/design';
 import {
   DEPOSIT_PATH,
   INVOICE_PATH,
@@ -110,8 +110,7 @@ interface AvailabilityRow {
   is_open: number;
 }
 
-// The org leaf, not a generic tick — same mark the platform and greenput.com
-// use, so a contractor's tab reads as part of one family.
+// Preserve the existing contractor and custom-domain fallback.
 const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="5" fill="#0F0E0C"/><path d="M19.22 4.69C19.22 4.69 12.66 4.22 8.91 7.97C5.16 11.72 4.69 17.81 4.69 19.22C6.56 19.22 12.66 18.75 16.41 15C20.16 11.25 19.22 4.69 19.22 4.69Z" fill="#4EAF7C"/><path d="M18.28 5.63L6.56 18.75" stroke="#0F0E0C" stroke-width="0.66" stroke-linecap="round"/></svg>`;
 
 interface SecurityHeaderOptions {
@@ -544,8 +543,16 @@ const site = {
     // Per-request nonce for the page's inline JSON-LD.
     const nonce = crypto.randomUUID().replace(/-/g, '');
 
-    // Serve favicon inline
-    if (pathname === '/favicon.svg' || pathname === '/favicon.ico') {
+    // The wildcard reaches app.greenput.com before Pages. Let the reserved
+    // origin below serve its own icons, including legacy paths and queries.
+    const isDemoHost = url.hostname === 'demo.greenput.com';
+    if (isDemoHost) {
+      const icon = greenputFavicon(request);
+      if (icon) return icon;
+    } else if (
+      url.hostname !== 'app.greenput.com' &&
+      (pathname === '/favicon.svg' || pathname === '/favicon.ico')
+    ) {
       return new Response(FAVICON_SVG, {
         headers: {
           'Content-Type': 'image/svg+xml',
@@ -641,7 +648,7 @@ const site = {
     //       demo.greenput.com served another contractor's site and filed
     //       the leads it captured into that other workspace.
     // A host that matches neither gets the same branded 404 either way.
-    let workspace: WorkspaceRow | null;
+    let workspace: WorkspaceData | null;
     let matchedViaSubdomain = false;
 
     if (!isGreenputHost(url.hostname)) {
@@ -720,6 +727,7 @@ const site = {
         );
       }
 
+      if (isDemoHost) workspace.greenputIcons = true;
       matchedViaSubdomain = true;
     }
 

@@ -29,7 +29,7 @@ import {
   validateSiteManifest,
 } from '@duganlabs/basenative';
 import { baseSecurityHeaders, htmlHeaders, json } from '@duganlabs/basenative/headers';
-import { hasMark, faviconSvg } from '@duganlabs/basenative/logo';
+import { hasMark, faviconSvg, greenputIconPath } from '@duganlabs/basenative/logo';
 import { favicon, faviconIco } from '@duganlabs/basenative/site';
 import { withBrand } from '@duganlabs/basenative/brand';
 import { requireOwner } from '@duganlabs/basenative/auth/access';
@@ -687,8 +687,12 @@ export function createTenantSiteWorker({
         && Boolean(portfolioContent(siteId, tenantDescriptor.domain))
         && ((entry.role === 'public_apex' && hostname === tenantDescriptor.domain) ||
           (entry.role === 'private_owner' && hostname === `private.${tenantDescriptor.domain}`));
-      // Branded favicon SVG/ICO and robots.txt parity.
-      if (isRead && pathname === '/favicon.svg') {
+      // Resolve cache-busting aliases only for GreenPut's own registered hosts.
+      // These public bytes must also win over the private marketing upstream.
+      const iconPath = canonicalIconIdentity && siteId === 'greenput'
+        ? greenputIconPath(pathname) : pathname;
+      if (iconPath !== pathname && (!isRead || url.search)) return json({ ok: false, error: 'not-found' }, 404);
+      if (isRead && iconPath === '/favicon.svg') {
         return new Response(method === 'HEAD' ? null : hasMark(branded) ? faviconSvg(branded) : favicon(branded), {
           headers: {
             'content-type': 'image/svg+xml; charset=utf-8',
@@ -698,11 +702,11 @@ export function createTenantSiteWorker({
           },
         });
       }
-      const icon = isRead && canonicalIconIdentity && !url.search && siteIcon(siteId, pathname);
-      if (icon || (isRead && pathname === '/favicon.ico')) {
+      const icon = isRead && canonicalIconIdentity && !url.search && siteIcon(siteId, iconPath);
+      if (icon || (isRead && iconPath === '/favicon.ico')) {
         return new Response(method === 'HEAD' ? null : icon || faviconIco(branded), {
           headers: {
-            'content-type': pathname.endsWith('.ico') ? 'image/x-icon' : 'image/png',
+            'content-type': iconPath.endsWith('.ico') ? 'image/x-icon' : 'image/png',
             'cache-control': 'public, max-age=86400',
             ...baseSecurityHeaders(),
           },

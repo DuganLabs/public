@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { greenputIconPath } from '@duganlabs/basenative/logo';
 import { launchBrowser } from '../../../tools/audit/visual-qa.mjs';
 import { compiledWorker, fingerprint } from './_compiled-worker.mjs';
 import { layouts } from './_portfolio-evidence.mjs';
@@ -105,7 +106,7 @@ test('owner can reach scoped tools from the canonical GreenPut workspace directo
     const unexpected=()=>assert.fail('Unexpected provider request');
     Object.assign(local.env,{LEADS:{fetch:unexpected},GREENPUT_DB:{prepare:unexpected},STUDIO_USAGE:{get:unexpected}});
     const before=local.db.prepare('SELECT total_changes() AS count').get().count;
-    const {page,blocked,navigations,capture}=await localPage(browser,t,worker,local.env,origin,local.owner,path=>assets(path)||['/','/workspaces','/projects'].includes(path));
+    const {page,blocked,navigations,capture}=await localPage(browser,t,worker,local.env,origin,local.owner,path=>assets(greenputIconPath(path))||['/','/workspaces','/projects'].includes(path));
     const response=await page.goto(origin+'/workspaces');assert.equal(response.status(),200);
     assert.match(response.headers()['cache-control'],/no-store/);
     assert.equal(await page.getByRole('heading',{name:'Workspaces',exact:true}).count(),1);

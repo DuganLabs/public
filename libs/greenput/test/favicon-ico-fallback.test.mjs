@@ -1,11 +1,12 @@
 // duganlabs T12 (F10): /favicon.ico is the fallback for browsers that pick the ICO (Chrome, light and
-// dark) or ignore media on rel=icon. It must be a mid-contrast neutral, never black-on-dark.
+// dark) or ignore media on rel=icon. Use a neutral glyph or GreenPut's outlined mint tile.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { registerHooks } from 'node:module';
 import { contrast, TAB_LIGHT, TAB_DARK } from '@duganlabs/basenative/brand';
+import { GREENPUT_FAVICON_PATH, GREENPUT_ICO_PATH } from '@duganlabs/basenative/logo';
 import { appDir, siteNames } from '../../../tools/deploy/app-dir.mjs';
 
 registerHooks({
@@ -18,7 +19,7 @@ registerHooks({
 const SITES = ['basenative', 'boxsized', 'duganlabs', 'greenput', 'hipowerinc', 'pendingbusiness', 't4bs', 'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd'];
 const brandIco = (app) => appDir(app) + '/brand/favicon.ico';
 
-/** Decode the PNG entries of an ICO into { size, pixels: [[r, g, b, a], ...] }. */
+/** Decode each ICO entry, retaining the original PNG bytes as well as RGBA pixels. */
 function icoEntries(buf) {
   assert.equal(buf.readUInt16LE(2), 1, 'ICO type');
   const n = buf.readUInt16LE(4);
@@ -69,7 +70,7 @@ function icoEntries(buf) {
       for (let x = 0; x < stride; x += 4) pixels.push([line[x], line[x + 1], line[x + 2], line[x + 3]]);
       prev = line;
     }
-    out.push({ size, pixels });
+    out.push({ size, pixels, png });
   }
   return out;
 }
@@ -87,8 +88,8 @@ test('the site list matches the generated brand directories', () => {
   assert.deepEqual([...withBrand].sort(), [...SITES].sort());
 });
 
-test('every favicon.ico is a mid-contrast neutral: R = G = B, >= 3:1 on both #ffffff and #1f1f1f, never black', async () => {
-  const { FAVICON_ICO_NEUTRAL } = await import('../../../tools/brand/lib.mjs');
+test('ICO fallback is a legible GreenPut tile or mid-contrast neutral on both light and dark tabs', async () => {
+  const { FAVICON_ICO_NEUTRAL, png } = await import('../../../tools/brand/lib.mjs');
   assert.match(FAVICON_ICO_NEUTRAL, /^#[0-9a-f]{6}$/);
   assert.ok(contrast(FAVICON_ICO_NEUTRAL, TAB_LIGHT) >= 3, 'neutral on light tab');
   assert.ok(contrast(FAVICON_ICO_NEUTRAL, TAB_DARK) >= 3, 'neutral on dark tab');
@@ -97,9 +98,21 @@ test('every favicon.ico is a mid-contrast neutral: R = G = B, >= 3:1 on both #ff
   for (const app of SITES) {
     const entries = icoEntries(readFileSync(brandIco(app)));
     assert.ok(entries.length >= 2, app + ' ICO entries');
-    for (const { size, pixels } of entries) {
+    for (const { size, pixels, png: bytes } of entries) {
       const solid = pixels.filter((p) => p[3] >= 250);
       assert.ok(solid.length > 20, app + ' ' + size + 'px has a visible mark');
+      if (app === 'greenput') {
+        assert.ok(bytes.equals(png(readFileSync(appDir(app) + '/brand/favicon.svg', 'utf8'), size)), size + 'px GP raster');
+        const colors = solid.map(hex);
+        const mint = '#6ee7b7', ink = '#0c0c0e', edge = '#0b6b45';
+        // Check visible areas of all three colors even at 16 px.
+        for (const color of [mint, ink, edge]) {
+          assert.ok(colors.filter(c => c === color).length >= size * size * 0.1, size + 'px ' + color);
+        }
+        assert.ok(contrast(ink, mint) >= 4.5 && contrast(edge, mint) >= 3);
+        assert.ok(contrast(edge, TAB_LIGHT) >= 3 && contrast(mint, TAB_DARK) >= 3);
+        continue;
+      }
       for (const p of pixels.filter((px) => px[3] > 0)) {
         assert.ok(p[0] === p[1] && p[1] === p[2], app + ' ' + size + 'px pixel ' + hex(p) + ' is not neutral (R = G = B)');
       }
@@ -126,13 +139,20 @@ test('brand:build is byte-deterministic: two builds give identical favicon.ico a
   }
 });
 
-test('rel=icon tags: SVG and light/dark media PNGs first, /favicon.ico last as alternate icon', async () => {
+test('GreenPut puts its versioned SVG last, other domains keep the themed PNGs and alternate ICO', async () => {
   const { createTenant } = await import('../src/tenant.js');
+  const greenputTags = [
+    `<link rel="icon" href="${GREENPUT_ICO_PATH}" type="image/x-icon">`,
+    `<link rel="icon" href="${GREENPUT_FAVICON_PATH}" type="image/svg+xml" sizes="any">`,
+  ];
+  const platform = readFileSync('apps/greenput-platform/workspace/apps/platform/index.html', 'utf8')
+    .replace(/\s+/g, ' ').replaceAll(' />', '>');
+  assert.deepEqual(iconTags(platform), greenputTags);
   for (const app of SITES) {
     const raw = JSON.parse(readFileSync(appDir(app) + '/content.json', 'utf8'));
     const assets = (await import('../../../' + appDir(app) + '/brand/assets.generated.js')).default;
     const html = await (await createTenant(raw, assets).fetch(new Request('https://' + raw.domain + '/'), {})).text();
-    assert.deepEqual(iconTags(html), ICON_TAGS, app);
+    assert.deepEqual(iconTags(html), app === 'greenput' ? greenputTags : ICON_TAGS, app);
   }
 });
 

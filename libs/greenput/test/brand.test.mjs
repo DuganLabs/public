@@ -6,7 +6,8 @@ import { Resvg } from '@resvg/resvg-js';
 import { createTenant as createSite } from '../src/tenant.js';
 import { validateContent } from '../src/content.js';
 import { withBrand, contrast, deriveTheme, faviconColors, themeColors, SURFACE_LIGHT, SURFACE_DARK, CARD_LIGHT, CARD_DARK, TAB_LIGHT, TAB_DARK } from '@duganlabs/basenative/brand';
-import { faviconSvg, glyphSvg, tileSvg, hasSmallMark, SMALL_GRID, FAVICON_LIGHT, FAVICON_DARK } from '@duganlabs/basenative/logo';
+import { faviconSvg, glyphSvg, tileSvg, hasSmallMark, SMALL_GRID, FAVICON_LIGHT, FAVICON_DARK,
+  GREENPUT_FAVICON_PATH, GREENPUT_ICO_PATH, GREENPUT_ICON_LINKS } from '@duganlabs/basenative/logo';
 import { marks, MARK_KEYS } from '@duganlabs/basenative/marks/index';
 import { appDir, siteNames } from '../../../tools/deploy/app-dir.mjs';
 
@@ -38,9 +39,13 @@ test('brand sheet: styled name and meta description for all 11 sites, byte for b
     assert.ok(html.includes(`<meta property="og:image" content="https://${raw.domain}/og.png">`), `${app} og:image`);
     assert.match(html, /<meta name="theme-color" media="\(prefers-color-scheme: light\)" content="#[0-9a-f]{6}">/, app);
     assert.match(html, /<meta name="theme-color" media="\(prefers-color-scheme: dark\)" content="#[0-9a-f]{6}">/, app);
-    assert.match(html, /<link rel="icon" href="\/favicon.svg" type="image\/svg\+xml">/, app);
-    assert.match(html, /<link rel="icon" href="\/favicon-light.png" type="image\/png" media="\(prefers-color-scheme: light\)">/, app);
-    assert.match(html, /<link rel="icon" href="\/favicon-dark.png" type="image\/png" media="\(prefers-color-scheme: dark\)">/, app);
+    if (app === 'greenput') {
+      assert.ok(html.includes(GREENPUT_ICON_LINKS));
+    } else {
+      assert.match(html, /<link rel="icon" href="\/favicon.svg" type="image\/svg\+xml">/, app);
+      assert.match(html, /<link rel="icon" href="\/favicon-light.png" type="image\/png" media="\(prefers-color-scheme: light\)">/, app);
+      assert.match(html, /<link rel="icon" href="\/favicon-dark.png" type="image\/png" media="\(prefers-color-scheme: dark\)">/, app);
+    }
     assert.match(html, /<link rel="apple-touch-icon" href="\/apple-touch-icon.png">/, app);
     assert.match(html, /<svg class="mk"/, `${app} renders the logo mark`);
   }
@@ -71,18 +76,26 @@ test('light-primary brands (yellow, electric yellow, tan, sage) use dark ink and
   }
 });
 
-test('favicon is monochrome only: black in light, white in dark, transparent, no brand color', () => {
+test('GreenPut uses a fixed mint tile and ink, other favicons stay transparent black/white', () => {
   assert.equal(FAVICON_LIGHT, '#000000');
   assert.equal(FAVICON_DARK, '#ffffff');
   for (const app of Object.keys(SHEET)) {
     const c = withBrand(load(app));
     const svg = faviconSvg(c);
+    assert.doesNotMatch(svg, /<text|<image|font-family/, app);
+    assert.match(svg, /viewBox="0 0 64 64"/, app);
+    if (app === 'greenput') {
+      assert.doesNotMatch(svg, /prefers-color-scheme|@media/);
+      assert.ok(svg.includes(marks.greenput.small));
+      assert.match(svg, /fill="#6ee7b7" stroke="#0b6b45"/);
+      assert.match(svg, /color="#0c0c0e"/);
+      assert.equal(svg, readFileSync(appDir(app) + '/brand/favicon.svg', 'utf8'));
+      continue;
+    }
     assert.match(svg, /@media\(prefers-color-scheme:dark\)/, app);
     assert.match(svg, /\.g\{color:#000000\}/, app);
     assert.match(svg, /prefers-color-scheme:dark\)\{\.g\{color:#ffffff\}\}/, app);
-    assert.doesNotMatch(svg, /<text|<image|font-family/, app);
     assert.doesNotMatch(svg, /<rect[^>]*width="64"[^>]*height="64"/, `${app} must be transparent`);
-    assert.match(svg, /viewBox="0 0 64 64"/, app);
     const brandHex = [c.theme.accent, c.theme.accentDark, c.theme.accentStrong, c.brand.primary, c.brand.secondary].filter(Boolean).map((h) => h.toLowerCase());
     for (const hex of brandHex) {
       assert.doesNotMatch(svg.toLowerCase(), new RegExp(hex.replace('#', '#?')), `${app} favicon must not use brand color ${hex}`);
@@ -122,11 +135,16 @@ function pngPixels(png, side, label) {
   </svg>`, { font: { loadSystemFonts: false } }).render().pixels;
 }
 
-test('shipped tab PNGs use the small black glyph on light and white glyph on dark', () => {
+test('both shipped tab PNGs use the fixed GreenPut tile or the small themed glyph', () => {
   for (const app of Object.keys(SHEET)) {
     const site = withBrand(load(app));
     for (const [scheme, color] of [['light', '#000000'], ['dark', '#ffffff']]) {
       const file = `${appDir(app)}/brand/favicon-${scheme}.png`;
+      if (app === 'greenput') {
+        const expected = new Resvg(faviconSvg(site), { fitTo: { mode: 'width', value: 32 } }).render().asPng();
+        assert.ok(readFileSync(file).equals(expected), file);
+        continue;
+      }
       const actual = pngPixels(readFileSync(file), 32, file);
       const glyph = glyphSvg(site, { color, size: 32, small: true });
       const expected = new Resvg(glyph, { font: { loadSystemFonts: false } }).render().pixels;
@@ -135,13 +153,26 @@ test('shipped tab PNGs use the small black glyph on light and white glyph on dar
   }
 });
 
-test('contractor install artwork and phone and desktop tiles come from the GreenPut tenant', () => {
+test('contractor install artwork and phone and desktop tiles come from the GreenPut tenant', async () => {
   const platform = 'apps/greenput-platform/workspace/apps/platform';
   const raw = load('greenput');
   const src = readFileSync(platform + '/src/brand.generated.ts', 'utf8');
   const manifest = JSON.parse(readFileSync(platform + '/public/manifest.json', 'utf8'));
   assert.equal(manifest.name, raw.name);
   assert.equal(manifest.short_name, raw.name);
+  assert.deepEqual(manifest.icons.filter(icon => icon.type === 'image/svg+xml'), [
+    { src: GREENPUT_FAVICON_PATH, type: 'image/svg+xml', sizes: 'any', purpose: 'any' },
+  ]);
+  const worker = await import('../../../apps/greenput-platform/workspace/libs/shared/design/src/favicon.generated.ts');
+  assert.equal(worker.faviconLinks, GREENPUT_ICON_LINKS);
+  for (const [path, name, bytes] of [
+    [worker.svgPath, 'favicon.svg', Buffer.from(worker.faviconSvgBase64, 'base64')],
+    [worker.icoPath, 'favicon.ico', Buffer.from(worker.faviconIcoBase64, 'base64')],
+  ]) {
+    assert.equal(path, name === 'favicon.svg' ? GREENPUT_FAVICON_PATH : GREENPUT_ICO_PATH);
+    assert.ok(bytes.equals(readFileSync(platform + '/public' + path)), path);
+    assert.ok(bytes.equals(readFileSync(appDir('greenput') + '/brand/' + name)), name);
+  }
   const expected = tileSvg(withBrand(raw), { fill: 'var(--color-tint)', ink: 'var(--color-text-on-tint)' });
   assert.ok(src.includes(expected));
   for (const name of ['favicon.svg', 'favicon.ico', 'favicon-light.png', 'favicon-dark.png', 'apple-touch-icon.png', 'og-image.png']) {
@@ -186,6 +217,11 @@ test('Worker serves the brand assets with the right types', async () => {
   const raw = load('greenput');
   const assets = (await import('../../../services/tenant-site/tenants/greenput/brand/assets.generated.js')).default;
   const site = createSite(raw, assets);
+  for (const [path, file] of [[GREENPUT_FAVICON_PATH, 'favicon.svg'], [GREENPUT_ICO_PATH, 'favicon.ico']]) {
+    const res = await site.fetch(new Request('https://greenput.com' + path), {});
+    assert.equal(res.status, 200, path);
+    assert.ok(Buffer.from(await res.arrayBuffer()).equals(readFileSync(appDir('greenput') + '/brand/' + file)), path);
+  }
   for (const [path, type] of [['/og.png', 'image/png'], ['/og/privacy.png', 'image/png'], ['/apple-touch-icon.png', 'image/png'], ['/favicon.ico', 'image/x-icon'], ['/favicon-light.png', 'image/png'], ['/favicon-dark.png', 'image/png']]) {
     const r = await site.fetch(new Request(`https://greenput.com${path}`), {});
     assert.equal(r.status, 200, path);
@@ -224,7 +260,7 @@ test('footer credit: every site but greenput.com shows the "Built on BaseNative,
   assert.ok(validateContent({ ...load('hipowerinc'), brand: { ...load('hipowerinc').brand, attribution: { text: 'Hosted on X', links: { X: 'javascript:1' } } } }).some((e) => e.includes('attribution')));
 });
 
-test('all site favicons use a monochrome 16-grid glyph with at most two paths', () => {
+test('all site favicons use a 16-grid glyph with at most two paths', () => {
   assert.deepEqual(MARK_KEYS.filter((k) => marks[k].small).sort(), Object.keys(SHEET).sort());
   for (const app of Object.keys(SHEET)) {
     const c = withBrand(load(app));
@@ -240,7 +276,7 @@ test('all site favicons use a monochrome 16-grid glyph with at most two paths', 
       assert.ok(Number(n) >= 0 && Number(n) <= SMALL_GRID, `${app}: ${n} off the 16 grid`);
       assert.equal(Number(n), Math.round(Number(n)), `${app}: ${n} is not pixel-snapped`);
     }
-    assert.match(fav, /\.g\{color:#000000\}@media\(prefers-color-scheme:dark\)\{\.g\{color:#ffffff\}\}/, app);
+    if (app !== 'greenput') assert.match(fav, /\.g\{color:#000000\}@media\(prefers-color-scheme:dark\)\{\.g\{color:#ffffff\}\}/, app);
     assert.match(glyphSvg(c, { color: '#ffffff', size: 32, small: true }), /color="#ffffff"/, app);
   }
   // The browser can choose the tab-sized glyph directly from the ICO.

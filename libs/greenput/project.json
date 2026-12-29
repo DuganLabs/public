@@ -27,6 +27,8 @@
         "{workspaceRoot}/services/tenant-site/rehearsal/*.sql",
         "{workspaceRoot}/services/leads/rehearsal/*.sql",
         "{workspaceRoot}/apps/greenput-platform/workspace/apps/platform/public/{favicon*,apple-touch-icon.png,og-image.png,icon-192.png,icon-512.png,maskable.png,manifest.json}",
+        "{workspaceRoot}/apps/greenput-platform/workspace/apps/platform/index.html",
+        "{workspaceRoot}/apps/greenput-platform/workspace/libs/shared/design/src/favicon.generated.ts",
         "{workspaceRoot}/apps/greenput-platform/workspace/apps/platform/src/brand.generated.ts",
         "{workspaceRoot}/tools/brand/**/*",
         "{workspaceRoot}/tools/deploy/consumer-account-schema.mjs",
