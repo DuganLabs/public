@@ -11,6 +11,7 @@ import {
   type LeadFeeRefundReason,
 } from '../lib/lead-fee-billing';
 import { recordLeadMeter } from '../lib/lead-meter';
+import { deliverLead } from '../lib/schedule-delivery';
 import { jobsRouter } from './jobs';
 import { leadsRouter } from './leads';
 import { paymentsRouter } from './payments';
@@ -383,11 +384,16 @@ describe('FR-1.6: quote → book → fee (Stripe test mode)', () => {
     expect(meterRows()).toHaveLength(0);
   });
 
-  it('FR-1.2: no charge on a pool accept', async () => {
+  async function receiveLead() {
     const leadId = insertLead(WS_A, OWNER_A, 'ev-charger-install');
     sqlite.raw.exec(`
 INSERT INTO consent_records (id, workspace_id, lead_id, consumer_phone, consumer_email, fields, purpose, allow_network_reroute, source, consent_text, granted_at, created_at)
 VALUES ('grant-ws1', '${WS_A}', '${leadId}', '+19495550101', 'jane1@example.com', '["name","phone","email","job_details"]', 'quote-and-schedule', 1, 'public_form', 'form text', '2026-10-16T08:00:00.000Z', '2026-10-16T08:00:00.000Z');
+UPDATE consent_records SET reroute_to_workspace_id='${WS_B}',
+  reroute_verified_at=strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 minute'),
+  reroute_expires_at=strftime('%Y-%m-%dT%H:%M:%fZ','now','+1 hour'),
+  reroute_lead_version=(SELECT updated_at FROM leads WHERE id='${leadId}'),
+  reroute_wording_version='pool-reroute-v1' WHERE id='grant-ws1';
 `);
     const offered = await call(
       poolRouter as AnyRouter,
@@ -407,19 +413,153 @@ VALUES ('grant-ws1', '${WS_A}', '${leadId}', '+19495550101', 'jane1@example.com'
       {},
     );
     expect(accepted.status).toBe(200);
-    // The transfer happened — the lead is shop B's now — but a pool
-    // accept creates no job, no slot and no booking, so no fee. (The
-    // receiver's booking of a transferred lead is pinned at the meter
-    // layer below and in lead-meter.spec.ts: deliverLead currently
-    // refuses already-accepted leads, which pool accept stamps — the
-    // receiver booking path is a WS-2 gap, flagged in the WS-1 report.)
+    // Acceptance alone never creates a booking, slot, fee or charge.
     const lead = sqlite.raw
       .prepare('SELECT workspace_id FROM leads WHERE id = ?')
       .get(leadId) as { workspace_id: string };
     expect(lead.workspace_id).toBe(WS_B);
     expect(paymentIntentCalls()).toHaveLength(0);
     expect(meterRows()).toHaveLength(0);
+    expect(sqlite.rows('jobs')).toHaveLength(0);
+    return leadId;
+  }
+
+  const bookTransferred = (leadId: string, options: Partial<Env> = {}) =>
+    deliverLead(
+      {
+        ...env(),
+        ENVIRONMENT: 'staging',
+        POOL_BOOKING_WORKSPACE_ID: WS_B,
+        ...options,
+      },
+      { workspaceId: WS_B, actorUserId: OWNER_B, leadId, durationMinutes: 60 },
+    );
+
+  it('FR-1.2: no charge on a pool accept. Only the receiving shop can book that same lead once in an isolated rehearsal', async () => {
+    const leadId = await receiveLead();
+    await enroll(WS_B, OWNER_B, 'ev-charger-install');
+    expect((await deliver(WS_A, OWNER_A, leadId)).status).toBe(404);
+    expect((await deliver(WS_B, OWNER_B, leadId)).status).toBe(409);
+    for (const opts of [
+      { ENVIRONMENT: 'production' },
+      { POOL_BOOKING_WORKSPACE_ID: WS_A },
+      { STRIPE_SECRET_KEY: undefined },
+    ]) {
+      await expect(bookTransferred(leadId, opts)).rejects.toMatchObject({
+        code: 'ALREADY_ACCEPTED',
+      });
+    }
+    expect(sqlite.rows('jobs')).toHaveLength(0);
+    const booked = await bookTransferred(leadId);
+    expect(booked.delivered).toBe(true);
+    if (!booked.delivered) throw new Error('Expected delivery');
+    await expect(bookTransferred(leadId)).rejects.toMatchObject({
+      code: 'ALREADY_ACCEPTED',
+    });
+    expect(paymentIntentCalls()).toHaveLength(1);
+    expect(paymentIntentCalls()[0]?.body.get('customer')).toBe('cus_b');
+    expect(meterRows()).toMatchObject([
+      {
+        lead_id: leadId,
+        workspace_id: WS_B,
+        payment_status: 'paid',
+        job_id: booked.jobId,
+        delivery_id: booked.deliveryId,
+      },
+    ]);
+    expect(sqlite.rows('jobs')).toHaveLength(1);
+    expect(sqlite.rows('deposits')).toHaveLength(0);
+    expect(sqlite.rows('notification_log')).toHaveLength(0);
   });
+
+  it.each([
+    "UPDATE consent_records SET revoked_at=granted_at WHERE source='pool_offer'",
+    "UPDATE consent_records SET revoked_at=granted_at WHERE id='grant-ws1'",
+    'UPDATE leads SET withdrawn_at=updated_at',
+    "UPDATE leads SET street='different address'",
+    "UPDATE consent_records SET reroute_wording_version='other' WHERE source='pool_offer'",
+    "UPDATE consent_records SET consent_text='changed' ",
+    "UPDATE consent_records SET reroute_expires_at=granted_at WHERE id='grant-ws1'",
+  ])(
+    'rolls back an interrupted transfer booking when state changes before commit: %s',
+    async (sql) => {
+      const leadId = await receiveLead();
+      await enroll(WS_B, OWNER_B, 'ev-charger-install');
+      const batch = sqlite.db.batch.bind(sqlite.db);
+      sqlite.db.batch = async (statements) => {
+        sqlite.db.batch = batch;
+        sqlite.raw.exec(sql);
+        return batch(statements);
+      };
+      await expect(bookTransferred(leadId)).rejects.toMatchObject({
+        code: 'ALREADY_ACCEPTED',
+      });
+      for (const table of [
+        'jobs',
+        'customers',
+        'opportunities',
+        'lead_deliveries',
+        'job_slots',
+        'lead_meter_events',
+      ]) {
+        expect(sqlite.rows(table)).toHaveLength(0);
+      }
+      expect(paymentIntentCalls()).toHaveLength(0);
+    },
+  );
+
+  it('compares source evidence with the offered snapshot even when both grants were edited together', async () => {
+    const leadId = await receiveLead();
+    await enroll(WS_B, OWNER_B, 'ev-charger-install');
+    sqlite.raw.exec("UPDATE consent_records SET consent_text='changed'");
+    await expect(bookTransferred(leadId)).rejects.toMatchObject({
+      code: 'ALREADY_ACCEPTED',
+    });
+    expect(meterRows()).toHaveLength(0);
+    expect(paymentIntentCalls()).toHaveLength(0);
+  });
+
+  it('resolves simultaneous receiving bookings for one transferred lead with a single charge', async () => {
+    const leadId = await receiveLead();
+    await enroll(WS_B, OWNER_B, 'ev-charger-install');
+    const batch = sqlite.db.batch.bind(sqlite.db);
+    sqlite.db.batch = async (statements) => {
+      sqlite.db.batch = batch;
+      expect((await bookTransferred(leadId)).delivered).toBe(true);
+      return batch(statements);
+    };
+    expect((await bookTransferred(leadId)).delivered).toBe(false);
+    expect(sqlite.rows('jobs')).toHaveLength(1);
+    expect(sqlite.rows('lead_deliveries')).toHaveLength(1);
+    expect(meterRows(leadId)).toHaveLength(1);
+    expect(paymentIntentCalls()).toHaveLength(1);
+  });
+
+  it.each(["ABORT,'fee unavailable'", 'IGNORE'])(
+    'never commits a booking without its pending fee when the meter write fails with %s',
+    async (failure) => {
+      await enroll(WS_A, OWNER_A, 'ev-charger-install');
+      const leadId = insertLead(WS_A, OWNER_A, 'ev-charger-install');
+      sqlite.raw.exec(
+        `CREATE TRIGGER reject_fee BEFORE INSERT ON lead_meter_events BEGIN SELECT RAISE(${failure}); END`,
+      );
+      await expect(deliver(WS_A, OWNER_A, leadId)).rejects.toThrow(
+        /fee unavailable|NOT NULL constraint failed: activity_log.entity_id/,
+      );
+      for (const table of [
+        'jobs',
+        'opportunities',
+        'lead_deliveries',
+        'lead_meter_events',
+      ]) {
+        expect(sqlite.rows(table)).toHaveLength(0);
+      }
+      expect(paymentIntentCalls()).toHaveLength(0);
+      sqlite.raw.exec('DROP TRIGGER reject_fee');
+      expect((await deliver(WS_A, OWNER_A, leadId)).status).toBe(200);
+      expect(paymentIntentCalls()).toHaveLength(1);
+    },
+  );
 
   it('FR-1.2: a booking at a different shop bills that shop', async () => {
     await enroll(WS_A, OWNER_A, 'ev-charger-install');
