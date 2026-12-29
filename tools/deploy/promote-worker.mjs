@@ -5,6 +5,18 @@ import { tenantFailure } from './verify-tenant-sites.mjs';
 
 // Release only code. A different production resource or runtime needs its own review.
 const profiles = {
+  'dl-leads': {
+    date: '2026-11-01',
+    flags: [],
+    required: {
+      DB: { type: 'd1', id: '18f13f55-ba7d-4323-ac39-0b67e5703d79' },
+      EMAIL: { type: 'send_email' },
+      EMAIL_FROM: { type: 'plain_text', text: 'leads@notify.greenput.com' },
+      TURNSTILE_SECRETS: { type: 'secret_text' },
+      BOOKING_LINK_SECRET: { type: 'secret_text' },
+      IP_SALT: { type: 'secret_text' },
+    },
+  },
   'gp-tenant-site': {
     date: '2026-11-01',
     flags: [],
@@ -70,10 +82,56 @@ function resources(project, details) {
       'Production Worker resource mismatch');
   }
   if (keepAssets) check(byName.size === Object.keys(required).length, 'Unexpected marketing binding');
+  if (project === 'dl-leads') {
+    for (const [name, binding] of byName) {
+      check(Object.hasOwn(required, name) || binding.type === 'secret_text', 'Unexpected leads binding');
+    }
+  }
   return byName;
 }
 
+// A service-binding-only Worker has no public health endpoint. Check its
+// absence from public routing and the existing anonymous front door without
+// posting a signup, reading contacts or calling the Worker directly.
+export async function verifyLeadsBoundary(fetcher = fetch) {
+  const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env;
+  const get = async path => {
+    const res = await fetcher('https://api.cloudflare.com/client/v4' + path, {
+      method: 'GET', headers: { Authorization: 'Bearer ' + token }, redirect: 'error',
+      credentials: 'omit', signal: AbortSignal.timeout(10000),
+    });
+    const body = res.ok && await res.json();
+    check(body?.success === true && !body.errors?.length && Array.isArray(body.result)
+      && (body.result_info?.total_count == null || body.result_info.total_count === body.result.length),
+    'Incomplete leads route inventory');
+    return body;
+  };
+  const domains = await get('/accounts/' + account + '/workers/domains?service=dl-leads');
+  check(!domains.result.length, 'Leads has a public domain');
+  const zones = await get('/zones?account.id=' + account + '&per_page=50');
+  check(zones.result.length && zones.result_info?.total_count === zones.result.length, 'Incomplete leads zone inventory');
+  for (const zone of zones.result) {
+    check(/^[a-f0-9]{32}$/.test(zone.id), 'Invalid zone metadata');
+    const routes = await get('/zones/' + zone.id + '/workers/routes');
+    check(!routes.result.some(route => route.script === 'dl-leads'), 'Leads has a public route');
+  }
+  const home = await fetcher('https://hipowerinc.com/', {
+    method: 'GET', redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(10000),
+    headers: { Accept: 'text/html', 'Cache-Control': 'no-cache' },
+  });
+  check(home.status === 200 && home.headers.get('x-greenput-tenant') === 'hipowerinc'
+    && /<form\b[^>]*\baction="\/api\/lead"/i.test(await home.text()), 'HiPower intake unavailable');
+}
+
 export async function promoteWorker({ project, previous, source, bytes, sha256, verify, beforeActivate = async () => {}, fetcher = fetch }) {
+  const leads = project === 'dl-leads';
+  if (leads) {
+    const env = process.env;
+    check(env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.GITHUB_ACTOR_ID === '23459839'
+      && env.GITHUB_REPOSITORY === 'DuganLabs/public' && env.GITHUB_REF === 'refs/heads/main'
+      && env.GITHUB_RUN_ATTEMPT === '1' && env.GITHUB_SHA === source && env.PREVIOUS === previous
+      && env.TARGET === project, 'Expected pinned manual owner leads release');
+  }
   check(typeof project === 'string' && Object.hasOwn(profiles, project) && uuid(previous)
     && typeof source === 'string' && /^[a-f0-9]{40}$/.test(source)
     && bytes instanceof Uint8Array && bytes.length > 0 && typeof verify === 'function'
@@ -110,7 +168,7 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
     const { items } = await request('/versions');
     const newest = Array.isArray(items) && items[0]?.id;
     check(uuid(newest) && (newest === latest || recovery), 'Latest Worker version changed');
-    if (inheritanceSource) check(items[1]?.id === inheritanceSource, 'Marketing asset inheritance source changed');
+    if (inheritanceSource) check(items[1]?.id === inheritanceSource, 'Worker inheritance source changed');
     const { deployments } = await request('/deployments');
     const head = Array.isArray(deployments) && deployments[0];
     check(serving(head, active) && (!deployment || head.id === deployment), 'Active Worker deployment changed');
@@ -166,7 +224,7 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
   const { id: version } = await request('/versions?bindings_inherit=strict', form);
   check(uuid(version) && version !== previous && version !== original.latest, 'Invalid Worker candidate');
   await inspect(version, initial);
-  await current(previous, version, original.id, undefined, keepAssets ? previous : undefined);
+  await current(previous, version, original.id, undefined, keepAssets || leads ? previous : undefined);
 
   async function deploy(target) {
     const result = await request('/deployments', JSON.stringify({
@@ -182,6 +240,7 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
     await current(previous, version, original.id, undefined, previous);
   }
   await beforeActivate();
+  if (leads) await current(previous, version, original.id, undefined, previous);
   const deployment = await deploy(version);
   let diagnostic = '';
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -202,8 +261,8 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
   const rollback = await deploy(previous);
   await current(previous, version, rollback);
   await inspect(previous, initial);
-  if (keepAssets) {
-    check(!await publicFailure('rollback', previous), 'Previous marketing Worker restored but public verification failed');
+  if (keepAssets || leads) {
+    check(!await publicFailure('rollback', previous), 'Previous Worker restored but public verification failed');
     await current(previous, version, rollback);
   }
   throw new Error('Worker postcheck failed. Previous deployment restored and checked.' + (diagnostic && ' ' + diagnostic));

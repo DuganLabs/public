@@ -16,6 +16,7 @@ on:
           - greenput-app
           - greenput-api
           - greenput-marketing
+          - dl-leads
           - gp-tenant-site
           - gp-tenant-site-staging
       source:
@@ -79,11 +80,12 @@ jobs:
   # existing staging lock. Automatic staging and production keep their gates.
   promote:
     concurrency:
-      group: ${{ inputs.target == 'gp-tenant-site-staging' && 'deploy-staging-tenant-site-worker' || ((inputs.target == 't4bs' || inputs.target == 'gp-tenant-site') && 'deploy-production-tenant-site-worker' || 'deploy-production-greenput') }}
+      group: ${{ inputs.target == 'dl-leads' && 'deploy-production-leads' || inputs.target == 'gp-tenant-site-staging' && 'deploy-staging-tenant-site-worker' || ((inputs.target == 't4bs' || inputs.target == 'gp-tenant-site') && 'deploy-production-tenant-site-worker' || 'deploy-production-greenput') }}
       queue: max
     if: >-
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
       github.repository == 'DuganLabs/public' && github.actor_id == '23459839' &&
+      (inputs.target != 'dl-leads' || (github.run_attempt == 1 && inputs.source == github.sha)) &&
       (inputs.target != 'gp-tenant-site-staging' || (github.run_attempt == 1 && inputs.source == github.sha))
     runs-on: ubuntu-24.04
     environment: ${{ inputs.target == 'gp-tenant-site-staging' && 'staging' || 'production' }}

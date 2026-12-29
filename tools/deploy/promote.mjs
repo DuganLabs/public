@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { prepare } from '../../apps/t4bs/private/tests/pages-review.mjs';
 import { checkProject, verifyPublic } from './verify-pages.mjs';
 import { verifyTenantSites } from './verify-tenant-sites.mjs';
-import { promoteWorker } from './promote-worker.mjs';
+import { promoteWorker, verifyLeadsBoundary } from './promote-worker.mjs';
 import { publicChecks } from './public-check.mjs';
 import { autoContext } from './auto-release.mjs';
 import { publish, receipt, serving } from './release-receipt.mjs';
@@ -19,6 +19,7 @@ const { TARGET: project, SOURCE: source, PREVIOUS: previous, RUN_ID, ARCHIVE, RU
   TREE, SHARED, GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_REPOSITORY, GITHUB_SHA } = process.env;
 const automatic = GITHUB_EVENT_NAME === 'workflow_run';
 const publicStage = project === 'gp-tenant-site-staging';
+const leads = project === 'dl-leads';
 const root = join(RUNNER_TEMP, 'promotion');
 const file = path => readFileSync(join(root, path));
 
@@ -40,7 +41,7 @@ async function checkShared() {
 }
 
 async function beforeActivate() {
-  if (!automatic && project !== 'greenput-marketing' && !publicStage) return;
+  if (!automatic && project !== 'greenput-marketing' && !publicStage && !leads) return;
   const r = await fetch('https://api.github.com/repos/DuganLabs/public/git/ref/heads/main', {
     headers: { Authorization: 'Bearer ' + process.env.GH_TOKEN, Accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(10000),
   });
@@ -118,10 +119,10 @@ async function promote() {
     assert.ok(context.root ? ['gp-tenant-site','gp-tenant-site-staging'].includes(project) : ['greenput-api','greenput-app'].includes(project), 'Unexpected automatic target');
   } else {
     assert.equal(GITHUB_EVENT_NAME, 'workflow_dispatch', 'Expected manual main release');
-    if (publicStage) {
-      assert.equal(process.env.GITHUB_ACTOR_ID, '23459839', 'Expected owner staging dispatch');
-      assert.equal(process.env.GITHUB_RUN_ATTEMPT, '1', 'Expected first-attempt staging dispatch');
-      assert.equal(source, GITHUB_SHA, 'Expected current retained staging source');
+    if (publicStage || leads) {
+      assert.equal(process.env.GITHUB_ACTOR_ID, '23459839', 'Expected owner dispatch');
+      assert.equal(process.env.GITHUB_RUN_ATTEMPT, '1', 'Expected first-attempt dispatch');
+      assert.equal(source, GITHUB_SHA, 'Expected current retained source');
     }
   }
   assert.match(source, /^[0-9a-f]{40}$/);
@@ -130,6 +131,13 @@ async function promote() {
   console.log({ project, source, previous, archive: ARCHIVE });
   if (['t4bs', 'greenput-app'].includes(project)) return releasePages();
   const bytes = file('dist/index.js');
+  if (leads) {
+    assert.ok(!automatic && !TREE && !SHARED && /^[1-9][0-9]*$/.test(RUN_ID), 'Invalid leads release scope');
+    const sha256 = sha(bytes);
+    assert.deepEqual(JSON.parse(file('leads-module.json')), { target: project, source, run: RUN_ID, archive: ARCHIVE, sha256 });
+    await beforeActivate();
+    return promoteWorker({ project, source, previous, bytes, sha256, beforeActivate, verify: () => verifyLeadsBoundary() });
+  }
   if (publicStage) {
     return stagePublicPreview({ previous, source, bytes, requireRestorable: !automatic,
       account: process.env.CLOUDFLARE_ACCOUNT_ID, token: process.env.CLOUDFLARE_API_TOKEN, beforeActivate });

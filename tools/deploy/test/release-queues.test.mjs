@@ -78,12 +78,14 @@ test('manual and automatic releases share the same target locks across workflows
   lock(root.jobs['deploy-production'],
     "deploy-production-${{ matrix.app == 't4bs-game' && 'tenant-site-worker' || matrix.app }}", 'production');
   lock(release.jobs.promote,
-    "${{ inputs.target == 'gp-tenant-site-staging' && 'deploy-staging-tenant-site-worker' || ((inputs.target == 't4bs' || inputs.target == 'gp-tenant-site') && 'deploy-production-tenant-site-worker' || 'deploy-production-greenput') }}",
+    "${{ inputs.target == 'dl-leads' && 'deploy-production-leads' || inputs.target == 'gp-tenant-site-staging' && 'deploy-staging-tenant-site-worker' || ((inputs.target == 't4bs' || inputs.target == 'gp-tenant-site') && 'deploy-production-tenant-site-worker' || 'deploy-production-greenput') }}",
     "${{ inputs.target == 'gp-tenant-site-staging' && 'staging' || 'production' }}");
   lock(release.jobs['auto-promote'],
     "deploy-production-${{ github.event.workflow_run.name == 'CI' && 'tenant-site-worker' || 'greenput' }}", 'production');
   assert.deepEqual(release.on.workflow_dispatch.inputs.target.options.sort(),
-    ['gp-tenant-site', 'gp-tenant-site-staging', 'greenput-api', 'greenput-app', 'greenput-marketing', 't4bs']);
+    ['dl-leads', 'gp-tenant-site', 'gp-tenant-site-staging', 'greenput-api', 'greenput-app', 'greenput-marketing', 't4bs']);
+  assert.match(release.jobs.promote.if, /inputs.target != 'dl-leads' \|\| \(github.run_attempt == 1 && inputs.source == github.sha\)/);
+  assert.doesNotMatch(JSON.stringify(release.jobs['auto-promote']), /dl-leads/);
   assert.match(release.jobs.promote.if, /github.event_name == 'workflow_dispatch'/);
   assert.match(release.jobs.promote.if, /github.ref == 'refs\/heads\/main'/);
   assert.match(release.jobs.promote.if, /github.actor_id == '23459839'/);
