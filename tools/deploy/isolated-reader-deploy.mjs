@@ -8,6 +8,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { assertUnbound } from './isolated-binding-check.mjs';
+import { readerStep } from './isolated-reader-journey.mjs';
 import { verifyBindings } from './isolated-role-deploy.mjs';
 import { authorizeRolePreflight } from './isolated-role-preflight.mjs';
 import { account, ledgerQuery, plan, schemaQuery, targets } from './schema-rehearsal.mjs';
@@ -58,6 +59,24 @@ export function readerConfigs(ids, run) {
     observability: { enabled: false }, no_bundle: true, find_additional_modules: true,
     rules: [{ type: 'ESModule', globs: ['*.mjs'], fallthrough: true }], ...configs[name],
   }]));
+}
+
+export function verifiedReaderStep(step) {
+  assert.ok(step?.status === 'complete' && !step.error, 'Reader proof step did not complete');
+  const output = step.output;
+  assert.deepEqual(Object.keys(output ?? {}).sort(), ['lost', 'revoked'], 'Unexpected reader proof cases');
+  return Object.fromEntries([
+    ['lost', 503, 409, 'confirmed'], ['revoked', 409, 403, 'unsubscribed'],
+  ].map(([name, status, retry, selectedSeller]) => {
+    const row = output[name];
+    assert.ok(row?.status === status && row.retry === retry && row.selectedSeller === selectedSeller &&
+      row.sellerAudits === 1 && row.otherSeller === 'pending' && row.outboundDelivery === 'blocked',
+    'Reader proof step reported an unexpected outcome');
+    return [name, {
+      withdrawalHttpStatus: status, retryHttpStatus: retry, sellerAudits: row.sellerAudits,
+      otherSeller: row.otherSeller, selectedSeller, outboundDelivery: row.outboundDelivery,
+    }];
+  }));
 }
 
 async function prepare() {
@@ -261,8 +280,13 @@ async function main() {
     for (let i = 0; i < 30; i++) {
       const { result } = await request(endpoint + '/' + instance);
       if (result.status === 'complete') {
-        assert.ok(result.success && Object.keys(result.output ?? {}).sort().join(',') === 'lost,revoked');
-        receipt.results = result.output;
+        assert.ok(result.success, 'Reader Workflow completion was not successful');
+        // The instance summary normalizes fields named status. The stored
+        // step output preserves the HTTP codes asserted by the Worker.
+        const step = { name: readerStep + '-1', type: 'step', attempt: '1' };
+        const detail = await request(endpoint + '/' + instance + '/step?' + new URLSearchParams(step));
+        receipt.results = verifiedReaderStep(detail.result);
+        receipt.outputStep = step;
         assert.deepEqual(await audit(configs, ids), receipt.versions, 'Reader Worker version changed');
         receipt.state = 'hosted synthetic reader verification passed';
         return;
