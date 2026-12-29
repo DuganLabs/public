@@ -114,6 +114,27 @@ test('generated assets are current: committed hashes match the SVG sources, PNGs
   }
 });
 
+function pngPixels(png, side, label) {
+  assert.equal(png.subarray(1, 4).toString(), 'PNG', label);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [side, side], label);
+  return new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}">
+    <image width="${side}" height="${side}" href="data:image/png;base64,${png.toString('base64')}"/>
+  </svg>`, { font: { loadSystemFonts: false } }).render().pixels;
+}
+
+test('shipped tab PNGs use the small black glyph on light and white glyph on dark', () => {
+  for (const app of Object.keys(SHEET)) {
+    const site = withBrand(load(app));
+    for (const [scheme, color] of [['light', '#000000'], ['dark', '#ffffff']]) {
+      const file = `${appDir(app)}/brand/favicon-${scheme}.png`;
+      const actual = pngPixels(readFileSync(file), 32, file);
+      const glyph = glyphSvg(site, { color, size: 32, small: true });
+      const expected = new Resvg(glyph, { font: { loadSystemFonts: false } }).render().pixels;
+      assert.ok(actual.equals(expected), `${file} should show the ${color} tab glyph on transparency`);
+    }
+  }
+});
+
 test('contractor install artwork and phone and desktop tiles come from the GreenPut tenant', () => {
   const platform = 'apps/greenput-platform/workspace/apps/platform';
   const raw = load('greenput');
@@ -132,16 +153,11 @@ test('contractor install artwork and phone and desktop tiles come from the Green
     const src = '/' + name + '.png';
     const icon = manifest.icons.find(item => item.src === src && item.purpose === purpose);
     assert.equal(icon?.sizes, side + 'x' + side);
-    const png = readFileSync(platform + '/public' + src);
-    assert.equal(png.subarray(1, 4).toString(), 'PNG');
-    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [side, side]);
+    const actualPixels = pngPixels(readFileSync(platform + '/public' + src), side, name);
     if (purpose === 'any') {
       const { theme } = withBrand(raw);
       const artwork = tileSvg(withBrand(raw), { fill: theme.accent, ink: theme.accentInk, size: side });
       const expectedPixels = new Resvg(artwork, { font: { loadSystemFonts: false } }).render().pixels;
-      const actualPixels = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}">
-        <image width="${side}" height="${side}" href="data:image/png;base64,${png.toString('base64')}"/>
-      </svg>`).render().pixels;
       assert.ok(actualPixels.equals(expectedPixels), name + ' matches the canonical regular install tile');
     }
   }
@@ -152,9 +168,7 @@ test('the GreenPut maskable install icon keeps all ink inside the manifest safe 
   // would miss an older or unrelated image in the contractor public folder.
   const bytes = readFileSync('apps/greenput-platform/workspace/apps/platform/public/maskable.png');
   const side = 512;
-  const { pixels } = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}">
-    <image width="${side}" height="${side}" href="data:image/png;base64,${bytes.toString('base64')}"/>
-  </svg>`).render();
+  const pixels = pngPixels(bytes, side, 'maskable');
   const background = pixels.readUInt32BE(0);
   let ink = 0, clipped = 0;
   for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {

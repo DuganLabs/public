@@ -1,4 +1,5 @@
-import { iconReference, withIconSprite } from '@duganlabs/basenative';
+import { APPEARANCE_CSS, PAGE_APPEARANCE_CSS, bnAppearance, bnFooter, bnNavbar, emitBrandCss, hasMark, iconReference, withIconSprite } from '@duganlabs/basenative';
+import { glyphSvg } from '@duganlabs/basenative/logo';
 // duganlabs T19 / brief F17: shared Consent Management Platform (CMP) package for GreenPut tenants.
 //
 // One shared banner + preferences layer + no-JS POST fallback built on BaseNative semantic tokens,
@@ -23,7 +24,7 @@ import { iconReference, withIconSprite } from '@duganlabs/basenative';
 //   - Does NOT touch ./consent.js (Warren's Dec 14 GreenPut v2 lead-form consent wording).
 
 import { esc, html, raw } from '@duganlabs/basenative/escape';
-import { CSS as BASENATIVE_CSS } from '@duganlabs/basenative/styles';
+import { CSS as BASENATIVE_CSS, PAGE_CSS } from '@duganlabs/basenative/styles';
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; };
 function themeVars(t) {
   const dark = t.accentDark ?? t.accent;
@@ -505,6 +506,8 @@ export const CMP_CSS = [
   '/* CDO review of PR #412: in the column .cmp-modal-actions the 280px flex-basis would stretch the pair to 280px tall; keep it content height. */',
   '.cmp-modal-actions .cmp-equal-pair{flex:0 0 auto;width:100%}',
   '.cmp-saved{margin:0 0 var(--spacing-4);padding:var(--spacing-3) var(--spacing-4);border-radius:10px;border:1px solid var(--color-success-strong);background:var(--color-background-grouped-2);color:var(--color-success-strong);font-size:.9375rem;font-weight:600}',
+  '.cmp-settings-page{background:var(--color-background)}',
+  '.cmp-settings-page>.foot .cmp-footer-copy{color:var(--color-text-label-2)}',
   '.cmp-page{padding:var(--spacing-6) 0 var(--spacing-8)}',
   '.cmp-page .cmp-card{max-width:640px;margin:0 auto}',
   '.cmp-back{display:inline-flex;align-items:center;min-height:var(--size-target-min,2.75rem);margin-top:var(--spacing-4);color:var(--color-tint-strong,var(--color-tint));font-weight:600;text-underline-offset:3px}',
@@ -608,7 +611,16 @@ export function renderCmpSettingsPage(c, configInput, state, { nonce = '', saved
   const config = resolveCmpConfig(configInput);
   const { copy } = config;
   const safeReturn = typeof returnTo === 'string' && returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/';
-  return html`<!doctype html>
+  // Use the public BaseNative page palette and its CSS-only appearance control for branded sites.
+  // Legacy theme-only hosts retain their existing system palette and consent fallback.
+  const branded = Boolean(c.brand?.primary);
+  const pageCss = branded
+    ? emitBrandCss(c.brand, c.domain, { pageAppearance: true }) + PAGE_CSS + APPEARANCE_CSS + PAGE_APPEARANCE_CSS
+    : BASENATIVE_CSS + themeVars(c.theme);
+  const brandMark = hasMark(c)
+    ? html`<span class="mark" aria-hidden="true">${raw(glyphSvg({ ...c, name: esc(c.name) }, { color: 'currentColor', size: 18 }))}</span>`
+    : '';
+  return withIconSprite(html`<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -616,13 +628,11 @@ export function renderCmpSettingsPage(c, configInput, state, { nonce = '', saved
 <meta name="color-scheme" content="light dark">
 <title>${copy.footerLinkLabel} — ${c.name}</title>
 <meta name="robots" content="noindex,nofollow">
-<style nonce="${nonce}">${raw(BASENATIVE_CSS)}${raw(themeVars(c.theme))}${raw(CMP_CSS)}</style>
+<style nonce="${nonce}">${raw(pageCss)}${raw(CMP_CSS)}</style>
 </head>
-<body>
+<body class="cmp-settings-page">
 <a class="skip" href="#main">Skip to content</a>
-<header class="wrap nav">
-  <a class="brand" href="/"><span>${c.name}</span></a>
-</header>
+${bnNavbar({ brandHref: '/', brandMark, brandName: c.name, variant: 'glass' })}
 <main id="main" class="wrap cmp-page" tabindex="-1">
   <div class="cmp-card" data-cmp-version="${config.version}" data-cmp-review="${config.review}" data-cmp-gpc="${state.gpc ? '1' : '0'}">
     <h1 class="cmp-title">${copy.heading}</h1>
@@ -643,12 +653,11 @@ export function renderCmpSettingsPage(c, configInput, state, { nonce = '', saved
     <a class="cmp-back" href="${safeReturn}">${copy.backToSite}</a>
   </div>
 </main>
-<footer class="foot" data-bn="site-footer" data-variant="default"><div class="wrap">
-  <span>© ${new Date().getUTCFullYear()} ${c.name}</span>
-  <nav aria-label="Footer"><a href="${config.privacyPath}">Privacy</a><a href="${config.settingsPath}#${CMP_SALE_SHARE_ANCHOR}">${copy.doNotSellLabel}</a><a href="${config.settingsPath}" data-cmp-open>${copy.footerLinkLabel}</a><a href="/login">Log in</a>${html`<span class="cmp-footer-gpc" data-cmp-footer-gpc${state.gpc ? '' : raw(' hidden')}>${copy.gpcNotice}</span>`}</nav>
-</div></footer>
+${bnFooter({ content: html`<span class="cmp-footer-copy">© ${new Date().getUTCFullYear()} ${c.name}</span>
+  ${branded ? bnAppearance(true) : ''}
+  <nav aria-label="Footer"><a href="${config.privacyPath}">Privacy</a><a href="${config.settingsPath}#${CMP_SALE_SHARE_ANCHOR}">${copy.doNotSellLabel}</a><a href="${config.settingsPath}" data-cmp-open>${copy.footerLinkLabel}</a><a href="/login">Log in</a>${html`<span class="cmp-footer-gpc" data-cmp-footer-gpc${state.gpc ? '' : raw(' hidden')}>${copy.gpcNotice}</span>`}</nav>` })}
 </body>
-</html>`.s;
+</html>`.s);
 }
 
 /**
