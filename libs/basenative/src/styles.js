@@ -5,6 +5,8 @@ import { PAGE_LIGHT_GUARD, PAGE_DARK_ROOT } from './appearance.js';
 // 11 Dynamic Type styles, 0.5px hairlines, capsule buttons, segmented controls, 44px touch targets,
 // spring motion presets collapsing under prefers-reduced-motion, light/dark + increased contrast parity.
 // Zero retired prefixed tokens, zero hardcoded hex colors, zero web fonts, zero framework bloat.
+// Omit documentation from inline styles once at module load. Only these static
+// templates are processed, before any tenant content or brand values are added.
 const baseCss = (guard = '', dark = '[data-theme="dark"]') => String.raw`@layer tokens,layout,components,states;
 @layer tokens{
 :root{
@@ -504,7 +506,7 @@ main[tabindex="-1"]:focus-visible h1{text-decoration:underline;text-decoration-t
   .cmp-card .cmp-equal-pair{grid-template-columns:minmax(0,1fr)}
   .cmp-card .cmp-btn{padding-inline:min(4vw,1.25rem)}
 }
-${NATIVE_CONTROL_CSS}`;
+${NATIVE_CONTROL_CSS}`.replace(/\/\*[\s\S]*?\*\//g, '');
 
 export const CSS = baseCss();
 export const PAGE_CSS = baseCss(PAGE_LIGHT_GUARD, `:is([data-theme="dark"],${PAGE_DARK_ROOT})`);
