@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { before, test } from 'node:test';
 import { fixtureStores, rightsScope, sqlFiles, tableCounts } from '../isolated-account-rights-contract.mjs';
 import { checkRightsPreflight, historicalRightsTopology, historicalRightsVersions, rightsBaselines, rightsReceipt,
@@ -105,16 +106,26 @@ test('a retained PR artifact grants no hosted dispatch and the workflow uses the
   assert.doesNotMatch(workflow, /workflow_dispatch|environment:|secrets\.|deploy-production|CLOUDFLARE/);
 });
 
-test('the historical fixture count query stays within D1 compound SQL limits', async () => {
+test('the historical fixture count query stays within D1 compound SQL limits', async t => {
   const tables = Object.keys(baselines.account.counts);
-  const db = { prepare: statement => statement, async batch(statements) {
-    assert.ok(statements.length > 1);
-    return statements.map(statement => {
-      assert.doesNotMatch(statement, /UNION/);
-      const names = [...statement.matchAll(/'([a-z0-9_]+)',\(SELECT count\(\)/g)].map(match => match[1]);
-      assert.ok(names.length <= 16);
-      return { results: [{ counts: JSON.stringify(Object.fromEntries(names.map(name => [name, baselines.account.counts[name]]))) }] };
-    });
-  } };
-  assert.deepEqual(await tableCounts(db, tables), baselines.account.counts);
+  const sqlite = new DatabaseSync(':memory:');
+  t.after(() => sqlite.close());
+  for (const table of tables) sqlite.exec(`CREATE TABLE "${table}" (id INTEGER)`);
+  const populatedTable = tables.at(-1);
+  sqlite.exec(`INSERT INTO "${populatedTable}" (id) VALUES (1), (2)`);
+
+  const binding = {
+    prepare(statement) {
+      assert.doesNotMatch(statement, /UNION/i);
+      return sqlite.prepare(statement);
+    },
+    async batch(statements) {
+      assert.equal(statements.length, Math.ceil(tables.length / 16));
+      return statements.map(statement => ({ results: statement.all() }));
+    },
+  };
+  assert.ok(tables.length > 50);
+  const expected = Object.fromEntries(tables.map(table => [table, 0]));
+  expected[populatedTable] = 2;
+  assert.deepEqual(await tableCounts(binding, tables), expected);
 });
