@@ -1,8 +1,9 @@
-import { readFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, mkdirSync, appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { assertPreviewVersion } from './stage-public-preview.mjs';
+import { assertPreviewVersion, assertPublicStageRollback, assertPublicStageRoutes } from './stage-public-preview.mjs';
+import { digest, publish, receipt, review } from './release-receipt.mjs';
 
 const repo = 'DuganLabs/public';
 const owner = 23459839;
@@ -16,11 +17,14 @@ function check(ok, message) { if (!ok) throw new Error(message); }
 
 export function autoContext(env, event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8'))) {
   const run = event.workflow_run;
+  check(run?.status === 'completed' && run.conclusion === 'success', 'Source checks failed or incomplete');
+  check(run.head_sha === env.GITHUB_SHA, 'Main advanced. Use the current successful main build.');
   check(env.GITHUB_EVENT_NAME === 'workflow_run' && env.GITHUB_REF === 'refs/heads/main'
     && env.GITHUB_REPOSITORY === repo && event.action === 'completed' && run?.event === 'push'
     && run.head_branch === 'main' && run.head_repository?.full_name === repo && event.repository?.full_name === repo
     && run.actor?.id === owner && run.run_attempt === 1 && run.status === 'completed' && run.conclusion === 'success'
-    && Object.values(paths).includes(event.workflow?.path) && (!run.path || run.path === event.workflow.path) && sha.test(run.head_sha) && Number.isSafeInteger(run.id)
+    && Object.values(paths).includes(event.workflow?.path) && (!run.name || paths[run.name] === event.workflow.path)
+    && (!run.path || run.path === event.workflow.path) && sha.test(run.head_sha) && Number.isSafeInteger(run.id) && run.id > 0
     && run.head_sha === env.GITHUB_SHA, 'Expected current, successful owner main push');
   return { source: run.head_sha, run: String(run.id), root: event.workflow.path === paths.CI };
 }
@@ -86,40 +90,112 @@ export function retainedArtifact(context, target, artifacts) {
   if (matches.length !== 1 || matches[0].expired || !/^sha256:[a-f0-9]{64}$/.test(matches[0].digest)) return null;
   return matches[0].digest.slice(7);
 }
-export async function runAutomatic({ context, mode, artifact, pin, changes, current, health, release }) {
+// Pin only supported archives. In particular, a generic dist or a preview
+// alone is never evidence of a tenant production build.
+export function releasePlan(context, pool) {
+  const { root, source, run } = context;
+  check(Array.isArray(pool.artifacts) && pool.artifacts.length === pool.total_count, 'Incomplete artifact inventory');
+  const dist = 'dist-' + source, proof = 'tenant-product-review-' + source + '-1';
+  const stage = 'public-stage-' + source, game = 't4bs-review-' + source + '-1';
+  const labels = root ? [stage, dist, proof, game] : ['worker-bundle', 'platform-dist', 'marketing-worker-bundle'];
+  check(!pool.artifacts.some(a => /^(?:public-stage-|dist-|tenant-product-review-|t4bs-review-|worker-bundle$|platform-dist$|marketing-worker-bundle$)/.test(a.name)
+    && !labels.includes(a.name)), 'Unexpected release artifact scope');
+  const artifacts = {};
+  for (const name of labels) {
+    const matches = pool.artifacts.filter(a => a.name === name);
+    if (!matches.length) continue;
+    const a = matches[0], build = a.workflow_run;
+    check(matches.length === 1 && Number.isSafeInteger(a.id) && a.id > 0 && a.expired === false &&
+      a.size_in_bytes > 0 && a.size_in_bytes < 100 * 1024 ** 2 && /^sha256:[a-f0-9]{64}$/.test(a.digest) &&
+      build?.id === Number(run) && build.head_sha === source && build.head_branch === 'main',
+    'Invalid, ambiguous, expired or out-of-scope release artifact');
+    artifacts[name] = { id: a.id, sha256: a.digest.slice(7), expires: a.expires_at };
+  }
+  const targets = {};
+  for (const target of root ? ['gp-tenant-site-staging', 'gp-tenant-site'] : ['greenput-api', 'greenput-app']) {
+    const archive = retainedArtifact(context, target, pool.artifacts);
+    if (archive) targets[target] = { archive, status: 'queued', reason: 'Awaiting environment gate, serving pin and changed-input checks.' };
+  }
+  if (artifacts[proof] && !artifacts[dist]) throw new Error('Tenant proof has no matching archive');
+  if (targets['gp-tenant-site'] && !targets['gp-tenant-site-staging']) throw new Error('Missing isolated stage archive for tenant production');
+  if (artifacts[game]) targets.t4bs = { status: 'manual', reason: 'Owner dispatch requires the reviewed tree and any co-selected Worker pin.' };
+  if (artifacts[dist] && !targets['gp-tenant-site']) targets.dist = { status: 'manual', reason: 'Generic archive only. Reconcile scope and proof before any owner dispatch.' };
+  if (artifacts['marketing-worker-bundle']) targets['greenput-marketing'] = { status: 'retained', reason: 'No automatic selection. Owner dispatch only after marketing input and serving checks.' };
+  return { source, run, artifacts, targets };
+}
+
+export function admission(plan, mode, expected) {
+  const fingerprint = digest(plan);
+  const staging = plan.targets['gp-tenant-site-staging']?.status === 'queued';
+  const production = ['gp-tenant-site','greenput-api','greenput-app'].some(t => plan.targets[t]?.status === 'queued');
+  if (mode !== 'ready') {
+    check(expected === fingerprint, 'Artifact digest, identity or scope changed after queue admission');
+    check(mode === 'staging' ? staging : mode === 'production' && production, 'Target outside the queued scope');
+  }
+  return { fingerprint, staging, production };
+}
+
+export async function runAutomatic({ context, mode, artifact, pin, changes, current, health, release, evidence }) {
   check(mode === 'production' || mode === 'staging', 'Unknown release mode');
   const result = [];
   if (mode === 'staging' && !context.root) return result;
   const targets = mode === 'staging' ? ['gp-tenant-site-staging'] : context.root ? ['gp-tenant-site'] : ['greenput-api','greenput-app'];
   for (const target of targets) {
-    if (!await current()) { result.push({ target, status: 'held: main advanced' }); break; }
+    const item = { status: 'failed', reason: 'Serving or eligibility check failed. Inspect the promotion step.' };
+    if (evidence) evidence[target] = item;
+    const finish = (status, reason) => {
+      result.push({ target, status });
+      Object.assign(item, { status: status.startsWith('hold') || status.startsWith('held') ? 'held' : status, reason });
+    };
+    const stale = () => finish('held: main advanced', 'Main advanced. Use the newest successful main build.');
+    if (!await current()) { stale(); break; }
     const active = await pin(target);
-    if (active.source === context.source) { result.push({ target, status: 'unchanged' }); continue; }
+    item.previous = active.previous;
+    if (sha.test(active.source)) item.from = active.source;
+    if (active.source === context.source) { finish('unchanged', 'Source already serving. No new activation.'); continue; }
     if (target !== 'gp-tenant-site-staging' || active.clean) {
-      const status = eligible(target === 'gp-tenant-site-staging' ? 'gp-tenant-site' : target, await changes(active.source));
-      if (status !== 'eligible') { result.push({ target, status }); continue; }
+      const scope = target === 'gp-tenant-site-staging' ? 'gp-tenant-site' : target;
+      const files = await changes(active.source);
+      const status = eligible(scope, files);
+      if (status === 'hold') {
+        item.inputs = files.filter(file => eligible(scope, [file]) === 'hold')
+          .map(file => /^[a-zA-Z0-9._/@-]+$/.test(file) ? file : '(see source diff)');
+        item.categories = [...new Set(item.inputs.map(file => operational.test(file) ? 'operational'
+          : sensitive.test(file) ? 'sensitive' : 'outside code allowlist'))];
+        finish(status, item.categories.join(', ') + '. ' + review + (mode === 'staging'
+          ? ' Reconcile the isolated preview first. Tenant production cannot advance on this hold.' : ''));
+        continue;
+      }
+      if (status === 'unchanged') { finish(status, 'No applicable changes since the serving source.'); continue; }
     }
     const archive = await artifact(target);
-    if (!archive) { result.push({ target, status: 'held: eligible source has no verified artifact' }); continue; }
+    if (!archive) { finish('held: eligible source has no verified artifact', 'Missing exact archive or proof. Obtain a current verified build.'); continue; }
+    item.archive = archive;
     if (target === 'greenput-app') {
       const api = await pin('greenput-api');
       if (api.source !== context.source && eligible('greenput-api', await changes(api.source)) !== 'unchanged') {
-        result.push({ target, status: 'held: API not compatible with this revision' }); continue;
+        finish('held: API not compatible with this revision', 'Resolve and verify the API before the app.'); continue;
       }
       await health();
     }
-    if (!await current()) { result.push({ target, status: 'held: main advanced' }); break; }
-    await release({ target, previous: active.previous, archive });
-    result.push({ target, status: 'verified' });
+    if (!await current()) { stale(); break; }
+    item.reason = 'Archive verification, activation or postcheck failed. Inspect serving and rollback state.';
+    const proof = await release({ target, previous: active.previous, archive });
+    if (evidence) {
+      check(proof?.status === 'verified' && uuid.test(proof.version) && proof.version !== active.previous &&
+        uuid.test(proof.deployment), 'Missing serving verification');
+      Object.assign(item, proof);
+    }
+    finish('verified', 'Serving identity and postchecks passed.');
   }
   return result;
 }
 
-async function automatic(mode, env) {
-  const context = autoContext(env);
+async function automatic(mode, env, event, record) {
+  const context = autoContext(env, event);
   const { source, run } = context;
   const { GH_TOKEN, CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account } = env;
-  check(GH_TOKEN?.trim() && token?.trim() && /^[a-f0-9]{32}$/.test(account), 'Missing release configuration');
+  check(GH_TOKEN?.trim(), 'Missing build metadata access');
   async function json(url, credential) {
     try {
       const response = await fetch(url, { headers: { Authorization: 'Bearer ' + credential, Accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(20000) });
@@ -133,25 +209,36 @@ async function automatic(mode, env) {
     check(r.success === true && r.result && !r.errors?.length, 'Cloudflare metadata unavailable'); return r.result;
   };
   const pool = await gh('actions/runs/' + run + '/artifacts?per_page=100');
-  check(pool.artifacts?.length === pool.total_count, 'Incomplete artifact inventory');
-  const artifact = async target => retainedArtifact(context, target, pool.artifacts);
+  const plan = releasePlan(context, pool);
+  const queue = admission(plan, mode, env.RELEASE_FINGERPRINT);
+  record.artifacts = plan.artifacts;
+  record.fingerprint = queue.fingerprint;
+  if (mode === 'ready') {
+    check((await gh('git/ref/heads/main')).object?.sha === source, 'Main advanced. Use the current successful main build.');
+    for (const [key, value] of Object.entries(queue)) appendFileSync(env.GITHUB_OUTPUT, key + '=' + value + '\n');
+    record.targets = plan.targets;
+    record.status = queue.staging || queue.production ? 'queued' : Object.values(plan.targets).some(t => t.status === 'manual') ? 'held' : 'no-op';
+    record.reason = record.status === 'queued' ? 'Awaiting scoped checks and any required environment approval. A failed or held selected stage blocks production. No release yet.'
+      : record.status === 'held' ? 'Only manual review targets are retained. Obtain scoped approval before promotion.'
+      : 'No supported release artifacts. Nothing queued.';
+    return;
+  }
+  check(token?.trim() && /^[a-f0-9]{32}$/.test(account), 'Missing release configuration');
+  const artifact = async target => plan.targets[target]?.archive;
   const pin = async target => {
     if (workerTargets.has(target)) {
       const base = '/workers/scripts/' + target;
-      const active = (await cf(base + '/deployments')).deployments?.[0]?.versions;
+      const { deployments } = await cf(base + '/deployments');
+      const active = deployments?.[0]?.versions;
       check(active?.length === 1 && active[0].percentage === 100 && uuid.test(active[0].version_id), 'Unverified serving Worker');
       const previous = active[0].version_id;
-      check((await cf(base + '/versions')).items?.[0]?.id === previous, 'Worker has an unreviewed version');
+      const latest = (await cf(base + '/versions')).items?.[0]?.id;
+      if (latest !== previous) {
+        check(target === 'gp-tenant-site-staging' && uuid.test(latest ?? ''), 'Worker has an unreviewed version');
+        assertPublicStageRollback(deployments, previous, latest, await cf(base + '/versions/' + latest));
+      }
       if (target === 'gp-tenant-site-staging') {
-        const inspection = await json('https://api.cloudflare.com/client/v4/zones?account.id=' + account + '&per_page=50', token);
-        check(inspection.success === true && inspection.result?.length === inspection.result_info?.total_count,
-          'Incomplete staging route inventory');
-        for (const zone of inspection.result) {
-          check(/^[a-f0-9]{32}$/.test(zone.id), 'Invalid zone metadata');
-          const routes = await json('https://api.cloudflare.com/client/v4/zones/' + zone.id + '/workers/routes', token);
-          check(routes.success === true && Array.isArray(routes.result)
-            && !routes.result.some(route => route.script === target), 'Public staging has zone routes');
-        }
+        await assertPublicStageRoutes(account, path => json('https://api.cloudflare.com/client/v4' + path, token));
       }
       const detail = await cf(base + '/versions/' + previous);
       const deployedSource = detail.annotations?.['workers/message'];
@@ -159,7 +246,7 @@ async function automatic(mode, env) {
       if (target === 'gp-tenant-site-staging') {
         let clean = false;
         try { assertPreviewVersion(detail, previous); clean = sha.test(deployedSource ?? ''); } catch { /* Only the reviewed initial predecessor may be unsafe. */ }
-        check(clean || previous === 'f5513ea8-b95b-4056-bcd2-18823d1a58cc', 'Unreviewed public staging predecessor');
+        check(clean || (latest === previous && previous === 'f5513ea8-b95b-4056-bcd2-18823d1a58cc'), 'Unreviewed public staging predecessor');
         return { previous, source: deployedSource, clean };
       }
       return { previous, source: deployedSource };
@@ -191,7 +278,31 @@ async function automatic(mode, env) {
     execFileSync('python3',['-I','-B','tools/deploy/release_archive.py'],{ env: child, stdio:'inherit', timeout:180000 });
     check(await current(), 'Main advanced after artifact verification');
     execFileSync(process.execPath,['tools/deploy/promote.mjs'],{ env: child, stdio:'inherit', timeout:600000 });
+    return JSON.parse(readFileSync(join(temp, 'serving.json'), 'utf8'));
   };
-  console.log(await runAutomatic({ context, mode, artifact, pin, changes, current, health, release }));
+  record.targets = Object.fromEntries(Object.entries(plan.targets).filter(([, t]) => t.status !== 'queued'));
+  await runAutomatic({ context, mode, artifact, pin, changes, current, health, release, evidence: record.targets });
+  const outcomes = Object.values(record.targets);
+  record.status = outcomes.some(t => t.status === 'held' || t.status === 'manual') ? 'held'
+    : outcomes.some(t => t.status === 'verified') ? 'verified' : 'no-op';
+  record.reason = record.status === 'held' ? 'Release held. Resolve the target reasons below before retrying.'
+    : record.status === 'verified' ? 'Only targets with a serving receipt were promoted.' : 'No new activation.';
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await automatic(process.argv[2], process.env);
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const env = process.env, mode = process.argv[2];
+  const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8'));
+  const build = event.workflow_run;
+  const record = receipt(env, { source: build.head_sha, run: String(build.id) }, mode, build.head_commit?.message);
+  record.buildAttempt = build.run_attempt;
+  try {
+    await automatic(mode, env, event, record);
+  } catch (error) {
+    if (/^(Source checks|Main advanced|Expected current|Missing release|Missing isolated|Unexpected release|Release metadata|Invalid, ambiguous|Artifact digest|Target outside|Tenant proof|Incomplete artifact)/.test(error.message)) {
+      record.reason = error.message;
+    }
+    throw error;
+  } finally {
+    publish(record, env);
+  }
+}

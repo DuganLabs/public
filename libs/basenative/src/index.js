@@ -11,7 +11,7 @@ export { withBrand, validateBrand, deriveTheme, themeColors, emitBrandCss, emitB
 export { icon, icons } from './icons.js';
 export { bnAccordion } from './accordion.js';
 export { iconReference } from './icon-reference.js';
-export { bnAppearance } from './appearance.js';
+export { bnAppearance, APPEARANCE_CSS, PAGE_APPEARANCE_CSS } from './appearance.js';
 export { withIconSprite } from './document-icons.js';
 export { hasMark, inlineMark, faviconSvg } from './logo.js';
 export { marks, MARK_KEYS } from './marks/index.js';

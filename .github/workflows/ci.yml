@@ -159,7 +159,15 @@ jobs:
           retention-days: 7
       # Base = last successful CI on main, so main only re-checks what changed
       # since the last green deploy.
-      - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5
+      - name: Resolve Nx affected SHAs
+        id: nx_shas
+        continue-on-error: true
+        uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5
+      # Retry only the lookup so a transient GitHub API error does not require
+      # a second workflow attempt, which cannot produce a release artifact.
+      - name: Retry Nx affected SHA lookup once
+        if: steps.nx_shas.outcome == 'failure'
+        uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5
       - name: Validate manual release scope before selecting projects
         if: github.event_name == 'workflow_dispatch'
         env:
@@ -374,7 +382,13 @@ jobs:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm --dir tools/audit exec playwright install --with-deps chromium
-      - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5
+      - name: Resolve Nx affected SHAs
+        id: nx_shas
+        continue-on-error: true
+        uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5
+      - name: Retry Nx affected SHA lookup once
+        if: steps.nx_shas.outcome == 'failure'
+        uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5
       - run: pnpm exec nx affected -t e2e --parallel=1
         env:
           NX_NO_CLOUD: 'true'

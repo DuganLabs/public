@@ -38,6 +38,13 @@
         "command": "node --test 'libs/greenput/test/*.test.mjs'"
       }
     },
+    "e2e": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node --test libs/greenput/test/cmp-appearance-browser.mjs"
+      }
+    },
     "screenshots": {
       "executor": "nx:run-commands",
       "cache": false,
