@@ -62,13 +62,20 @@ test('manual and automatic releases share the same target locks across workflows
   lock(root.jobs['deploy-production'],
     "deploy-production-${{ matrix.app == 't4bs-game' && 'tenant-site-worker' || matrix.app }}", 'production');
   lock(release.jobs.promote,
-    "deploy-production-${{ (inputs.target == 't4bs' || inputs.target == 'gp-tenant-site') && 'tenant-site-worker' || 'greenput' }}", 'production');
+    "${{ inputs.target == 'gp-tenant-site-staging' && 'deploy-staging-tenant-site-worker' || ((inputs.target == 't4bs' || inputs.target == 'gp-tenant-site') && 'deploy-production-tenant-site-worker' || 'deploy-production-greenput') }}",
+    "${{ inputs.target == 'gp-tenant-site-staging' && 'staging' || 'production' }}");
   lock(release.jobs['auto-promote'],
     "deploy-production-${{ github.event.workflow_run.name == 'CI' && 'tenant-site-worker' || 'greenput' }}", 'production');
   assert.deepEqual(release.on.workflow_dispatch.inputs.target.options.sort(),
-    ['gp-tenant-site', 'greenput-api', 'greenput-app', 'greenput-marketing', 't4bs']);
+    ['gp-tenant-site', 'gp-tenant-site-staging', 'greenput-api', 'greenput-app', 'greenput-marketing', 't4bs']);
   assert.match(release.jobs.promote.if, /github.event_name == 'workflow_dispatch'/);
+  assert.match(release.jobs.promote.if, /github.ref == 'refs\/heads\/main'/);
+  assert.match(release.jobs.promote.if, /github.actor_id == '23459839'/);
+  assert.match(release.jobs.promote.if, /inputs.target != 'gp-tenant-site-staging' \|\| \(github.run_attempt == 1 && inputs.source == github.sha\)/);
   assert.match(release.jobs.promote.steps[0].with['fetch-depth'], /inputs.target == 'greenput-marketing' && '0'/);
+  const archive = release.jobs.promote.steps.find(step => step.id === 'archive');
+  assert.match(archive.run, /release_archive.py/);
+  assert.deepEqual(Object.keys(archive.env), ['GH_TOKEN']);
   assert.deepEqual(gp.jobs['deploy-pages'].needs, ['deploy-worker']);
   for (const job of [release.jobs['auto-stage'], release.jobs['auto-promote']]) {
     assert.match(job.if, /workflow_run\.conclusion == 'success'/);

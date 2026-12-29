@@ -18,6 +18,7 @@ const sha = value => createHash('sha256').update(value).digest('hex');
 const { TARGET: project, SOURCE: source, PREVIOUS: previous, RUN_ID, ARCHIVE, RUNNER_TEMP,
   TREE, SHARED, GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_REPOSITORY, GITHUB_SHA } = process.env;
 const automatic = GITHUB_EVENT_NAME === 'workflow_run';
+const publicStage = project === 'gp-tenant-site-staging';
 const root = join(RUNNER_TEMP, 'promotion');
 const file = path => readFileSync(join(root, path));
 
@@ -39,7 +40,7 @@ async function checkShared() {
 }
 
 async function beforeActivate() {
-  if (!automatic && project !== 'greenput-marketing') return;
+  if (!automatic && project !== 'greenput-marketing' && !publicStage) return;
   const r = await fetch('https://api.github.com/repos/DuganLabs/public/git/ref/heads/main', {
     headers: { Authorization: 'Bearer ' + process.env.GH_TOKEN, Accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(10000),
   });
@@ -115,25 +116,23 @@ async function promote() {
     assert.equal(context.source, source);
     assert.equal(context.run, RUN_ID);
     assert.ok(context.root ? ['gp-tenant-site','gp-tenant-site-staging'].includes(project) : ['greenput-api','greenput-app'].includes(project), 'Unexpected automatic target');
-  } else assert.ok(GITHUB_EVENT_NAME === 'workflow_dispatch' && project !== 'gp-tenant-site-staging', 'Expected manual main release');
+  } else {
+    assert.equal(GITHUB_EVENT_NAME, 'workflow_dispatch', 'Expected manual main release');
+    if (publicStage) {
+      assert.equal(process.env.GITHUB_ACTOR_ID, '23459839', 'Expected owner staging dispatch');
+      assert.equal(process.env.GITHUB_RUN_ATTEMPT, '1', 'Expected first-attempt staging dispatch');
+      assert.equal(source, GITHUB_SHA, 'Expected current retained staging source');
+    }
+  }
   assert.match(source, /^[0-9a-f]{40}$/);
   assert.match(previous, /^[0-9a-f-]{36}$/);
   assert.equal(sha(file('build.zip')), ARCHIVE);
   console.log({ project, source, previous, archive: ARCHIVE });
   if (['t4bs', 'greenput-app'].includes(project)) return releasePages();
   const bytes = file('dist/index.js');
-  if (project === 'gp-tenant-site-staging') {
-    const result = await stagePublicPreview({ previous, source, bytes,
+  if (publicStage) {
+    return stagePublicPreview({ previous, source, bytes, requireRestorable: !automatic,
       account: process.env.CLOUDFLARE_ACCOUNT_ID, token: process.env.CLOUDFLARE_API_TOKEN, beforeActivate });
-    const display = await fetch('https://gp-tenant-site-staging.greenput.workers.dev/?host=greenput.com', {
-      method: 'GET', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(10000),
-    });
-    assert.ok(display.ok && display.headers.get('x-greenput-tenant') === 'greenput'
-      && display.headers.get('cache-control')?.includes('no-store')
-      && display.headers.get('content-security-policy')?.includes("form-action 'none'")
-      && !display.headers.has('set-cookie'), 'Public staging display failed');
-    await display.body?.cancel();
-    return result;
   }
   if (project === 'greenput-marketing') {
     assert.equal(process.env.GITHUB_ACTOR_ID, '23459839', 'Expected owner marketing dispatch');
@@ -160,7 +159,7 @@ if (import.meta.main) {
   if (automatic) {
     writeFileSync(join(RUNNER_TEMP, 'serving.json'), JSON.stringify(proof), { flag: 'wx' });
   } else {
-    const record = receipt(process.env, { source, run: RUN_ID }, 'production', message);
+    const record = receipt(process.env, { source, run: RUN_ID }, publicStage ? 'staging' : 'production', message);
     publish({ ...record, status: proof.status, reason: proof.reason,
       targets: { [project]: { previous, archive: ARCHIVE, ...proof } } });
   }

@@ -50,7 +50,7 @@ if (import.meta.main) {
   const record = receipt(env, {
     source: /^[a-f0-9]{40}$/.test(env.SOURCE) ? env.SOURCE : env.GITHUB_SHA,
     run: /^[1-9]\d*$/.test(env.RUN_ID) ? env.RUN_ID : 'unknown',
-  }, 'production');
+  }, env.TARGET === 'gp-tenant-site-staging' ? 'staging' : 'production');
   record.target = env.TARGET;
   record.reason = env.ARCHIVE_RESULT === 'success'
     ? 'Manual promotion or postcheck failed. Reconcile serving and rollback state.'

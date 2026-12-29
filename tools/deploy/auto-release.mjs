@@ -2,7 +2,7 @@ import { readFileSync, mkdirSync, appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { assertPreviewVersion } from './stage-public-preview.mjs';
+import { assertPreviewVersion, assertPublicStageRollback, assertPublicStageRoutes } from './stage-public-preview.mjs';
 import { digest, publish, receipt, review } from './release-receipt.mjs';
 
 const repo = 'DuganLabs/public';
@@ -228,20 +228,17 @@ async function automatic(mode, env, event, record) {
   const pin = async target => {
     if (workerTargets.has(target)) {
       const base = '/workers/scripts/' + target;
-      const active = (await cf(base + '/deployments')).deployments?.[0]?.versions;
+      const { deployments } = await cf(base + '/deployments');
+      const active = deployments?.[0]?.versions;
       check(active?.length === 1 && active[0].percentage === 100 && uuid.test(active[0].version_id), 'Unverified serving Worker');
       const previous = active[0].version_id;
-      check((await cf(base + '/versions')).items?.[0]?.id === previous, 'Worker has an unreviewed version');
+      const latest = (await cf(base + '/versions')).items?.[0]?.id;
+      if (latest !== previous) {
+        check(target === 'gp-tenant-site-staging' && uuid.test(latest ?? ''), 'Worker has an unreviewed version');
+        assertPublicStageRollback(deployments, previous, latest, await cf(base + '/versions/' + latest));
+      }
       if (target === 'gp-tenant-site-staging') {
-        const inspection = await json('https://api.cloudflare.com/client/v4/zones?account.id=' + account + '&per_page=50', token);
-        check(inspection.success === true && inspection.result?.length === inspection.result_info?.total_count,
-          'Incomplete staging route inventory');
-        for (const zone of inspection.result) {
-          check(/^[a-f0-9]{32}$/.test(zone.id), 'Invalid zone metadata');
-          const routes = await json('https://api.cloudflare.com/client/v4/zones/' + zone.id + '/workers/routes', token);
-          check(routes.success === true && Array.isArray(routes.result)
-            && !routes.result.some(route => route.script === target), 'Public staging has zone routes');
-        }
+        await assertPublicStageRoutes(account, path => json('https://api.cloudflare.com/client/v4' + path, token));
       }
       const detail = await cf(base + '/versions/' + previous);
       const deployedSource = detail.annotations?.['workers/message'];
@@ -249,7 +246,7 @@ async function automatic(mode, env, event, record) {
       if (target === 'gp-tenant-site-staging') {
         let clean = false;
         try { assertPreviewVersion(detail, previous); clean = sha.test(deployedSource ?? ''); } catch { /* Only the reviewed initial predecessor may be unsafe. */ }
-        check(clean || previous === 'f5513ea8-b95b-4056-bcd2-18823d1a58cc', 'Unreviewed public staging predecessor');
+        check(clean || (latest === previous && previous === 'f5513ea8-b95b-4056-bcd2-18823d1a58cc'), 'Unreviewed public staging predecessor');
         return { previous, source: deployedSource, clean };
       }
       return { previous, source: deployedSource };
