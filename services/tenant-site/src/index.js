@@ -224,6 +224,7 @@ function withStyleNonce(renderedHtml, nonce) {
 
 function htmlResponse(rendered, nonce, { status = 200, allowTurnstile = false, allowFonts = false, allowScript = false, cacheControl = 'public, max-age=60', tenantId = '', etag = '', head = false } = {}) {
   const body = withStyleNonce(rendered.html, nonce)
+    .replace('<script type="application/ld+json">', '<script type="application/ld+json" nonce="' + nonce + '">')
     .replace('<script data-bn="signup">', '<script data-bn="signup" nonce="' + nonce + '">')
     .replace('<script data-bn="list-filter" nonce="BN_DIRECTORY_NONCE">', '<script data-bn="list-filter" nonce="' + nonce + '">')
     .replace('<script nonce="BN_DIRECTORY_NONCE" data-bn-picker-runtime>', '<script nonce="' + nonce + '" data-bn-picker-runtime>');

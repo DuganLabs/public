@@ -455,7 +455,10 @@ describe('services/tenant-site Worker (T920101)', () => {
       const footer = html.match(/<footer class="foot"[\s\S]*?<\/footer>/)?.[0] ?? '';
       assert.ok(footer.includes('GreenPut is operated by ' + OPERATOR_LEGAL_NAME + ', a sole proprietorship'));
       for (const link of ['privacy', 'terms', 'contact']) assert.ok(footer.includes('href="/' + link + '"'));
-      const org = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1]);
+      const nonce = response.headers.get('content-security-policy')?.match(/style-src 'nonce-([^']+)'/)?.[1];
+      const ld = html.match(/<script type="application\/ld\+json" nonce="([^"]+)">([^<]+)<\/script>/);
+      assert.ok(nonce && ld?.[1] === nonce, 'organization metadata requires the response nonce');
+      const org = JSON.parse(ld[2]);
       assert.equal(org['@type'], 'Organization');
       assert.equal(org.name, 'GreenPut');
       assert.ok(org.legalName === OPERATOR_LEGAL_NAME);
