@@ -7,6 +7,7 @@ export { layout, monogram, ERRORS } from './render.js';
 export { createSite, favicon, faviconIco, landingPath, relyingPartyId } from './site.js';
 export { createPasskeyAuth } from './auth/passkeys.js';
 export { CSS } from './styles.js';
+export { productHomeCss } from './product-home.js';
 export { withBrand, validateBrand, deriveTheme, themeColors, emitBrandCss, emitBrandTokens } from './brand.js';
 export { icon, icons } from './icons.js';
 export { bnAccordion } from './accordion.js';

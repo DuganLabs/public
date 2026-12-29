@@ -1,4 +1,5 @@
 import { fontResponse } from './font-response.js';
+import { withProductHome } from './product-home.js';
 // Private-host & Wave 2 platform route handlers for gp-tenant-site.
 // Serves all 11 domains' private.<domain> owner hubs (including /pm boards,
 // duganlabs /scorecard + portfolio, greenput /admin + compliance/mailtest routes,
@@ -256,7 +257,7 @@ const PRIVATE_HANDLERS = {
       { href: '/docs', icon: 'layers', title: 'BaseNative docs', text: 'Documentation · behind the same login' },
       { href: '/site', icon: 'layers', title: 'Docs site home', text: 'Components, builder and playground' },
     ],
-    next: originUpstream('https://basenative-docs.pages.dev'),
+    next: withProductHome(originUpstream('https://basenative-docs.pages.dev'), basenativeContent, 'docs'),
   }),
   greenput: () => {
     const site = mountPmBoard({
@@ -269,7 +270,7 @@ const PRIVATE_HANDLERS = {
         ADMIN_LINK,
         { href: '/site', icon: 'layers', title: 'GreenPut marketing site', text: 'Full marketing site (BaseNative) · behind the same login' },
       ],
-      next: serviceUpstream('UPSTREAM_GREENPUT'),
+      next: withProductHome(serviceUpstream('UPSTREAM_GREENPUT'), greenputContent, 'marketing'),
     });
     return {
       async fetch(request, env, ctx) {
