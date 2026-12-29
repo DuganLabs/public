@@ -1078,20 +1078,7 @@ export function createTenantSiteWorker({
         });
       }
 
-      if (isRead && request.headers.get('if-none-match') === rendered.etag) {
-        return new Response(null, {
-          status: 304,
-          headers: {
-            etag: rendered.etag,
-            ...(editorialPage || publicationLink ? { 'cache-control': 'public, max-age=0, must-revalidate' } : {}),
-            ...(publicationLink?{link:publicationLink}:{}),
-            'x-greenput-tenant': siteId,
-            ...baseSecurityHeaders(),
-          },
-        });
-      }
-
-      const res = htmlResponse(rendered, nonce, {
+      let res = htmlResponse(rendered, nonce, {
         status: 200,
         allowTurnstile: !editorialPage && Boolean(turnstileSiteKey),
         allowScript: directoryFilter,
@@ -1101,18 +1088,31 @@ export function createTenantSiteWorker({
         etag: rendered.etag,
       });
 
-      if(publicationLink) res.headers.set('link',publicationLink);
+      if (publicationLink) res.headers.set('link', publicationLink);
+      if (!ownerHost && (cmpConfig.enabled || gtmOptIn)) {
+        const originalPolicy = res.headers.get('content-security-policy');
+        res = await injectLoaderIntoResponse(res, request, { cmp: cmpConfig, content: loaderContent, env });
+        // The builder's ETag predates the banner, choices and GPC defaults. Validate
+        // the actual representation, ignoring only the per-response CSP nonce.
+        const html = await res.text();
+        const stable = html.replaceAll('nonce="' + nonce + '"', 'nonce=""');
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(stable));
+        res = new Response(html, { headers: res.headers });
+        res.headers.set('etag', 'W/"' + Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('') + '"');
+        // HEAD needs the same validator, but no extra script permissions for the loader.
+        if (method === 'HEAD') res.headers.set('content-security-policy', originalPolicy);
+      }
+      if (isRead && request.headers.get('if-none-match') === res.headers.get('etag')) {
+        // Retain the cached document's CSP instead of sending a new nonce on a 304.
+        const headers = new Headers(baseSecurityHeaders());
+        for (const key of ['etag', 'cache-control', 'vary', 'link', 'x-greenput-tenant']) {
+          if (res.headers.has(key)) headers.set(key, res.headers.get(key));
+        }
+        return new Response(null, { status: 304, headers });
+      }
       // A HEAD describes the selected document without transmitting its HTML.
       if (method === 'HEAD') return new Response(null, { status: res.status, headers: res.headers });
-      if (ownerHost || (!cmpConfig.enabled && !gtmOptIn)) {
-        return res;
-      }
-
-      return injectLoaderIntoResponse(res, request, {
-        cmp: cmpConfig,
-        content: loaderContent,
-        env,
-      });
+      return res;
     },
   };
 }
