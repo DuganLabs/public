@@ -10,19 +10,20 @@ on:
         description: Exact current reviewed main SHA
         required: true
       approval:
-        description: Exact operation. Rehearsal touches only the isolated synthetic GreenPut store.
+        description: Recheck reads only the existing synthetic schema. Rehearse applies to a fresh synthetic baseline.
         type: choice
         required: true
         options:
           - hold
+          - recheck-greenput-060-061
           - rehearse-greenput-060-061
           - apply-greenput-060-061
           - apply-reviewed-15-schema-only
         default: hold
       rehearsal_run:
-        description: Successful same-revision rehearsal run ID (production 060–061 only)
+        description: Original rehearsal run for recheck, same-revision rehearsal or recheck for production
       rehearsal_digest:
-        description: Rehearsal artifact SHA-256 including sha256 prefix (production 060–061 only)
+        description: Matching rehearsal or recheck artifact digest including sha256 prefix
 permissions:
   contents: read
   actions: read
@@ -33,7 +34,7 @@ jobs:
   schema-only:
     if: github.repository == 'DuganLabs/public' && github.ref == 'refs/heads/main' && github.actor_id == '23459839' && ((github.event_name == 'workflow_dispatch' && inputs.source == github.sha && inputs.approval != 'hold' && github.run_attempt == 1) || (github.event_name == 'push' && github.run_attempt == 1))
     runs-on: ubuntu-24.04
-    environment: ${{ inputs.approval == 'rehearse-greenput-060-061' && 'staging' || 'production' }}
+    environment: ${{ (inputs.approval == 'rehearse-greenput-060-061' || inputs.approval == 'recheck-greenput-060-061') && 'staging' || 'production' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -58,7 +59,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: ${{ inputs.approval == 'rehearse-greenput-060-061' && 'pool-rehearsal' || 'production-schema' }}-${{ github.sha }}
+          name: ${{ (inputs.approval == 'rehearse-greenput-060-061' || inputs.approval == 'recheck-greenput-060-061') && 'pool-rehearsal' || 'production-schema' }}-${{ github.sha }}
           path: production-schema-receipt.json
           if-no-files-found: ignore
           retention-days: 7

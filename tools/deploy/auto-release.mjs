@@ -3,6 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { digest, publish, receipt, review } from './release-receipt.mjs';
+import { greenputProduction, poolPaths, poolMetadata, metadataRows } from './pool-schema.mjs';
+import { productionPoolProof } from './production-schema.mjs';
+import { account as schemaAccount } from './schema-rehearsal.mjs';
 
 const repo = 'DuganLabs/public';
 const owner = 23459839;
@@ -31,7 +34,7 @@ export function autoContext(env, event = JSON.parse(readFileSync(env.GITHUB_EVEN
 // A known safe code-only allowlist. New/changed schemas, configuration, provider
 // authorization and unknown build inputs stay held, not silently treated as code.
 const operational = /(?:^|\/)(?:migrations?|seeds?|schema|wrangler[^/]*|deploy[^/]*|\.env[^/]*|package(?:-lock)?\.json|pnpm-lock\.yaml|project\.json|tsconfig[^/]*|vite\.config[^/]*)(?:\/|\.|$)/i;
-const sensitive = /(?:^|[\/_.-])(?:auth|passkeys?|sessions?|permissions?|grants?|oauth|provider|payments?|billing|stripe|twilio|plaid|webhooks?|secrets?|retention|revocation|configs?|flags?|routes?|routing|router|hostnames?|origins?|redirects?|csp|login|signin|signup|onboarding|invites?|policy|access|consent|identity)(?:[\/_.-]|$)/i;
+const sensitive = /(?:^|[\/_.-])(?:auth|passkeys?|sessions?|permissions?|grants?|oauth|provider|payments?|billing|stripe|lead-fees?|lead-meter|usage-balance|twilio|plaid|webhooks?|secrets?|retention|revocation|configs?|flags?|routes?|routing|router|hostnames?|origins?|redirects?|csp|login|signin|signup|onboarding|invites?|policy|access|consent|identity)(?:[\/_.-]|$)/i;
 const code = /\.(?:[cm]?[jt]sx?|css|html|svg|json|webmanifest)$/i;
 // Existing ordinary browser view modules, not route registration or server
 // handlers. Their enclosing `routes/` directory alone is not a security change.
@@ -173,11 +176,24 @@ function presentationOnly(files) {
     && files.every(file => sharedAppearance.test(file) || evidence.test(file) || file.endsWith('.md'));
 }
 
-export async function runAutomatic({ context, mode, artifact, pin, changes, current, health, release, evidence, ancestor }) {
+export async function runAutomatic({ context, mode, artifact, pin, changes, current, health, release, evidence, ancestor, schema }) {
   check(mode === 'production', 'Unknown release mode');
   const result = [];
   const targets = context.root ? ['gp-tenant-site'] : ['greenput-api','greenput-app'];
-  let client;
+  let client, servingApi, proof;
+  // Both product selection and the client's API compatibility check must see
+  // the same evidence. An unverified receipt leaves the original holds intact.
+  const inputs = async (from, item) => {
+    const files = await changes(from);
+    if (context.root || !schema || !poolPaths.every(path => files.includes(path))) return files;
+    // A modification or removal is not the additive pair that was applied.
+    if (!sha.test(from) || execFileSync('git', ['ls-tree','--name-only',from,'--',...poolPaths]).length) return files;
+    proof ??= Promise.resolve().then(() => schema(servingApi)).catch(() => null);
+    const applied = await proof;
+    if (!applied) return files;
+    item.appliedSchema = applied;
+    return files.filter(path => !poolPaths.includes(path));
+  };
   for (const target of targets) {
     const item = { status: 'failed', reason: 'Serving or eligibility check failed. Inspect the promotion step.' };
     if (evidence) evidence[target] = item;
@@ -188,10 +204,11 @@ export async function runAutomatic({ context, mode, artifact, pin, changes, curr
     const stale = () => finish('held: main advanced', 'Main advanced. Use the newest successful main build.');
     if (!await current()) { stale(); break; }
     const active = await pin(target);
+    if (target === 'greenput-api') servingApi = active;
     item.previous = active.previous;
     if (sha.test(active.source)) item.from = active.source;
     if (active.source === context.source) { finish('unchanged', 'Source already serving. No new activation.'); continue; }
-    const files = await changes(active.source);
+    const files = await inputs(active.source, item);
     if (target === 'greenput-api' && ancestor) {
       const app = await pin('greenput-app');
       if (app.source !== context.source && await ancestor(active.source, app.source)
@@ -220,7 +237,7 @@ export async function runAutomatic({ context, mode, artifact, pin, changes, curr
         check(client.app.previous === active.previous && client.app.source === active.source
           && client.api.previous === api.previous && client.api.source === api.source
           && presentationOnly(files), 'Serving app or API changed during presentation release');
-      } else if (api.source !== context.source && eligible('greenput-api', await changes(api.source)) !== 'unchanged') {
+      } else if (api.source !== context.source && eligible('greenput-api', await inputs(api.source, item)) !== 'unchanged') {
         finish('held: API not compatible with this revision', 'Resolve and verify the API before the app.'); continue;
       }
       await health();
@@ -243,16 +260,19 @@ async function automatic(mode, env, event, record) {
   const { source, run } = context;
   const { GH_TOKEN, CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account } = env;
   check(GH_TOKEN?.trim(), 'Missing build metadata access');
-  async function json(url, credential) {
+  async function json(url, credential, sql) {
     try {
-      const response = await fetch(url, { headers: { Authorization: 'Bearer ' + credential, Accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(20000) });
+      const response = await fetch(url, { headers: { Authorization: 'Bearer ' + credential, Accept: 'application/json',
+        ...(sql ? { 'Content-Type':'application/json' } : {}) },
+        ...(sql ? { method:'POST', body:JSON.stringify({ sql }) } : {}),
+        redirect: 'error', signal: AbortSignal.timeout(20000) });
       if (response.ok) return await response.json();
     } catch { /* Do not disclose provider responses or credentials. */ }
     throw new Error('Release metadata unavailable');
   }
   const gh = path => json('https://api.github.com/repos/' + repo + '/' + path, GH_TOKEN);
-  const cf = async path => {
-    const r = await json('https://api.cloudflare.com/client/v4/accounts/' + account + path, token);
+  const cf = async (path, sql) => {
+    const r = await json('https://api.cloudflare.com/client/v4/accounts/' + account + path, token, sql);
     check(r.success === true && r.result && !r.errors?.length, 'Cloudflare metadata unavailable'); return r.result;
   };
   const pool = await gh('actions/runs/' + run + '/artifacts?per_page=100');
@@ -287,7 +307,8 @@ async function automatic(mode, env, event, record) {
       const detail = await cf(base + '/versions/' + previous);
       const deployedSource = detail.annotations?.['workers/message'];
       check(detail.id === previous && sha.test(deployedSource ?? ''), 'Unverified serving Worker source');
-      return { previous, source: deployedSource };
+      const db = detail.resources?.bindings?.filter(b => b.name === 'DB');
+      return { previous, source: deployedSource, database: db?.length === 1 && db[0].type === 'd1' ? db[0].id : undefined };
     }
     check(target === 'greenput-app', 'Unexpected Pages project');
     const p = await cf('/pages/projects/' + target);
@@ -306,6 +327,15 @@ async function automatic(mode, env, event, record) {
     return git(['diff','--name-only','--no-renames','-z',from,source]).split('\0').filter(Boolean);
   };
   const current = async () => git(['rev-parse','HEAD']).trim() === source && (await gh('git/ref/heads/main')).object?.sha === source;
+  const schema = async api => {
+    check(account === schemaAccount && api.database === greenputProduction.id, 'Wrong production store');
+    return productionPoolProof({ source, gh, ancestor,
+      query: async sql => {
+        check(poolMetadata.includes(sql), 'Expected schema metadata only');
+        return metadataRows(await cf('/d1/database/' + greenputProduction.id + '/query', sql));
+      },
+    });
+  };
   const health = async () => {
     const r = await fetch('https://api.greenput.com/api/health', { redirect: 'error', signal: AbortSignal.timeout(10000) });
     const body = (await r.json()).data;
@@ -321,7 +351,7 @@ async function automatic(mode, env, event, record) {
     return JSON.parse(readFileSync(join(temp, 'serving.json'), 'utf8'));
   };
   record.targets = Object.fromEntries(Object.entries(plan.targets).filter(([, t]) => t.status !== 'queued'));
-  await runAutomatic({ context, mode, artifact, pin, changes, current, health, release, ancestor, evidence: record.targets });
+  await runAutomatic({ context, mode, artifact, pin, changes, current, health, release, ancestor, schema, evidence: record.targets });
   const outcomes = Object.values(record.targets);
   record.status = outcomes.some(t => t.status === 'held' || t.status === 'manual') ? 'held'
     : outcomes.some(t => t.status === 'verified') ? 'verified' : 'no-op';
