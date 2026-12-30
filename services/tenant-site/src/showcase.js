@@ -9,12 +9,12 @@ const greenput = {
   photos,
   showcase: {
     category: 'Coming soon',
-    hero: { src: '/_bn/media/field-d8942336af0107a0.webp', alt: 'A contractor checking his phone beside a service van' },
+    hero: { src: '/_bn/media/business-5193b6acb7b4203e.webp', alt: 'Sample workday with scheduled visits on the dashboard and job details on a phone' },
     icons: ['inbox', 'calendar', 'card'],
     feature: {
-      src: '/_bn/media/doorstep-9223764bfb10fbe4.webp', alt: 'A contractor and homeowner reviewing a job together',
+      src: '/_bn/media/customer-1e4cc9eb95e46f32.webp', alt: 'Sample conversation with an electrician alongside a visit, an estimate and an invoice',
       category: 'For homeowners', title: 'Your job, in one place.',
-      text: 'A shared space for messages, estimates and invoices, from the first call to the final payment.',
+      text: 'Message your contractor and see scheduled visits, estimates and invoices in one place. Access is by invitation.',
       link: waitlist,
     },
   },

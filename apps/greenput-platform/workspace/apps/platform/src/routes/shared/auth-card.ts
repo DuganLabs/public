@@ -217,8 +217,8 @@ export function buildAuthCard(args: AuthCardArgs): AuthCard {
             el('img', {
               src: args.illustration.src,
               alt: '',
-              width: '1440',
-              height: '960',
+              width: '1200',
+              height: '1200',
               fetchpriority: 'high',
             }),
             el('figcaption', {}, args.illustration.caption),

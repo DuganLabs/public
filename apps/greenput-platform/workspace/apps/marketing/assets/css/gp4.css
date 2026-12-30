@@ -1095,12 +1095,6 @@
       object-position: var(--size-measure-shot-focus);
     }
   }
-  /* per-asset art direction: the jobs calendar reads best as a square crop of its first days */
-  @media (max-width: 760px) {
-    main > section:first-child > figure > img[src$='/scheduling.webp'] {
-      aspect-ratio: var(--size-measure-shot-crop-tall);
-    }
-  }
   @container (max-width: 860px) {
     main > section:first-child:has(> figure) {
       grid-template-columns: var(--size-grid-track);

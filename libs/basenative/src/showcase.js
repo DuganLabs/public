@@ -192,7 +192,6 @@ main .btn[data-variant="ghost"]{color:var(--glass-ink);border:1px solid var(--gl
 .hero-ctas svg{width:1.2rem;height:1.2rem}
 @media(min-width:56rem){
   .hero{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
-  .hero [data-bn="photo"]{aspect-ratio:1.11;object-position:48% 35%}
   [data-bn="feature-row"]{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
   .points{grid-template-columns:repeat(3,minmax(0,1fr))}
   @supports(grid-template-rows:subgrid){

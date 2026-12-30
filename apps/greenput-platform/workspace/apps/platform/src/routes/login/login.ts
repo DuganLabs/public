@@ -26,6 +26,7 @@ import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet } from '../../styles/sheet.js';
 import { el, on, type Cleanup } from '../../lib/dom.js';
 import { AUTH_CARD_SHEET, buildAuthCard } from '../shared/auth-card.js';
+import businessPreview from '../shared/business-preview.webp';
 import type { RouteView } from '../types.js';
 
 /**
@@ -63,8 +64,8 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
   const { root, card } = buildAuthCard({
     heading: 'Business portal',
     illustration: {
-      src: '/images/field.webp',
-      caption: 'Your day in the field.',
+      src: businessPreview,
+      caption: 'Your day at a glance.',
     },
     lede: 'Sign in with your passkey. On a Mac, choose your saved GreenPut passkey in Passwords.',
     testId: 'login',

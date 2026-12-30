@@ -25,6 +25,7 @@ import { adoptSheet } from '../../styles/sheet.js';
 import { el, on, type Cleanup } from '../../lib/dom.js';
 import { field as formField } from '../shared/field.js';
 import { AUTH_CARD_SHEET, buildAuthCard } from '../shared/auth-card.js';
+import businessPreview from '../shared/business-preview.webp';
 import type { RouteView } from '../types.js';
 
 type Step = 'phone' | 'code';
@@ -105,7 +106,7 @@ export function renderRecoverRoute(deps: PlatformDeps): RouteView {
   const { root, card } = buildAuthCard({
     heading: 'Account recovery',
     illustration: {
-      src: '/images/field.webp',
+      src: businessPreview,
       caption: 'Business portal',
     },
     lede: 'Use the personal mobile number saved for recovery.',
