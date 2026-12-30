@@ -2274,11 +2274,15 @@ function renderBillingPanel(deps: PlatformDeps): {
     () => deps.billing.usage(),
     { auto: true },
   );
-  const usageBody = el('div', { 'data-testid': 'settings-usage-body' });
+  const usageBody = el('div', {
+    'data-bn': 'record-stack',
+    'data-testid': 'settings-usage-body',
+  });
   const usageError = signal<string | null>(null);
   const usageBusy = signal(false);
   let usageFilled = false;
   const topupInput = el('input', {
+    'data-bn-input': '',
     type: 'number',
     min: '0.5',
     max: '1000',
@@ -2287,6 +2291,7 @@ function renderBillingPanel(deps: PlatformDeps): {
     'data-testid': 'settings-usage-topup',
   }) as HTMLInputElement;
   const thresholdInput = el('input', {
+    'data-bn-input': '',
     type: 'number',
     min: '0',
     step: '0.01',
@@ -2384,13 +2389,17 @@ function renderBillingPanel(deps: PlatformDeps): {
         el(
           'p',
           { 'data-testid': 'settings-usage-balance' },
-          `Balance ${microUsd(data.balanceMicroUsd)}. A booking text or a chat fallback reserves Twilio's US list price (${microUsd(TWILIO_US_SMS_SEGMENT_MICRO_USD)} per segment), then adjusts to the price Twilio reports. When the balance falls below the threshold, the card on file is charged the top-up amount. Sign-in codes are not charged here.`,
+          `Balance ${microUsd(data.balanceMicroUsd)}. When SMS is active, each booking or chat text reserves Twilio’s US rate (${microUsd(TWILIO_US_SMS_SEGMENT_MICRO_USD)} per segment), until Twilio reports the price. Below the threshold, an automatic top-up charges your card. Sign-in codes are separate.`,
         ),
-        formField('Top-up amount (USD)', topupInput, 'settings-usage-topup'),
-        formField(
-          'Top up when the balance falls below (USD)',
-          thresholdInput,
-          'settings-usage-threshold',
+        el(
+          'div',
+          { 'data-bn-field-grid': '' },
+          formField('Top-up amount (USD)', topupInput, 'settings-usage-topup'),
+          formField(
+            'Top up when the balance falls below (USD)',
+            thresholdInput,
+            'settings-usage-threshold',
+          ),
         ),
       );
       const tableHost = el('div', { 'data-bn-table-wrap': '' });
@@ -2424,7 +2433,7 @@ function renderBillingPanel(deps: PlatformDeps): {
 
   const node = el(
     'div',
-    {},
+    { 'data-bn': 'record-stack' },
     el('h2', {}, 'Billing'),
     el(
       'p',
@@ -2439,6 +2448,7 @@ function renderBillingPanel(deps: PlatformDeps): {
     el(
       'section',
       {
+        'data-bn': 'record-stack',
         'aria-labelledby': 'settings-lead-fees-heading',
         'data-testid': 'settings-lead-fees',
       },
@@ -2452,6 +2462,7 @@ function renderBillingPanel(deps: PlatformDeps): {
     el(
       'section',
       {
+        'data-bn': 'record-stack',
         'aria-labelledby': 'settings-usage-heading',
         'data-testid': 'settings-usage',
       },
