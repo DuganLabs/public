@@ -482,12 +482,8 @@ export const siteRoutes = [
       eyebrow: `Runtime v${ctx.runtimeVersion}`,
       title: 'API reference',
       ledeHtml:
-        '<p>Try the form controls below, then use signals to keep your HTML in sync.</p>' +
+        '<p>Try the form controls below or <a href="/playground">open Playground</a> to experiment with signals.</p>' +
         '<p><code>npm install @basenative/runtime</code></p>',
-      actions: [
-        { label: 'Open Playground', href: '/playground' },
-        { label: 'Browse components', href: '/components' },
-      ],
     }),
   },
   {
@@ -682,7 +678,7 @@ function renderHero(spec) {
     ...rest,
     headingLevel: heading === 'h2' ? 'h2' : 'h1',
     actionsHtml,
-    actionsLabel: label ?? 'Primary',
+    actionsLabel: label ?? 'Page actions',
     afterHtml: after ?? '',
   });
 }

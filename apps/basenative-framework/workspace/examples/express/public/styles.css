@@ -4382,11 +4382,6 @@
    @basenative/builder's sheet sits directly in `components`, which
    outranks this site's `components.site` sub-layer. */
 @layer states {
-  /* Keep navigation search readable and the first section within reach. */
-  main > aside[data-variant='subnav'] + * {
-    margin-block-start: var(--spacing-8);
-  }
-
   main > aside[data-variant='subnav'] > header {
     grid-template-columns: minmax(0, 1fr);
   }

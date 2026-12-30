@@ -284,7 +284,7 @@ export function getHomePageContext() {
       {
         title: 'Open source.',
         detail:
-          'Published on npm under Apache-2.0. <a href="' + REPO_URL + '">Source on GitHub</a>.',
+          'Apache-2.0 and published on npm. Theme it with tokens, fork it, ship it. <a href="' + REPO_URL + '">Source on GitHub</a>.',
       },
       {
         title: 'Web standards.',
