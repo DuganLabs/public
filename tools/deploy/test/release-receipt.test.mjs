@@ -49,6 +49,8 @@ test('exact snapshot is order independent, rejects stale, altered, incomplete an
 
 test('a proven control-only main update retains artifacts without selecting products or clearing a hold', async () => {
   const files = ['.github/workflows/promote.yml', 'tools/deploy/auto-release.mjs', 'tools/ci/platform-cache-proof.mjs',
+    '.github/workflows/greenput.yml', '.nxignore', 'apps/basenative-framework/project.json',
+    'apps/greenput-platform/workspace/scripts/ci/e2e-scope.mjs', 'apps/greenput-platform/workspace/scripts/ci/e2e-scope.test.mjs',
     'tools/deploy/pool-schema.mjs', 'tools/deploy/production-schema.mjs',
     'tools/deploy/promote-worker.mjs', 'tools/deploy/verify-greenput-tenant.mjs',
     'tools/deploy/marketing-assets.mjs', 'tools/deploy/verify-marketing.mjs',
@@ -82,6 +84,7 @@ test('a proven control-only main update retains artifacts without selecting prod
   assert.throws(() => releasePlan(context, pool(proof), base), /matching archive/);
   assert.throws(() => releasePlan(context, pool(dist, dist), base), /ambiguous/);
   for (const file of ['services/tenant-site/src/index.js', 'services/tenant-site/test/local/unreviewed.mjs',
+    'nx.json', 'apps/basenative-framework/workspace/package.json', 'apps/greenput-platform/workspace/scripts/ci/e2e-scope-extra.mjs',
     'services/tenant-site/project.json', 'services/leads/src/index.js', 'apps/t4bs/private/src/index.js', 'libs/basenative/src/picker.js', 'tools/deploy/build-worker.mjs',
     'apps/greenput-platform/workspace/apps/api/src/routes/payments.ts', 'services/leads/migrations/001.sql']) {
     assert.equal(await controlOnlyBase(source, history([...files, file]), async () => [update]), undefined);
@@ -128,6 +131,9 @@ test('real queue entry point distinguishes no-op, manual hold, pending approval 
   assert.equal(ready.code, 0);
   assert.equal(ready.receipt.status, 'queued');
   assert.match(ready.summary, /environment approval/);
+  assert.match(ready.summary, /gp-tenant-site.*queued.*Queue admission.*Smoke checks not run/);
+  assert.match(ready.summary, /actions\/runs\/123\/artifacts\/2/);
+  assert.match(ready.summary, /Open the auto-promote job/);
   assert.equal(ready.receipt.targets['gp-tenant-site'].version, undefined);
   assert.equal(ready.receipt.artifacts[dist.name].id, 2);
   assert.deepEqual(ready.receipt.cards, [{ app: 'example', id: 'T99' }]);
@@ -140,6 +146,9 @@ test('real queue entry point distinguishes no-op, manual hold, pending approval 
     assert.match(result.summary, /FAILED/);
     assert.equal(result.outputs, '');
   }
+  const refused = execute(t, [stage, dist, proof], { mode: 'production', expected: '0'.repeat(64) });
+  assert.match(refused.summary, /gp-tenant-site.*not attempted/);
+  assert.equal(refused.receipt.artifacts[dist.name].sha256, '2'.repeat(64));
 });
 
 test('cumulative input hold is visible, eligible promotion records proof and replay never reactivates', async () => {
@@ -161,7 +170,8 @@ test('cumulative input hold is visible, eligible promotion records proof and rep
   assert.equal(stop.status, 'held');
   assert.deepEqual(stop.inputs, held);
   assert.deepEqual(stop.categories, ['operational', 'sensitive']);
-  assert.match(stop.reason, /owner approval/);
+  assert.match(stop.reason, /release review/);
+  assert.match(stop.next, /owner approval/);
   let checks = 0;
   assert.equal((await attempt([safe], async () => ++checks === 1)).status, 'held');
   assert.equal(activations, 0);
@@ -172,9 +182,12 @@ test('cumulative input hold is visible, eligible promotion records proof and rep
     changes: async () => [safe], artifact: async () => dist.digest.slice(7),
     release: async () => undefined }), /Missing serving verification/);
   assert.equal(missing[target].status, 'failed');
+  assert.equal(missing[target].smoke, 'unconfirmed');
+  assert.match(missing[target].next, /rollback/);
   const success = await attempt([safe]);
   assert.equal(success.version, version);
   assert.equal(success.deployment, deployment);
+  assert.equal(success.smoke, 'passed');
   assert.equal((await attempt([safe])).status, 'unchanged');
   assert.equal(activations, 1);
 });

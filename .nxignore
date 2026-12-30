@@ -20,4 +20,15 @@ apps/greenput-platform/workspace/libs/shared/*/src/*.spec.ts
 !apps/greenput-platform/workspace/migrations/052-service-authoring.sql
 !apps/greenput-platform/workspace/migrations/059-service-requests.sql
 apps/pendingbusiness/private/workspace/
-apps/basenative-framework/workspace/
+# The root framework evidence check reads only these nested workspace inputs.
+apps/basenative-framework/workspace/**
+!apps/basenative-framework/workspace/.changeset/
+!apps/basenative-framework/workspace/.changeset/config.json
+!apps/basenative-framework/workspace/.changeset/*.md
+apps/basenative-framework/workspace/.changeset/README.md
+!apps/basenative-framework/workspace/packages/
+!apps/basenative-framework/workspace/packages/*/
+!apps/basenative-framework/workspace/packages/*/package.json
+!apps/basenative-framework/workspace/packages/*/CHANGELOG.md
+!apps/basenative-framework/workspace/docs/
+!apps/basenative-framework/workspace/docs/roadmap.md
