@@ -93,6 +93,8 @@ export interface UsageLedgerEntry {
 }
 
 export interface UsageBalance {
+  /** Only configuration, not proof that Twilio approved or delivered a message. */
+  readonly smsSenderConfigured?: boolean;
   readonly balanceMicroUsd: number;
   readonly topupCents: number;
   readonly thresholdCents: number;

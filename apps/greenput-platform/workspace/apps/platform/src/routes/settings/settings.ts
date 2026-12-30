@@ -2370,6 +2370,15 @@ function renderBillingPanel(deps: PlatformDeps): {
       usageBody.append(
         el(
           'p',
+          { 'data-testid': 'settings-sms-readiness', role: 'status' },
+          data.smsSenderConfigured === false
+            ? 'SMS unavailable: the platform sender is not configured for this environment.'
+            : data.smsSenderConfigured === true
+              ? 'SMS sender configured. Carrier approval and delivery are not verified here.'
+              : 'SMS sender configuration status is unavailable.',
+        ),
+        el(
+          'p',
           { 'data-testid': 'settings-usage-balance' },
           `Balance ${microUsd(data.balanceMicroUsd)}. A booking text or a chat fallback reserves Twilio's US list price (${microUsd(TWILIO_US_SMS_SEGMENT_MICRO_USD)} per segment), then adjusts to the price Twilio reports. When the balance falls below the threshold, the card on file is charged the top-up amount. Sign-in codes are not charged here.`,
         ),

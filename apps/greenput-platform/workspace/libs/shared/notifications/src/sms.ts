@@ -33,32 +33,34 @@ export interface SmsResult {
   sid?: string;
 }
 
-/**
- * Send an SMS via Twilio REST API.
- * Falls back to console.log when Twilio credentials are not configured.
- */
+/** Credentials are a readiness prerequisite, not proof of sender approval. */
+export function smsSenderConfigured(env: Env): boolean {
+  return Boolean(
+    env.TWILIO_ACCOUNT_SID?.trim() &&
+      env.TWILIO_AUTH_TOKEN?.trim() &&
+      env.TWILIO_FROM_NUMBER?.trim(),
+  );
+}
+
+/** Send an SMS via Twilio REST API. Missing credentials never simulate delivery. */
 export async function sendSms(
   env: Env,
   payload: SmsPayload,
 ): Promise<SmsResult> {
-  if (
-    !env.TWILIO_ACCOUNT_SID ||
-    !env.TWILIO_AUTH_TOKEN ||
-    !env.TWILIO_FROM_NUMBER
-  ) {
-    console.log(`[SMS-DEV] To: ${payload.to} | Body: ${payload.body}`);
-    return { success: true };
+  const account = env.TWILIO_ACCOUNT_SID?.trim();
+  const token = env.TWILIO_AUTH_TOKEN?.trim();
+  const from = env.TWILIO_FROM_NUMBER?.trim();
+  if (!account || !token || !from) {
+    return { success: false, error: 'SMS is not configured.' };
   }
 
   try {
-    const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${env.TWILIO_ACCOUNT_SID}/Messages.json`;
-    const twilioAuth = btoa(
-      `${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`,
-    );
+    const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${account}/Messages.json`;
+    const twilioAuth = btoa(`${account}:${token}`);
 
     const formBody = new URLSearchParams({
       To: payload.to,
-      From: env.TWILIO_FROM_NUMBER,
+      From: from,
       Body: payload.body,
     });
     if (payload.statusCallback) {
@@ -75,9 +77,15 @@ export async function sendSms(
     });
 
     if (!response.ok) {
-      const text = await response.text();
-      console.error('Twilio SMS failed:', response.status, text);
-      return { success: false, error: `Twilio ${response.status}: ${text}` };
+      // Provider error bodies can contain phone numbers or message content.
+      // Retain the numeric Twilio error code without exposing that body.
+      const failure = (await response.json().catch(() => null)) as {
+        code?: unknown;
+      } | null;
+      const code = typeof failure?.code === 'number' ? failure.code : null;
+      const error = `Twilio ${response.status}${code === null ? '' : ` (${code})`}`;
+      console.error('Twilio SMS failed:', error);
+      return { success: false, error };
     }
 
     let sid: string | undefined;
@@ -88,9 +96,8 @@ export async function sendSms(
       sid = undefined;
     }
     return { success: true, sid };
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unknown SMS error';
-    console.error('SMS send error:', message);
-    return { success: false, error: message };
+  } catch {
+    console.error('Twilio SMS request failed');
+    return { success: false, error: 'SMS request failed' };
   }
 }

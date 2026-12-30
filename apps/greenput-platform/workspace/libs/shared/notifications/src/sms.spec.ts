@@ -14,19 +14,17 @@ describe('sendSms', () => {
     vi.restoreAllMocks();
   });
 
-  it('should fall back to console.log when Twilio is not configured', async () => {
+  it('fails without credentials, with no send or recipient logging', async () => {
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    const env = makeEnv();
-
-    const result = await sendSms(env, {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected send'));
+    const result = await sendSms(makeEnv(), {
       to: '+15551234567',
       body: 'Hello',
     });
 
-    expect(result.success).toBe(true);
-    expect(logSpy).toHaveBeenCalledWith(
-      expect.stringContaining('+15551234567'),
-    );
+    expect(result).toEqual({ success: false, error: 'SMS is not configured.' });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(logSpy).not.toHaveBeenCalled();
   });
 
   it('should call Twilio API when credentials are set', async () => {
@@ -128,37 +126,25 @@ describe('sendSms', () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.error).toBe('Timeout');
+    expect(result.error).toBe('SMS request failed');
   });
 
-  it('falls back to dev log when only SID is missing', async () => {
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    const env = makeEnv({
-      TWILIO_AUTH_TOKEN: 'token123',
-      TWILIO_FROM_NUMBER: '+15550001111',
-    });
-    const result = await sendSms(env, { to: '+15559999999', body: 'Hi' });
-    expect(result.success).toBe(true);
-    expect(logSpy).toHaveBeenCalled();
-  });
-
-  it('falls back to dev log when only auth token is missing', async () => {
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+  it.each([
+    { TWILIO_ACCOUNT_SID: undefined },
+    { TWILIO_AUTH_TOKEN: undefined },
+    { TWILIO_FROM_NUMBER: undefined },
+    { TWILIO_FROM_NUMBER: ' ' },
+  ])('fails safely with partial or blank credentials: %j', async (overrides) => {
     const env = makeEnv({
       TWILIO_ACCOUNT_SID: 'AC_TEST',
+      TWILIO_AUTH_TOKEN: 'token123',
       TWILIO_FROM_NUMBER: '+15550001111',
+      ...overrides,
     });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected send'));
     const result = await sendSms(env, { to: '+15559999999', body: 'Hi' });
-    expect(result.success).toBe(true);
-    expect(logSpy).toHaveBeenCalled();
-  });
-
-  it('dev log includes recipient phone number', async () => {
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    await sendSms(makeEnv(), { to: '+15551112222', body: 'Test message' });
-    expect(logSpy).toHaveBeenCalledWith(
-      expect.stringContaining('+15551112222'),
-    );
+    expect(result).toEqual({ success: false, error: 'SMS is not configured.' });
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('twilio request uses application/x-www-form-urlencoded content type', async () => {
@@ -181,7 +167,7 @@ describe('sendSms', () => {
     );
   });
 
-  it('non-Error exception uses unknown error message', async () => {
+  it('non-Error exception uses a generic error message', async () => {
     const env = makeEnv({
       TWILIO_ACCOUNT_SID: 'AC_TEST',
       TWILIO_AUTH_TOKEN: 'token123',
@@ -192,6 +178,6 @@ describe('sendSms', () => {
 
     const result = await sendSms(env, { to: '+15551234567', body: 'Hi' });
     expect(result.success).toBe(false);
-    expect(result.error).toBe('Unknown SMS error');
+    expect(result.error).toBe('SMS request failed');
   });
 });
