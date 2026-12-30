@@ -19,7 +19,7 @@
  */
 
 import { effect, signal } from '@basenative/runtime';
-import { createResource } from '@basenative/fetch';
+import { createResource, isApiError } from '@basenative/fetch';
 import {
   createWebAuthnClient,
   PASSKEY_PROMPT_TIMEOUT_MS,
@@ -1507,6 +1507,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
   const showInvite = signal(false);
   const submitting = signal(false);
   const inviteError = signal<string | null>(null);
+  const resendError = signal<string | null>(null);
   // Team invitations have two independent states: provider acceptance and
   // recipient acceptance. Keep the copy link available even when email fails.
   const host = window.location.hostname;
@@ -1580,11 +1581,12 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
       refreshStatus.disabled = invitationStatus.loading();
       statusNotice.textContent = !manager()
         ? ''
-        : invitationStatus.loading()
-          ? 'Checking invitations…'
-          : invitationStatus.error()
-            ? 'Could not refresh invitation status.'
-            : '';
+        : (resendError() ??
+          (invitationStatus.loading()
+            ? 'Checking invitations…'
+            : invitationStatus.error()
+              ? 'Could not refresh invitation status.'
+              : ''));
     }).dispose,
   );
   async function emailCurrent(): Promise<void> {
@@ -1611,10 +1613,13 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
               : 'Email delivery is unconfirmed. Copy the link instead of sending a second email.';
       share.setInstructions(message);
       emailBtn.disabled = true;
-    } catch {
+    } catch (err) {
       if (version !== generation) return;
+      const code = isApiError(err) ? err.code : null;
       share.setInstructions(
-        'Email delivery is not confirmed. Copy the link or message to share it yourself.',
+        code === 'INVITE_EMAIL_LIMIT' || code === 'INVITE_EMAIL_UNAVAILABLE'
+          ? 'No email was sent. Copy the link or message to share it yourself.'
+          : 'Email delivery is not confirmed. Copy the link or message to share it yourself.',
       );
       emailBtn.disabled = false;
     } finally {
@@ -1661,6 +1666,46 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     delivery.hidden = !currentInvite;
   }
 
+  async function resendInvite(
+    record: TeamInvitationStatus,
+    button: HTMLButtonElement,
+  ): Promise<void> {
+    if (!record.invitationId || submitting.peek() || !manager()) return;
+    submitting.set(true);
+    button.disabled = true;
+    resendError.set(null);
+    clearDelivery();
+    const version = generation;
+    try {
+      const result = await deps.workspace.resendInvitation(
+        record.userId,
+        record.invitationId,
+      );
+      if (version !== generation || !manager()) return;
+      if (!result.share)
+        throw new Error('The replacement link was not returned.');
+      share.show(result.share, 'Replacement invite link');
+      prepareDelivery(record.userId, result.share.url);
+      share.focusLink();
+      if (currentInvite) await emailCurrent();
+      else void invitationStatus.reload();
+    } catch (err) {
+      if (version !== generation) return;
+      resendError.set(
+        err instanceof Error ? err.message : 'Could not resend the invitation.',
+      );
+      if (manager()) void invitationStatus.reload();
+    } finally {
+      button.disabled = false;
+      submitting.set(false);
+    }
+  }
+
+  const resendHint = el(
+    'p',
+    { id: 'team-invite-resend-hint', 'data-bn-secondary': '', hidden: true },
+    'Resending replaces the previous link. If email cannot send, copy the new link.',
+  );
   const list = el('div', { 'data-bn-team-grid': '' });
 
   cleanups.push(
@@ -1672,6 +1717,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
         ),
       );
       clear(list);
+      resendHint.hidden = true;
       for (const user of users) {
         const initials =
           `${(user.firstName || '?')[0]}${(user.lastName || '?')[0]}`.toUpperCase();
@@ -1709,6 +1755,41 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
           void deps.workspace.removeUser(user.id).then(() => resource.reload());
         });
 
+        const invitation = invitations.get(user.id);
+        const controls = el('div', { 'data-bn-controls': '' });
+        if (
+          invitation?.invitationId &&
+          viewer?.id !== user.id &&
+          (viewer?.role === 'owner' || user.role !== 'owner') &&
+          (invitation.state === 'pending' || invitation.state === 'expired')
+        ) {
+          resendHint.hidden = false;
+          const resend = el(
+            'button',
+            {
+              type: 'button',
+              'data-bn-button': '',
+              'data-bn-variant': 'secondary',
+              'data-testid': 'settings-team-resend-' + user.id,
+              'aria-label':
+                'Resend invitation to ' + user.firstName + ' ' + user.lastName,
+              'aria-describedby': resendHint.id,
+            },
+            'Resend invite',
+          ) as HTMLButtonElement;
+          resend.addEventListener('click', () => {
+            void resendInvite(invitation, resend);
+          });
+          controls.append(resend);
+        }
+        if (viewer?.role === 'owner' && viewer.id !== user.id) {
+          controls.append(roleSelect, removeBtn);
+        } else {
+          controls.append(
+            el('span', { 'data-bn-secondary': '' }, ROLE_LABELS[user.role]),
+          );
+        }
+
         list.append(
           el(
             'div',
@@ -1726,7 +1807,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
                 {},
                 el('strong', {}, `${user.firstName} ${user.lastName}`),
                 el('div', { 'data-bn-secondary': '' }, user.email),
-                ...(invitations.has(user.id)
+                ...(invitation
                   ? [
                       el(
                         'div',
@@ -1735,7 +1816,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
                           'data-testid': `settings-team-invitation-${user.id}`,
                         },
                         (() => {
-                          const invite = invitations.get(user.id)!;
+                          const invite = invitation;
                           const state =
                             invite.state === 'enrolled' && invite.enrolledAt
                               ? `Passkey enrolled ${new Date(invite.enrolledAt).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' })}`
@@ -1761,9 +1842,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
                   : []),
               ),
             ),
-            viewer?.role === 'owner' && viewer.id !== user.id
-              ? el('div', { 'data-bn-controls': '' }, roleSelect, removeBtn)
-              : el('span', { 'data-bn-secondary': '' }, ROLE_LABELS[user.role]),
+            controls,
           ),
         );
       }
@@ -1964,7 +2043,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
   const canInvite = viewer?.role === 'owner' || viewer?.role === 'admin';
   if (canInvite && acceptedHost) {
     header.append(inviteBtn, refreshStatus);
-    node.append(statusNotice, invitePanel, share.element);
+    node.append(statusNotice, invitePanel, share.element, resendHint);
   } else if (canInvite) {
     node.append(
       el(

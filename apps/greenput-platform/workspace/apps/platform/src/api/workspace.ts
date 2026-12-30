@@ -24,6 +24,7 @@ export type InviteEmailDelivery =
   'not_requested' | 'pending' | 'accepted' | 'unconfirmed' | 'not_sent';
 export interface TeamInvitationStatus {
   userId: string;
+  invitationId?: string;
   state: 'pending' | 'claimed' | 'enrolled' | 'expired';
   claimedAt: string | null;
   enrolledAt: string | null;
@@ -39,6 +40,10 @@ export interface WorkspaceApi {
   update(patch: WorkspacePatch): Promise<{ data: Workspace }>;
   listUsers(): Promise<{ data: WorkspaceUser[] }>;
   listInvitationStatus(): Promise<{ data: TeamInvitationStatus[] }>;
+  resendInvitation(
+    userId: string,
+    invitationId: string,
+  ): Promise<ShareableResponse<WorkspaceUser>>;
   emailInvitation(
     userId: string,
     token: string,
@@ -66,6 +71,11 @@ export function createWorkspaceApi(api: ApiClient): WorkspaceApi {
     update: (patch) => api.patch('/api/workspace', patch),
     listUsers: () => api.get('/api/workspace/users'),
     listInvitationStatus: () => api.get('/api/workspace/users/invitations'),
+    resendInvitation: (id, invitationId) =>
+      api.post(
+        `/api/workspace/users/${encodeURIComponent(id)}/invitation/resend`,
+        { invitationId },
+      ),
     emailInvitation: (id, token) =>
       api.post(
         `/api/workspace/users/${encodeURIComponent(id)}/invitation/email`,

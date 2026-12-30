@@ -7,7 +7,11 @@ import { verifiedServiceOperator } from './services';
 import { WIRE_WORKSPACE, WIRE_WORKSPACE_USER } from '@greenput/shared/models';
 import { inviteShareLink, maskPhone, toE164 } from '@greenput/shared/utils';
 import { NO_PASSWORD } from '../lib/password';
-import { credentialCount, issueInvitation } from '../lib/invitations';
+import {
+  credentialCount,
+  issueInvitation,
+  reissueTeamInvitation,
+} from '../lib/invitations';
 import {
   emailTeamInvitation,
   teamInvitationStatus,
@@ -356,6 +360,77 @@ workspaceRouter.get('/users/invitations', async (req: IRequest, env: Env) => {
   response.headers.set('Cache-Control', 'private, no-store');
   return response;
 });
+
+workspaceRouter.post(
+  '/users/:id/invitation/resend',
+  async (req: IRequest, env: Env) => {
+    const { workspaceId, user } = req as unknown as {
+      workspaceId: string;
+      user: { id: string; role: string };
+    };
+    if (user.role !== 'owner' && user.role !== 'admin') return forbidden();
+    const body: unknown = await req.json().catch(() => null);
+    if (
+      !body ||
+      typeof body !== 'object' ||
+      Object.keys(body).length !== 1 ||
+      !('invitationId' in body) ||
+      typeof body.invitationId !== 'string' ||
+      !/^[a-zA-Z0-9_-]{1,128}$/.test(body.invitationId)
+    ) {
+      return error(
+        'An exact invitation is required.',
+        400,
+        'INVALID_INVITATION',
+      );
+    }
+    const origin = appOrigin(env);
+    if (!origin)
+      return error(
+        'Team invitations are unavailable in this environment.',
+        503,
+        'INVITATION_UNAVAILABLE',
+      );
+
+    const id = req.params!['id'];
+    if (id === user.id) return forbidden();
+    const member = await env.DB.prepare(
+      `SELECT u.id, u.first_name, u.last_name, u.email, u.role, u.last_seen_at, u.created_at, u.updated_at,
+             w.name AS business_name
+       FROM users u JOIN workspaces w ON w.id = u.workspace_id
+      WHERE u.id = ? AND u.workspace_id = ?`,
+    )
+      .bind(id, workspaceId)
+      .first<
+        Record<string, unknown> & { first_name: string; business_name: string }
+      >();
+    if (!member) return notFound('Invitation');
+    if (user.role === 'admin' && member['role'] === 'owner') return forbidden();
+
+    const invitation = await reissueTeamInvitation(env, {
+      workspaceId,
+      userId: id,
+      actorId: user.id,
+      invitationId: body.invitationId,
+    });
+    if (!invitation) {
+      return error(
+        'This invitation changed, was claimed, or was updated recently. Refresh the invitation status before trying again.',
+        409,
+        'INVITE_CHANGED',
+      );
+    }
+    return privateInvitationResponse(
+      WIRE_WORKSPACE_USER,
+      member,
+      inviteShareLink(origin, invitation.token, {
+        businessName: member.business_name,
+        inviteeFirstName: member.first_name,
+        expiresAt: invitation.expiresAt,
+      }),
+    );
+  },
+);
 
 workspaceRouter.post(
   '/users/:id/invitation/email',

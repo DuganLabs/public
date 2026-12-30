@@ -1923,6 +1923,83 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
     },
   );
 
+  it('resends the exact open invite and keeps the replacement link when email is rate-limited', async () => {
+    const fake = createFakeFetch();
+    const teammate = user({ id: 'u2', firstName: 'Bea', role: 'tech' });
+    fake.respond(/\/api\/workspace\/users$/, () =>
+      jsonResponse({ data: [teammate] }),
+    );
+    fake.respond(/\/api\/workspace$/, () => jsonResponse({ data: WORKSPACE }));
+    fake.respond('/api/workspace/users/invitations', () =>
+      jsonResponse({
+        data: [
+          {
+            userId: teammate.id,
+            invitationId: 'old-invite',
+            state: 'expired',
+            claimedAt: null,
+            enrolledAt: null,
+            expiresAt: '2000-01-01T00:00:00Z',
+            emailDelivery: 'not_requested',
+          },
+        ],
+      }),
+    );
+    const replacement = 'https://app.greenput.com/accept-invite/new-token';
+    fake.respond('/api/workspace/users/u2/invitation/resend', () =>
+      jsonResponse({
+        data: teammate,
+        share: { url: replacement, message: 'Invite link: ' + replacement },
+      }),
+    );
+    fake.respond('/api/workspace/users/u2/invitation/email', () =>
+      jsonResponse(
+        {
+          error: {
+            code: 'INVITE_EMAIL_LIMIT',
+            message: 'Daily invitation email limit reached.',
+          },
+        },
+        { status: 429 },
+      ),
+    );
+    const deps = buildTestDeps({ fetch: fake.fetch });
+    deps.auth.user.set({ ...user({}), workspaceId: WORKSPACE.id });
+    const view = renderSettingsRoute(deps);
+    dispose = view.dispose;
+    document.body.append(view.element);
+    await tick();
+    q(view.element, 'settings-tab-team').click();
+    await tick();
+    await tick();
+
+    const button = q<HTMLButtonElement>(
+      view.element,
+      'settings-team-resend-u2',
+    );
+    expect(fake.calls.some(({ method }) => method === 'POST')).toBe(false);
+    button.click();
+    button.click();
+    await tick();
+    await tick();
+    await tick();
+
+    const posts = fake.calls.filter(({ method }) => method === 'POST');
+    expect(posts.map(({ body }) => body)).toEqual([
+      { invitationId: 'old-invite' },
+      { token: 'new-token' },
+    ]);
+    expect(
+      q<HTMLInputElement>(view.element, 'settings-invite-share-url').value,
+    ).toBe(replacement);
+    expect(q(view.element, 'settings-invite-share').textContent).toContain(
+      'No email was sent',
+    );
+    expect(q(view.element, 'settings-invite-share-copy-url').textContent).toBe(
+      'Copy link',
+    );
+  });
+
   it('emails by default with copy fallback and separately refreshes recipient acceptance', async () => {
     const fake = createFakeFetch();
     fake.respond(/\/api\/workspace\/users$/, () =>
