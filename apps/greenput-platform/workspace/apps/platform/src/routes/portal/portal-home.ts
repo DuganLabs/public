@@ -48,6 +48,7 @@ interface PortalRoom {
 interface PortalSummaryRow {
   readonly id: string;
   readonly title?: string;
+  readonly workspaceId?: string;
   readonly status?: string;
   readonly total?: number;
   readonly job_number?: string;
@@ -179,7 +180,7 @@ const PORTAL_HOME_SHEET = defineSheet(`
   font-size: var(--gp-text-xs);
   color: var(--gp-text-muted);
 }
-[data-gp-portal-pill][data-gp-p2p] {
+[data-gp-portal-pill][data-gp-connected] {
   background: var(--gp-surface-sunk);
   border: 1px solid var(--gp-success);
   color: var(--gp-primary-text);
@@ -403,7 +404,7 @@ export function renderPortalHomeRoute(
   // ── Center: Live WebRTC / Offline-First Chat ───────────────────
   const chatHeading = el(
     'h1',
-    { 'data-testid': 'portal-chat-heading' },
+    { tabindex: '-1', 'data-testid': 'portal-chat-heading' },
     'Messages',
   );
   const transportPill = el(
@@ -412,6 +413,7 @@ export function renderPortalHomeRoute(
       'data-gp-portal-pill': '',
       'data-bn-entry-state': '',
       'data-testid': 'portal-transport-status',
+      role: 'status',
     },
     'Select a provider',
   );
@@ -422,7 +424,7 @@ export function renderPortalHomeRoute(
   const input = el('input', {
     type: 'text',
     'data-bn-input': '',
-    placeholder: 'Message your service provider…',
+    placeholder: 'Write a message…',
     'aria-label': 'Message',
     'data-testid': 'portal-chat-input',
   }) as HTMLInputElement;
@@ -523,6 +525,20 @@ export function renderPortalHomeRoute(
     ),
   );
 
+  function selectRoom(room: PortalRoom): void {
+    const me = identity.peek();
+    if (!me || !root.isConnected || !rooms.peek().includes(room)) return;
+    if (activeRoom.peek()?.id === room.id) return;
+    messages.set([]);
+    activeRoom.set(room);
+    startComms(room, me);
+  }
+
+  function messageProvider(room: PortalRoom): void {
+    selectRoom(room);
+    chatHeading.focus();
+  }
+
   function senderIdentifier(me: PortalIdentity | null): string {
     if (!me) return '';
     return me.isGlobal ? `consumer:${me.id}` : `customer:${me.id}`;
@@ -554,28 +570,24 @@ export function renderPortalHomeRoute(
       }
     }).dispose,
     effect(() => {
-      const st = status();
       const room = activeRoom();
       if (!room) {
-        transportPill.removeAttribute('data-gp-p2p');
+        transportPill.removeAttribute('data-gp-connected');
         transportPill.textContent = 'No provider selected';
         return;
       }
-      const parts: string[] = [];
-      if (st.p2pPeers > 0) {
-        parts.push(
-          `WebRTC P2P (${st.p2pPeers} ${st.p2pPeers === 1 ? 'peer' : 'peers'})`,
-        );
-        transportPill.setAttribute('data-gp-p2p', '');
-      } else {
-        transportPill.removeAttribute('data-gp-p2p');
-        parts.push(st.wsConnected ? 'WebSocket' : 'Offline');
-      }
-      parts.push(st.isLeader ? 'Leader' : 'Follower');
+      const st = status();
+      const connected = st.p2pPeers > 0 || st.wsConnected;
+      transportPill.toggleAttribute('data-gp-connected', connected);
+      const parts = [connected ? 'Connected' : 'Not connected'];
       if (st.outboxCount > 0) {
-        parts.push(`${st.outboxCount} queued`);
+        const label = st.outboxCount === 1 ? 'message' : 'messages';
+        parts.push(`${st.outboxCount} ${label} queued`);
       }
-      transportPill.textContent = parts.join(' · ');
+      const message = parts.join(' · ');
+      if (transportPill.textContent !== message) {
+        transportPill.textContent = message;
+      }
     }).dispose,
     effect(() => {
       const list = rooms();
@@ -605,15 +617,8 @@ export function renderPortalHomeRoute(
             'data-testid': `portal-room-${room.id}`,
           },
           el('strong', {}, room.providerName ?? room.name),
-          el('small', {}, `Room ${room.id.slice(0, 8)}`),
         );
-        btn.addEventListener('click', () => {
-          const me = identity();
-          if (!me || activeRoom()?.id === room.id) return;
-          messages.set([]);
-          activeRoom.set(room);
-          startComms(room, me);
-        });
+        btn.addEventListener('click', () => selectRoom(room));
         roomsList.append(el('li', {}, btn));
       }
     }).dispose,
@@ -652,7 +657,7 @@ export function renderPortalHomeRoute(
             'p',
             { 'data-bn-secondary': '' },
             activeRoom()
-              ? 'No messages yet. Say hello to start a live WebRTC conversation.'
+              ? 'No messages yet. Say hello to your provider.'
               : 'Choose a provider to start a conversation.',
           ),
         );
@@ -660,13 +665,6 @@ export function renderPortalHomeRoute(
       }
       for (const m of list) {
         const own = selfIds.has(m.senderId);
-        const meta = [
-          formatRelativeTime(m.createdAt),
-          m.viaP2p ? 'P2P' : null,
-          typeof m.seq === 'number' ? `#${m.seq}` : null,
-        ]
-          .filter(Boolean)
-          .join(' · ');
         messagesBox.append(
           el(
             'article',
@@ -677,7 +675,7 @@ export function renderPortalHomeRoute(
             },
             own ? null : el('strong', {}, m.senderName),
             el('span', {}, m.content),
-            el('small', {}, meta),
+            el('small', {}, formatRelativeTime(m.createdAt)),
           ),
         );
       }
@@ -686,7 +684,14 @@ export function renderPortalHomeRoute(
       });
     }).dispose,
     effect(() => {
-      renderSummaryList(jobsList, jobs(), 'jobs', 'No scheduled jobs yet.');
+      renderSummaryList(
+        jobsList,
+        jobs(),
+        'jobs',
+        'No scheduled jobs yet.',
+        rooms(),
+        messageProvider,
+      );
     }).dispose,
     effect(() => {
       renderSummaryList(
@@ -694,6 +699,8 @@ export function renderPortalHomeRoute(
         estimates(),
         'estimates',
         'No estimates yet.',
+        rooms(),
+        messageProvider,
       );
     }).dispose,
     effect(() => {
@@ -702,6 +709,8 @@ export function renderPortalHomeRoute(
         invoices(),
         'invoices',
         'No invoices yet.',
+        rooms(),
+        messageProvider,
       );
     }).dispose,
   );
@@ -994,6 +1003,8 @@ function renderSummaryList(
   rows: PortalList<PortalSummaryRow>,
   kind: SummaryKind,
   emptyText: string,
+  rooms: readonly PortalRoom[],
+  onMessageProvider: (room: PortalRoom) => void,
 ): void {
   clear(target);
   if (typeof rows === 'string' || rows.length === 0) {
@@ -1035,6 +1046,30 @@ function renderSummaryList(
       typeof row.total === 'number' && Number.isFinite(row.total)
         ? formatCurrency(row.total, { cents: true })
         : null;
+
+    // Match session-scoped lists by workspace, never by display name or record ID.
+    const providerRooms = row.workspaceId
+      ? rooms.filter((room) => room.workspaceId === row.workspaceId)
+      : [];
+    const room = providerRooms.length === 1 ? providerRooms[0] : undefined;
+    const messageProvider = room
+      ? el(
+          'button',
+          {
+            type: 'button',
+            'data-bn-button': '',
+            'data-bn-variant': 'secondary',
+            'aria-label': `Message provider about ${reference ?? title}`,
+          },
+          'Message provider',
+        )
+      : null;
+    if (messageProvider && room) {
+      messageProvider.addEventListener('click', () => {
+        if (messageProvider.isConnected) onMessageProvider(room);
+      });
+    }
+
     target.append(
       el(
         'li',
@@ -1046,7 +1081,7 @@ function renderSummaryList(
           'div',
           { 'data-gp-portal-summary-meta': '' },
           status ? el('span', {}, status) : null,
-          amount ? el('strong', {}, amount) : null,
+          amount ? el('strong', {}, `Total: ${amount}`) : null,
         ),
         ...dates.flatMap(([label, value]) => {
           const formatted = dateLabel(value);
@@ -1061,6 +1096,7 @@ function renderSummaryList(
               ]
             : [];
         }),
+        messageProvider,
       ),
     );
   }
