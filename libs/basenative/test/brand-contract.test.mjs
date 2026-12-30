@@ -11,7 +11,9 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {
   CARD_LIGHT,
+  CARD_DARK,
   SURFACE_LIGHT,
+  SURFACE_DARK,
   contrast,
   emitBrandCss,
   emitBrandTokens,
@@ -68,18 +70,21 @@ test('all domains: valid brand, zero --bn-* tokens, committed brand.<app>.css an
   assert.equal(checked, 11, 'all 11 domains carry a brand config');
 });
 
-test('basenative.com: canonical yellow #f5c518 theme, rings, contrast, and zero legacy #e8920a', () => {
+test('basenative.com uses the monochrome Liquid Glass palette and accessible focus and fill accents', () => {
   const dir = appDir('basenative');
   const contentRaw = readFileSync(path.join(ROOT, dir, 'content.json'), 'utf8');
   const css = readFileSync(path.join(ROOT, dir, 'brand', 'brand.basenative.css'), 'utf8');
   const json = readFileSync(path.join(ROOT, dir, 'brand', 'brand.basenative.json'), 'utf8');
 
+  const { brand } = JSON.parse(contentRaw);
+  assert.equal(brand.primary, '#1c1c1c');
+  assert.equal(brand.secondary, '#fafafa');
   for (const [label, text] of [
-    ['content.json', contentRaw],
+    ['brand source', JSON.stringify(brand)],
     ['brand.basenative.css', css],
     ['brand.basenative.json', json],
   ]) {
-    assert.doesNotMatch(text, /#e8920a/i, `${label} must not reference legacy amber #e8920a`);
+    assert.doesNotMatch(text, /#(?:e8920a|f5c518)/i, `${label} must use the new palette`);
   }
 
   const lightBlock = css.match(/:root\s*\{([^}]*)\}/)?.[1];
@@ -94,22 +99,23 @@ test('basenative.com: canonical yellow #f5c518 theme, rings, contrast, and zero 
   const light = parseCssVars(lightBlock);
   const dark = parseCssVars(darkBlock);
 
-  assert.equal(light['--color-tint'], '#f5c518');
-  assert.equal(light['--color-tint-ring'], '#b28d00');
-  assert.equal(light['--color-text-on-tint'], '#0c0c0e');
-  assert.equal(light['--color-tint-strong'], '#836700');
-  assert.equal(light['--color-focus-ring'], '#836700');
-  assert.equal(light['--btn-disabled-opacity'], '1');
-  assert.equal(light['--btn-disabled-mute'], '60%');
-
-  assert.ok(contrast(light['--color-tint-ring'], SURFACE_LIGHT) >= 3.0, 'light ring >= 3.0:1 on page');
-  assert.ok(contrast(light['--color-tint-ring'], CARD_LIGHT) >= 3.0, 'light ring >= 3.0:1 on card');
-  assert.ok(contrast(light['--color-text-on-tint'], light['--color-tint']) >= 11.9, 'ink on #f5c518 >= 11.9:1');
-  assert.ok(contrast(light['--color-tint-strong'], SURFACE_LIGHT) >= 4.5, 'tint-strong >= 4.5:1 on page');
-  assert.ok(contrast(light['--color-tint-strong'], CARD_LIGHT) >= 4.5, 'tint-strong >= 4.5:1 on card');
-
-  assert.equal(dark['--color-tint'], '#f5c518');
-  assert.equal(dark['--color-tint-ring'], 'transparent');
+  for (const [tokens, accent, ink, surfaces] of [
+    [light, '#1c1c1c', '#ffffff', [SURFACE_LIGHT, CARD_LIGHT]],
+    [dark, '#fafafa', '#0c0c0e', [SURFACE_DARK, CARD_DARK]],
+  ]) {
+    assert.equal(tokens['--color-tint'], accent);
+    assert.equal(tokens['--color-tint-ring'], 'transparent');
+    assert.equal(tokens['--color-text-on-tint'], ink);
+    assert.equal(tokens['--color-tint-strong'], accent);
+    assert.equal(tokens['--color-focus-ring'], accent);
+    assert.equal(tokens['--btn-disabled-opacity'], '0.6');
+    assert.equal(tokens['--btn-disabled-mute'], '100%');
+    assert.ok(contrast(ink, accent) >= 4.5);
+    for (const surface of surfaces) {
+      assert.ok(contrast(tokens['--color-tint-strong'], surface) >= 4.5);
+      assert.ok(contrast(tokens['--color-focus-ring'], surface) >= 3);
+    }
+  }
 });
 
 test('data-theme="light"|"dark" toggles switch every brand palette (E18): system-dark is guarded and explicit dark is standalone', () => {
@@ -181,8 +187,14 @@ test('basenative.com Worker resolves identical brand theme CSS variables for ape
   assert.equal(apexRes.status, 200, 'apex responds 200');
   assert.equal(privateRes.status, 200, 'private /login responds 200');
 
-  const apexVars = extractThemeVars(await apexRes.text());
-  const privateVars = extractThemeVars(await privateRes.text());
+  const apex = await apexRes.text();
+  const login = await privateRes.text();
+  const apexVars = extractThemeVars(apex);
+  const privateVars = extractThemeVars(login);
+
+  const layeredDiamond = 'M32 10.667 50.667 24 32 37.333 13.333 24Z M13.333 34.667 32 48 50.667 34.667';
+  assert.ok(apex.includes(layeredDiamond), 'apex renders the Docs diamond');
+  assert.ok(login.includes(layeredDiamond), 'owner login renders the same Docs diamond');
 
   assert.deepEqual(privateVars.light, apexVars.light, 'light theme CSS vars identical across apex and private.*');
   assert.deepEqual(privateVars.dark, apexVars.dark, 'dark theme CSS vars identical across apex and private.*');

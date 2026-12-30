@@ -32,14 +32,13 @@ test('dark rows: dark paints accentDark with no ring, so dark is unchanged and c
   }
 });
 
-test('ring dE2000: printed for the ring fallback brands (basenative, hipowerinc) in light mode', () => {
+test('ring dE2000: printed for the HiPowerInc light-mode ring fallback', () => {
   const ringed = r.filter((x) => x.ring);
-  assert.deepEqual(ringed.map((x) => x.app + '/' + x.scheme).sort(), ['basenative/light', 'hipowerinc/light']);
+  assert.deepEqual(ringed.map((x) => x.app + '/' + x.scheme), ['hipowerinc/light']);
   for (const x of ringed) {
     assert.ok(x.ringDE > 10, x.app + ' ring dE ' + x.ringDE);
     assert.equal(note(x), 'ring ' + x.ring + ' ' + x.ringMin.toFixed(2) + ':1, ring dE2000 ' + x.ringDE.toFixed(1));
   }
-  assert.equal(ringed.find((x) => x.app === 'basenative').ringDE.toFixed(1), '16.6');
   assert.equal(ringed.find((x) => x.app === 'hipowerinc').ringDE.toFixed(1), '22.7');
 });
 
@@ -47,7 +46,7 @@ test('markdown: keeps the ring dE2000 column and lists every light and dark row'
   const md = markdown(r).split('\n');
   assert.match(md[0], /\| ring dE2000 \|$/);
   assert.equal(md.length, r.length + 2);
-  assert.match(md.find((l) => l.startsWith('| basenative | light')), /\| 16\.6 \|$/);
+  assert.match(md.find((l) => l.startsWith('| basenative | light')), /\| #1c1c1c \|.*\| none \|.*\| - \|$/);
   assert.match(md.find((l) => l.startsWith('| hipowerinc | light')), /\| 22\.7 \|$/);
   assert.equal(md.filter((l) => l.includes(' | dark | ')).length, brands.length);
 });
@@ -63,7 +62,6 @@ test('swatch sheet: a light and a dark row per brand, dark rows on the dark page
     assert.ok(svg.includes('>' + app + ' (light)</text>'), app + ' light');
     assert.ok(svg.includes('>' + app + ' (dark)</text>'), app + ' dark');
   }
-  assert.ok(svg.includes('>ring #b28d00 3.03:1, ring dE2000 16.6</text>'));
   assert.ok(svg.includes('>ring #a39300 3.01:1, ring dE2000 22.7</text>'));
 });
 
@@ -73,7 +71,7 @@ test('CLI: prints the table, writes the light+dark PNG sheet, and importing the 
     const out = join(dir, 'sheet.png');
     const stdout = execFileSync(process.execPath, [script, '--sheet', out], { cwd: root, encoding: 'utf8' });
     assert.match(stdout, /\| ring dE2000 \|/);
-    assert.match(stdout, /\| basenative \| light \|.*\| 16\.6 \|/);
+    assert.match(stdout, /\| hipowerinc \| light \|.*\| 22\.7 \|/);
     assert.match(stdout, /wrote /);
     const png = readFileSync(out);
     assert.deepEqual([...png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -114,6 +112,8 @@ test('T278216 override: table, JSON and sheet show the override ring with its co
       writeFileSync(join(dir, f), readFileSync(join(root, f)));
     }
     const content = JSON.parse(readFileSync(join(root, 'services/tenant-site/tenants/basenative/content.json'), 'utf8'));
+    content.brand.primary = '#f5c518';
+    delete content.brand.secondary;
     content.brand.ring = '#AD8900';
     writeFileSync(join(dir, 'services/tenant-site/tenants/basenative/content.json'), JSON.stringify(content, null, 2));
     const url = pathToFileURL(join(dir, 'tools/brand/fill-report.mjs')).href;

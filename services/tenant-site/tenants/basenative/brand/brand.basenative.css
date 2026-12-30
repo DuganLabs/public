@@ -14,19 +14,19 @@
   --color-text-label-3: #656972;
   --color-border-separator: rgba(12, 14, 18, 0.1);
   --color-border-separator-opaque: #71757f;
-  --color-tint: #f5c518;
-  --color-tint-ring: #b28d00;
-  --color-text-on-tint: #0c0c0e;
-  --color-tint-strong: #836700;
-  --color-tint-fill: rgba(131, 103, 0, 0.1);
-  --color-focus-ring: #836700;
+  --color-tint: #1c1c1c;
+  --color-tint-ring: transparent;
+  --color-text-on-tint: #ffffff;
+  --color-tint-strong: #1c1c1c;
+  --color-tint-fill: rgba(28, 28, 28, 0.1);
+  --color-focus-ring: #1c1c1c;
   --color-success-strong: #11743f;
   --color-warning-strong: #9a5b00;
   --color-danger-strong: #b4231b;
   --color-info-strong: #1d4ed8;
   --size-target-min: 2.75rem;
-  --btn-disabled-opacity: 1;
-  --btn-disabled-mute: 60%;
+  --btn-disabled-opacity: 0.6;
+  --btn-disabled-mute: 100%;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -37,12 +37,12 @@
     --color-text-label-3: #9499a3;
     --color-border-separator: rgba(255, 255, 255, 0.09);
     --color-border-separator-opaque: #8b909b;
-    --color-tint: #f5c518;
+    --color-tint: #fafafa;
     --color-tint-ring: transparent;
     --color-text-on-tint: #0c0c0e;
-    --color-tint-strong: #f5c518;
-    --color-tint-fill: rgba(245, 197, 24, 0.16);
-    --color-focus-ring: #f5c518;
+    --color-tint-strong: #fafafa;
+    --color-tint-fill: rgba(250, 250, 250, 0.16);
+    --color-focus-ring: #fafafa;
     --color-success-strong: #5bd08f;
     --color-warning-strong: #f5b942;
     --color-danger-strong: #ff8a80;
@@ -59,12 +59,12 @@
   --color-text-label-3: #9499a3;
   --color-border-separator: rgba(255, 255, 255, 0.09);
   --color-border-separator-opaque: #8b909b;
-  --color-tint: #f5c518;
+  --color-tint: #fafafa;
   --color-tint-ring: transparent;
   --color-text-on-tint: #0c0c0e;
-  --color-tint-strong: #f5c518;
-  --color-tint-fill: rgba(245, 197, 24, 0.16);
-  --color-focus-ring: #f5c518;
+  --color-tint-strong: #fafafa;
+  --color-tint-fill: rgba(250, 250, 250, 0.16);
+  --color-focus-ring: #fafafa;
   --color-success-strong: #5bd08f;
   --color-warning-strong: #f5b942;
   --color-danger-strong: #ff8a80;
