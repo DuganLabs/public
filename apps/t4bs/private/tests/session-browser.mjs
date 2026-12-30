@@ -294,8 +294,11 @@ it("the compiled schedule pins only one future date and leaves the current round
   const puzzleId = original.puzzle_id === 501 ? 502 : 501;
   const writes = [];
   x.page.on("request", r => { if (r.method() === "PUT") writes.push(r.postDataJSON()); });
-  const select = panel.getByRole("combobox", { name: "Pin a puzzle to " + day });
-  await select.selectOption(String(puzzleId));
+  const trigger = panel.getByRole("combobox", { name: "Pin a puzzle to " + day });
+  await trigger.press("Alt+ArrowDown");
+  await x.page.keyboard.type("#" + puzzleId);
+  await x.page.keyboard.press("Enter");
+  assert.equal(await panel.locator("select#pin-" + day + "[data-bn-picker-control]").inputValue(), String(puzzleId));
   assert.deepEqual(writes, []);
   assert.deepEqual(snapshot(), before);
   const response = x.page.waitForResponse(r => r.url() === origin + "/api/admin/schedule" && r.request().method() === "PUT");

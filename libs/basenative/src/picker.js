@@ -22,13 +22,23 @@ export const PICKER_CSS = TEMPORAL_PICKER_CSS + `
 }
 [data-bn-picker-face] > :disabled + svg {opacity:.6}
 [data-bn-picker-face] > :disabled {cursor:default}
-[data-bn-picker-control][data-bn-picker-open] {anchor-name:--bn-current-picker}
-[data-bn-picker-control]:focus-visible {
-  outline:2px solid var(--color-focus-ring,var(--color-tint-strong,currentColor));outline-offset:2px;
+/* Leave the platform's localized display and form behavior intact. Only the
+   transparent button can receive a tap, keyboard focus or label activation. */
+[data-bn-picker-face] > [data-bn-picker-control] {pointer-events:none}
+[data-bn-picker-face][data-bn-multiline] > select[data-bn-picker-control][inert] {display:block}
+[data-bn-picker-face] > button[data-bn-picker-trigger] {
+  all:unset; position:absolute; inset:0; z-index:2; box-sizing:border-box;
+  inline-size:100%; block-size:100%; border-radius:inherit; cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
 }
-/* The focus stroke shares the field edge, including inside a control
-   that already changes border color on focus. */
-[data-bn-picker-face] > select[data-bn-picker-control]:focus-visible {outline-offset:-2px}
+[data-bn-picker-face] > button[data-bn-picker-trigger]:disabled {cursor:default}
+[data-bn-picker-trigger] > span {
+  position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); pointer-events:none;
+}
+[data-bn-picker-face] > button[data-bn-picker-trigger][data-bn-picker-open] {anchor-name:--bn-current-picker}
+[data-bn-picker-face] > button[data-bn-picker-trigger]:focus-visible {
+  outline:2px solid var(--color-focus-ring,var(--color-tint-strong,currentColor));outline-offset:-2px;
+}
 [data-bn="picker-panel"] {
   --picker-accent:var(--glass-ink,var(--color-tint-strong,var(--color-text-link,currentColor)));
   --picker-rule:var(--glass-rim,var(--color-border,var(--color-border-separator,GrayText)));
@@ -85,6 +95,9 @@ export const bnPickerSource = () => String.raw`;(function installBaseNativePicke
 ` + TEMPORAL_PICKER_SOURCE + String.raw`
 const selector='select:not([multiple]):not([size]),input[type="date"],input[type="time"],input[type="datetime-local"]';
 const doc=document;
+if(doc.documentElement.hasAttribute('data-bn-pickers') || !('inert' in HTMLElement.prototype))return;
+doc.documentElement.setAttribute('data-bn-pickers','');
+const fields=new WeakMap(),triggers=new WeakMap(),unavailable=new WeakSet();
 let current=null, serial=0;
 function icon(name){
   const ns='http://www.w3.org/2000/svg', svg=doc.createElementNS(ns,'svg'), use=doc.createElementNS(ns,'use');
@@ -97,34 +110,31 @@ function nameOf(input){
   const refs=(input.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>doc.getElementById(id)?.textContent).filter(Boolean).join(' ');
   if(refs)return refs;
   if(input.getAttribute('aria-label'))return input.getAttribute('aria-label');
-  const label=input.labels?.[0]?.cloneNode(true);
-  label?.querySelectorAll('select,input,svg,button').forEach(n=>n.remove());
+  const label=(fields.get(input)?.labels[0]?.node || input.labels?.[0])?.cloneNode(true);
+  label?.querySelectorAll('select,input,svg,button,[aria-hidden="true"],[data-bn-picker-error]').forEach(n=>n.remove());
   return label?.textContent?.trim() || input.name || input.type;
 }
-// Only the single select is a combobox. Temporal inputs keep their native
-// semantics and point at a named dialog while it is open. CSS anchoring
-// uses the same state for both without imposing a role on either control.
-function setOpen(input,open){
-  input.toggleAttribute('data-bn-picker-open',open);
-  if(input.tagName==='SELECT')input.setAttribute('aria-expanded',String(open));
+function setOpen(trigger,open){
+  trigger.toggleAttribute('data-bn-picker-open',open);
+  if(trigger.getAttribute('role')==='combobox')trigger.setAttribute('aria-expanded',String(open));
 }
 function close(restore=false){
   if(!current)return;
-  const {input,panel,dispose,controls}=current;
+  const {entry,trigger,panel,dispose}=current;
   current=null;
   dispose.abort();
   panel.remove();
-  input.removeAttribute('aria-activedescendant');
-  if(controls===null)input.removeAttribute('aria-controls');
-  else input.setAttribute('aria-controls',controls);
-  setOpen(input,false);
-  if(restore && input.isConnected)input.focus({preventScroll:true});
+  trigger.removeAttribute('aria-activedescendant');
+  setOpen(trigger,false);
+  sync(entry);
+  if(restore && trigger.isConnected)trigger.focus({preventScroll:true});
 }
-function position({panel,input}){
-  if(!input.isConnected || !input.getClientRects().length || input.matches(':disabled,[readonly]')){
+function position({panel,input,trigger}){
+  if(!input.isConnected || !input.getClientRects().length || !trigger.getClientRects().length ||
+      input.matches(':disabled,[readonly]')){
     close();return;
   }
-  const b=input.getBoundingClientRect(), v=window.visualViewport;
+  const b=trigger.getBoundingClientRect(), v=window.visualViewport;
   const x=(v?.offsetLeft||0)+8,y=(v?.offsetTop||0)+8;
   const width=(v?.width||innerWidth)-16, height=(v?.height||innerHeight)-16;
   const style=panel.style;
@@ -168,7 +178,7 @@ function choices(state,commit){
     entries[active]?.node.removeAttribute('data-active');
     active=Math.min(entries.length-1,Math.max(0,index));
     const {node}=entries[active];node.setAttribute('data-active','');
-    input.setAttribute('aria-activedescendant',node.id);
+    state.trigger.setAttribute('aria-activedescendant',node.id);
     reveal(panel,node);
   };
   for(const option of input.options){
@@ -242,12 +252,13 @@ function choices(state,commit){
   // Keep virtual focus on the combobox while the list is being read.
   panel.addEventListener('mousedown',e=>e.preventDefault());
 }
-function open(input,event){
+function open(entry,event){
+  const {input,trigger}=entry;
   if(current?.input===input){close(true);return}
   close();
-  input.focus({preventScroll:true});
+  trigger.focus({preventScroll:true});
   const panel=doc.createElement('div'), select=input.tagName==='SELECT';
-  const state={input,panel,dispose:new AbortController(),controls:input.getAttribute('aria-controls')};
+  const state={entry,input,trigger,panel,dispose:new AbortController()};
   const {signal}=state.dispose;
   current=state;
   panel.dataset.bn='picker-panel';
@@ -255,12 +266,12 @@ function open(input,event){
   panel.id='bn-picker-'+(++serial);
   panel.setAttribute('role',select?'listbox':'dialog');
   panel.setAttribute('aria-label',nameOf(input));
-  setOpen(input,true);
-  input.setAttribute('aria-controls',panel.id);
+  setOpen(trigger,true);
+  trigger.setAttribute('aria-controls',panel.id);
   if(typeof panel.showPopover==='function')panel.setAttribute('popover','manual');
   (input.closest('dialog[open]')||doc.body).append(panel);
   if(panel.hasAttribute('popover')){
-    try{panel.showPopover({source:input})}
+    try{panel.showPopover({source:trigger})}
     catch{panel.removeAttribute('popover')}
   }
   const commit=value=>{
@@ -318,24 +329,28 @@ function open(input,event){
   doc.addEventListener('scroll',e=>{if(!panel.contains(e.target))refresh(e)},{capture:true,signal});
 }
 function control(el){
-  return el?.matches?.(selector) && el.hasAttribute('data-bn-picker-control') &&
-    !el.matches(':disabled,[readonly]') ? el : null;
+  const entry=triggers.get(el);
+  return entry && !entry.input.matches(':disabled,[readonly]') ? entry.input : null;
 }
 doc.addEventListener('pointerdown',e=>{
-  if(current&&!current.panel.contains(e.target)&&current.input!==e.target)close();
-  // WebKit suppresses the tap's click if touch pointerdown is cancelled.
-  // Cancel the compatibility mousedown and click instead.
-  if(e.pointerType!=='touch' && e.button===0 && control(e.target))e.preventDefault();
-},true);
-doc.addEventListener('mousedown',e=>{
-  if(e.button===0 && control(e.target))e.preventDefault();
+  if(current&&!current.panel.contains(e.target)&&current.trigger!==e.target&&
+     current.trigger!==e.target.closest?.('label')?.control)close();
 },true);
 doc.addEventListener('click',e=>{
-  const input=control(e.target);
-  if(input){e.preventDefault();open(input,e)}
+  // A label added after mounting can still refer to the field. Route that
+  // click too, without stealing events from interactive label descendants.
+  const label=e.target.closest?.('label');
+  const source=control(e.target) || (fields.has(e.target) ? e.target :
+    !e.target.closest?.('a,button,input,select,textarea,[contenteditable]') && label?.control);
+  const entry=fields.get(source);
+  if(!entry)return;
+  e.preventDefault();
+  if(control(entry.trigger))open(entry,e);
 },true);
 doc.addEventListener('focusin',e=>{
-  if(current&&current.input!==e.target&&!current.panel.contains(e.target))close();
+  if(current&&current.trigger!==e.target&&!current.panel.contains(e.target))close();
+  const entry=triggers.get(e.target);
+  if(entry)sync(entry);
 },true);
 doc.addEventListener('keydown',e=>{
   const input=control(e.target);
@@ -353,59 +368,180 @@ doc.addEventListener('keydown',e=>{
   if(!input||e.metaKey||e.ctrlKey||e.isComposing)return;
   if(['Enter',' '].includes(e.key)||e.altKey&&e.key==='ArrowDown'||input.tagName==='SELECT'&&
     (['ArrowDown','ArrowUp','Home','End','PageUp','PageDown'].includes(e.key)||e.key.length===1)){
-    e.preventDefault();e.stopPropagation();open(input,e);
+    e.preventDefault();e.stopPropagation();open(fields.get(input),e);
   }
 },true);
-doc.addEventListener('reset',()=>close(),true);
-doc.addEventListener('submit',()=>close(),true);
-function enhance(input){
-  if(input.closest('[data-bn="picker-panel"]'))return;
-  // A responsive host can detach a select to display tabs, then mount
-  // the same element in a new position. Only an intact face can be reused.
-  if(input.hasAttribute('data-bn-picker-control') && input.parentElement?.hasAttribute('data-bn-picker-face'))return;
+function copy(node,name,value){
+  if(value===null||value==='')node.removeAttribute(name);
+  else if(node.getAttribute(name)!==value)node.setAttribute(name,value);
+}
+function sync(entry){
+  const {input,trigger,value}=entry;
   const single=input.tagName==='SELECT';
-  if(!single&&input.type==='text'){
+  if(trigger.disabled!==input.disabled)trigger.disabled=input.disabled;
+  copy(trigger,'aria-labelledby',input.getAttribute('aria-labelledby'));
+  copy(trigger,'aria-label',nameOf(input));
+  if(current?.entry!==entry)copy(trigger,'aria-controls',input.getAttribute('aria-controls'));
+  if(single)copy(trigger,'aria-required',input.required?'true':input.getAttribute('aria-required'));
+  if(entry.error && (input.validity.valid||!input.willValidate)){
+    entry.error.remove();entry.error=null;
+  }
+  copy(trigger,'aria-invalid',entry.error?'true':input.getAttribute('aria-invalid'));
+  copy(trigger,'aria-describedby',[value.id,input.getAttribute('aria-describedby'),entry.error?.id].filter(Boolean).join(' '));
+  let text=single?input.selectedOptions[0]?.label:input.value;
+  if(!single && text){
+    // Format the local wall-clock value without a time-zone shift.
+    const date=input.type!=='time',time=input.type!=='date';
+    const stamp=new Date((date?text:'1970-01-01T'+text)+(time?'':'T00:00')+'Z');
+    if(Number.isFinite(+stamp)){
+      const options={timeZone:'UTC',...(date?{year:'numeric',month:'long',day:'numeric'}:{}),
+        ...(time?{hour:'numeric',minute:'numeric',...(text.split(':').length>2?{second:'numeric'}:{})}:{})};
+      try{text=stamp.toLocaleString(input.closest('[lang]')?.lang||undefined,options)}catch{}
+    }
+  }
+  const description=[text,!single&&input.required?'Required':''].filter(Boolean).join(', ');
+  if(value.textContent!==description)value.textContent=description;
+}
+function refreshField(e){
+  const entry=fields.get(e.target);
+  if(entry)sync(entry);
+}
+doc.addEventListener('input',refreshField,true);
+doc.addEventListener('change',refreshField,true);
+doc.addEventListener('invalid',e=>{
+  const entry=fields.get(e.target);
+  if(!entry)return;
+  // Inert controls still participate in constraint validation. Present the
+  // browser's localized error at the trigger instead of focusing the field.
+  e.preventDefault();
+  const {input,trigger,face}=entry;
+  if(!entry.error){
+    entry.error=doc.createElement('small');
+    entry.error.id='bn-picker-error-'+(++serial);
+    entry.error.setAttribute('data-bn-picker-error','');
+    entry.error.setAttribute('role','alert');
+    face.after(entry.error);
+  }
+  entry.error.textContent=input.validationMessage;
+  sync(entry);
+  if(!input.form || [...input.form.elements].find(n=>n.willValidate&&!n.validity.valid)===input)trigger.focus();
+},true);
+doc.addEventListener('reset',e=>{
+  close();
+  queueMicrotask(()=>{
+    if(e.defaultPrevented)return;
+    for(const input of e.target.elements){
+      const entry=fields.get(input);
+      if(entry){entry.error?.remove();entry.error=null;sync(entry)}
+    }
+  });
+},true);
+doc.addEventListener('submit',()=>close(),true);
+function detach(entry){
+  const {input,face,trigger,created,graphic,hidden,tab}=entry;
+  if(current?.entry===entry)close();
+  fields.delete(input);triggers.delete(trigger);
+  for(const {node,original} of entry.labels){
+    if(node.htmlFor===trigger.id)copy(node,'for',original);
+  }
+  trigger.remove();graphic?.remove();entry.error?.remove();
+  input.inert=false;
+  input.removeAttribute('data-bn-picker-control');
+  copy(input,'aria-hidden',hidden);
+  copy(input,'tabindex',tab);
+  if(created)face.replaceWith(...face.childNodes);
+  else if(!entry.hadFace)face.removeAttribute('data-bn-picker-face');
+}
+function enhance(input){
+  let entry=fields.get(input);
+  const eligible=input.isConnected && input.matches(selector) && !input.matches('[readonly],[hidden]') &&
+    !input.closest('[data-bn="picker-panel"],[data-bn-picker="native"]');
+  if(entry){
+    if(eligible && input.parentElement===entry.face && entry.trigger.parentElement===entry.face && entry.type===input.type){
+      sync(entry);return;
+    }
+    detach(entry);
+  }
+  if(!eligible||input.inert||unavailable.has(input))return;
+  const single=input.tagName==='SELECT';
+  if(!single&&!['date','time','datetime-local'].includes(input.type)){
     const hint={date:'YYYY-MM-DD',time:'HH:mm','datetime-local':'YYYY-MM-DDTHH:mm'};
     if(!input.placeholder)input.placeholder=hint[input.getAttribute('type')]||'';
     return;
   }
   const parent=input.parentElement;
   if(!parent)return;
-  const existing=parent.matches('[data-bn="select"][data-variant="native"],[data-bn-picker-face]');
-  const face=existing?parent:doc.createElement('span');
-  if(!existing){
-    const focused=doc.activeElement===input;
+  const focused=doc.activeElement===input;
+  const created=!parent.matches('[data-bn="select"][data-variant="native"],[data-bn-picker-face]');
+  const face=created?doc.createElement('span'):parent;
+  const trigger=doc.createElement('button'),value=doc.createElement('span');
+  trigger.type='button';
+  trigger.id='bn-picker-trigger-'+(++serial);
+  trigger.setAttribute('data-bn-picker-trigger','');
+  trigger.setAttribute('aria-haspopup',single?'listbox':'dialog');
+  if(single)trigger.setAttribute('role','combobox');
+  else trigger.setAttribute('aria-keyshortcuts','Alt+ArrowDown');
+  setOpen(trigger,false);
+  if(input.hasAttribute('tabindex'))trigger.tabIndex=input.tabIndex;
+  value.id='bn-picker-value-'+(++serial);
+  trigger.append(value);
+  const labels=Array.from(input.labels||[],node=>({node,original:node.getAttribute('for')}));
+  entry={input,trigger,face,created,value,labels,type:input.type,hadFace:face.hasAttribute('data-bn-picker-face'),
+    hidden:input.getAttribute('aria-hidden'),tab:input.getAttribute('tabindex')};
+  sync(entry);
+  if(created){
     face.setAttribute('data-bn-picker-host','');
     input.before(face);face.append(input);
-    if(focused)input.focus({preventScroll:true});
   }
   face.setAttribute('data-bn-picker-face','');
+  if(!face.querySelector('svg')){
+    entry.graphic=icon(single?'down':input.type==='time'?'clock':'calendar');
+    face.append(entry.graphic);
+  }
+  face.append(trigger);
+  // Only retire the native interaction once both the button and its sheet
+  // are available. A missing stylesheet must leave a usable native field.
+  if(getComputedStyle(trigger).position!=='absolute'){
+    unavailable.add(input);detach(entry);return;
+  }
+  fields.set(input,entry);triggers.set(trigger,entry);
+  for(const {node} of labels)node.htmlFor=trigger.id;
   input.setAttribute('data-bn-picker-control','');
-  input.setAttribute('aria-haspopup',single?'listbox':'dialog');
-  setOpen(input,false);
-  if(!single)input.setAttribute('aria-keyshortcuts','Alt+ArrowDown');
-  if(!face.querySelector('svg'))face.append(icon(single?'down':input.type==='time'?'clock':'calendar'));
+  input.inert=true;
+  input.tabIndex=-1;
+  if(focused)trigger.focus({preventScroll:true});
+  input.setAttribute('aria-hidden','true');
 }
 function scan(root){
   if(root.matches?.(selector))enhance(root);
   root.querySelectorAll?.(selector).forEach(enhance);
 }
 function mount(){
-  if(doc.documentElement.hasAttribute('data-bn-pickers'))return;
-  doc.documentElement.setAttribute('data-bn-pickers','');
   scan(doc);
   const observer=new MutationObserver(changes=>{
     for(const change of changes){
       const parent=change.target;
-      if(parent.isConnected && parent.hasAttribute?.('data-bn-picker-host') &&
-         !parent.querySelector(':scope > [data-bn-picker-control]'))parent.remove();
+      if(current&&current.input.contains(parent))close();
+      if(change.type==='attributes'){
+        if(change.attributeName==='data-bn-picker')scan(parent);
+        else if(fields.has(parent)||parent.matches(selector))enhance(parent);
+      }
+      const select=parent.closest?.('select');
+      if(fields.has(select))sync(fields.get(select));
+      for(const node of change.removedNodes)if(node.nodeType===1){
+        if(triggers.has(node))enhance(triggers.get(node).input);
+        if(fields.has(node))enhance(node);
+        for(const field of node.querySelectorAll('[data-bn-picker-control]'))enhance(field);
+      }
       for(const node of change.addedNodes)if(node.nodeType===1&&node.isConnected)scan(node);
-      if(current&&current.input.contains(change.target))close();
     }
     if(current&&(!current.input.isConnected||current.input.matches(':disabled,[readonly]')||
         !current.input.getClientRects().length))close();
   });
-  observer.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','disabled','readonly']});
+  observer.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:[
+    'hidden','disabled','readonly','required','multiple','size','type','data-bn-picker','selected','value',
+    'aria-label','aria-labelledby','aria-invalid','aria-describedby','lang'
+  ]});
 }
 if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',mount,{once:true});
 else mount();

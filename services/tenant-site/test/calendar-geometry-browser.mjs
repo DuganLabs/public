@@ -358,18 +358,19 @@ test('GreenPut mounted job status preview retains the current value and schedule
       const originalVisit = await currentVisit.innerText();
       await page.getByTestId('job-detail-edit').click();
       const status = page.getByTestId('job-detail-form-status');
+      const trigger = page.getByRole('combobox', { name: 'Status' });
       const dates = async () => Promise.all(['scheduledStart', 'scheduledEnd'].map(key => page.getByTestId('job-detail-form-' + key).inputValue()));
       const initial = await dates();
       assert.deepEqual(initial, ['2026-12-28T10:30', '2026-12-28T12:30']);
       assert.equal(await status.inputValue(), 'scheduled');
       assert.ok(await status.evaluate(el => el.hasAttribute('data-bn-picker-control')), 'actual mounted BaseNative picker');
-      await status.press('Alt+ArrowDown');
+      await trigger.press('Alt+ArrowDown');
       const panel = page.getByRole('listbox', { name: 'Status' });
       await panel.waitFor();
       const scheduled = panel.getByRole('option', { name: 'Scheduled', exact: true });
       const progress = panel.getByRole('option', { name: 'In progress', exact: true });
       await page.keyboard.press('ArrowDown');
-      assert.equal(await status.getAttribute('aria-activedescendant'), await progress.getAttribute('id'));
+      assert.equal(await trigger.getAttribute('aria-activedescendant'), await progress.getAttribute('id'));
       assert.equal(await progress.getAttribute('aria-selected'), 'false');
       assert.equal(await scheduled.getAttribute('aria-selected'), 'true');
       assert.equal(await scheduled.locator('use[href="#bn-icon-check"]').count(), 1);
@@ -378,13 +379,13 @@ test('GreenPut mounted job status preview retains the current value and schedule
       assert.equal(await status.inputValue(), 'scheduled', 'keyboard preview must not change the current selection');
       assert.deepEqual(await dates(), initial);
       await page.keyboard.press('Escape');
-      assert.equal(await status.getAttribute('aria-expanded'), 'false');
-      assert.ok(await status.evaluate(el => el === document.activeElement));
+      assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+      assert.ok(await trigger.evaluate(el => el === document.activeElement));
       assert.equal(await status.inputValue(), 'scheduled');
       assert.deepEqual(await dates(), initial);
       // Explicitly choose the draft status, then cancel the form. No job write
       // is allowed here, and neither datetime field should be rewritten.
-      await status.press('Alt+ArrowDown');
+      await trigger.press('Alt+ArrowDown');
       await page.keyboard.press('ArrowDown');
       await page.keyboard.press('Enter');
       assert.equal(await status.inputValue(), 'in_progress');
