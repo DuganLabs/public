@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createTenant } from '../src/tenant.js';
-import { footerBadge } from '../src/footer.js';
+import { CREDIT_TEXT, footerBadge } from '../src/footer.js';
 import { appDir, siteNames } from '../../../tools/deploy/app-dir.mjs';
 
 const base = { name: 'Demo', domain: 'demo.com', source: 'demo', status: 'coming-soon', headline: 'Hello', idea: 'An idea.', theme: { accent: '#112233' } };
@@ -35,33 +35,19 @@ test('greenput.com keeps no badge', async () => {
   assert.doesNotMatch(html.slice(html.indexOf('<footer')), /gp-badge/);
 });
 
-test('every app apex in the repo renders the badge except greenput.com', async () => {
-  let n = 0;
-  for (const app of siteNames()) {
-    const content = JSON.parse(readFileSync(new URL(`../../../${appDir(app)}/content.json`, import.meta.url), 'utf8'));
-    if (typeof content.domain !== 'string' || content.privateForm === undefined && false) continue;
-    let site;
-    try { site = createTenant(content); } catch { continue; }
-    const html = await (await site.fetch(new Request('https://' + content.domain + '/'), { TURNSTILE_SITE_KEY: 'k' })).text();
-    const has = /class="attrib gp-badge"/.test(html);
-    assert.equal(has, content.domain !== 'greenput.com', content.domain);
-    n++;
-  }
-  assert.ok(n >= 11, 'checked ' + n + ' apps');
-});
-
-// Pins the approved footer wording (Warren, Dec 13, 2026). Fails on any other visible wording.
+// Pin the approved wording and badge visibility in a single tenant traversal.
 const APPROVED = 'Built on BaseNative, Grown on GreenPut';
 const visible = (s) => s.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 
-test('approved footer wording is pinned: every tenant apex badge reads exactly "Built on BaseNative, Grown on GreenPut"', async () => {
-  assert.equal((await import('../src/footer.js')).CREDIT_TEXT, APPROVED);
+test('every tenant apex has the approved footer credit and only GreenPut omits the badge', async () => {
+  assert.equal(CREDIT_TEXT, APPROVED);
   let n = 0;
   for (const app of siteNames()) {
     const content = JSON.parse(readFileSync(new URL(`../../../${appDir(app)}/content.json`, import.meta.url), 'utf8'));
     let site;
     try { site = createTenant(content); } catch { continue; }
     const html = await (await site.fetch(new Request('https://' + content.domain + '/'), { TURNSTILE_SITE_KEY: 'k' })).text();
+    assert.equal(/class="attrib gp-badge"/.test(html), content.domain !== 'greenput.com', content.domain);
     const foot = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
     const m = foot.match(/<small class="attrib[^"]*"[^>]*>([\s\S]*?)<\/small>/);
     assert.ok(m, content.domain + ': footer credit missing');
