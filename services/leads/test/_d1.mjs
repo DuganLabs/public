@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
 // Real SQLite with the real migrations behind a D1-shaped shim.
-function prepareLeads(db) {
+export function prepareLeads(db) {
   const dir = new URL('../migrations/', import.meta.url);
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql')).sort()) db.exec(readFileSync(new URL(f, dir), 'utf8'));
 }
@@ -11,6 +11,10 @@ function prepareLeads(db) {
 export function d1(setup = prepareLeads) {
   const db = new DatabaseSync(':memory:');
   setup(db);
+  return { db, DB: asD1(db) };
+}
+
+export function asD1(db) {
   const run = (sql, args) => {
     const r = db.prepare(sql).run(...args);
     return { meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } };
@@ -25,7 +29,7 @@ export function d1(setup = prepareLeads) {
       return statement.columns().length ? { results: statement.all(...args) } : run(sql, args);
     },
   });
-  const DB = {
+  return {
     prepare: stmt,
     async batch(statements) {
       db.exec('BEGIN');
@@ -39,7 +43,6 @@ export function d1(setup = prepareLeads) {
       }
     },
   };
-  return { db, DB };
 }
 
 export function acceptCurrentTerms(db, contractorId = 1, tenantId = 1) {
