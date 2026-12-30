@@ -150,6 +150,7 @@ export function retainedArtifact(context, target, artifacts) {
 function controlFile(file) {
   return /^\.github\/workflows\/[^/]+\.ya?ml$/.test(file)
     || file === 'tools/ci/platform-cache-proof.mjs'
+    || file === 'tools/deploy/marketing-assets.mjs' || file === 'tools/deploy/verify-marketing.mjs'
     // The loopback harness and its SQLite test shim never enter a Worker bundle.
     || file === '.codex/environments/environment.toml' || file === 'services/leads/test/_d1.mjs'
     || /^services\/tenant-site\/(?:README\.md|test\/(?:local-replica-browser|local\/(?:cli|offline|rows|server))\.mjs)$/.test(file)

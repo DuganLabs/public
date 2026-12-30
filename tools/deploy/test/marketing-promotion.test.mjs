@@ -67,13 +67,14 @@ test('pins the reviewed asset tree and its previous version while allowing only 
       case 'rev-parse':
         if (args[1] === 'HEAD') return Buffer.from(control);
         if (args[1] === reviewed + '^') return Buffer.from(parent);
+        if (args[1] === source + '^{tree}') return Buffer.from(drift ? blob : 'a344819aa936a585b2f52b4f772273c08240f13b');
         assert.equal(args[1], source + ':' + marketing);
         return Buffer.from(actualTree);
       case 'merge-base':
         assert.deepEqual(args, ['merge-base', '--is-ancestor', source, control]);
         return Buffer.alloc(0);
       case 'diff':
-        return Buffer.from(drift && args[3] === reviewed ? fresh : '');
+        return Buffer.alloc(0);
       case 'log': return Buffer.from(reviewed);
       case 'ls-tree':
         assert.ok(args[2] === previousSource || args[2] === source);
@@ -130,7 +131,8 @@ test('public probes use ordinary GETs and reject altered assets, redirects or st
     const copy = {
       '/pricing': '<title>Pricing | GreenPut</title><p>Homeowners do not pay a booking deposit.</p>',
       '/guides': '<h1>Guides for homeowners</h1>',
-      '/guides/why-ev-charger-quotes-vary': '<h1>Why EV charger quotes vary</h1><p>There is no homeowner booking deposit.</p>',
+      '/guides/why-ev-charger-quotes-vary': '<h1>Why EV charger quotes vary</h1><a href="/guides/homeowner-pricing">Pricing</a>',
+      '/guides/homeowner-pricing': '<h1>What an install costs</h1><p>There is no homeowner booking deposit.</p>',
     };
     return new Response(stale && pathname === '/pricing' ? '<title>Pricing | GreenPut</title>' : copy[pathname],
       { headers: { 'content-type': 'text/html' } });
@@ -163,7 +165,8 @@ test('asset promotion uses the appropriate inventory and verifies current image 
   const routes = {
     '/pricing': '<title>Pricing | GreenPut</title><p>Homeowners do not pay a booking deposit.</p>',
     '/guides': '<h1>Guides for homeowners</h1>',
-    '/guides/why-ev-charger-quotes-vary': '<h1>Why EV charger quotes vary</h1><p>There is no homeowner booking deposit.</p>',
+    '/guides/why-ev-charger-quotes-vary': '<h1>Why EV charger quotes vary</h1><a href="/guides/homeowner-pricing">Pricing</a>',
+    '/guides/homeowner-pricing': '<h1>What an install costs</h1><p>There is no homeowner booking deposit.</p>',
   };
   const verify = marketingPublicChecks([probe(newAsset)], async (url) => {
     const { pathname } = new URL(url);

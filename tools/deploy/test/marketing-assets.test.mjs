@@ -7,7 +7,7 @@ const account = '1'.repeat(32);
 const token = 'fixture-account-token';
 const api = 'https://api.cloudflare.com/client/v4/accounts/' + account + '/workers';
 const sessionUrl = api + '/scripts/greenput-marketing/assets-upload-session';
-const fixtureJwt = claims => 'eyJhbGciOiJIUzI1NiJ9.'
+const fixtureJwt = claims => 'fixture.'
   + Buffer.from(JSON.stringify(claims)).toString('base64url') + '.fixtureSignature';
 const upload = fixtureJwt({ key: 'fixture-upload' });
 const completion = fixtureJwt({ key: 'fixture-completion' });
@@ -17,7 +17,7 @@ const asset = (path, body) => {
   return { path, bytes, sha256: sum(bytes) };
 };
 const id = ({ bytes, path }) => sum(bytes.toString('base64') + path.split('.').at(-1)).slice(0, 32);
-const ok = (result, status = 200) => Response.json({ success: true, result, errors: [] }, { status });
+const ok = (result, status = 200) => Response.json({ success: true, result, errors: status === 200 ? null : [] }, { status });
 const sheet = asset('/css/example.css', 'main { color: black; }');
 const font = asset('/fonts/Example.ttf', 'synthetic font bytes');
 const screenshot = asset('/screens/example.webp', 'synthetic image bytes');

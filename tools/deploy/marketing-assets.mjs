@@ -105,7 +105,7 @@ export async function uploadMarketingAssets(files, { account, token, fetcher = f
       if (response.ok && !response.redirected) {
         const data = await response.json();
         if (data?.success === true && data.result
-          && (data.errors === undefined || Array.isArray(data.errors) && data.errors.length === 0)) {
+          && (data.errors == null || Array.isArray(data.errors) && data.errors.length === 0)) {
           return { result: data.result, status: response.status };
         }
       }

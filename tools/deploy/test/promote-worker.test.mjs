@@ -75,6 +75,10 @@ function fixture(project = 'greenput-api') {
     const path = url.slice(base.length);
     state.calls.push(options.method + ' ' + path);
     const ok = result => Response.json({ success: true, result });
+    if (marketing && path === '/assets-upload-session' && options.method === 'POST') {
+      state.onAssets?.();
+      return ok({ jwt: 'fixture.completed.upload', buckets: [] });
+    }
     if (options.method === 'GET') {
       if (path === '/versions') return ok({ items: [{ id: state.latest }, { id: state.predecessor }] });
       if (path === '/deployments') return ok({ deployments: [state.active, ...(state.history ?? [])] });
@@ -361,6 +365,29 @@ test('marketing inherits bindings and the pinned asset bundle without an asset u
     keep_assets: true, annotations: { 'workers/message': source },
   });
   assert.deepEqual(f.traffic.map(t => t.versions), [[{ version_id: candidate, percentage: 100 }]]);
+});
+
+test('reviewed marketing files attach to one version only after validating its live predecessor', async t => {
+  const project = 'greenput-marketing';
+  const marketingFiles = [{ path: '/css/gp4.css', bytes, sha256 }];
+  const dispatch = { ...leadsDispatch(t), TARGET: project, SOURCE: source };
+  process.env = { ...dispatch, GITHUB_EVENT_NAME: 'workflow_run' };
+  const blocked = fixture(project);
+  await assert.rejects(blocked.run({ marketingFiles }), /manual owner marketing/);
+  assert.deepEqual(blocked.calls, []);
+  process.env = dispatch;
+  await assert.rejects(fixture().run({ marketingFiles }), /asset target/);
+  const stale = fixture(project);
+  stale.onAssets = () => { stale.latest = id('7'); };
+  await assert.rejects(stale.run({ marketingFiles }), /Latest Worker version changed/);
+  assert.equal(stale.form, undefined);
+  const f = fixture(project);
+  await f.run({ marketingFiles });
+  const metadata = JSON.parse(f.form.get('metadata'));
+  assert.equal(Object.hasOwn(metadata, 'keep_assets'), false);
+  assert.deepEqual(metadata.assets, { jwt: 'fixture.completed.upload' });
+  assert.deepEqual(metadata.bindings, f.resources.bindings.map(({ name }) => ({ name, type: 'inherit' })));
+  assert.deepEqual(f.traffic.map(t => t.versions[0].version_id), [candidate]);
 });
 
 test('marketing refuses a different binding, exposure or asset inheritance source before activation', async () => {

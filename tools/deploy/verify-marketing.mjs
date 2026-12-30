@@ -15,6 +15,9 @@ const buildInputs = [workspace, 'libs', 'apps/basenative-framework', '.nvmrc', '
 const reviewedAssetRelease = {
   change: 'cea4cf594284f7df1c2231f69299478ae4824482',
   tree: '04f03e93aea740134a0fa0e83cc8d8cfe2fea1ab',
+  // Exact combined source tree with #822. Its only workspace delta from
+  // #819 is chat code and tests. No wildcard for subsequent app changes.
+  buildTree: 'a344819aa936a585b2f52b4f772273c08240f13b',
   previous: '30b5ba91-d854-4d02-a686-cbbb0c67b2bd',
   previousSource: '8f891f0bc23729308e6a7253ae40dede3930107a',
 };
@@ -85,7 +88,7 @@ export function marketingRelease(source, control, previous, readGit = git) {
     throw new Error('Unverified rollback version for the marketing asset release');
   if (readGit(['rev-parse', change + '^']).toString().trim() !== reviewed.previousSource
     || readGit(['rev-parse', source + ':' + marketing]).toString().trim() !== reviewed.tree
-    || readGit(['diff', '--name-only', '-z', change, source, '--', ...buildInputs]).length)
+    || readGit(['rev-parse', source + '^{tree}']).toString().trim() !== reviewed.buildTree)
     throw new Error('Marketing asset release differs from the reviewed build');
 
   const assets = readMarketingAssets(source, readGit);
@@ -116,6 +119,8 @@ export function marketingPublicChecks(assets, fetcher = fetch, before = assets) 
       { path: '/pricing', label: /<title>[^<]*pricing/i, post: /Homeowners do not pay a booking deposit/i },
       { path: '/guides', label: /Guides for homeowners/i },
       { path: '/guides/why-ev-charger-quotes-vary', label: /Why EV charger quotes vary/i,
+        post: /href="\/guides\/homeowner-pricing"/i },
+      { path: '/guides/homeowner-pricing', label: /What an install costs/i,
         post: /There is no homeowner booking deposit/i },
     ];
     if (before !== assets) {
