@@ -41,7 +41,7 @@ import {
 } from '../shared/table.js';
 import { formatCurrency, formatRelativeTime } from '../../lib/format.js';
 import { buildPanel } from '../shared/panel.js';
-import { field as formField } from '../shared/field.js';
+import { field as formField, focusField } from '../shared/field.js';
 import {
   mountEntitySelect,
   type EntitySelect,
@@ -278,7 +278,7 @@ export function renderEstimatesRoute(deps: PlatformDeps): RouteView {
       if (!f.opportunityId) {
         submitError.set('Choose an opportunity.');
         panel.inputs.opportunityId.setAttribute('aria-invalid', 'true');
-        panel.inputs.opportunityId.focus();
+        focusField(panel.inputs.opportunityId);
         return;
       }
       submitting.set(true);
