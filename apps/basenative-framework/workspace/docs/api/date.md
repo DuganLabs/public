@@ -1,149 +1,57 @@
 # @basenative/date
 
-> Semantic date picker, time picker, and date range components rendered as native HTML inputs.
+The package renders native HTML date and time fields for server templates. It exports `renderDatepicker`, `renderTimepicker`, `renderDateRange` and `generateCalendarMonth`.
 
-## Overview
-
-`@basenative/date` renders date and time UI components as server-side HTML strings using native `<input type="date">`, `<input type="time">`, and a paired fieldset for date ranges. All components use `data-bn` attributes for progressive enhancement and follow the BaseNative axioms: no inline styles, semantic HTML only, and `display: contents` on host elements. Includes a `generateCalendarMonth` utility for custom calendar grid layouts.
-
-## Installation
-
-```bash
+```sh
 npm install @basenative/date
 ```
 
-## Quick Start
+## Render an appointment form
 
 ```js
-import { renderDatepicker, renderTimepicker, renderDateRange } from '@basenative/date';
+import { renderDatepicker, renderTimepicker } from '@basenative/date';
 
-// Render to an HTML string (use in SSR templates)
-const dateInput = renderDatepicker({
-  name: 'event_date',
-  label: 'Event date',
-  value: '2026-06-15',
-  min: '2026-01-01',
-  max: '2026-12-31',
-  required: true,
+const date = renderDatepicker({
+  id: 'service-date', name: 'service_date', label: 'Service date',
+  value: '2027-01-14', min: '2027-01-01', max: '2027-01-31', required: true,
+});
+const time = renderTimepicker({
+  id: 'arrival-time', name: 'arrival_time', label: 'Arrival time',
+  value: '09:00', step: 900, required: true,
 });
 
-const timeInput = renderTimepicker({
-  name: 'event_time',
-  label: 'Start time',
-  value: '09:00',
-});
-
-const rangeInput = renderDateRange({
-  nameStart: 'check_in',
-  nameEnd: 'check_out',
-  label: 'Stay duration',
-});
+const html = `<form method="get">
+  ${date}
+  ${time}
+  <button type="submit">Show values</button>
+</form>`;
 ```
 
-## API Reference
+A named, enabled date field submits a calendar date such as `2027-01-14`. A time field submits a clock time such as `09:00`, with seconds or fractional seconds when needed. Neither value includes a time zone. The browser may display both in a localized format. Disabled controls are omitted from submission.
 
-### renderDatepicker(options)
+For a combined value, use a labelled HTML `<input type="datetime-local" name="appointment">`. Its value is a wall time such as `2027-01-14T09:00` without an offset. Use the intended time zone only when converting it to an instant. Keep a date-only value as a calendar date.
 
-Renders a date input wrapped in a `<div data-bn="datepicker">` container.
+## Labels, constraints and attributes
 
-**Parameters:**
-- `options.name` — `name` attribute for the `<input>`
-- `options.label` — label text; omit to render without a label
-- `options.value` — initial value in `YYYY-MM-DD` format; default `''`
-- `options.min` — minimum date in `YYYY-MM-DD` format
-- `options.max` — maximum date in `YYYY-MM-DD` format
-- `options.required` — adds the `required` attribute; default `false`
-- `options.disabled` — adds the `disabled` attribute; default `false`
-- `options.id` — `id` attribute; auto-generated if omitted
-- `options.attrs` — additional HTML attribute string appended to the `<input>`
+Give each field a visible label and a unique `id`. The renderers associate `label` with the input when provided. Supply your own associated label if the surrounding form already renders one. Native keyboard behavior follows the browser and platform. These renderers work before JavaScript loads. Provide a format hint for browsers that treat date and time inputs as plain text.
 
-**Returns:** HTML string.
+| Renderer | Options |
+| --- | --- |
+| `renderDatepicker(options)` | `id`, `name`, `label`, `value`, `min`, `max`, `required`, `disabled`, `attrs` |
+| `renderTimepicker(options)` | Same options as the date renderer. `step` is in seconds, for example `900` for 15 minutes. |
+| `renderDateRange(options)` | `id`, `label` for the legend, `nameStart`, `nameEnd`, `valueStart`, `valueEnd`, and shared `min`, `max`, `required`, `disabled` and `attrs`. The default names are `start_date` and `end_date`. |
 
-**Output structure:**
-```html
-<div data-bn="datepicker">
-  <label for="bn-date-event_date" data-bn="label">Event date</label>
-  <input type="date" id="bn-date-event_date" name="event_date"
-         min="2026-01-01" max="2026-12-31" required
-         data-bn="datepicker-input">
-</div>
-```
+`attrs` is trusted raw attribute markup. Date and time renderers append it to their input. The range renderer appends it to the fieldset. For example, a fixed attribute string such as `attrs: 'aria-describedby="service-hint"'` can link a date field to its hint. Keep request input out of this slot. Validate date, time, bounds and step on the server, plus the order of the two dates for a range.
 
----
+The [DuganLabs site kit picker](https://github.com/DuganLabs/public/blob/main/libs/basenative/src/picker.js) enhances these same native controls where the site kit is loaded. Its calendar arrows move between days, Page Up and Page Down change month, and Escape dismisses without applying. The actual named input retains form validation and submission. The standalone `@basenative/date` package only renders the fields.
 
-### renderTimepicker(options)
+## Calendar data
 
-Renders a time input wrapped in a `<div data-bn="timepicker">` container.
+`generateCalendarMonth(year, month)` accepts a four-digit year and a zero-indexed month. It returns `year`, `month`, `monthName`, `daysInMonth` and the needed array of seven-cell weeks. Padding cells are `null`. Other cells have `day` and a `YYYY-MM-DD` string in `date`.
 
-**Parameters:**
-- `options.name` — `name` attribute
-- `options.label` — label text
-- `options.value` — initial value in `HH:MM` format; default `''`
-- `options.min` — minimum time in `HH:MM` format
-- `options.max` — maximum time in `HH:MM` format
-- `options.step` — step in seconds (e.g. `900` for 15-minute intervals)
-- `options.required` — default `false`
-- `options.disabled` — default `false`
-- `options.id` — auto-generated if omitted
-- `options.attrs` — additional attribute string
-
-**Returns:** HTML string.
-
----
-
-### renderDateRange(options)
-
-Renders a start/end date pair inside a `<fieldset data-bn="daterange">`.
-
-**Parameters:**
-- `options.nameStart` — `name` attribute for the start input; default `'start_date'`
-- `options.nameEnd` — `name` attribute for the end input; default `'end_date'`
-- `options.label` — `<legend>` text
-- `options.valueStart` — initial start value in `YYYY-MM-DD` format; default `''`
-- `options.valueEnd` — initial end value in `YYYY-MM-DD` format; default `''`
-- `options.min` — minimum date applied to both inputs
-- `options.max` — maximum date applied to both inputs
-- `options.required` — default `false`
-- `options.disabled` — default `false`
-- `options.id` — base ID for the inputs; auto-generated if omitted
-- `options.attrs` — additional attribute string on the `<fieldset>`
-
-**Returns:** HTML string containing a fieldset with start and end date inputs separated by an en-dash.
-
----
-
-### generateCalendarMonth(year, month)
-
-Generates a calendar grid for a given month, suitable for building custom calendar components.
-
-**Parameters:**
-- `year` — four-digit year number
-- `month` — zero-indexed month number (0 = January, 11 = December)
-
-**Returns:** Object:
 ```js
-{
-  year: number,
-  month: number,
-  monthName: string,          // e.g. 'April'
-  daysInMonth: number,
-  weeks: Array<Array<       // 6-week grid
-    null |                  // padding day
-    { day: number, date: string } // date in 'YYYY-MM-DD' format
-  >>
-}
+import { generateCalendarMonth } from '@basenative/date';
+
+const { weeks } = generateCalendarMonth(2027, 0);
+const januaryDates = weeks.flat().filter(Boolean).map(day => day.date);
 ```
-
-**Example:**
-```js
-const cal = generateCalendarMonth(2026, 3); // April 2026
-for (const week of cal.weeks) {
-  for (const day of week) {
-    if (day) console.log(day.date); // '2026-04-01', etc.
-  }
-}
-```
-
-## Integration
-
-All render functions return HTML strings for use in `@basenative/server` templates. Component values submitted through forms are standard HTML form values (`YYYY-MM-DD` strings) readable directly from `ctx.request.body` without any date parsing library.

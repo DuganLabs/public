@@ -367,9 +367,9 @@ test.describe('home shell', () => {
         });
         expect(labels.map((label) => label.text)).toEqual([
           'Home',
-          'Compare',
           'Components',
           'Docs',
+          'Playground',
           'More',
         ]);
         for (const label of labels) {

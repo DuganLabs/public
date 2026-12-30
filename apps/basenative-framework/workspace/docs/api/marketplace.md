@@ -102,7 +102,7 @@ const html = renderPackageCard({
   version: '1.4.0',
   downloads: 128000,
   tags: ['core', 'signals'],
-  repo: 'https://github.com/DuganLabs/basenative',
+  repo: 'https://github.com/DuganLabs/public/tree/main/apps/basenative-framework/workspace/packages/runtime',
 });
 ```
 

@@ -15,7 +15,7 @@
   </p>
   <button type="button" @click="count.set(count() + 1)">Add</button>
   <script type="module">
-    import { signal, computed, hydrate } from 'https://cdn.jsdelivr.net/npm/@basenative/runtime@2/+esm';
+    import { signal, computed, hydrate } from 'https://cdn.jsdelivr.net/npm/@basenative/runtime@3/+esm';
 
     const count = signal(0);
     const doubled = computed(() => count() * 2);

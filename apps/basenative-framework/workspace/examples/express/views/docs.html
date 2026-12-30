@@ -1,5 +1,83 @@
 {{ hero }}
 
+<section id="form-controls" data-bn-nav="Form controls">
+  <h2>Form controls</h2>
+  <article>
+    <h3>Choose one option</h3>
+    <p>
+      The <a href="/components/select/">Select examples</a> show a hydrated popover and a native
+      select. Give each control an explicit ID, a visible label and a field name. The popover
+      submits the selected value through a hidden input. The native variant uses the browser’s
+      select and works before hydration.
+    </p>
+    <p>
+      To try the popover with a keyboard, focus Trade and press an arrow key. Move with the arrow
+      keys or Home and End, then press Enter or Space to choose. Escape closes the list and keeps
+      the previous choice.
+    </p>
+  </article>
+  <article>
+    <h3>Choose a date and time</h3>
+    <p>
+      This example uses native inputs, the same form controls rendered by
+      <a
+        href="{{ sourceUrl }}/docs/api/date.md"
+        ><code>@basenative/date</code></a
+      >. The browser presents its date and time controls. Use the labelled fields and submit the
+      example to see the two named values in the URL.
+    </p>
+    <form
+      method="get"
+      data-variant="default"
+      action="/docs/#form-controls"
+      aria-label="Appointment example"
+    >
+      <section data-variant="field">
+        <label for="example-service-date">Service date</label>
+        <input
+          data-variant="default"
+          type="date"
+          id="example-service-date"
+          name="service_date"
+          value="2027-01-14"
+          min="2027-01-01"
+          max="2027-01-31"
+          pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}"
+          aria-describedby="example-service-date-format"
+          required
+        />
+        <small id="example-service-date-format">In a text field, enter YYYY-MM-DD.</small>
+      </section>
+      <section data-variant="field">
+        <label for="example-arrival-time">Arrival time</label>
+        <input
+          data-variant="default"
+          type="time"
+          id="example-arrival-time"
+          name="arrival_time"
+          value="09:00"
+          step="900"
+          pattern="[0-9]{2}:[0-9]{2}"
+          aria-describedby="example-arrival-time-format"
+          required
+        />
+        <small id="example-arrival-time-format"
+          >In a text field, enter HH:mm in 24-hour time.</small
+        >
+      </section>
+      <footer>
+        <button data-variant="primary" type="submit">Try form submission</button>
+      </footer>
+    </form>
+    <p>
+      Dates submit as <code>YYYY-MM-DD</code> and times as <code>HH:mm</code> with seconds when
+      needed. An HTML <code>datetime-local</code> input combines the two as a local wall time with
+      no time-zone offset. Apply the intended time zone on the server if you need a particular
+      instant.
+    </p>
+  </article>
+</section>
+
 <section id="api-reference" data-bn-nav="Runtime API">
   <article>
     <header>
@@ -12,9 +90,9 @@
     </p>
     <p>
       <a
-        href="https://github.com/DuganLabs/BaseNative/blob/main/docs/api/runtime.md#signalinitial"
+        href="{{ sourceUrl }}/docs/api/runtime.md#signalinitial"
         rel="noopener"
-        >Full <code>signal()</code> reference in <code>docs/api</code>&nbsp;→</a
+        >Full <code>signal()</code> reference in <code>docs/api</code></a
       >
     </p>
     <!-- prettier-ignore -->
@@ -23,14 +101,14 @@
 const count = signal(0);
 
 // Read the current value (tracks in effects)
-count();          // → 0
+count();          // 0
 
 // Write a new value
 count.set(5);
 count.set(count() + 1);
 
 // Read without tracking
-count.peek();     // → 6</code></pre>
+count.peek();     // 6</code></pre>
   </article>
 
   <article>
@@ -41,9 +119,9 @@ count.peek();     // → 6</code></pre>
     <p>Derives a new signal from others. Re-evaluates only when its dependencies change.</p>
     <p>
       <a
-        href="https://github.com/DuganLabs/BaseNative/blob/main/docs/api/runtime.md#computedfn"
+        href="{{ sourceUrl }}/docs/api/runtime.md#computedfn"
         rel="noopener"
-        >Full <code>computed()</code> reference in <code>docs/api</code>&nbsp;→</a
+        >Full <code>computed()</code> reference in <code>docs/api</code></a
       >
     </p>
     <!-- prettier-ignore -->
@@ -53,9 +131,9 @@ const width = signal(10);
 const height = signal(5);
 const area = computed(() => width() * height());
 
-area();  // → 50
+area();  // 50
 width.set(20);
-area();  // → 100</code></pre>
+area();  // 100</code></pre>
   </article>
 
   <article>
@@ -69,9 +147,9 @@ area();  // → 100</code></pre>
     </p>
     <p>
       <a
-        href="https://github.com/DuganLabs/BaseNative/blob/main/docs/api/runtime.md#effectfn"
+        href="{{ sourceUrl }}/docs/api/runtime.md#effectfn"
         rel="noopener"
-        >Full <code>effect()</code> reference in <code>docs/api</code>&nbsp;→</a
+        >Full <code>effect()</code> reference in <code>docs/api</code></a
       >
     </p>
     <!-- prettier-ignore -->
@@ -99,9 +177,9 @@ name.set('BaseNative');
     </p>
     <p>
       <a
-        href="https://github.com/DuganLabs/BaseNative/blob/main/docs/api/runtime.md#hydrateroot-ctx-options"
+        href="{{ sourceUrl }}/docs/api/runtime.md#hydrateroot-ctx-options"
         rel="noopener"
-        >Full <code>hydrate()</code> reference in <code>docs/api</code>&nbsp;→</a
+        >Full <code>hydrate()</code> reference in <code>docs/api</code></a
       >
     </p>
     <!-- prettier-ignore -->
@@ -123,7 +201,7 @@ hydrate(document.querySelector('[data-app]'), {
     in-template program bodies. The complete directive list, including <code>batch()</code> and
     <code>registerDirective()</code>, is in the
     <a
-      href="https://github.com/DuganLabs/BaseNative/blob/main/docs/api/runtime.md#template-directives"
+      href="{{ sourceUrl }}/docs/api/runtime.md#template-directives"
       rel="noopener"
       ><code>@basenative/runtime</code> reference</a
     >.
@@ -236,9 +314,9 @@ hydrate(document.querySelector('[data-app]'), {
     </p>
     <p>
       <a
-        href="https://github.com/DuganLabs/BaseNative/blob/main/docs/api/server.md#renderhtml-ctx-options"
+        href="{{ sourceUrl }}/docs/api/server.md#renderhtml-ctx-options"
         rel="noopener"
-        >Full <code>render()</code> reference in <code>docs/api</code>&nbsp;→</a
+        >Full <code>render()</code> reference in <code>docs/api</code></a
       >
     </p>
     <!-- prettier-ignore -->
@@ -254,16 +332,18 @@ const html = render(`
     { id: 2, name: 'Beta' },
   ]
 });
-// → "&lt;li&gt;Alpha&lt;/li&gt;&lt;li&gt;Beta&lt;/li&gt;"</code></pre>
+// "&lt;li&gt;Alpha&lt;/li&gt;&lt;li&gt;Beta&lt;/li&gt;"</code></pre>
   </article>
 </section>
 
 <section id="full-api-reference" data-bn-nav="All packages">
   <h2>Full <em>API reference</em></h2>
   <p>
-    This page covers the runtime primitives and server render. Every package has a generated
+    This page covers form controls, runtime primitives and server rendering. Every package has a
     reference under
-    <a href="https://github.com/DuganLabs/BaseNative/blob/main/docs/api" rel="noopener"
+    <a
+      href="{{ repoUrl }}/docs/api"
+      rel="noopener"
       ><code>docs/api/</code></a
     >
     in the repository; the ones you will reach for first:
@@ -275,11 +355,12 @@ const html = render(`
   <h2>Design <em>tokens</em></h2>
   <p>
     One sheet, {{ tokenCount }} tokens. Everything in this section is parsed from
-    <code>packages/<wbr>components/<wbr>src/<wbr>tokens.css</code> — the sheet every page links and every component
-    maps from — so it cannot drift from the sheet it shows. Primitives first, then the roles the
-    components actually consume; each role carries its light and dark values side by side. One token
-    sheet holds the primitives and the roles: every component sheet opens by mapping those roles
-    onto its own tokens — no component hard-codes a color, a size, or a radius.
+    <code>packages/<wbr />components/<wbr />src/<wbr />tokens.css</code> — the sheet every page
+    links and every component maps from — so it cannot drift from the sheet it shows. Primitives
+    first, then the roles the components actually consume; each role carries its light and dark
+    values side by side. One token sheet holds the primitives and the roles: every component sheet
+    opens by mapping those roles onto its own tokens — no component hard-codes a color, a size, or a
+    radius.
   </p>
 
   <article data-bn-design-system>
