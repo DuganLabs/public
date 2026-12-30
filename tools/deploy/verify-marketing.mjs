@@ -15,12 +15,26 @@ const buildInputs = [workspace, 'libs', 'apps/basenative-framework', '.nvmrc', '
 const reviewedAssetRelease = {
   change: 'cea4cf594284f7df1c2231f69299478ae4824482',
   tree: '04f03e93aea740134a0fa0e83cc8d8cfe2fea1ab',
-  // Exact combined source tree with #822. Its only workspace delta from
-  // #819 is chat code and tests. No wildcard for subsequent app changes.
+  // Retained marketing-worker-bundle from the successful #822 main build.
+  source: '0357fa00d81f974bc2fd14aa03e6f7d3c02caffb',
   buildTree: 'a344819aa936a585b2f52b4f772273c08240f13b',
+  run: '52838779554',
+  archive: '1c225e036cf391cb0a698fa8e4d48af48cb7c667230b366b78055e8e2cd0421c',
+  // Wrangler dry runs from the source and this control produced identical
+  // Worker bytes and input inventories. The retained source remains fixed.
+  equivalentControl: 'df04b18a21a5e7cb8001cc537e5f863904cc426c',
   previous: '30b5ba91-d854-4d02-a686-cbbb0c67b2bd',
   previousSource: '8f891f0bc23729308e6a7253ae40dede3930107a',
 };
+// These independent route/test paths do not feed the pinned marketing
+// bundle. Shared dependencies, manifests, toolchain and controls stay guarded.
+const reviewedControlPaths = [...buildInputs,
+  ':(exclude)' + workspace + '/apps/api/src',
+  ':(exclude)' + workspace + '/apps/platform/src',
+  ':(exclude)' + workspace + '/e2e/src',
+  ':(exclude)libs/basenative/src/record-detail.css',
+  ':(exclude)apps/basenative-framework/workspace/tests/e2e/page-chrome.spec.js',
+];
 const sum = bytes => createHash('sha256').update(bytes).digest('hex');
 const git = args => execFileSync('git', args, { timeout: 30000, stdio: ['ignore', 'pipe', 'ignore'] });
 
@@ -38,10 +52,16 @@ function verifiedMarketingChange(source, control, readGit) {
   if (!commit.test(source) || !commit.test(control) || readGit(['rev-parse', 'HEAD']).toString().trim() !== control)
     throw new Error('Unverified marketing promotion checkout');
   const read = args => readGit(args).toString();
-  try { readGit(['merge-base', '--is-ancestor', source, control]); } catch {
+  const pinned = source === reviewedAssetRelease.source;
+  const baseline = pinned ? reviewedAssetRelease.equivalentControl : source;
+  try {
+    readGit(['merge-base', '--is-ancestor', source, control]);
+    if (pinned) readGit(['merge-base', '--is-ancestor', baseline, control]);
+  } catch {
     throw new Error('Marketing build must be on the verified main history');
   }
-  if (read(['diff', '--name-only', '-z', source, control, '--', ...buildInputs]))
+  const paths = pinned ? reviewedControlPaths : buildInputs;
+  if (read(['diff', '--name-only', '-z', baseline, control, '--', ...paths]))
     throw new Error('Marketing build inputs changed after the verified archive');
   return read(['log', '-1', '--first-parent', '--format=%H', source, '--', marketing]).trim();
 }
@@ -86,7 +106,8 @@ export function marketingRelease(source, control, previous, readGit = git) {
 
   if (previous !== reviewed.previous)
     throw new Error('Unverified rollback version for the marketing asset release');
-  if (readGit(['rev-parse', change + '^']).toString().trim() !== reviewed.previousSource
+  if (source !== reviewed.source
+    || readGit(['rev-parse', change + '^']).toString().trim() !== reviewed.previousSource
     || readGit(['rev-parse', source + ':' + marketing]).toString().trim() !== reviewed.tree
     || readGit(['rev-parse', source + '^{tree}']).toString().trim() !== reviewed.buildTree)
     throw new Error('Marketing asset release differs from the reviewed build');
@@ -101,6 +122,9 @@ export function marketingRelease(source, control, previous, readGit = git) {
 
 export function verifyMarketingModule({ receipt, source, run, archive, bytes }) {
   const sha256 = sum(bytes);
+  const reviewed = reviewedAssetRelease;
+  if (source === reviewed.source && (run !== reviewed.run || archive !== reviewed.archive))
+    throw new Error('Marketing archive differs from the reviewed release');
   if (!bytes.length || !digest.test(archive) || !isDeepStrictEqual(receipt,
     { target: 'greenput-marketing', source, run, archive, sha256 })) throw new Error('Marketing module receipt mismatch');
   return sha256;

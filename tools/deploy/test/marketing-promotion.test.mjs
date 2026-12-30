@@ -54,6 +54,8 @@ test('can reuse an ancestral marketing build after promoter changes but rejects 
 
 test('pins the reviewed asset tree and its previous version while allowing only unchanged build inputs', () => {
   const reviewed = 'cea4cf594284f7df1c2231f69299478ae4824482';
+  const source = '0357fa00d81f974bc2fd14aa03e6f7d3c02caffb';
+  const baseline = 'df04b18a21a5e7cb8001cc537e5f863904cc426c';
   const previousSource = '8f891f0bc23729308e6a7253ae40dede3930107a';
   const previousVersion = '30b5ba91-d854-4d02-a686-cbbb0c67b2bd';
   const tree = '04f03e93aea740134a0fa0e83cc8d8cfe2fea1ab';
@@ -62,7 +64,8 @@ test('pins the reviewed asset tree and its previous version while allowing only 
   const freshBytes = Buffer.from('current Jobs screen');
   const formerBytes = Buffer.from('previous Schedule screen');
   const oldBlob = '5'.repeat(40);
-  const fixture = ({ actualTree = tree, parent = previousSource, drift = false, mode = '100644' } = {}) => args => {
+  const fixture = ({ actualTree = tree, parent = previousSource, drift = false,
+    mode = '100644', changes = '', afterBaseline = true } = {}) => args => {
     switch (args[0]) {
       case 'rev-parse':
         if (args[1] === 'HEAD') return Buffer.from(control);
@@ -71,10 +74,16 @@ test('pins the reviewed asset tree and its previous version while allowing only 
         assert.equal(args[1], source + ':' + marketing);
         return Buffer.from(actualTree);
       case 'merge-base':
-        assert.deepEqual(args, ['merge-base', '--is-ancestor', source, control]);
+        assert.equal(args[3], control);
+        assert.ok([source, baseline].includes(args[2]));
+        if (args[2] === baseline && !afterBaseline) throw new Error('Missing verified control baseline');
         return Buffer.alloc(0);
       case 'diff':
-        return Buffer.alloc(0);
+        assert.deepEqual(args.slice(0, 6), ['diff', '--name-only', '-z', baseline, control, '--']);
+        assert.ok(args.includes(':(exclude)' + workspace + '/apps/api/src'));
+        assert.ok(args.includes(':(exclude)' + workspace + '/apps/platform/src'));
+        assert.ok(args.includes(workspace) && args.includes('libs') && args.includes('pnpm-lock.yaml'));
+        return Buffer.from(changes);
       case 'log': return Buffer.from(reviewed);
       case 'ls-tree':
         assert.ok(args[2] === previousSource || args[2] === source);
@@ -92,6 +101,11 @@ test('pins the reviewed asset tree and its previous version while allowing only 
   assert.deepEqual(release.after, [{ path: '/screens/jobs.webp', type: /^image\/webp\b/i, size: freshBytes.length, sha256: hash(freshBytes) }]);
   assert.deepEqual(release.before, [{ path: '/screens/scheduling.webp', type: /^image\/webp\b/i, size: formerBytes.length, sha256: hash(formerBytes) }]);
   assert.throws(() => marketingRelease(source, control, 'different', fixture()), /Unverified rollback version/);
+  for (const changes of [copy, marketing + '/wrangler.toml', 'libs/basenative/src/icon-reference.js', workspace + '/pnpm-lock.yaml']) {
+    assert.throws(() => marketingRelease(source, control, previousVersion, fixture({ changes })), /build inputs changed/);
+  }
+  assert.throws(() => marketingRelease(source, control, previousVersion, fixture({ afterBaseline: false })), /verified main history/);
+
   for (const failure of [{ actualTree: blob }, { parent: source }, { drift: true }])
     assert.throws(() => marketingRelease(source, control, previousVersion, fixture(failure)), /differs from the reviewed build/);
   assert.throws(() => marketingRelease(source, control, previousVersion, fixture({ mode: '120000' })), /Unexpected marketing asset/);
@@ -108,6 +122,20 @@ test('module must match the selected marketing archive, run, source and digest',
     assert.throws(() => verifyMarketingModule({ ...options, receipt: { ...receipt, ...change } }), /receipt mismatch/);
   }
   assert.throws(() => verifyMarketingModule({ ...options, bytes: Buffer.from('changed'), receipt }), /receipt mismatch/);
+});
+
+test('the pinned release rejects a different successful run or self-consistent archive receipt', () => {
+  const source = '0357fa00d81f974bc2fd14aa03e6f7d3c02caffb';
+  const run = '52838779554';
+  const archive = '1c225e036cf391cb0a698fa8e4d48af48cb7c667230b366b78055e8e2cd0421c';
+  const bytes = Buffer.from('synthetic module');
+  const verify = (run, archive) => verifyMarketingModule({
+    source, run, archive, bytes,
+    receipt: { target: 'greenput-marketing', source, run, archive, sha256: hash(bytes) },
+  });
+  assert.equal(verify(run, archive), hash(bytes));
+  assert.throws(() => verify(run, otherDigest), /differs from the reviewed release/);
+  assert.throws(() => verify('123', archive), /differs from the reviewed release/);
 });
 
 test('public probes use ordinary GETs and reject altered assets, redirects or stale copy', async () => {
