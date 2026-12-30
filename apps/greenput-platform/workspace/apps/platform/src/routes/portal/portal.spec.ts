@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CommsSyncEngine, type OutboxItem } from '@greenput/shared/comms';
-import customerPreview from '../shared/customer-preview.webp';
 import { renderPortalLoginRoute } from './portal-login.js';
 import { portalChatSocketUrl, renderPortalHomeRoute } from './portal-home.js';
 import { buildTestDeps, createFakeFetch, tick } from '../../test/helpers.js';
+import customerPreview from '../shared/customer-preview.webp';
 
 const browser = vi.hoisted(() => ({
   supported: vi.fn(() => true),
