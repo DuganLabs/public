@@ -9,7 +9,7 @@ import { checkProject, verifyPublic } from './verify-pages.mjs';
 import { verifyTenantSites } from './verify-tenant-sites.mjs';
 import { inspectTenantWorker, promoteWorker, verifyLeadsBoundary } from './promote-worker.mjs';
 import { publicChecks } from './public-check.mjs';
-import { autoContext } from './auto-release.mjs';
+import { autoContext, automaticMainSafety } from './auto-release.mjs';
 import { publish, receipt, serving } from './release-receipt.mjs';
 import { stagePublicPreview } from './stage-public-preview.mjs';
 import { marketingRelease, marketingPublicChecks, verifyMarketingModule } from './verify-marketing.mjs';
@@ -47,8 +47,11 @@ async function beforeActivate() {
   const r = await fetch('https://api.github.com/repos/DuganLabs/public/git/ref/heads/main', {
     headers: { Authorization: 'Bearer ' + process.env.GH_TOKEN, Accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(10000),
   });
-  const expected = automatic ? source : GITHUB_SHA;
-  assert.ok(r.ok && (await r.json()).object?.sha === expected, 'Main advanced before activation');
+  assert.ok(r.ok && (await r.json()).object?.sha === GITHUB_SHA, 'Main advanced before activation');
+  if (automatic && source !== GITHUB_SHA) {
+    assert.equal(execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), GITHUB_SHA);
+    assert.ok(automaticMainSafety({ target: project, source, main: GITHUB_SHA }), 'Release inputs changed before activation');
+  }
 }
 
 async function releasePages() {

@@ -4,7 +4,9 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+from subprocess import CalledProcessError, TimeoutExpired
 import tempfile
+from unittest.mock import patch as mock_patch
 import zipfile
 
 spec = importlib.util.spec_from_file_location("archive", Path(__file__).resolve().parents[1] / "release_archive.py")
@@ -38,16 +40,17 @@ wrong_bytes = blob("receipt.json", json.dumps({**valid_proof, "sha256": "b" * 64
 wrong = entry("tenant-product-review-" + source + "-1", 4, wrong_bytes)
 
 def run(target, artifacts, digest, expected=None, *, manual=False, downloads=None, workflow=None, owner=True,
-        env_patch=None, build_patch=None):
+        env_patch=None, build_patch=None, event_patch=None, main_proof=None, require_proof=False):
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         event = {"action": "completed", "repository": {"full_name": module.REPO}, "workflow_run": {
             "id": 123, "head_sha": source, "event": "push", "head_branch": "main",
             "head_repository": {"full_name": module.REPO}, "actor": {"id": 23459839},
-            "run_attempt": 1, "status": "completed", "conclusion": "success"}}
+            "run_attempt": 1, "status": "completed", "conclusion": "success",
+            **(event_patch or {})}}
         event_file = root / "event.json"
         event_file.write_text(json.dumps(event))
-        path = workflow or ("greenput" if target in ("greenput-marketing", "greenput-tenant") else "ci")
+        path = workflow or ("greenput" if target.startswith("greenput-") else "ci")
         record = {**event["workflow_run"], "path": f".github/workflows/{path}.yml", **(build_patch or {})}
         calls = []
         def fake_api(path, binary=False):
@@ -67,14 +70,32 @@ def run(target, artifacts, digest, expected=None, *, manual=False, downloads=Non
                "GITHUB_ACTOR_ID": "23459839" if owner else "99",
                "GITHUB_SHA": source, "GITHUB_RUN_ATTEMPT": "1", "RUNNER_TEMP": folder,
                "PREVIOUS": "11111111-1111-1111-1111-111111111111", **(env_patch or {})}
-        if expected is None:
-            try:
+        def prove(command, **settings):
+            verifier = Path(module.__file__).resolve().with_name("auto-release.mjs")
+            assert command == ["node", str(verifier), "verify-main", target, source, env["GITHUB_SHA"]]
+            assert settings["check"] and settings["cwd"] == verifier.parents[2]
+            assert calls == []
+            if main_proof is None:
+                raise OSError("Verifier unavailable")
+            if main_proof == "timeout":
+                raise TimeoutExpired(command, settings["timeout"])
+            if main_proof is False:
+                raise CalledProcessError(1, command)
+        with mock_patch.object(module.subprocess, "run", side_effect=prove) as verifier:
+            if expected is None:
+                try:
+                    module.prepare(env)
+                except ValueError:
+                    assert not (root / "promotion/dist/index.js").exists()
+                    if require_proof and main_proof is not True:
+                        assert calls == []
+                else:
+                    raise AssertionError("Expected refusal")
+            else:
                 module.prepare(env)
-            except ValueError:
-                assert not (root / "promotion/dist/index.js").exists()
-                return
-            raise AssertionError("Expected refusal")
-        module.prepare(env)
+            assert verifier.call_count == int(require_proof)
+        if expected is None:
+            return
         assert (root / "promotion/dist/index.js").read_bytes() == expected
         assert len([call for call in calls if call.endswith("/zip")]) == (2 if target == "gp-tenant-site" else 1)
         if target in ("greenput-marketing", "greenput-tenant", "dl-leads"):
@@ -137,6 +158,31 @@ def worker_bundle(label, files):
             bundle.writestr(name, content)
     data = buffer.getvalue()
     return {**entry(label, 8, data), "workflow_run": provenance}, {"artifacts/8/zip": data}
+
+worker, worker_downloads = worker_bundle("worker-bundle", [("index.js", b"greenput API")])
+advanced_main = {"GITHUB_SHA": "b" * 40}
+run("greenput-api", [worker], worker["digest"][7:], b"greenput API", downloads=worker_downloads)
+run("greenput-api", [worker], worker["digest"][7:], b"greenput API", downloads=worker_downloads,
+    env_patch=advanced_main, main_proof=True, require_proof=True)
+for proof_result in (False, None, "timeout"):
+    run("greenput-api", [worker], worker["digest"][7:], downloads=worker_downloads,
+        env_patch=advanced_main, main_proof=proof_result, require_proof=True)
+run("greenput-api", [worker], "0" * 64, downloads=worker_downloads,
+    env_patch=advanced_main, main_proof=True, require_proof=True)
+run("greenput-api", [worker], worker["digest"][7:], env_patch={"GITHUB_SHA": "invalid"})
+for event_mismatch in ({"head_sha": "c" * 40}, {"actor": {"id": 99}}, {"run_attempt": 2},
+                       {"event": "pull_request"}, {"head_branch": "feature"}, {"id": 124}):
+    run("greenput-api", [worker], worker["digest"][7:], env_patch=advanced_main,
+        event_patch=event_mismatch, main_proof=True)
+run("greenput-api", [worker], worker["digest"][7:], env_patch=advanced_main, main_proof=True,
+    require_proof=True, build_patch={"actor": {"id": 99}})
+run("greenput-api", [worker], worker["digest"][7:], env_patch=advanced_main, main_proof=True,
+    require_proof=True, workflow="ci")
+
+platform, platform_downloads = worker_bundle("platform-dist", [
+    ("index.html", b"greenput app html"), ("index.js", b"greenput app JS")])
+run("greenput-app", [platform], platform["digest"][7:], b"greenput app JS", downloads=platform_downloads,
+    env_patch=advanced_main, main_proof=True, require_proof=True)
 
 tenant_files = [("index.js", b"demo and wildcard"), ("index.js.map", b"map"), ("README.md", b"readme")]
 tenant, tenant_downloads = worker_bundle("tenant-worker-bundle", tenant_files)

@@ -118,7 +118,12 @@ test('manual and automatic releases share the same target locks across workflows
   assert.deepEqual(gp.jobs['deploy-pages'].needs, ['deploy-worker']);
   const job = release.jobs['auto-promote'];
   assert.match(job.if, /workflow_run\.conclusion == 'success'/);
-  assert.match(job.if, /workflow_run\.head_sha == github\.sha/);
+  assert.ok(job.if.includes("(github.event.workflow_run.head_sha == github.sha || github.event.workflow_run.name == 'GreenPut (apps/greenput-platform)')"));
+  for (const phase of [release.jobs.ready, job]) {
+    assert.equal(phase.steps[0].with.ref, '${{ github.sha }}');
+  }
+  assert.match(release.jobs.ready.steps[0].with['fetch-depth'], /head_sha == github\.sha && 2 \|\| '0'/);
+  assert.equal(job.steps[0].with['fetch-depth'], 0);
   assert.match(job.if, /workflow_run\.run_attempt == 1/);
   assert.match(job.if, /workflow_run\.actor\.id == 23459839/);
 });

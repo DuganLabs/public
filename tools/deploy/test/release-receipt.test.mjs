@@ -60,7 +60,10 @@ test('a proven control-only main update retains artifacts without selecting prod
     ...['cli', 'offline', 'rows', 'server'].map(name => 'services/tenant-site/test/local/' + name + '.mjs')];
   const update = { before: previous, after: source, actor: build.actor, ref: 'refs/heads/main', activity_type: 'pr_merge' };
   const history = names => args => {
-    if (args[0] === 'rev-parse') return source + '\n' + previous + '\n';
+    if (args[0] === 'rev-parse') {
+      assert.deepEqual(args, ['rev-parse', source, source + '^1']);
+      return source + '\n' + previous + '\n';
+    }
     assert.deepEqual(args, ['diff', '--name-only', '--no-renames', '-z', previous, source]);
     return names.join('\0') + '\0';
   };

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { autoContext, eligible, retainedArtifact, runAutomatic } from '../auto-release.mjs';
+import { autoContext, automaticMainSafety, eligible, retainedArtifact, runAutomatic } from '../auto-release.mjs';
 const source = 'a'.repeat(40), previous = 'b'.repeat(40), archive = 'c'.repeat(64);
 const repo = 'DuganLabs/public';
 const env = { GITHUB_EVENT_NAME:'workflow_run', GITHUB_REF:'refs/heads/main', GITHUB_REPOSITORY:repo, GITHUB_SHA:source };
@@ -17,6 +17,45 @@ test('trusted owner successful main completion only; no PR, stale, retry or fail
     {run_attempt:2},{conclusion:'failure'},{head_repository:{full_name:'fork/public'}},{path:'.github/workflows/promote.yml'}]) {
     assert.throws(()=>autoContext(env,event({...run,...change})));
   }
+});
+
+test('an advanced nested build still requires the exact trusted owner source event', () => {
+  const build = { ...run, path: '.github/workflows/greenput.yml', name: 'GreenPut (apps/greenput-platform)' };
+  assert.deepEqual(autoContext({ ...env, GITHUB_SHA: previous }, event(build)), { source, run: '123', root: false });
+  assert.throws(() => autoContext({ ...env, GITHUB_SHA: 'invalid' }, event(build)));
+  for (const change of [{actor:{id:1}}, {run_attempt:2}, {head_branch:'feature'}, {event:'pull_request'}, {conclusion:'failure'}]) {
+    assert.throws(() => autoContext({ ...env, GITHUB_SHA: previous }, event({ ...build, ...change })));
+  }
+});
+
+test('stale GreenPut reuse requires ancestry and unrelated immutable first-parent changes', () => {
+  const main = 'e'.repeat(40);
+  const readerPaths = ['libs/greenput/src/reader-interface.js', 'services/tenant-site/test/reader-routed.test.mjs'];
+  const plan = (files, related = true) => args => {
+    if (args[0] === 'merge-base') {
+      assert.deepEqual(args, ['merge-base', '--is-ancestor', source, main]);
+      if (!related) throw new Error('Not an ancestor');
+      return '';
+    }
+    assert.deepEqual(args, ['log', '--first-parent', '--diff-merges=first-parent', '--format=', '--name-only',
+      '--no-renames', '-z', source + '..' + main]);
+    return files.join('\0');
+  };
+  for (const target of ['greenput-api', 'greenput-app']) {
+    const testScope = (files, related) => automaticMainSafety({ target, source, main, git: plan(files, related) });
+    assert.equal(testScope(readerPaths), true);
+    assert.equal(testScope(['docs/greenput/consumer-governance.md', 'services/tenant-site/src/overview.js']), true);
+    assert.equal(testScope(readerPaths, false), false);
+    for (const file of ['.github/workflows/promote.yml', 'tools/deploy/release_archive.py', '.nvmrc', '.npmrc',
+      '.nxignore', 'nx.json', 'libs/basenative/src/standalone-document.js', 'libs/basenative/src/picker.js',
+      'services/tenant-site/src/registration-routes.js', 'services/tenant-site/wrangler.toml',
+      'apps/greenput-platform/workspace/apps/api/src/routes/chat.ts', 'apps/greenput-platform/workspace/migrations/060.sql',
+      'unexpected.mjs']) {
+      assert.equal(testScope([...readerPaths, file]), false, file);
+    }
+  }
+  assert.equal(automaticMainSafety({ target: 'gp-tenant-site', source, main, git: plan(readerPaths) }), false);
+  assert.equal(automaticMainSafety({ target: 'gp-tenant-site', source, main: source }), true);
 });
 test('ordinary code-only merge selects exact target artifact and prior pin; blocked config/migration never release', async () => {
   const calls = [];
@@ -54,7 +93,7 @@ test('shared picker assets keep the serving API pinned, and mixed or changing pi
   const payment=base+'api/src/routes/payments.ts';
   const calls=[];
   const opts={context:{source,root:false},mode:'production',current:async()=>true,artifact:async()=>archive,
-    ancestor:async(a,b)=>a===previous&&b===app,
+    ancestor:async(a,b)=>(a===previous&&b===app)||(a===app&&b===source),
     pin:async target=>({previous:target,source:target==='greenput-api'?previous:app}),
     changes:async from=>from===previous?[payment,...views]:views,
     health:async()=>calls.push('health'),release:async p=>calls.push(p.target)};
@@ -67,7 +106,8 @@ test('shared picker assets keep the serving API pinned, and mixed or changing pi
     assert.equal(eligible('greenput-app',[view]),'eligible');
     await runAutomatic({...opts,changes:async from=>[...await opts.changes(from),view]});
   }
-  await runAutomatic({...opts,ancestor:async()=>false});
+  await runAutomatic({...opts,ancestor:async(a,b)=>a===app&&b===source});
+  await assert.rejects(runAutomatic({...opts,ancestor:async()=>false}),/Serving app is newer/);
   let reads=0;
   await assert.rejects(runAutomatic({...opts,pin:async target=>({...await opts.pin(target),previous:++reads})}),/Serving app or API changed/);
   assert.deepEqual(calls,[]);
