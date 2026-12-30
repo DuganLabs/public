@@ -1026,7 +1026,7 @@ function renderSummaryList(
     const dates: [string, string | null | undefined][] =
       kind === 'jobs'
         ? [
-            ['Appointment starts', row.scheduled_start],
+            ['Appointment', row.scheduled_start],
             ['Scheduled end', row.scheduled_end],
           ]
         : kind === 'estimates'
