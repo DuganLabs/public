@@ -494,7 +494,7 @@ export function renderServiceRevisions(
         : []),
       ...cards,
       text(
-        'Publishing makes a service available to GreenPut. A separate site review controls what appears on your website.',
+        'Estimate eligibility, website publication and appointment availability are separate checks.',
       ),
     );
   }

@@ -33,21 +33,19 @@ test('HiPower receipt activation is an explicit manual production Leads option o
   assert.doesNotMatch(deploy, /HIPOWER_RECEIPTS_ENABLED/);
 });
 
-test('queue records precede approval and only a successful selected stage admits tenant production', () => {
+test('verified main queue admits eligible production directly without deploying staging', () => {
   const { ready, promote, 'auto-stage': stage, 'auto-promote': production } = release.jobs;
   assert.deepEqual(release.permissions, { contents: 'read', actions: 'read' });
   assert.equal(ready.environment, undefined);
   assert.doesNotMatch(JSON.stringify(ready), /secrets\.|CLOUDFLARE/);
   assert.equal(ready.steps[0].with.ref, '${{ github.sha }}');
-  assert.equal(stage.needs, 'ready');
-  assert.deepEqual(production.needs, ['ready', 'auto-stage']);
+  assert.equal(stage, undefined);
+  assert.equal(production.needs, 'ready');
+  assert.match(production.if, /needs.ready.outputs.production == 'true'/);
+  assert.doesNotMatch(JSON.stringify([ready, production]), /staging|auto-stage/);
   assert.match(production.if, /needs.ready.result == 'success' && !cancelled\(\)/);
-  assert.match(production.if, /needs.ready.outputs.staging == 'true' && needs.auto-stage.result == 'success'/);
-  assert.match(production.if, /name == 'GreenPut \(apps\/greenput-platform\)' && needs.ready.outputs.staging == 'false'/);
-  for (const job of [stage, production]) {
-    assert.equal(job.steps.find(step => step.run?.includes('auto-release.mjs')).env.RELEASE_FINGERPRINT, '${{ needs.ready.outputs.fingerprint }}');
-  }
-  for (const job of [ready, promote, stage, production]) {
+  assert.equal(production.steps.find(step => step.run === 'node tools/deploy/auto-release.mjs production').env.RELEASE_FINGERPRINT, '${{ needs.ready.outputs.fingerprint }}');
+  for (const job of [ready, promote, production]) {
     const upload = job.steps.at(-1);
     assert.equal(upload.if, 'always()');
     assert.equal(upload.with.path, '${{ runner.temp }}/release.json');
@@ -95,7 +93,7 @@ test('manual and automatic releases share the same target locks across workflows
     assert.deepEqual(job.concurrency, { group, queue: 'max' });
   };
   lock(root.jobs['deploy-staging'], 'deploy-staging-${{ matrix.app }}', 'staging');
-  lock(release.jobs['auto-stage'], 'deploy-staging-tenant-site-worker', 'staging');
+  assert.match(root.jobs['deploy-staging'].if, /github.event_name == 'workflow_dispatch'/);
   lock(root.jobs['deploy-production'],
     "deploy-production-${{ matrix.app == 't4bs-game' && 'tenant-site-worker' || matrix.app }}", 'production');
   lock(release.jobs.promote,
@@ -116,9 +114,9 @@ test('manual and automatic releases share the same target locks across workflows
   assert.match(archive.run, /release_archive.py/);
   assert.deepEqual(Object.keys(archive.env), ['GH_TOKEN']);
   assert.deepEqual(gp.jobs['deploy-pages'].needs, ['deploy-worker']);
-  for (const job of [release.jobs['auto-stage'], release.jobs['auto-promote']]) {
-    assert.match(job.if, /workflow_run\.conclusion == 'success'/);
-    assert.match(job.if, /workflow_run\.head_sha == github\.sha/);
-    assert.match(job.if, /workflow_run\.run_attempt == 1/);
-  }
+  const job = release.jobs['auto-promote'];
+  assert.match(job.if, /workflow_run\.conclusion == 'success'/);
+  assert.match(job.if, /workflow_run\.head_sha == github\.sha/);
+  assert.match(job.if, /workflow_run\.run_attempt == 1/);
+  assert.match(job.if, /workflow_run\.actor\.id == 23459839/);
 });

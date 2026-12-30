@@ -33,7 +33,10 @@ const action = (label: string, run: () => void, name = label) => {
   return button;
 };
 
-export function renderServiceProfile(deps: PlatformDeps) {
+export function renderServiceProfile(
+  deps: PlatformDeps,
+  openAvailability?: () => void,
+) {
   adoptSheet(sheet);
   const root = el('div', {
     'data-bn-editor': '',
@@ -151,7 +154,36 @@ export function renderServiceProfile(deps: PlatformDeps) {
       'aria-label': 'Service preview',
       'data-testid': 'service-preview',
     });
-    const hours = muted('Checking working hours…');
+    const estimate = el(
+      'a',
+      { href: '/estimates?new=1' },
+      'Prepare an estimate',
+    );
+    const availability = el(
+      'a',
+      { href: '/settings?tab=availability' },
+      'Review availability',
+    );
+    availability.addEventListener('click', (event) => {
+      if (
+        !openAvailability ||
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      openAvailability();
+    });
+    const hours = el(
+      'p',
+      { 'data-bn-secondary': '', role: 'status' },
+      'Checking working hours…',
+    );
     const form = el('form', { 'data-testid': 'service-form' });
     const controls = el('fieldset', { 'aria-label': 'Manage services' });
     const save = el(
@@ -175,6 +207,9 @@ export function renderServiceProfile(deps: PlatformDeps) {
         (n, i) => i !== 0 || key(n) !== key(trade.value),
       );
       add.value = '';
+      estimate.hidden = !original.serviceTypes
+        ?.slice(1)
+        .some((name) => name.trim());
       showError('');
       rows();
       update();
@@ -193,9 +228,6 @@ export function renderServiceProfile(deps: PlatformDeps) {
           ? el('ul', {}, ...shown.map((n) => el('li', {}, n)))
           : muted('Add the services customers can ask you for.'),
         muted(coverage.length ? coverage.join(' · ') : 'No coverage area set'),
-        muted(
-          'Saving updates your workspace. Prices are set on estimates. This preview does not publish a booking page.',
-        ),
       );
       reset.disabled = saving;
       save.disabled = saving;
@@ -313,10 +345,9 @@ export function renderServiceProfile(deps: PlatformDeps) {
         'section',
         { 'aria-label': 'Next steps' },
         el('h3', {}, 'Next steps'),
+        estimate,
         hours,
-        el('a', { href: '/settings?tab=availability' }, 'Set working hours'),
-        el('a', { href: '/settings?tab=branding' }, 'Review branding'),
-        el('a', { href: '/estimates?new=1' }, 'Prepare an estimate'),
+        availability,
       ),
     );
     root.append(el('div', { 'data-bn-editor-body': '' }, form, aside));
@@ -324,14 +355,19 @@ export function renderServiceProfile(deps: PlatformDeps) {
     void deps.availability
       .get()
       .then(({ data }) => {
-        if (allowed())
-          hours.textContent =
-            data.bookable && data.timezone
-              ? 'Hours set in ' + data.timezone + '.'
-              : 'Set a time zone and open at least one day.';
+        if (!allowed()) return;
+        if (data.bookable === true && data.timezone) {
+          hours.textContent = 'Working hours are set in ' + data.timezone + '.';
+        } else if (data.bookable === false) {
+          hours.textContent = 'Booking needs a time zone and working hours.';
+          availability.textContent = 'Set working hours';
+        } else {
+          hours.textContent = 'Working hours could not be verified.';
+        }
       })
       .catch(() => {
-        if (allowed()) hours.textContent = 'Hours could not be checked.';
+        if (allowed())
+          hours.textContent = 'Working hours could not be verified.';
       });
     form.addEventListener('submit', async (event) => {
       event.preventDefault();

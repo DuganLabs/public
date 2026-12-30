@@ -84,15 +84,15 @@ def run(target, artifacts, digest, expected=None, *, manual=False, downloads=Non
             assert receipt == {"target": target, "source": source, "run": "123", "archive": digest,
                                "sha256": hashlib.sha256(expected).hexdigest()}
 
-run("gp-tenant-site-staging", [stage, ordinary], stage["digest"][7:], b"synthetic stage module")
-run("gp-tenant-site-staging", [ordinary], ordinary["digest"][7:])
+run("gp-tenant-site-staging", [stage, ordinary], stage["digest"][7:])
+run("gp-tenant-site-staging", [ordinary], ordinary["digest"][7:], manual=True)
 run("gp-tenant-site", [stage, ordinary], ordinary["digest"][7:])
 run("gp-tenant-site", [stage, ordinary, proof], ordinary["digest"][7:], module_bytes)
 run("gp-tenant-site", [stage, ordinary, proof, proof], ordinary["digest"][7:])
 run("gp-tenant-site", [stage, ordinary, wrong], ordinary["digest"][7:])
 run("gp-tenant-site", [stage], stage["digest"][7:])
-run("gp-tenant-site-staging", [stage, ordinary], ordinary["digest"][7:])
-run("gp-tenant-site-staging", [stage, stage, ordinary], stage["digest"][7:])
+run("gp-tenant-site-staging", [stage, ordinary], ordinary["digest"][7:], manual=True)
+run("gp-tenant-site-staging", [stage, stage, ordinary], stage["digest"][7:], manual=True)
 run("gp-tenant-site-staging", [stage, ordinary], stage["digest"][7:], b"synthetic stage module", manual=True)
 run("gp-tenant-site-staging", [stage], stage["digest"][7:], manual=True, owner=False)
 run("gp-tenant-site-staging", [stage], stage["digest"][7:], manual=True, workflow="greenput")

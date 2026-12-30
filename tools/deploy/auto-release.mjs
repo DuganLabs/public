@@ -2,7 +2,6 @@ import { readFileSync, mkdirSync, appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { assertPreviewVersion, assertPublicStageRollback, assertPublicStageRoutes } from './stage-public-preview.mjs';
 import { digest, publish, receipt, review } from './release-receipt.mjs';
 
 const repo = 'DuganLabs/public';
@@ -10,7 +9,7 @@ const owner = 23459839;
 const sha = /^[a-f0-9]{40}$/;
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const paths = { 'CI': '.github/workflows/ci.yml', 'GreenPut (apps/greenput-platform)': '.github/workflows/greenput.yml' };
-const workerTargets = new Set(['gp-tenant-site','gp-tenant-site-staging','greenput-api']);
+const workerTargets = new Set(['gp-tenant-site','greenput-api']);
 const rootTargets = new Set(['gp-tenant-site','gp-tenant-site-staging']);
 const apiBase = 'apps/greenput-platform/workspace/';
 function check(ok, message) { if (!ok) throw new Error(message); }
@@ -36,7 +35,8 @@ const sensitive = /(?:^|[\/_.-])(?:auth|passkeys?|sessions?|permissions?|grants?
 const code = /\.(?:[cm]?[jt]sx?|css|html|svg|json|webmanifest)$/i;
 // Existing ordinary browser view modules, not route registration or server
 // handlers. Their enclosing `routes/` directory alone is not a security change.
-const ordinaryPlatformView = /^apps\/platform\/src\/routes\/(?:activity\/activity|chat\/(?:chat|chat-list)|customers\/(?:customers|customer-detail)|dashboard\/dashboard|inventory\/inventory|not-found\/not-found)\.(?:ts|css|html)$/;
+const ordinaryPlatformView = /^apps\/platform\/src\/routes\/(?:activity\/activity|chat\/(?:chat|chat-list)|customers\/(?:customers|customer-detail)|dashboard\/dashboard|inventory\/inventory|reports\/reports|jobs\/jobs|opportunities\/opportunities|estimates\/estimates|shared\/field|not-found\/not-found)\.(?:ts|css|html)$/;
+const sharedAppearance = /^libs\/basenative\/src\/(?:appearance|components|danger|escape|icons|icon-reference|liquid-glass|native-controls|picker|standalone-appearance|temporal-picker)\.js$|^libs\/basenative\/src\/record-detail\.css$/;
 const evidence = /(?:^|\/)(?:test|tests|docs|pm)(?:\/|$)|\.(?:spec|test)\.[cm]?[jt]sx?$/i;
 export function eligible(target, files) {
   check(['gp-tenant-site','greenput-api','greenput-app'].includes(target) && Array.isArray(files), 'Unknown release target');
@@ -54,7 +54,7 @@ export function eligible(target, files) {
       allowed = /^(?:services\/tenant-site\/src\/|libs\/(?:basenative|greenput)\/src\/)/.test(file);
     } else {
       if (!file.startsWith(apiBase)) {
-        if (target === 'greenput-app' && /^libs\/basenative\/src\/(?:appearance|components|danger|escape|icons|icon-reference|liquid-glass|native-controls|picker|standalone-appearance|temporal-picker)\.js$|^libs\/basenative\/src\/record-detail\.css$/.test(file)) {
+        if (target === 'greenput-app' && sharedAppearance.test(file)) {
           changed = true;
         } else if (target === 'greenput-app' && /^(?:libs\/basenative\/scripts\/font-files\.mjs|apps\/basenative-framework\/workspace\/packages\/fonts\/)/.test(file)) return 'hold';
         continue;
@@ -90,9 +90,35 @@ export function retainedArtifact(context, target, artifacts) {
   if (matches.length !== 1 || matches[0].expired || !/^sha256:[a-f0-9]{64}$/.test(matches[0].digest)) return null;
   return matches[0].digest.slice(7);
 }
+
+// workflow_run omits the triggering push's before SHA. A first-parent diff
+// alone would miss earlier commits in a batch. Narrow only a confirmed main
+// ref update, never the cumulative serving diff of an affected product.
+function controlFile(file) {
+  return /^\.github\/workflows\/[^/]+\.ya?ml$/.test(file)
+    || file === 'tools/ci/platform-cache-proof.mjs'
+    || /^tools\/deploy\/(?:(?:auto-release|promote|public-stage-candidate|release-receipt)\.mjs|release_archive\.py)$/.test(file)
+    || /^tools\/deploy\/test\/[^/]+\.(?:test\.mjs|py)$/.test(file)
+    || /^(?:(?:docs|standards)\/.*\.md|AGENTS\.md|(?:apps\/[^/]+\/(?:workspace\/)?)?README\.md)$/.test(file)
+    || /^(?:libs\/(?:basenative|greenput|pm)|services\/tenant-site)\/test\/[^/]+\.test\.mjs$/.test(file);
+}
+
+export async function controlOnlyBase(source, git, gh) {
+  try {
+    const [head, before] = git(['rev-parse', 'HEAD', 'HEAD^1']).trim().split('\n');
+    if (head !== source || !sha.test(before) || before === source) return;
+    const files = git(['diff', '--name-only', '--no-renames', '-z', before, source]).split('\0').filter(Boolean);
+    if (!files.length || !files.every(controlFile)) return;
+    const activity = await gh('activity?ref=refs%2Fheads%2Fmain&per_page=100');
+    const updates = activity.filter(a => a.ref === 'refs/heads/main' && a.after === source);
+    if (updates.length === 1 && updates[0].before === before && updates[0].actor?.id === owner
+        && ['pr_merge', 'push'].includes(updates[0].activity_type)) return before;
+  } catch { /* Missing history or activity retains normal scope and holds. */ }
+}
+
 // Pin only supported archives. In particular, a generic dist or a preview
 // alone is never evidence of a tenant production build.
-export function releasePlan(context, pool) {
+export function releasePlan(context, pool, controlBase) {
   const { root, source, run } = context;
   check(Array.isArray(pool.artifacts) && pool.artifacts.length === pool.total_count, 'Incomplete artifact inventory');
   const dist = 'dist-' + source, proof = 'tenant-product-review-' + source + '-1';
@@ -111,13 +137,13 @@ export function releasePlan(context, pool) {
     'Invalid, ambiguous, expired or out-of-scope release artifact');
     artifacts[name] = { id: a.id, sha256: a.digest.slice(7), expires: a.expires_at };
   }
+  if (artifacts[proof] && !artifacts[dist]) throw new Error('Tenant proof has no matching archive');
   const targets = {};
-  for (const target of root ? ['gp-tenant-site-staging', 'gp-tenant-site'] : ['greenput-api', 'greenput-app']) {
+  if (controlBase) return { source, run, artifacts, targets, controlBase };
+  for (const target of root ? ['gp-tenant-site'] : ['greenput-api', 'greenput-app']) {
     const archive = retainedArtifact(context, target, pool.artifacts);
     if (archive) targets[target] = { archive, status: 'queued', reason: 'Awaiting environment gate, serving pin and changed-input checks.' };
   }
-  if (artifacts[proof] && !artifacts[dist]) throw new Error('Tenant proof has no matching archive');
-  if (targets['gp-tenant-site'] && !targets['gp-tenant-site-staging']) throw new Error('Missing isolated stage archive for tenant production');
   if (artifacts[game]) targets.t4bs = { status: 'manual', reason: 'Owner dispatch requires the reviewed tree and any co-selected Worker pin.' };
   if (artifacts[dist] && !targets['gp-tenant-site']) targets.dist = { status: 'manual', reason: 'Generic archive only. Reconcile scope and proof before any owner dispatch.' };
   if (artifacts['marketing-worker-bundle']) targets['greenput-marketing'] = { status: 'retained', reason: 'No automatic selection. Owner dispatch only after marketing input and serving checks.' };
@@ -126,20 +152,29 @@ export function releasePlan(context, pool) {
 
 export function admission(plan, mode, expected) {
   const fingerprint = digest(plan);
-  const staging = plan.targets['gp-tenant-site-staging']?.status === 'queued';
   const production = ['gp-tenant-site','greenput-api','greenput-app'].some(t => plan.targets[t]?.status === 'queued');
   if (mode !== 'ready') {
     check(expected === fingerprint, 'Artifact digest, identity or scope changed after queue admission');
-    check(mode === 'staging' ? staging : mode === 'production' && production, 'Target outside the queued scope');
+    check(mode === 'production' && production, 'Target outside the queued scope');
   }
-  return { fingerprint, staging, production };
+  return { fingerprint, production };
 }
 
-export async function runAutomatic({ context, mode, artifact, pin, changes, current, health, release, evidence }) {
-  check(mode === 'production' || mode === 'staging', 'Unknown release mode');
+// A client-only build must not promote older, unrelated API changes simply
+// because the build also retained a Worker bundle. Compare the delta from
+// serving Pages, not the lifetime of the independently deployed Worker.
+function presentationOnly(files) {
+  // The Jobs, portal and other views can also call API mutations.
+  // Only shared appearance assets can be independent of application contracts.
+  return files.some(file => sharedAppearance.test(file))
+    && files.every(file => sharedAppearance.test(file) || evidence.test(file) || file.endsWith('.md'));
+}
+
+export async function runAutomatic({ context, mode, artifact, pin, changes, current, health, release, evidence, ancestor }) {
+  check(mode === 'production', 'Unknown release mode');
   const result = [];
-  if (mode === 'staging' && !context.root) return result;
-  const targets = mode === 'staging' ? ['gp-tenant-site-staging'] : context.root ? ['gp-tenant-site'] : ['greenput-api','greenput-app'];
+  const targets = context.root ? ['gp-tenant-site'] : ['greenput-api','greenput-app'];
+  let client;
   for (const target of targets) {
     const item = { status: 'failed', reason: 'Serving or eligibility check failed. Inspect the promotion step.' };
     if (evidence) evidence[target] = item;
@@ -153,27 +188,36 @@ export async function runAutomatic({ context, mode, artifact, pin, changes, curr
     item.previous = active.previous;
     if (sha.test(active.source)) item.from = active.source;
     if (active.source === context.source) { finish('unchanged', 'Source already serving. No new activation.'); continue; }
-    if (target !== 'gp-tenant-site-staging' || active.clean) {
-      const scope = target === 'gp-tenant-site-staging' ? 'gp-tenant-site' : target;
-      const files = await changes(active.source);
-      const status = eligible(scope, files);
-      if (status === 'hold') {
-        item.inputs = files.filter(file => eligible(scope, [file]) === 'hold')
-          .map(file => /^[a-zA-Z0-9._/@-]+$/.test(file) ? file : '(see source diff)');
-        item.categories = [...new Set(item.inputs.map(file => operational.test(file) ? 'operational'
-          : sensitive.test(file) ? 'sensitive' : 'outside code allowlist'))];
-        finish(status, item.categories.join(', ') + '. ' + review + (mode === 'staging'
-          ? ' Reconcile the isolated preview first. Tenant production cannot advance on this hold.' : ''));
+    const files = await changes(active.source);
+    if (target === 'greenput-api' && ancestor) {
+      const app = await pin('greenput-app');
+      if (app.source !== context.source && await ancestor(active.source, app.source)
+          && presentationOnly(await changes(app.source))) {
+        client = { app, api: active };
+        finish('unchanged', 'Only presentation inputs changed since the serving app. Keep the existing API.');
         continue;
       }
-      if (status === 'unchanged') { finish(status, 'No applicable changes since the serving source.'); continue; }
     }
+    const status = eligible(target, files);
+    if (status === 'hold') {
+      item.inputs = files.filter(file => eligible(target, [file]) === 'hold')
+        .map(file => /^[a-zA-Z0-9._/@-]+$/.test(file) ? file : '(see source diff)');
+      item.categories = [...new Set(item.inputs.map(file => operational.test(file) ? 'operational'
+        : sensitive.test(file) ? 'sensitive' : 'outside code allowlist'))];
+      finish(status, item.categories.join(', ') + '. ' + review);
+      continue;
+    }
+    if (status === 'unchanged') { finish(status, 'No applicable changes since the serving source.'); continue; }
     const archive = await artifact(target);
     if (!archive) { finish('held: eligible source has no verified artifact', 'Missing exact archive or proof. Obtain a current verified build.'); continue; }
     item.archive = archive;
     if (target === 'greenput-app') {
       const api = await pin('greenput-api');
-      if (api.source !== context.source && eligible('greenput-api', await changes(api.source)) !== 'unchanged') {
+      if (client) {
+        check(client.app.previous === active.previous && client.app.source === active.source
+          && client.api.previous === api.previous && client.api.source === api.source
+          && presentationOnly(files), 'Serving app or API changed during presentation release');
+      } else if (api.source !== context.source && eligible('greenput-api', await changes(api.source)) !== 'unchanged') {
         finish('held: API not compatible with this revision', 'Resolve and verify the API before the app.'); continue;
       }
       await health();
@@ -209,17 +253,20 @@ async function automatic(mode, env, event, record) {
     check(r.success === true && r.result && !r.errors?.length, 'Cloudflare metadata unavailable'); return r.result;
   };
   const pool = await gh('actions/runs/' + run + '/artifacts?per_page=100');
-  const plan = releasePlan(context, pool);
+  const git = args => execFileSync('git', args, { encoding: 'utf8', timeout: 30000, stdio: ['ignore','pipe','ignore'] });
+  const plan = releasePlan(context, pool, await controlOnlyBase(source, git, gh));
   const queue = admission(plan, mode, env.RELEASE_FINGERPRINT);
   record.artifacts = plan.artifacts;
+  if (plan.controlBase) record.controlBase = plan.controlBase;
   record.fingerprint = queue.fingerprint;
   if (mode === 'ready') {
     check((await gh('git/ref/heads/main')).object?.sha === source, 'Main advanced. Use the current successful main build.');
     for (const [key, value] of Object.entries(queue)) appendFileSync(env.GITHUB_OUTPUT, key + '=' + value + '\n');
     record.targets = plan.targets;
-    record.status = queue.staging || queue.production ? 'queued' : Object.values(plan.targets).some(t => t.status === 'manual') ? 'held' : 'no-op';
-    record.reason = record.status === 'queued' ? 'Awaiting scoped checks and any required environment approval. A failed or held selected stage blocks production. No release yet.'
+    record.status = queue.production ? 'queued' : Object.values(plan.targets).some(t => t.status === 'manual') ? 'held' : 'no-op';
+    record.reason = record.status === 'queued' ? 'Awaiting scoped checks and any required environment approval. No release yet.'
       : record.status === 'held' ? 'Only manual review targets are retained. Obtain scoped approval before promotion.'
+      : plan.controlBase ? 'Only release controls, documentation or tests changed. No product target selected.'
       : 'No supported release artifacts. Nothing queued.';
     return;
   }
@@ -233,22 +280,10 @@ async function automatic(mode, env, event, record) {
       check(active?.length === 1 && active[0].percentage === 100 && uuid.test(active[0].version_id), 'Unverified serving Worker');
       const previous = active[0].version_id;
       const latest = (await cf(base + '/versions')).items?.[0]?.id;
-      if (latest !== previous) {
-        check(target === 'gp-tenant-site-staging' && uuid.test(latest ?? ''), 'Worker has an unreviewed version');
-        assertPublicStageRollback(deployments, previous, latest, await cf(base + '/versions/' + latest));
-      }
-      if (target === 'gp-tenant-site-staging') {
-        await assertPublicStageRoutes(account, path => json('https://api.cloudflare.com/client/v4' + path, token));
-      }
+      check(latest === previous, 'Worker has an unreviewed version');
       const detail = await cf(base + '/versions/' + previous);
       const deployedSource = detail.annotations?.['workers/message'];
-      check(detail.id === previous && (sha.test(deployedSource ?? '') || target === 'gp-tenant-site-staging'), 'Unverified serving Worker source');
-      if (target === 'gp-tenant-site-staging') {
-        let clean = false;
-        try { assertPreviewVersion(detail, previous); clean = sha.test(deployedSource ?? ''); } catch { /* Only the reviewed initial predecessor may be unsafe. */ }
-        check(clean || (latest === previous && previous === 'f5513ea8-b95b-4056-bcd2-18823d1a58cc'), 'Unreviewed public staging predecessor');
-        return { previous, source: deployedSource, clean };
-      }
+      check(detail.id === previous && sha.test(deployedSource ?? ''), 'Unverified serving Worker source');
       return { previous, source: deployedSource };
     }
     check(target === 'greenput-app', 'Unexpected Pages project');
@@ -259,10 +294,12 @@ async function automatic(mode, env, event, record) {
       && uuid.test(a.id) && sha.test(deployedSource ?? ''), 'Unverified serving Pages source');
     return { previous: a.id, source: deployedSource };
   };
-  const git = args => execFileSync('git', args, { encoding: 'utf8', timeout: 30000, stdio: ['ignore','pipe','ignore'] });
+  const ancestor = async (from, to) => {
+    try { git(['merge-base','--is-ancestor',from,to]); return true; } catch { return false; }
+  };
   const changes = async from => {
     check(sha.test(from ?? ''), 'Missing verified serving source');
-    try { git(['merge-base','--is-ancestor',from,source]); } catch { throw new Error('Serving source is not an ancestor'); }
+    check(await ancestor(from, source), 'Serving source is not an ancestor');
     return git(['diff','--name-only','--no-renames','-z',from,source]).split('\0').filter(Boolean);
   };
   const current = async () => git(['rev-parse','HEAD']).trim() === source && (await gh('git/ref/heads/main')).object?.sha === source;
@@ -281,7 +318,7 @@ async function automatic(mode, env, event, record) {
     return JSON.parse(readFileSync(join(temp, 'serving.json'), 'utf8'));
   };
   record.targets = Object.fromEntries(Object.entries(plan.targets).filter(([, t]) => t.status !== 'queued'));
-  await runAutomatic({ context, mode, artifact, pin, changes, current, health, release, evidence: record.targets });
+  await runAutomatic({ context, mode, artifact, pin, changes, current, health, release, ancestor, evidence: record.targets });
   const outcomes = Object.values(record.targets);
   record.status = outcomes.some(t => t.status === 'held' || t.status === 'manual') ? 'held'
     : outcomes.some(t => t.status === 'verified') ? 'verified' : 'no-op';
@@ -298,7 +335,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     await automatic(mode, env, event, record);
   } catch (error) {
-    if (/^(Source checks|Main advanced|Expected current|Missing release|Missing isolated|Unexpected release|Release metadata|Invalid, ambiguous|Artifact digest|Target outside|Tenant proof|Incomplete artifact)/.test(error.message)) {
+    if (/^(Source checks|Main advanced|Expected current|Missing release|Unexpected release|Release metadata|Invalid, ambiguous|Artifact digest|Target outside|Tenant proof|Incomplete artifact)/.test(error.message)) {
       record.reason = error.message;
     }
     throw error;

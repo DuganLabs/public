@@ -1,6 +1,6 @@
 # DuganLabs monorepo CI/CD. Public repo, so standard runners are free.
-# PRs and pushes verify only. A release requires an explicit main revision,
-# named apps and a stage selection. Staging and production share one build.
+# PRs verify locally built artifacts. Promote verified build consumes eligible
+# main artifacts directly. The legacy deploy matrices below are manual only.
 #
 # Secrets (Doppler duganlabs/repository -> GitHub sync): CLOUDFLARE_API_TOKEN,
 # CLOUDFLARE_ACCOUNT_ID, OWNER_*, DL_LEADS_* (mapped below to TURNSTILE_SECRETS /
@@ -334,26 +334,16 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-      # A release-control-only main merge may have no affected deployable app.
-      # Retain a stage-only module (not a deploy-plan selection), after the
-      # generic archive and T4BS review so it cannot enter their scope.
+      # Keep the manual isolation option only for an already-built Worker.
+      # Do not schedule a second build, deploy a preview or use the game companion.
       - id: public_stage_candidate
-        if: steps.game_companion.outputs.retained != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'DuganLabs/public' && github.actor_id == '23459839' && github.run_attempt == 1
-        env:
-          BUILT_APPS: ${{ steps.affected.outputs.deploy_apps }}
-        run: node tools/deploy/public-stage-candidate.mjs
-      - name: Build only the missing public-stage candidate
-        if: steps.public_stage_candidate.outputs.build == 'true'
-        env:
-          NX_CLOUD_ACCESS_TOKEN: ${{ steps.cloud.outputs.use == 'true' && secrets.NX_CLOUD_ACCESS_TOKEN || '' }}
-        run: pnpm exec nx run-many -t check test build --projects=tenant-site-worker --parallel=3
-      - name: Verify exact public-stage module offline
-        if: steps.public_stage_candidate.outputs.retain == 'true'
+        if: steps.game_companion.outputs.retained != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'DuganLabs/public' && github.actor_id == '23459839' && github.run_attempt == 1 && contains(fromJSON(steps.affected.outputs.deploy_apps), 'tenant-site-worker')
+        name: Check already-built public projection offline
         run: |
           test -f dist/apps/tenant-site-worker/index.js
           TENANT_WORKER_SHA256=$(sha256sum dist/apps/tenant-site-worker/index.js | cut -d' ' -f1) node --test services/tenant-site/test/public-preview.test.mjs
       - name: Retain one exact isolated public-stage module
-        if: steps.public_stage_candidate.outputs.retain == 'true'
+        if: steps.public_stage_candidate.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: public-stage-${{ github.sha }}
