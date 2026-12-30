@@ -1,0 +1,45 @@
+# Disposable, named-branch-only benchmark. No deployment, credentials, or
+# permission changes. Do not merge this workflow into main.
+name: Root build-only throughput experiment
+on:
+  push:
+    branches: [dot/test-throughput-experiment-1230]
+    paths: ['.github/workflows/throughput-experiment.yml']
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    if: github.ref == 'refs/heads/dot/test-throughput-experiment-1230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NX_NO_CLOUD: 'true'
+      NX_DAEMON: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Public-repo guards
+        env:
+          GUARD_COMMIT_SHA: ${{ github.sha }}
+        run: bash tools/ci/guard.sh
+      - name: Secret scan (new commits only)
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git --redact --no-banner --log-opts="e60df0decd1fc7c84b8684f96ae1086be282c417..$GITHUB_SHA" .
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Verify derived repository index
+        run: node tools/repo-index/build.mjs --check
+      # Same six projects as main CI 52639621436; compare Nx invocation
+      # duration, not deployment time. General tests remain opt-in locally.
+      - name: Check and build the historical six-project workload
+        run: |
+          start=$(date +%s)
+          pnpm exec nx run-many -t check build --projects=basenative-kit,brand-tools,ci-tools,greenput-kit,pm,tenant-site-worker --parallel=3
+          echo "Build-only elapsed seconds: $(($(date +%s) - start))" >> "$GITHUB_STEP_SUMMARY"
