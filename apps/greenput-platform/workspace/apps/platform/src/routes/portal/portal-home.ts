@@ -180,7 +180,7 @@ const PORTAL_HOME_SHEET = defineSheet(`
   font-size: var(--gp-text-xs);
   color: var(--gp-text-muted);
 }
-[data-gp-portal-pill][data-gp-p2p] {
+[data-gp-portal-pill][data-gp-connected] {
   background: var(--gp-surface-sunk);
   border: 1px solid var(--gp-success);
   color: var(--gp-primary-text);
@@ -413,6 +413,7 @@ export function renderPortalHomeRoute(
       'data-gp-portal-pill': '',
       'data-bn-entry-state': '',
       'data-testid': 'portal-transport-status',
+      role: 'status',
     },
     'Select a provider',
   );
@@ -423,7 +424,7 @@ export function renderPortalHomeRoute(
   const input = el('input', {
     type: 'text',
     'data-bn-input': '',
-    placeholder: 'Message your service provider…',
+    placeholder: 'Write a message…',
     'aria-label': 'Message',
     'data-testid': 'portal-chat-input',
   }) as HTMLInputElement;
@@ -569,28 +570,24 @@ export function renderPortalHomeRoute(
       }
     }).dispose,
     effect(() => {
-      const st = status();
       const room = activeRoom();
       if (!room) {
-        transportPill.removeAttribute('data-gp-p2p');
+        transportPill.removeAttribute('data-gp-connected');
         transportPill.textContent = 'No provider selected';
         return;
       }
-      const parts: string[] = [];
-      if (st.p2pPeers > 0) {
-        parts.push(
-          `WebRTC P2P (${st.p2pPeers} ${st.p2pPeers === 1 ? 'peer' : 'peers'})`,
-        );
-        transportPill.setAttribute('data-gp-p2p', '');
-      } else {
-        transportPill.removeAttribute('data-gp-p2p');
-        parts.push(st.wsConnected ? 'WebSocket' : 'Offline');
-      }
-      parts.push(st.isLeader ? 'Leader' : 'Follower');
+      const st = status();
+      const connected = st.p2pPeers > 0 || st.wsConnected;
+      transportPill.toggleAttribute('data-gp-connected', connected);
+      const parts = [connected ? 'Connected' : 'Not connected'];
       if (st.outboxCount > 0) {
-        parts.push(`${st.outboxCount} queued`);
+        const label = st.outboxCount === 1 ? 'message' : 'messages';
+        parts.push(`${st.outboxCount} ${label} queued`);
       }
-      transportPill.textContent = parts.join(' · ');
+      const message = parts.join(' · ');
+      if (transportPill.textContent !== message) {
+        transportPill.textContent = message;
+      }
     }).dispose,
     effect(() => {
       const list = rooms();
@@ -660,7 +657,7 @@ export function renderPortalHomeRoute(
             'p',
             { 'data-bn-secondary': '' },
             activeRoom()
-              ? 'No messages yet. Say hello to start a live WebRTC conversation.'
+              ? 'No messages yet. Say hello to your provider.'
               : 'Choose a provider to start a conversation.',
           ),
         );
@@ -668,13 +665,6 @@ export function renderPortalHomeRoute(
       }
       for (const m of list) {
         const own = selfIds.has(m.senderId);
-        const meta = [
-          formatRelativeTime(m.createdAt),
-          m.viaP2p ? 'P2P' : null,
-          typeof m.seq === 'number' ? `#${m.seq}` : null,
-        ]
-          .filter(Boolean)
-          .join(' · ');
         messagesBox.append(
           el(
             'article',
@@ -685,7 +675,7 @@ export function renderPortalHomeRoute(
             },
             own ? null : el('strong', {}, m.senderName),
             el('span', {}, m.content),
-            el('small', {}, meta),
+            el('small', {}, formatRelativeTime(m.createdAt)),
           ),
         );
       }
