@@ -17,20 +17,22 @@ const workerTargets = new Set(['gp-tenant-site','greenput-api']);
 const rootTargets = new Set(['gp-tenant-site','gp-tenant-site-staging']);
 const apiBase = 'apps/greenput-platform/workspace/';
 const prBrowserSelector = apiBase + 'scripts/ci/e2e-scope.mjs';
+const releaseGit = args => execFileSync('git', args, { encoding: 'utf8', timeout: 30_000, stdio: ['ignore', 'pipe', 'ignore'] });
 function check(ok, message) { if (!ok) throw new Error(message); }
 
 export function autoContext(env, event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8'))) {
   const run = event.workflow_run;
   check(run?.status === 'completed' && run.conclusion === 'success', 'Source checks failed or incomplete');
-  check(run.head_sha === env.GITHUB_SHA, 'Main advanced. Use the current successful main build.');
+  const root = event.workflow?.path === paths.CI;
+  check(!root || run.head_sha === env.GITHUB_SHA, 'Main advanced. Use the current successful main build.');
   check(env.GITHUB_EVENT_NAME === 'workflow_run' && env.GITHUB_REF === 'refs/heads/main'
     && env.GITHUB_REPOSITORY === repo && event.action === 'completed' && run?.event === 'push'
     && run.head_branch === 'main' && run.head_repository?.full_name === repo && event.repository?.full_name === repo
     && run.actor?.id === owner && run.run_attempt === 1 && run.status === 'completed' && run.conclusion === 'success'
     && Object.values(paths).includes(event.workflow?.path) && (!run.name || paths[run.name] === event.workflow.path)
     && (!run.path || run.path === event.workflow.path) && sha.test(run.head_sha) && Number.isSafeInteger(run.id) && run.id > 0
-    && run.head_sha === env.GITHUB_SHA, 'Expected current, successful owner main push');
-  return { source: run.head_sha, run: String(run.id), root: event.workflow.path === paths.CI };
+    && sha.test(env.GITHUB_SHA), 'Expected current, successful owner main push');
+  return { source: run.head_sha, run: String(run.id), root };
 }
 
 // A known safe code-only allowlist. New/changed schemas, configuration, provider
@@ -46,6 +48,31 @@ const evidence = /(?:^|\/)(?:test|tests|docs|pm)(?:\/|$)|\.(?:spec|test)\.[cm]?[
 const waitlistPhotos = 'services/tenant-site/tenants/greenput/photos.json';
 const maxPhotoBytes = 239_999;
 const maxPhotoManifestBytes = 2 * (4 * Math.ceil(maxPhotoBytes / 3) + 80);
+
+// Only these separately built view modules, their tenant test surface and
+// root Markdown guidance are outside both the API and Pages build inputs.
+// Do not infer input equivalence from the ordinary release classifier.
+function independentGreenPutPath(path) {
+  return /^(?:docs|standards)\/(?:[a-z0-9_-]+\/)*[a-z0-9][a-z0-9_.-]*\.md$/.test(path)
+    || /^services\/tenant-site\/test\/[a-z0-9_-]+\.test\.mjs$/.test(path)
+    || /^services\/tenant-site\/src\/(?:overview|workspaces)\.js$/.test(path)
+    || /^libs\/greenput\/src\/(?:reader-interface|project-page)\.js$/.test(path);
+}
+
+export function automaticMainSafety({ target, source, main, git = releaseGit }) {
+  if (!['gp-tenant-site', 'greenput-api', 'greenput-app'].includes(target)
+    || typeof source !== 'string' || typeof main !== 'string' || !sha.test(source) || !sha.test(main)) return false;
+  if (source === main) return true;
+  if (target === 'gp-tenant-site') return false;
+  try {
+    git(['merge-base', '--is-ancestor', source, main]);
+    // Inspect first-parent changes, including an edit later reverted. Rename
+    // detection is off so a move out of a shared input still blocks reuse.
+    const paths = git(['log', '--first-parent', '--diff-merges=first-parent', '--format=', '--name-only',
+      '--no-renames', '-z', source + '..' + main]).split('\0').filter(Boolean);
+    return paths.every(independentGreenPutPath);
+  } catch { return false; }
+}
 
 // Accept only the two GreenPut showcase stills in the existing immutable
 // media URL format. Canonical JSON rejects duplicate and extra fields.
@@ -165,7 +192,8 @@ function controlFile(file) {
 
 export async function controlOnlyBase(source, git, gh) {
   try {
-    const [head, before] = git(['rev-parse', 'HEAD', 'HEAD^1']).trim().split('\n');
+    if (!sha.test(source)) return;
+    const [head, before] = git(['rev-parse', source, source + '^1']).trim().split('\n');
     if (head !== source || !sha.test(before) || before === source) return;
     const files = git(['diff', '--name-only', '--no-renames', '-z', before, source]).split('\0').filter(Boolean);
     if (!files.length || !files.every(controlFile)) return;
@@ -260,7 +288,7 @@ export async function runAutomatic({ context, mode, artifact, pin, changes, curr
       item.phase = 'Current source check';
       finish('held: main advanced', 'Main advanced.', 'Use the newest successful main build.');
     };
-    if (!await current()) { stale(); break; }
+    if (!await current(target)) { stale(); break; }
     Object.assign(item, { phase: 'Serving pin', reason: 'Could not verify the serving source or version.',
       next: 'Check the active deployment and its source annotation.' });
     const active = await pin(target);
@@ -315,7 +343,7 @@ export async function runAutomatic({ context, mode, artifact, pin, changes, curr
     }
     Object.assign(item, { phase: 'Current source check', reason: 'Could not confirm that this build is still current.',
       next: 'Use the newest successful main build.' });
-    if (!await current()) { stale(); break; }
+    if (!await current(target)) { stale(); break; }
     Object.assign(item, { phase: 'Promotion', reason: 'A verified serving receipt is missing.', smoke: 'unconfirmed',
       next: 'Check the active deployment and any rollback before retrying.' });
     const proof = await release({ target, previous: active.previous, archive });
@@ -333,6 +361,8 @@ export async function runAutomatic({ context, mode, artifact, pin, changes, curr
 async function automatic(mode, env, event, record) {
   const context = autoContext(env, event);
   const { source, run } = context;
+  const control = env.GITHUB_SHA;
+  if (source !== control) record.control = control;
   const { GH_TOKEN, CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account } = env;
   check(GH_TOKEN?.trim(), 'Missing build metadata access');
   async function json(url, credential, sql) {
@@ -351,7 +381,12 @@ async function automatic(mode, env, event, record) {
     check(r.success === true && r.result && !r.errors?.length, 'Cloudflare metadata unavailable'); return r.result;
   };
   const pool = await gh('actions/runs/' + run + '/artifacts?per_page=100');
-  const git = args => execFileSync('git', args, { encoding: 'utf8', timeout: 30000, stdio: ['ignore','pipe','ignore'] });
+  const git = releaseGit;
+  const current = async target => {
+    if ((mode === 'production' || source !== control) && git(['rev-parse', 'HEAD']).trim() !== control) return false;
+    if ((await gh('git/ref/heads/main')).object?.sha !== control) return false;
+    return automaticMainSafety({ target, source, main: control, git });
+  };
   const plan = releasePlan(context, pool, await controlOnlyBase(source, git, gh));
   record.artifacts = plan.artifacts;
   record.targets = {};
@@ -372,7 +407,9 @@ async function automatic(mode, env, event, record) {
   if (plan.controlBase) record.controlBase = plan.controlBase;
   record.fingerprint = queue.fingerprint;
   if (mode === 'ready') {
-    check((await gh('git/ref/heads/main')).object?.sha === source, 'Main advanced. Use the current successful main build.');
+    // The current proof admits the same independent inputs for both nested targets.
+    check(await current(context.root ? 'gp-tenant-site' : 'greenput-api'),
+      'Main advanced. Use the current successful main build.');
     for (const [key, value] of Object.entries(queue)) appendFileSync(env.GITHUB_OUTPUT, key + '=' + value + '\n');
     record.status = queue.production ? 'queued' : Object.values(plan.targets).some(t => t.status === 'manual') ? 'held' : 'no-op';
     record.reason = record.status === 'queued' ? 'Awaiting scoped checks and any required environment approval. No release yet.'
@@ -415,7 +452,6 @@ async function automatic(mode, env, event, record) {
     check(await ancestor(from, source), 'Serving source is not an ancestor');
     return git(['diff','--name-only','--no-renames','-z',from,source]).split('\0').filter(Boolean);
   };
-  const current = async () => git(['rev-parse','HEAD']).trim() === source && (await gh('git/ref/heads/main')).object?.sha === source;
   const schema = async api => {
     check(account === schemaAccount && api.database === greenputProduction.id, 'Wrong production store');
     return productionPoolProof({ source, gh, ancestor,
@@ -440,7 +476,10 @@ async function automatic(mode, env, event, record) {
     execFileSync('python3',['-I','-B','tools/deploy/release_archive.py'],{ env: child, stdio:'inherit', timeout:180000 });
     Object.assign(item, { phase: 'Current source check', reason: 'Could not confirm that this build is still current.',
       next: 'Use the newest successful main build.' });
-    check(await current(), 'Main advanced after artifact verification');
+    const active = await pin(target);
+    check(active.previous === previous && active.source === item.from && await ancestor(active.source, source),
+      'Serving source or version changed after artifact verification');
+    check(await current(target), 'Main advanced after artifact verification');
     Object.assign(item, { phase: 'Promotion and smoke checks', reason: 'A verified serving receipt is missing.', smoke: 'unconfirmed',
       next: 'Check the active deployment and any rollback before retrying.' });
     execFileSync(process.execPath,['tools/deploy/promote.mjs'],{ env: child, stdio:'inherit', timeout:600000 });
@@ -457,6 +496,12 @@ async function automatic(mode, env, event, record) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const env = process.env, mode = process.argv[2];
+  if (mode === 'verify-main') {
+    const [target, source, main] = process.argv.slice(3);
+    check(process.argv.length === 6 && releaseGit(['rev-parse', 'HEAD']).trim() === main
+      && automaticMainSafety({ target, source, main }), 'Main advanced without verified target isolation');
+    process.exit(0);
+  }
   const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8'));
   const build = event.workflow_run;
   const record = receipt(env, { source: build.head_sha, run: String(build.id) }, mode, build.head_commit?.message);
