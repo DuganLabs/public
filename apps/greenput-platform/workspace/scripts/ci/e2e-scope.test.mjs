@@ -11,7 +11,7 @@ const full = (v) => { assert.deepEqual(v.e2e, []); assert.equal(v.responsive, 'f
 
 test('ordinary route PR uses exact route and login specs; responsive smoke only', () => {
   assert.deepEqual(classifyChanges([route('inventory'), route('activity'), file('apps/greenput/pm/cards/T1.md')]),
-    { e2e:['e2e/src/example.spec.ts','e2e/src/activity.spec.ts','e2e/src/inventory.spec.ts'], responsive:'smoke', reason:'Verified ordinary PR scope' });
+    { e2e:['e2e/src/example.spec.ts','e2e/src/activity.spec.ts','e2e/src/inventory.spec.ts','e2e/src/list-controls.spec.ts'], responsive:'smoke', reason:'Verified ordinary PR scope' });
 });
 test('mixed marketing and safe views retain full responsive surface and named journey', () => {
   const plan=classifyChanges([marketing,route('reports')]);

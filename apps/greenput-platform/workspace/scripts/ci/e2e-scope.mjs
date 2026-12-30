@@ -41,6 +41,7 @@ export function classifyChanges(changes) {
   // All selected PRs still exercise business/customer sign-in and redirect
   // smoke; the existing route test is additionally run for every allowed view.
   const e2e = ['e2e/src/example.spec.ts', ...[...views].sort().map((name) => 'e2e/src/' + name + '.spec.ts')];
+  if (['reviews', 'vehicles', 'inventory'].some(name => views.has(name))) e2e.push('e2e/src/list-controls.spec.ts');
   return { e2e, responsive: marketing ? 'full' : 'smoke', reason: 'Verified ordinary PR scope' };
 }
 
