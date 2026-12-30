@@ -4,10 +4,10 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { targets, ledgerQuery } from './schema-rehearsal.mjs';
-import { production } from './production-schema.mjs';
 
 const reviewed = 'ca029d4d8270ff6aaff445814343b4a2cf200def';
 const greenput = targets[1];
+export const greenputProduction = Object.freeze({ id: 'ec38a8c4-b992-4a92-b809-27554ae806af', name: 'greenput', contract: greenput });
 const files = ['060-pool-authorization.sql', '061-pool-receipt-triggers.sql'];
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
 const compact = sql => sql.replace(/\s+/g, ' ').trim();
@@ -50,7 +50,7 @@ function checkSchema(rows, candidates, step) {
 }
 
 export async function applyPool({ source, target, request, receipt }) {
-  assert(target === greenput || target === production[1], 'Unexpected pool target');
+  assert(target === greenput || target === greenputProduction, 'Unexpected pool target');
   assert(!Object.hasOwn(receipt.databases, target.name), 'Receipt already started');
   const { names, candidates } = poolPlan(source);
   const meta = await request(target, 'GET', '');
