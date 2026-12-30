@@ -192,9 +192,10 @@ test('basenative.com Worker resolves identical brand theme CSS variables for ape
   const apexVars = extractThemeVars(apex);
   const privateVars = extractThemeVars(login);
 
-  const layeredDiamond = 'M32 10.667 50.667 24 32 37.333 13.333 24Z M13.333 34.667 32 48 50.667 34.667';
-  assert.ok(apex.includes(layeredDiamond), 'apex renders the Docs diamond');
-  assert.ok(login.includes(layeredDiamond), 'owner login renders the same Docs diamond');
+  const diamondOutline = 'M32 13.6 17.5 24 32 34.4 46.5 24Z';
+  const diamondLayer = 'L32 45 49.3 32.7';
+  assert.ok(apex.includes(diamondOutline) && apex.includes(diamondLayer), 'apex renders the Docs diamond');
+  assert.ok(login.includes(diamondOutline) && login.includes(diamondLayer), 'owner login renders the same Docs diamond');
 
   assert.deepEqual(privateVars.light, apexVars.light, 'light theme CSS vars identical across apex and private.*');
   assert.deepEqual(privateVars.dark, apexVars.dark, 'dark theme CSS vars identical across apex and private.*');
