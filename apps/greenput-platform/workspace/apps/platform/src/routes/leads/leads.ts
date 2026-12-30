@@ -38,7 +38,7 @@ import {
   onCardMove,
   type PipelineCardDefinition,
 } from '../shared/pipeline.js';
-import { mountTabs } from '../shared/tabs.js';
+import { mountPipelineViews } from '../shared/pipeline-views.js';
 import {
   actionButton,
   fill,
@@ -136,7 +136,6 @@ function emptyForm(): FormState {
 export function renderLeadsRoute(deps: PlatformDeps): RouteView {
   adoptSheet(LIST_ROUTE_SHEET);
 
-  const view = signal<'list' | 'kanban'>('list');
   const statusFilter = signal('');
   const sourceFilter = signal('');
   const search = signal('');
@@ -260,7 +259,7 @@ export function renderLeadsRoute(deps: PlatformDeps): RouteView {
     newButton,
   );
 
-  // ── toolbar (search + status + source + view toggle) ───────────────────
+  // ── toolbar (search + status + source) ───────────────────
   const searchInput = el('input', {
     type: 'search',
     'data-bn-input': '',
@@ -332,51 +331,15 @@ export function renderLeadsRoute(deps: PlatformDeps): RouteView {
     }),
   );
 
-  const listView = el('div', {}, tableWrap);
-  const boardView = el('div', {}, kanban);
-  const tabs = mountTabs({
-    id: 'leads-view',
-    active: view.peek(),
-    tabs: [
-      {
-        id: 'list',
-        label: 'List',
-        testId: 'leads-view-list',
-        content: listView,
-      },
-      {
-        id: 'kanban',
-        label: 'Kanban',
-        testId: 'leads-view-kanban',
-        content: boardView,
-      },
-    ],
-    onChange: (id) => view.set(id === 'kanban' ? 'kanban' : 'list'),
+  const views = mountPipelineViews({
+    route: 'leads',
+    firstView: 'list',
+    list: tableWrap,
+    kanban,
+    emptyMessage: 'No leads yet — capture one to get the pipeline moving.',
+    notice,
   });
-  const empty = el(
-    'p',
-    { 'data-bn-empty': '', hidden: true },
-    'No leads yet — capture one to get the pipeline moving.',
-  );
-  const errorNode = el('p', {
-    'data-bn-error': '',
-    role: 'alert',
-    hidden: true,
-  });
-  const loadingNode = el(
-    'p',
-    { 'data-bn-loading': '', role: 'status', hidden: true },
-    'Loading leads…',
-  );
-  cleanups.push(
-    tabs.dispose,
-    effect(() => {
-      const mode = view();
-      const activeView = mode === 'list' ? listView : boardView;
-      activeView.prepend(loadingNode, errorNode, notice, empty);
-      tabs.select(mode);
-    }).dispose,
-  );
+  cleanups.push(views.dispose);
 
   // ── create panel ───────────────────────────────────────────────────────
   const panel = buildLeadPanel({
@@ -444,7 +407,7 @@ export function renderLeadsRoute(deps: PlatformDeps): RouteView {
       if (open) {
         content.append(panel.element);
       } else {
-        content.append(tabs.element, pager.element);
+        content.append(views.element, pager.element);
       }
     }).dispose,
   );
@@ -452,15 +415,7 @@ export function renderLeadsRoute(deps: PlatformDeps): RouteView {
   cleanups.push(
     effect(() => {
       const list = leads();
-      const isLoading = resource.loading();
-      const err = resource.error();
-      toggle(loadingNode, isLoading && list.length === 0);
-      toggle(errorNode, err !== null);
-      if (err) errorNode.textContent = `Could not load leads: ${err.message}`;
-      const hasData = list.length > 0;
-      toggle(empty, !isLoading && err === null && !hasData);
-      toggle(kanban, hasData);
-      toggle(tableWrap, hasData);
+      views.update(list.length > 0, resource.loading(), resource.error());
 
       mountTable(tableWrap, { columns: COLUMNS, rows: list });
       mountPipeline(kanban, {
@@ -600,14 +555,6 @@ function leadCard(lead: Lead): PipelineCardDefinition {
     badgeVariant: badgeVariant(lead.status),
     ...(actions.length ? { actions } : {}),
   };
-}
-
-function toggle(node: HTMLElement, visible: boolean): void {
-  if (visible) {
-    node.removeAttribute('hidden');
-  } else {
-    node.setAttribute('hidden', '');
-  }
 }
 
 function buildLeadPanel(args: {

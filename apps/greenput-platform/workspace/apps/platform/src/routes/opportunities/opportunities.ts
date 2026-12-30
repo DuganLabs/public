@@ -34,7 +34,7 @@ import {
   onCardMove,
   type PipelineCardDefinition,
 } from '../shared/pipeline.js';
-import { mountTabs } from '../shared/tabs.js';
+import { mountPipelineViews } from '../shared/pipeline-views.js';
 import {
   actionButton,
   fill,
@@ -121,7 +121,6 @@ export async function leadsForNewOpportunity(
 export function renderOpportunitiesRoute(deps: PlatformDeps): RouteView {
   adoptSheet(LIST_ROUTE_SHEET);
 
-  const view = signal<'kanban' | 'list'>('kanban');
   const showPanel = signal(false);
   const showConvert = signal<string | null>(null);
   const form = signal<FormState>(emptyForm());
@@ -288,46 +287,15 @@ export function renderOpportunitiesRoute(deps: PlatformDeps): RouteView {
       if (action === 'convert') convertToJob(id);
     }),
   );
-  const tabs = mountTabs({
-    id: 'opportunities-view',
-    active: view.peek(),
-    tabs: [
-      {
-        id: 'kanban',
-        label: 'Kanban',
-        testId: 'opportunities-view-kanban',
-        content: kanban,
-      },
-      {
-        id: 'list',
-        label: 'List',
-        testId: 'opportunities-view-list',
-        content: tableWrap,
-      },
-    ],
-    onChange: (id) => view.set(id === 'list' ? 'list' : 'kanban'),
+  const views = mountPipelineViews({
+    route: 'opportunities',
+    firstView: 'kanban',
+    list: tableWrap,
+    kanban,
+    emptyMessage:
+      'No opportunities yet — convert a qualified lead to get started.',
   });
-  cleanups.push(
-    tabs.dispose,
-    effect(() => {
-      tabs.select(view());
-    }).dispose,
-  );
-  const empty = el(
-    'p',
-    { 'data-bn-empty': '', hidden: true },
-    'No opportunities yet — convert a qualified lead to get started.',
-  );
-  const errorNode = el('p', {
-    'data-bn-error': '',
-    role: 'alert',
-    hidden: true,
-  });
-  const loadingNode = el(
-    'p',
-    { 'data-bn-loading': '', role: 'status', hidden: true },
-    'Loading opportunities…',
-  );
+  cleanups.push(views.dispose);
 
   // ── create panel ───────────────────────────────────────────────────────
   const panel = buildOpportunityPanel({
@@ -399,13 +367,7 @@ export function renderOpportunitiesRoute(deps: PlatformDeps): RouteView {
       } else if (open) {
         content.append(panel.element);
       } else {
-        content.append(
-          loadingNode,
-          errorNode,
-          empty,
-          tabs.element,
-          pager.element,
-        );
+        content.append(views.element, pager.element);
       }
     }).dispose,
   );
@@ -413,16 +375,7 @@ export function renderOpportunitiesRoute(deps: PlatformDeps): RouteView {
   cleanups.push(
     effect(() => {
       const list = opportunities();
-      const isLoading = resource.loading();
-      const err = resource.error();
-      toggle(loadingNode, isLoading && list.length === 0);
-      toggle(errorNode, err !== null);
-      if (err)
-        errorNode.textContent = `Could not load opportunities: ${err.message}`;
-      const hasData = list.length > 0;
-      toggle(empty, !isLoading && err === null && !hasData);
-      toggle(kanban, hasData);
-      toggle(tableWrap, hasData);
+      views.update(list.length > 0, resource.loading(), resource.error());
       mountPipeline(kanban, {
         id: 'opportunities-kanban',
         columns: KANBAN_COLUMNS,
@@ -512,14 +465,6 @@ const TABLE_COLUMNS: readonly TableColumn<Opportunity>[] = [
       ),
   },
 ];
-
-function toggle(node: HTMLElement, visible: boolean): void {
-  if (visible) {
-    node.removeAttribute('hidden');
-  } else {
-    node.setAttribute('hidden', '');
-  }
-}
 
 function buildOpportunityPanel(args: {
   form: Signal<FormState>;
