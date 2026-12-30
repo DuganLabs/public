@@ -1923,12 +1923,31 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
     },
   );
 
-  it('shows the invite link and clears it before a later unavailable invitation', async () => {
+  it('emails by default with copy fallback and separately refreshes recipient acceptance', async () => {
     const fake = createFakeFetch();
-    fake.respond('/api/workspace/users', () =>
-      jsonResponse({ data: [user({ id: 'u1' })] }),
+    fake.respond(/\/api\/workspace\/users$/, () =>
+      jsonResponse({
+        data: [user({ id: 'u1' }), user({ id: 'u2', firstName: 'Bea' })],
+      }),
     );
-    fake.respond('/api/workspace', () => jsonResponse({ data: WORKSPACE }));
+    fake.respond(/\/api\/workspace$/, () => jsonResponse({ data: WORKSPACE }));
+    let invitedState: 'pending' | 'claimed' | 'enrolled' = 'pending';
+    fake.respond('/api/workspace/users/invitations', () =>
+      jsonResponse({
+        data: [
+          {
+            userId: 'u2',
+            state: invitedState,
+            claimedAt:
+              invitedState !== 'pending' ? '2026-09-19T12:00:00Z' : null,
+            enrolledAt:
+              invitedState === 'enrolled' ? '2026-09-19T12:01:00Z' : null,
+            expiresAt: '2026-09-20T00:00:00Z',
+            emailDelivery: 'accepted',
+          },
+        ],
+      }),
+    );
     // A POST to /api/workspace/users is the invite and answers with the
     // link; every GET is the list, which the fake above answers.
     const invitePost = () =>
@@ -1942,11 +1961,12 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
         share: {
           url: 'https://app.greenput.com/accept-invite/tok-9',
           message:
-            'Hi Bea, you have been invited to join Reed HVAC on Greenput. Open this link to create your passkey and sign in: https://app.greenput.com/accept-invite/tok-9 — it works once and expires on September 20.',
+            'Hi Bea, you have been invited to join Reed HVAC on GreenPut. Create your passkey to sign in: https://app.greenput.com/accept-invite/tok-9 This link works once and expires September 20, 2026 at 12:00:00 AM UTC.',
           expiresAt: '2026-09-20T00:00:00.000Z',
         },
       });
     const posts: string[] = [];
+    const emailPosts: string[] = [];
     const deps = buildTestDeps({
       fetch: ((input: RequestInfo | URL, init?: RequestInit) => {
         const url = typeof input === 'string' ? input : input.toString();
@@ -1968,6 +1988,15 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
             return Promise.resolve(jsonResponse({ data: user({ id: 'u3' }) }));
           return Promise.resolve(invitePost());
         }
+        if (
+          init?.method === 'POST' &&
+          url.endsWith('/api/workspace/users/u2/invitation/email')
+        ) {
+          emailPosts.push(String(init.body));
+          return Promise.resolve(
+            jsonResponse({ data: { status: 'accepted' } }),
+          );
+        }
         return fake.fetch(input, init);
       }) as typeof fetch,
     });
@@ -1984,7 +2013,7 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
     q(view.element, 'settings-invite-toggle').click();
     await tick();
     expect(q(view.element, 'settings-invite-submit').textContent).toBe(
-      'Create invite link',
+      'Create and email invite',
     );
     for (const [id, value] of [
       ['settings-invite-firstName', 'Bea'],
@@ -2009,6 +2038,39 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
 
     expect(posts).toHaveLength(1);
     expect(posts[0]).toContain('bea@example.com');
+    expect(emailPosts).toHaveLength(1);
+    expect(JSON.parse(emailPosts[0]!)).toEqual({ token: 'tok-9' });
+    expect(
+      view.element.querySelector('#settings-invite-share-instructions')
+        ?.textContent,
+    ).toContain('Email accepted by the delivery provider');
+    expect(
+      q<HTMLButtonElement>(view.element, 'settings-invite-send-email').disabled,
+    ).toBe(true);
+    expect(
+      view.element.querySelector('[data-testid="settings-invite-send-sms"]'),
+    ).toBeNull();
+    expect(q(view.element, 'settings-invite-delivery').textContent).toContain(
+      'Each teammate must opt in to GreenPut invitation texts',
+    );
+    expect(view.element.querySelector('a[href^="sms:"]')).toBeNull();
+    expect(
+      q(view.element, 'settings-team-invitation-u2').textContent,
+    ).toContain('Invite pending');
+    invitedState = 'claimed';
+    q(view.element, 'settings-invite-refresh').click();
+    await tick();
+    await tick();
+    expect(
+      q(view.element, 'settings-team-invitation-u2').textContent,
+    ).toContain('Passkey enrollment pending');
+    invitedState = 'enrolled';
+    q(view.element, 'settings-invite-refresh').click();
+    await tick();
+    await tick();
+    expect(
+      q(view.element, 'settings-team-invitation-u2').textContent,
+    ).toContain('Passkey enrolled');
     expect(posts[0]).toContain('office');
     expect(role.value).toBe('tech');
     const card = q(view.element, 'settings-invite-share');
@@ -2027,6 +2089,7 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
     q(view.element, 'settings-invite-toggle').click();
     await tick();
     expect(card.hidden).toBe(true);
+    expect(q(view.element, 'settings-invite-delivery').hidden).toBe(true);
     expect(
       q<HTMLInputElement>(view.element, 'settings-invite-share-url').value,
     ).toBe('');
@@ -2058,5 +2121,6 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
       ).toBe('sam@example.com');
     }
     expect(posts).toHaveLength(3);
+    expect(emailPosts).toHaveLength(1);
   });
 });

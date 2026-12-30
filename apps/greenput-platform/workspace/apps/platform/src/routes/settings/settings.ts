@@ -55,6 +55,7 @@ import {
   canEnterRecoveryCode,
   recoveryUnavailable,
 } from '../../api/recovery.js';
+import type { TeamInvitationStatus } from '../../api/workspace.js';
 import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
@@ -1506,19 +1507,170 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
   const showInvite = signal(false);
   const submitting = signal(false);
   const inviteError = signal<string | null>(null);
-  // The invite link (GP-008). Nothing sends it: the API writes the
-  // invitation and answers with the URL, and the owner passes it on by hand.
-  // Inviting an email that exists but has never enrolled a passkey re-issues
-  // the link, which is what the recovery screen tells a locked-out teammate
-  // to ask for.
+  // Team invitations have two independent states: provider acceptance and
+  // recipient acceptance. Keep the copy link available even when email fails.
+  const host = window.location.hostname;
+  const acceptedHost = Boolean(
+    tenantDomainForHostname(host) || host === 'localhost',
+  );
+  const manager = (): boolean =>
+    acceptedHost && ['owner', 'admin'].includes(deps.auth.user()?.role ?? '');
+  const invitationStatus = createResource<{ data: TeamInvitationStatus[] }>(
+    () => deps.workspace.listInvitationStatus(),
+    { auto: manager() },
+  );
   const share = mountShareLink({ testId: 'settings-invite-share' });
   cleanups.push(share.dispose);
+  const emailByDefault = signal(true);
+  const emailCheckbox = el('input', {
+    type: 'checkbox',
+    'data-testid': 'settings-invite-email-default',
+  }) as HTMLInputElement;
+  emailCheckbox.checked = true;
+  cleanups.push(
+    on(emailCheckbox, 'change', () =>
+      emailByDefault.set(emailCheckbox.checked),
+    ),
+  );
+  let currentInvite: { userId: string; token: string } | null = null;
+  let emailBusy = false;
+  let generation = 0;
+  const emailBtn = el(
+    'button',
+    {
+      type: 'button',
+      'data-bn-button': '',
+      'data-bn-variant': 'secondary',
+      'data-testid': 'settings-invite-send-email',
+    },
+    'Email invite',
+  ) as HTMLButtonElement;
+  const delivery = el(
+    'div',
+    { hidden: true, 'data-testid': 'settings-invite-delivery' },
+    emailBtn,
+    el(
+      'p',
+      { 'data-bn-secondary': '' },
+      'Text invitations are unavailable. Each teammate must opt in to GreenPut invitation texts themselves.',
+    ),
+  );
+  share.element.append(delivery);
+  const refreshStatus = el(
+    'button',
+    {
+      type: 'button',
+      'data-bn-button': '',
+      'data-bn-variant': 'secondary',
+      'data-testid': 'settings-invite-refresh',
+    },
+    'Refresh invite status',
+  ) as HTMLButtonElement;
+  const statusNotice = el('output', {
+    role: 'status',
+    'aria-live': 'polite',
+    'data-testid': 'settings-invite-status-notice',
+  });
+  cleanups.push(
+    on(refreshStatus, 'click', () => {
+      if (manager()) void invitationStatus.reload();
+    }),
+    effect(() => {
+      refreshStatus.hidden = !manager();
+      refreshStatus.disabled = invitationStatus.loading();
+      statusNotice.textContent = !manager()
+        ? ''
+        : invitationStatus.loading()
+          ? 'Checking invitations…'
+          : invitationStatus.error()
+            ? 'Could not refresh invitation status.'
+            : '';
+    }).dispose,
+  );
+  async function emailCurrent(): Promise<void> {
+    const invite = currentInvite;
+    if (!invite || emailBusy || !manager()) return;
+    const version = generation;
+    emailBusy = true;
+    emailBtn.disabled = true;
+    share.setInstructions('Requesting invitation email…');
+    try {
+      const res = await deps.workspace.emailInvitation(
+        invite.userId,
+        invite.token,
+      );
+      if (version !== generation) return;
+      const state = res.data.status;
+      const message =
+        state === 'accepted'
+          ? 'Email accepted by the delivery provider. Passkey enrollment is separate.'
+          : state === 'not_sent'
+            ? 'Email was not sent because the invitation closed.'
+            : state === 'pending'
+              ? 'Email requested. Refresh invite status to check delivery.'
+              : 'Email delivery is unconfirmed. Copy the link instead of sending a second email.';
+      share.setInstructions(message);
+      emailBtn.disabled = true;
+    } catch {
+      if (version !== generation) return;
+      share.setInstructions(
+        'Email delivery is not confirmed. Copy the link or message to share it yourself.',
+      );
+      emailBtn.disabled = false;
+    } finally {
+      if (version === generation) {
+        emailBusy = false;
+        if (manager()) void invitationStatus.reload();
+      }
+    }
+  }
+  cleanups.push(
+    on(emailBtn, 'click', () => {
+      void emailCurrent();
+    }),
+  );
+  function clearDelivery(): void {
+    generation++;
+    emailBusy = false;
+    currentInvite = null;
+    emailBtn.disabled = false;
+    delivery.hidden = true;
+    share.hide();
+  }
+  function prepareDelivery(userId: string, url: string): void {
+    generation++;
+    emailBusy = false;
+    currentInvite = null;
+    emailBtn.disabled = false;
+    try {
+      const value = new URL(url);
+      const match = /^\/accept-invite\/([a-zA-Z0-9_-]{1,128})$/.exec(
+        value.pathname,
+      );
+      if (
+        match &&
+        value.origin === 'https://app.greenput.com' &&
+        !value.search &&
+        !value.hash &&
+        manager()
+      )
+        currentInvite = { userId, token: match[1]! };
+    } catch {
+      /* Keep manual copy available. */
+    }
+    delivery.hidden = !currentInvite;
+  }
 
   const list = el('div', { 'data-bn-team-grid': '' });
 
   cleanups.push(
     effect(() => {
       const users = resource.data()?.data ?? [];
+      const invitations = new Map(
+        (manager() ? (invitationStatus.data()?.data ?? []) : []).map(
+          (record) => [record.userId, record],
+        ),
+      );
       clear(list);
       for (const user of users) {
         const initials =
@@ -1574,6 +1726,39 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
                 {},
                 el('strong', {}, `${user.firstName} ${user.lastName}`),
                 el('div', { 'data-bn-secondary': '' }, user.email),
+                ...(invitations.has(user.id)
+                  ? [
+                      el(
+                        'div',
+                        {
+                          'data-bn-secondary': '',
+                          'data-testid': `settings-team-invitation-${user.id}`,
+                        },
+                        (() => {
+                          const invite = invitations.get(user.id)!;
+                          const state =
+                            invite.state === 'enrolled' && invite.enrolledAt
+                              ? `Passkey enrolled ${new Date(invite.enrolledAt).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' })}`
+                              : invite.state === 'claimed' && invite.claimedAt
+                                ? `Link claimed ${new Date(invite.claimedAt).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' })}. Passkey enrollment pending`
+                                : invite.state === 'expired'
+                                  ? 'Invite expired'
+                                  : 'Invite pending';
+                          const mail =
+                            invite.emailDelivery === 'accepted'
+                              ? 'Email accepted by provider'
+                              : invite.emailDelivery === 'unconfirmed'
+                                ? 'Email unconfirmed'
+                                : invite.emailDelivery === 'pending'
+                                  ? 'Email request pending'
+                                  : invite.emailDelivery === 'not_sent'
+                                    ? 'Email not sent'
+                                    : 'Email not requested';
+                          return `${state}. ${mail}.`;
+                        })(),
+                      ),
+                    ]
+                  : []),
               ),
             ),
             viewer?.role === 'owner' && viewer.id !== user.id
@@ -1651,7 +1836,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
   );
   cleanups.push(
     on(inviteBtn, 'click', () => {
-      share.hide();
+      clearDelivery();
       inviteError.set(null);
       showInvite.set(!showInvite.peek());
     }),
@@ -1665,7 +1850,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
       'data-bn-variant': 'primary',
       'data-testid': 'settings-invite-submit',
     },
-    'Create invite link',
+    manager() ? 'Create and email invite' : 'Create invite link',
   );
 
   const inviteErrorNode = el('output', {
@@ -1678,6 +1863,16 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     'form',
     { 'data-bn-invite-form': '', 'data-bn': 'record-editor', hidden: true },
     inviteFields,
+    ...(manager()
+      ? [
+          el(
+            'label',
+            { 'data-bn-secondary': '' },
+            emailCheckbox,
+            ' Email the invitation to this teammate (optional)',
+          ),
+        ]
+      : []),
     inviteErrorNode,
     el('footer', { 'data-bn-form-footer': '' }, submitBtn),
   );
@@ -1689,7 +1884,11 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     effect(() => {
       inviteBtn.disabled = submitting();
       submitBtn.disabled = submitting();
-      submitBtn.textContent = submitting() ? 'Creating…' : 'Create invite link';
+      submitBtn.textContent = submitting()
+        ? 'Creating…'
+        : manager() && emailByDefault()
+          ? 'Create and email invite'
+          : 'Create invite link';
     }).dispose,
     effect(() => {
       const message = inviteError();
@@ -1703,7 +1902,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     }).dispose,
     on(invitePanel, 'submit', async (event) => {
       event.preventDefault();
-      if (submitting.peek()) return;
+      if (submitting.peek() || !manager()) return;
       const f = inviteForm.peek();
       fnInput.removeAttribute('aria-invalid');
       lnInput.removeAttribute('aria-invalid');
@@ -1724,11 +1923,14 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
       try {
         const res = await deps.workspace.invite(f);
         if (!res.share) {
+          clearDelivery();
           inviteError.set('No invite link is available. Nothing was sent.');
           await resource.reload();
           return;
         }
         share.show(res.share, 'Invite link ready to share');
+        prepareDelivery(res.data.id, res.share.url);
+        if (emailByDefault.peek() && manager()) await emailCurrent();
         showInvite.set(false);
         fnInput.value = '';
         lnInput.value = '';
@@ -1741,6 +1943,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
           role: 'tech',
         });
         await resource.reload();
+        if (manager()) void invitationStatus.reload();
       } catch (err) {
         inviteError.set(
           err instanceof Error ? err.message : 'Could not create the invite.',
@@ -1758,11 +1961,10 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
   );
   const node = el('div', { 'data-bn': 'record-stack' }, header);
   // Withhold the entire form on previews, including when the API is older.
-  const host = window.location.hostname;
   const canInvite = viewer?.role === 'owner' || viewer?.role === 'admin';
-  if (canInvite && (tenantDomainForHostname(host) || host === 'localhost')) {
-    header.append(inviteBtn);
-    node.append(invitePanel, share.element);
+  if (canInvite && acceptedHost) {
+    header.append(inviteBtn, refreshStatus);
+    node.append(statusNotice, invitePanel, share.element);
   } else if (canInvite) {
     node.append(
       el(
@@ -1777,6 +1979,8 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
   return {
     node,
     dispose: () => {
+      generation++;
+      invitationStatus.dispose();
       resource.dispose();
       for (const fn of cleanups) fn();
     },
