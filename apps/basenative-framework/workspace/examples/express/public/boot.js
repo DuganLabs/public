@@ -1,40 +1,47 @@
-/**
- * Appearance boot. Sets the theme before first paint: a mode the
- * visitor picked with the theme toggle (stored by specimens.js)
- * wins; otherwise the system appearance decides, as it does with no
- * toggle at all. Keeps the theme-color meta in step. Attributes
- * only: the token sheet owns every visual.
- */
+// Resolve the shared owner and docs preference before the first paint.
 (function () {
-  var root = document.documentElement;
-  var theme = document.querySelector('meta[name="theme-color"]');
-  var darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  const key = 'bn:appearance';
+  const root = document.documentElement;
+  const theme = document.querySelector('meta[name="theme-color"]');
+  const dark = window.matchMedia('(prefers-color-scheme: dark)');
+  const explicit = (mode) => mode === 'light' || mode === 'dark';
 
   function storedMode() {
     try {
-      var mode = window.localStorage.getItem('bn-theme');
-      return mode === 'light' || mode === 'dark' ? mode : null;
+      const mode = localStorage.getItem(key);
+      const legacy = localStorage.getItem('bn-theme');
+      if (legacy !== null) {
+        if (!explicit(mode) && explicit(legacy)) localStorage.setItem(key, legacy);
+        localStorage.removeItem('bn-theme');
+      }
+      return explicit(mode) ? mode : legacy;
     } catch {
       return null;
     }
   }
 
-  function apply() {
-    var stored = storedMode();
-    if (stored) {
-      // The toggle's choice is locked in (applyTheme's stamp, plus
-      // the lock so the media listener below leaves it alone).
-      root.setAttribute('data-theme-lock', '');
-      root.setAttribute('data-theme', stored);
-      if (theme) theme.setAttribute('content', stored === 'dark' ? '#000000' : '#f2f2f7');
-      return;
+  function apply(mode) {
+    root.toggleAttribute('data-theme-lock', explicit(mode));
+    root.dataset.theme = explicit(mode) ? mode : dark.matches ? 'dark' : 'light';
+    theme?.setAttribute('content', root.dataset.theme === 'dark' ? '#121212' : '#f9f9f9');
+    for (const radio of document.querySelectorAll(
+      '#site-tabs-more input[name="site-appearance"]',
+    )) {
+      radio.checked = radio.value === (explicit(mode) ? mode : 'system');
     }
-    var dark = darkQuery.matches;
-    if (!root.hasAttribute('data-theme-lock')) {
-      root.setAttribute('data-theme', dark ? 'dark' : 'light');
-    }
-    if (theme) theme.setAttribute('content', dark ? '#000000' : '#f2f2f7');
   }
+
+  document.addEventListener('bn:appearance', (event) => {
+    const mode = event.detail;
+    if (!explicit(mode) && mode !== 'system') return;
+    apply(mode);
+    try {
+      if (explicit(mode)) localStorage.setItem(key, mode);
+      else localStorage.removeItem(key);
+    } catch {
+      // The selection still applies for this document.
+    }
+  });
 
   if (location.hostname === 'private.basenative.com') {
     // The gateway reserves / for the owner hub and mounts this site's home at /site.
@@ -42,7 +49,16 @@
       for (const link of document.querySelectorAll('a[href="/"]')) link.href = '/site';
     });
   }
-  apply();
-  if (darkQuery.addEventListener) darkQuery.addEventListener('change', apply);
-  else if (darkQuery.addListener) darkQuery.addListener(apply);
+  apply(storedMode());
+  const followDevice = () => {
+    if (!root.hasAttribute('data-theme-lock')) apply('system');
+  };
+  if (dark.addEventListener) dark.addEventListener('change', followDevice);
+  else dark.addListener(followDevice);
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) apply(storedMode());
+  });
+  window.addEventListener('storage', (event) => {
+    if (!event.key || event.key === key) apply(storedMode());
+  });
 })();

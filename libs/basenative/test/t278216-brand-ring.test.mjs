@@ -12,6 +12,8 @@ import { appDir } from '../../../tools/deploy/app-dir.mjs';
 import { hueDelta as independentHueDelta } from '../../../tools/brand/color-metrics.mjs';
 
 const load = (a) => JSON.parse(readFileSync(appDir(a) + '/content.json', 'utf8'));
+const withYellow = (raw) => ({ ...raw, brand: { ...raw.brand, primary: '#f5c518', secondary: undefined } });
+const yellow = withYellow(load('basenative'));
 const withRing = (raw, ring) => ({ ...raw, brand: { ...raw.brand, ...(ring === undefined ? {} : { ring }) } });
 const ringErrors = (brand) => validateBrand(brand).filter((e) => e.includes('brand.ring'));
 
@@ -31,12 +33,14 @@ test('hue gate is the existing +-5 deg OKLCH gate and brand.js hueDelta matches 
   }
 });
 
-test('omitted: computed rings stay byte-identical (basenative #b28d00, hipowerinc #a39300, none for greenput)', () => {
+test('omitted: computed rings stay byte-identical (yellow fixture #b28d00, hipowerinc #a39300, none for neutral fills)', () => {
   assert.equal(deriveTheme('#f5c518').accentRing, '#b28d00');
   assert.equal(deriveTheme('#ffe600').accentRing, '#a39300');
   assert.equal('accentRing' in deriveTheme('#0b6b45'), false);
-  for (const [app, ring] of [['basenative', '#b28d00'], ['hipowerinc', '#a39300'], ['greenput', 'transparent']]) {
-    const raw = load(app);
+  for (const [app, raw, ring] of [
+    ['yellow fixture', yellow, '#b28d00'], ['hipowerinc', load('hipowerinc'), '#a39300'],
+    ['basenative', load('basenative'), 'transparent'], ['greenput', load('greenput'), 'transparent'],
+  ]) {
     assert.equal(raw.brand.ring, undefined, app + ': no existing content.json sets brand.ring');
     assert.deepEqual(validateBrand(raw.brand), [], app);
     assert.equal(JSON.stringify(deriveTheme(raw.brand.primary, raw.brand.secondary, undefined)), JSON.stringify(deriveTheme(raw.brand.primary, raw.brand.secondary)), app);
@@ -48,8 +52,8 @@ test('omitted: computed rings stay byte-identical (basenative #b28d00, hipowerin
 });
 
 test('valid override: uppercase is normalised to lowercase and replaces the light --accent-ring; dark stays transparent', () => {
-  for (const [app, upper, lower] of [['basenative', '#AD8900', '#ad8900'], ['hipowerinc', '#A08F00', '#a08f00']]) {
-    const raw = withRing(load(app), upper);
+  for (const [app, source, upper, lower] of [['yellow fixture', yellow, '#AD8900', '#ad8900'], ['hipowerinc', load('hipowerinc'), '#A08F00', '#a08f00']]) {
+    const raw = withRing(source, upper);
     assert.deepEqual(validateBrand(raw.brand), [], app);
     const base = deriveTheme(raw.brand.primary, raw.brand.secondary);
     const t = withBrand(raw).theme;
@@ -63,7 +67,7 @@ test('valid override: uppercase is normalised to lowercase and replaces the ligh
 });
 
 test('bad hex: non-hex, missing #, 3-digit, 8-digit, invalid chars and non-strings are hard errors naming brand.ring', () => {
-  const brand = load('basenative').brand;
+  const { brand } = yellow;
   for (const bad of ['gold', 'ad8900', '#abc', '#ad8900ff', '#ad890g', '#ad890', '', 123, null, true, ['#ad8900'], { hex: '#ad8900' }]) {
     const errs = ringErrors({ ...brand, ring: bad });
     assert.equal(errs.length, 1, JSON.stringify(bad) + ': ' + JSON.stringify(errs));
@@ -74,7 +78,7 @@ test('bad hex: non-hex, missing #, 3-digit, 8-digit, invalid chars and non-strin
 });
 
 test('< 3:1: an override below 3:1 on the light page or card is a hard error', () => {
-  const brand = load('basenative').brand;
+  const { brand } = yellow;
   for (const weak of ['#c9a200', '#d4af37', '#f5c518']) {
     assert.ok(contrast(weak, SURFACE_LIGHT) < 3 && contrast(weak, CARD_LIGHT) < 3, weak);
     const errs = ringErrors({ ...brand, ring: weak });
@@ -83,7 +87,7 @@ test('< 3:1: an override below 3:1 on the light page or card is a hard error', (
 });
 
 test('OKLCH hue gate: an override more than +-5 deg from brand.primary is a hard error', () => {
-  const brand = load('basenative').brand;
+  const { brand } = yellow;
   const off = '#3b6fb5';
   assert.ok(hueDelta(brand.primary, off) > HUE_GATE);
   assert.ok(contrast(off, SURFACE_LIGHT) >= 3);
@@ -94,12 +98,12 @@ test('OKLCH hue gate: an override more than +-5 deg from brand.primary is a hard
 });
 
 test('redundant: an override on a brand whose fill already passes 3:1 is a hard error', () => {
-  for (const app of ['greenput', 'duganlabs', 'boxsized']) {
+  for (const app of ['basenative', 'greenput', 'duganlabs', 'boxsized']) {
     const raw = load(app);
     assert.ok(contrast(deriveTheme(raw.brand.primary, raw.brand.secondary).accentFill, SURFACE_LIGHT) >= 3, app);
     const errs = ringErrors({ ...raw.brand, ring: raw.brand.primary });
     assert.ok(errs.some((e) => e.startsWith('brand.ring: redundant override')), app + ': ' + JSON.stringify(errs));
   }
-  // The two ring-fallback brands accept an override.
-  for (const [app, ring] of [['basenative', '#ad8900'], ['hipowerinc', '#a08f00']]) assert.deepEqual(ringErrors({ ...load(app).brand, ring }), [], app);
+  assert.deepEqual(ringErrors({ ...yellow.brand, ring: '#ad8900' }), []);
+  assert.deepEqual(ringErrors({ ...load('hipowerinc').brand, ring: '#a08f00' }), []);
 });

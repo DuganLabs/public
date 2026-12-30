@@ -1,18 +1,18 @@
 {
   "basenative": {
-    "https://basenative.com/": "f7a3fefbc6a709f424ff2b042f98396adde6e92365fa89ea3e53afbb74c504fd",
-    "https://basenative.com/privacy": "63e2101ba49863180f1699cc74b88d96c98472f786d462c8ec9e39358055f230",
-    "https://basenative.com/terms": "452577b1f6f11d466f384c5a134cd344aff7597ecc7d67110e0fb2d3f5eaaf39",
+    "https://basenative.com/": "9cb97c546da6c83b79e37319bba79043541a32bde0b53d6471ab056b80200aeb",
+    "https://basenative.com/privacy": "421c9706fe8d68c29c7646e9d50069e1770c735fd1b2c26d66c6111e36edf906",
+    "https://basenative.com/terms": "e2f9e2d195d01ebb2e07cf28b6d0867ebb5dc87b1c8d399c33d242e109c41ba1",
     "https://basenative.com/login": "cc991416b4b3aefb54eb798588f4d29e58d18f78e93834354164ced07d94bf17",
     "https://basenative.com/app": "ae2beb4db8eb53b02d0cb19e51c32926ffd2fa9e8a10692b576286979fffc14c",
-    "https://basenative.com/missing-page": "2bc4409918f3d12ad69e405a0b70aca9a4ac1720bba7e2746529ad84d5e225c6",
-    "https://basenative.com/favicon.svg": "177e050ff05f1142f5e5f1f292f3c5d22e9ba2fd7a573580f32a941f77701e26",
+    "https://basenative.com/missing-page": "668f6d72b850314197e4a6947b0de3a40fa59bdacf65ec4661cfd1b3cc669b80",
+    "https://basenative.com/favicon.svg": "916c5f1ba0c864aa43d5353948c749bdfa4c891971c978c0108848f3eecc99d3",
     "https://basenative.com/robots.txt": "b5e47702ed233c986a40079e3cb397fbc1c32671e8c44c8b3c3a6da013cc2a52",
-    "https://basenative.com/api/lead": "701753574111698970dc809e55314e29c11528c0a18e6b041f4ebac2a55cfdeb",
+    "https://basenative.com/api/lead": "16b8506bc939f1eeddf2505b4650f82618d0477bcb93107354a610d1a916ec2b",
     "https://private.basenative.com/": "acead2535bd7a220a7058302f8882b389d0b7450089921d8435597649bf11816",
-    "https://private.basenative.com/login": "4b496b412dfcffc1df870e5f6eadcff6add7294979c04a38e54ce6c6d8f63675",
+    "https://private.basenative.com/login": "105d597f07c23fe7e6aff09ab2e0c2881d129ebd3343f0b9be8838f1056aa5fc",
     "https://private.basenative.com/lead-form": "3ac3df36649fc01b02e89d93c8a7aaa686b935ff24aa6449f654d7a793e5e8a8",
-    "https://private.basenative.com/owner-setup": "f50bf2887ec9404c9521f39a83557082e894d31774f0b924771fff41ee3172c2"
+    "https://private.basenative.com/owner-setup": "6cf1d6ad8462e55e3f66846882d6cc032eca39d68d578f1cd563b118f831c3a9"
   },
   "boxsized": {
     "https://boxsized.com/": "f5171a9bf5629fc21ec24e912a80a45f57d69eaf1d338aa42600858b39cc1991",

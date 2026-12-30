@@ -12,16 +12,17 @@ const assets = new URL('../../../apps/greenput-platform/workspace/apps/marketing
 const csp = readFileSync(new URL('_headers', docs), 'utf8').match(/Content-Security-Policy: (.+)/)[1];
 const types = {
   '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json',
+  '.md': 'text/markdown', '.png': 'image/png', '.ico': 'image/x-icon',
   '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.webp': 'image/webp', '.svg': 'image/svg+xml',
 };
 
-function file(root, path) {
+function file(root, path, headers = {}) {
   const url = new URL(path.slice(1), root);
   assert.ok(url.href.startsWith(root.href));
   if (!existsSync(url)) return null;
   return new Response(readFileSync(url), { headers: {
     'content-type': types[extname(path)] ?? 'application/octet-stream',
-    ...(path === '/index.html' && { 'content-security-policy': csp }),
+    ...headers,
   } });
 }
 
@@ -37,7 +38,9 @@ export async function productHomes(t) {
     const url = new URL(request.url);
     assert.equal(url.origin, 'https://basenative-docs.pages.dev');
     assert.equal(request.headers.has('cookie'), false);
-    return file(docs, url.pathname.replace(/\/$/, '/index.html')) ?? new Response(null, { status: 404 });
+    const path = extname(url.pathname) ? url.pathname : url.pathname.replace(/\/?$/, '/index.html');
+    return file(docs, path, path.endsWith('.html') ? { 'content-security-policy': csp } : {})
+      ?? new Response(null, { status: 404 });
   });
   const env = {
     DB, OWNER_AUTH_SECRET: crypto.randomUUID(), OWNER_EMAILS: 'reader@example.com',

@@ -6,7 +6,8 @@
   "analyticsToken": "bfbc564b877241fcb678e48418b252c1",
   "status": "coming-soon",
   "brand": {
-    "primary": "#f5c518",
+    "primary": "#1c1c1c",
+    "secondary": "#fafafa",
     "mark": "basenative",
     "description": "BaseNative builds on the web platform, not around it: semantic HTML, native APIs, no lock-in."
   },
@@ -31,5 +32,5 @@
   ],
   "privateUrl": "https://private.basenative.com/",
   "privateLabel": "the BaseNative docs",
-  "_sources": "basenative.com h1 + BaseNative README + canonical brand primary #f5c518 / #0c0b09 (2026-12-19)."
+  "_sources": "BaseNative README and the Liquid Glass reference ink tokens in examples/express/tokens."
 }

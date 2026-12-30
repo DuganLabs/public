@@ -8,16 +8,7 @@ if (themeButton) {
 
   themeButton.addEventListener('click', () => {
     const mode = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    try {
-      localStorage.setItem('bn-theme', mode);
-    } catch {
-      // Apply the choice for this document even when storage is unavailable.
-    }
-    root.setAttribute('data-theme-lock', '');
-    root.dataset.theme = mode;
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', mode === 'dark' ? '#000000' : '#f2f2f7');
+    document.dispatchEvent(new CustomEvent('bn:appearance', { detail: mode }));
   });
   new MutationObserver(syncThemeButton).observe(root, { attributeFilter: ['data-theme'] });
   syncThemeButton();

@@ -72,12 +72,16 @@ export function renderSiteChrome(activePage = '') {
       sections,
       headerHtml: renderMasthead(),
     }),
-    appBarHtml: renderTrinity('app-bar', {
-      id: 'site-tabs',
-      label: 'Primary',
-      items: mobileItems.map(toItem),
-      barLimit: MOBILE_PRIMARY.length,
-    }),
+    appBarHtml:
+      renderTrinity('app-bar', {
+        id: 'site-tabs',
+        label: 'Primary',
+        items: mobileItems.map(toItem),
+        barLimit: MOBILE_PRIMARY.length,
+      }) +
+      '<template id="site-appearance">' +
+      renderTrinity('theme-toggle', { legend: 'Appearance', name: 'site-appearance' }) +
+      '</template>',
   };
 }
 

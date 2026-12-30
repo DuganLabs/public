@@ -349,11 +349,11 @@ test.describe('Specimens — theme toggle', () => {
     await fieldset.locator('input[value="dark"]').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect
-      .poll(() => page.evaluate(() => window.localStorage.getItem('bn-theme')))
+      .poll(() => page.evaluate(() => window.localStorage.getItem('bn:appearance')))
       .toBe('dark');
     await fieldset.locator('input[value="system"]').click();
     await expect
-      .poll(() => page.evaluate(() => window.localStorage.getItem('bn-theme')))
+      .poll(() => page.evaluate(() => window.localStorage.getItem('bn:appearance')))
       .toBeNull();
   });
 });

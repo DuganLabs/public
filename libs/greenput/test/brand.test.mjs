@@ -67,8 +67,8 @@ test('contrast, light and dark, for every site (WCAG AA text, 3:1 for marks on t
   }
 });
 
-test('light-primary brands (yellow, electric yellow, tan, sage) use dark ink and a darker text color on light', () => {
-  for (const app of ['basenative', 'hipowerinc', 'boxsized', 'theduganhouse']) {
+test('light-primary brands (electric yellow, tan, sage) use dark ink and a darker text color on light', () => {
+  for (const app of ['hipowerinc', 'boxsized', 'theduganhouse']) {
     const t = withBrand(load(app)).theme;
     assert.equal(t.accentInk, '#0c0c0e', `${app} ink`);
     assert.notEqual(t.accentStrong, t.accent, `${app} accentStrong must differ from the fill`);

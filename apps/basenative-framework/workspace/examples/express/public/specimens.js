@@ -117,51 +117,6 @@ const specs = (() => {
 })();
 
 /* ------------------------------------------------------------------ */
-/* Theme — the toggle specimen stamps this document. The choice       */
-/* persists (localStorage) and boot.js honours it before first paint  */
-/* on the next page; "system" clears it and the media query decides   */
-/* again, exactly as the toggle's contract describes.                 */
-/* ------------------------------------------------------------------ */
-
-const THEME_KEY = 'bn-theme';
-
-function storedTheme() {
-  try {
-    const mode = window.localStorage.getItem(THEME_KEY);
-    return mode === 'light' || mode === 'dark' ? mode : null;
-  } catch {
-    return null;
-  }
-}
-
-function applyThemeMode(mode) {
-  const root = document.documentElement;
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (mode === 'system') {
-    try {
-      window.localStorage.removeItem(THEME_KEY);
-    } catch {
-      /* private windows: the choice simply does not persist */
-    }
-    root.removeAttribute('data-theme-lock');
-    const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    root.setAttribute('data-theme', dark ? 'dark' : 'light');
-    /* color-scheme follows [data-theme] from the token sheet */
-    if (meta) meta.setAttribute('content', dark ? '#000000' : '#f2f2f7');
-    return;
-  }
-  try {
-    window.localStorage.setItem(THEME_KEY, mode);
-  } catch {
-    /* as above */
-  }
-  root.setAttribute('data-theme-lock', '');
-  root.dataset.theme = mode;
-  /* color-scheme follows [data-theme] from the token sheet */
-  if (meta) meta.setAttribute('content', mode === 'dark' ? '#000000' : '#f2f2f7');
-}
-
-/* ------------------------------------------------------------------ */
 /* The mount                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -215,8 +170,10 @@ async function mount(spec) {
   if (spec.name === 'theme-toggle') {
     /* The page is this specimen's app: it supplies the persisted
        starting mode and takes the stamp on every change. */
-    props.value = storedTheme() ?? 'system';
-    props.onThemeChange = (event) => applyThemeMode(event.mode);
+    const root = document.documentElement;
+    props.value = root.hasAttribute('data-theme-lock') ? root.dataset.theme : 'system';
+    props.onThemeChange = ({ mode }) =>
+      document.dispatchEvent(new CustomEvent('bn:appearance', { detail: mode }));
   }
   if (spec.name === 'virtualizer' && spec.labelTemplate) {
     props.labelFor = (index) => spec.labelTemplate.replace('{n}', String(index + 1));

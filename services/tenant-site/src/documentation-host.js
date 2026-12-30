@@ -3,6 +3,7 @@ import { allowedOwners, requireOwner, builderCatalog, builderReference, bnWorksp
 import { baseSecurityHeaders, htmlHeaders } from '@duganlabs/basenative/headers';
 import { faviconSvg } from '@duganlabs/basenative/logo';
 import assets from '../tenants/basenative/brand/assets.generated.js';
+import identity from '../tenants/basenative/brand/brand.basenative.json' with { type: 'json' };
 import factories from '../../../libs/basenative/src/framework-factories.generated.json' with { type: 'json' };
 import { fontResponse } from './font-response.js';
 
@@ -10,7 +11,7 @@ import { fontResponse } from './font-response.js';
 // signup, publication state, provider integrations or private handoff is read.
 const origin = 'https://docs.basenative.com';
 const manifest = Object.freeze({ siteId: 'basenative', siteName: 'BaseNative', schemaVersion: 1,
-  brand: Object.freeze({ mark: 'basenative', primary: '#f5c518',
+  brand: Object.freeze({ mark: identity.brand.mark, primary: identity.brand.primary, secondary: identity.brand.secondary,
     description: 'Develop accessible server-rendered sites with semantic HTML and native controls.' }) });
 const cache = 'public, no-cache, no-transform';
 const privateCache = 'private, no-store, no-transform';

@@ -97,7 +97,7 @@ export const COLOR_ROLES = [
     light: { comingSoon: '#1d1d1f', baseNative: '#e8920a' },
     dark: { comingSoon: '#1d1d1f', baseNative: '#e8920a' },
     match: 'brand',
-    notes: 'styles.js fallback is neutral #1d1d1f; render.js overwrites both modes from brand.primary / deriveTheme (basenative.com uses #f5c518). The BaseNative sheet tint stays #e8920a (its own amber, not generic Apple blue). T8 must override --color-tint from the site brand, not change the sheet default.',
+    notes: 'render.js derives each site tint from its brand. BaseNative uses the Liquid Glass reference ink, #1c1c1c in light mode and #fafafa in dark mode. The package default is independent.',
   },
   {
     token: '--accent-ink',
@@ -297,7 +297,7 @@ export function renderTokenMapMarkdown() {
   lines.push('- One token system: map onto existing BaseNative roles for color, spacing, radius, shadow/elevation, z-index (`--layer-*`), type, and size. Do not add a parallel coming-soon token sheet.');
   lines.push('- Read `--color-*` / `--spacing-*` roles, never `--palette-*` steps.');
   lines.push(`- ${RULE_BN_PREFIX}`);
-  lines.push('- Keep the BaseNative sheet accent at `--color-tint` `#e8920a` (BaseNative amber, not generic Apple blue). Per-site coming-soon accents override those same roles at runtime from `brand.primary`.');
+  lines.push('- Use the tenant brand and the framework reference ink tokens for site appearance. The package default below is for comparison only.');
   lines.push('- No “skittles” palette: one brand accent plus semantic success/danger. `--ok` and `--err` already follow that.');
   lines.push('- Drift is listed, not silently rounded. Visual language does not change in T7; T8 decides what to adopt.');
   lines.push('');

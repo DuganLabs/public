@@ -11,7 +11,7 @@ import { SURFACE, wcag, deltaE2000, hueDelta } from '../../../tools/brand/color-
 const load = (a) => JSON.parse(readFileSync(appDir(a) + '/content.json', 'utf8'));
 // Brands whose Dec 5 sheet fill cannot reach 3:1 within DeltaE2000 10 of the sheet colour keep the fill and take a 1px ring
 // at 3:1 (F6 design AC 1). The PR names them; adding or dropping one here is a deliberate, reviewed change.
-const RING_FALLBACK = ['basenative', 'hipowerinc'];
+const RING_FALLBACK = ['hipowerinc'];
 // Brands whose fill moves (OKLCH lightness only) to reach 3:1 inside the fidelity gate.
 const FILL_MOVED = ['boxsized', 'theduganhouse'];
 

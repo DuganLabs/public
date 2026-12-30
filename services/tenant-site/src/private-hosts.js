@@ -253,11 +253,8 @@ const PRIVATE_HANDLERS = {
     brandAssets: basenativeBrand,
     pm: basenativePm,
     createSite: createTenant,
-    links: [
-      { href: '/docs', icon: 'layers', title: 'BaseNative docs', text: 'Documentation · behind the same login' },
-      { href: '/site', icon: 'layers', title: 'Docs site home', text: 'Components, builder and playground' },
-    ],
-    next: withProductHome(originUpstream('https://basenative-docs.pages.dev'), basenativeContent, 'docs'),
+    links: [{ href: '/site', icon: 'layers', title: 'BaseNative docs and tools', text: 'Reference, components, builder and playground' }],
+    next: originUpstream('https://basenative-docs.pages.dev'),
   }),
   greenput: () => {
     const site = mountPmBoard({
@@ -270,7 +267,7 @@ const PRIVATE_HANDLERS = {
         ADMIN_LINK,
         { href: '/site', icon: 'layers', title: 'GreenPut marketing site', text: 'Full marketing site (BaseNative) · behind the same login' },
       ],
-      next: withProductHome(serviceUpstream('UPSTREAM_GREENPUT'), greenputContent, 'marketing'),
+      next: withProductHome(serviceUpstream('UPSTREAM_GREENPUT'), greenputContent),
     });
     return {
       async fetch(request, env, ctx) {

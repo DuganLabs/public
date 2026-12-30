@@ -1,11 +1,10 @@
 import { emitBrandCss } from './brand.js';
-import { DOCS_HOME_CSS } from './docs-home.js';
 import { GLASS_CSS, GLASS_FONTS } from './liquid-glass.js';
 import { MARKETING_HOME_CSS } from './marketing-home.js';
 import { TOKEN_CSS } from './styles.js';
 
-// Both products bring their own layout and runtime. Load only the shared
-// foundation and the relevant mapping after the product's original sheet.
+// The marketing Worker brings its own layout and runtime. Apply the shared
+// foundation after the original stylesheet.
 const material = `
 :root,:root[data-gp4]{
   color-scheme:light dark;
@@ -21,7 +20,6 @@ const material = `
 @media(forced-colors:active){:root :focus-visible{outline-color:Highlight}}
 `;
 
-export function productHomeCss({ brand, domain }, kind) {
-  const mapping = kind === 'docs' ? DOCS_HOME_CSS : MARKETING_HOME_CSS;
-  return TOKEN_CSS + GLASS_FONTS + GLASS_CSS + emitBrandCss(brand, domain) + material + mapping;
+export function productHomeCss({ brand, domain }) {
+  return TOKEN_CSS + GLASS_FONTS + GLASS_CSS + emitBrandCss(brand, domain) + material + MARKETING_HOME_CSS;
 }

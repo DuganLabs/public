@@ -23,6 +23,21 @@
     trigger.setAttribute('aria-controls', trigger.getAttribute('popovertarget'));
   }
 
+  const appearance = document.getElementById('site-appearance');
+  const menu = document.getElementById('site-tabs-more');
+  if (appearance && menu) {
+    const row = document.createElement('li');
+    row.append(appearance.content);
+    menu.append(row);
+    appearance.remove();
+    const root = document.documentElement;
+    const initial = root.hasAttribute('data-theme-lock') ? root.dataset.theme : 'system';
+    for (const radio of row.querySelectorAll('input')) radio.checked = radio.value === initial;
+    row.addEventListener('change', (event) => {
+      document.dispatchEvent(new CustomEvent('bn:appearance', { detail: event.target.value }));
+    });
+  }
+
   function align(menu) {
     var anchorId = menu.getAttribute('anchor');
     var button = anchorId && document.getElementById(anchorId);
@@ -34,11 +49,10 @@
       return;
     }
     var box = button.getBoundingClientRect();
-    var width = menu.offsetWidth || menu.getBoundingClientRect().width;
-    var height = menu.offsetHeight || menu.getBoundingClientRect().height;
-    var gap = 8;
-    var left = Math.min(Math.max(8, box.right - width), window.innerWidth - width - 8);
-    var top = Math.max(8, box.top - height - gap);
+    // Keep the trigger edge fixed while fonts and the appearance row settle.
+    // A left offset derived from the initial menu width drifts as it resizes.
+    var right = Math.max(8, window.innerWidth - box.right);
+    var bottom = window.innerHeight - box.top + 8;
     if (!sheet) {
       sheet = new CSSStyleSheet();
       document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
@@ -48,17 +62,17 @@
     var webkit = /AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg\//.test(ua);
     var rule = webkit
       ? id +
-        '{position:fixed;margin:0;inset:auto;position-area:unset;position-anchor:none;left:' +
-        Math.round(left) +
-        'px;top:' +
-        Math.round(top) +
-        'px;right:auto;bottom:auto;}'
+        '{position:fixed;margin:0;inset:auto;position-area:unset;position-anchor:none;right:' +
+        Math.round(right) +
+        'px;bottom:' +
+        Math.round(bottom) +
+        'px;left:auto;top:auto;}'
       : id +
-        '{position:fixed !important;margin:0 !important;inset:auto !important;left:' +
-        Math.round(left) +
-        'px !important;top:' +
-        Math.round(top) +
-        'px !important;right:auto !important;bottom:auto !important;}';
+        '{position:fixed !important;margin:0 !important;inset:auto !important;right:' +
+        Math.round(right) +
+        'px !important;bottom:' +
+        Math.round(bottom) +
+        'px !important;left:auto !important;top:auto !important;}';
     sheet.replaceSync(rule);
   }
 
