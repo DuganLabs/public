@@ -246,19 +246,27 @@ export async function runAutomatic({ context, mode, artifact, pin, changes, curr
     return files.filter(path => !poolPaths.includes(path));
   };
   for (const target of targets) {
-    const item = { status: 'failed', reason: 'Serving or eligibility check failed. Inspect the promotion step.' };
+    const item = { ...evidence?.[target], status: 'failed', phase: 'Current source check', smoke: 'not run',
+      reason: 'Could not confirm that this build is still current.', next: 'Use the newest successful main build.' };
     if (evidence) evidence[target] = item;
-    const finish = (status, reason) => {
+    const finish = (status, reason, next) => {
       result.push({ target, status });
-      Object.assign(item, { status: status.startsWith('hold') || status.startsWith('held') ? 'held' : status, reason });
+      Object.assign(item, { status: status.startsWith('hold') || status.startsWith('held') ? 'held' : status, reason, next });
     };
-    const stale = () => finish('held: main advanced', 'Main advanced. Use the newest successful main build.');
+    const stale = () => {
+      item.phase = 'Current source check';
+      finish('held: main advanced', 'Main advanced.', 'Use the newest successful main build.');
+    };
     if (!await current()) { stale(); break; }
+    Object.assign(item, { phase: 'Serving pin', reason: 'Could not verify the serving source or version.',
+      next: 'Check the active deployment and its source annotation.' });
     const active = await pin(target);
     if (target === 'greenput-api') servingApi = active;
     item.previous = active.previous;
     if (sha.test(active.source)) item.from = active.source;
     if (active.source === context.source) { finish('unchanged', 'Source already serving. No new activation.'); continue; }
+    Object.assign(item, { phase: 'Changed inputs', reason: 'Could not compare this build with the serving source.',
+      next: 'Inspect the cumulative source diff and serving revision.' });
     const files = await inputs(active.source, item);
     if (target === 'greenput-api' && ancestor) {
       const app = await pin('greenput-app');
@@ -280,32 +288,40 @@ export async function runAutomatic({ context, mode, artifact, pin, changes, curr
         .map(file => /^[a-zA-Z0-9._/@-]+$/.test(file) ? file : '(see source diff)');
       item.categories = [...new Set(item.inputs.map(file => operational.test(file) ? 'operational'
         : sensitive.test(file) ? 'sensitive' : 'outside code allowlist'))];
-      finish(status, item.categories.join(', ') + '. ' + review);
+      finish(status, item.categories.join(', ') + ' inputs need release review.', review);
       continue;
     }
     if (status === 'unchanged') { finish(status, 'No applicable changes since the serving source.'); continue; }
+    Object.assign(item, { phase: 'Artifact selection', reason: 'Could not select the build archive.',
+      next: 'Check the exact build run for the target archive and its required proof.' });
     const archive = await artifact(target);
-    if (!archive) { finish('held: eligible source has no verified artifact', 'Missing exact archive or proof. Obtain a current verified build.'); continue; }
+    if (!archive) { finish('held: eligible source has no verified artifact', 'Missing exact archive or proof.', item.next); continue; }
     item.archive = archive;
     if (target === 'greenput-app') {
+      Object.assign(item, { phase: 'API compatibility', reason: 'Could not verify a healthy, compatible serving API.',
+        next: 'Verify the API release and health before releasing the app.' });
       const api = await pin('greenput-api');
       if (client) {
         check(client.app.previous === active.previous && client.app.source === active.source
           && client.api.previous === api.previous && client.api.source === api.source
           && presentationOnly(files), 'Serving app or API changed during presentation release');
       } else if (api.source !== context.source && eligible('greenput-api', await inputs(api.source, item)) !== 'unchanged') {
-        finish('held: API not compatible with this revision', 'Resolve and verify the API before the app.'); continue;
+        finish('held: API not compatible with this revision', 'The serving API is incompatible with this revision.', item.next); continue;
       }
       await health();
     }
+    Object.assign(item, { phase: 'Current source check', reason: 'Could not confirm that this build is still current.',
+      next: 'Use the newest successful main build.' });
     if (!await current()) { stale(); break; }
-    item.reason = 'Archive verification, activation or postcheck failed. Inspect serving and rollback state.';
+    Object.assign(item, { phase: 'Promotion', reason: 'A verified serving receipt is missing.', smoke: 'unconfirmed',
+      next: 'Check the active deployment and any rollback before retrying.' });
     const proof = await release({ target, previous: active.previous, archive });
     if (evidence) {
       check(proof?.status === 'verified' && uuid.test(proof.version) && proof.version !== active.previous &&
         uuid.test(proof.deployment), 'Missing serving verification');
       Object.assign(item, proof);
     }
+    Object.assign(item, { phase: 'Serving verification', smoke: 'passed' });
     finish('verified', 'Serving identity and postchecks passed.');
   }
   return result;
@@ -334,19 +350,33 @@ async function automatic(mode, env, event, record) {
   const pool = await gh('actions/runs/' + run + '/artifacts?per_page=100');
   const git = args => execFileSync('git', args, { encoding: 'utf8', timeout: 30000, stdio: ['ignore','pipe','ignore'] });
   const plan = releasePlan(context, pool, await controlOnlyBase(source, git, gh));
-  const queue = admission(plan, mode, env.RELEASE_FINGERPRINT);
   record.artifacts = plan.artifacts;
+  record.targets = {};
+  for (const [target, item] of Object.entries(plan.targets)) {
+    const outcome = { ...item, phase: 'Artifact selection', smoke: 'not run' };
+    if (item.status === 'queued') {
+      outcome.phase = 'Queue admission';
+      outcome.next = 'Open the auto-promote job to check its queue or environment approval.';
+      if (mode === 'production') {
+        outcome.status = 'not attempted';
+        outcome.reason = 'This build was queued, but this target did not start.';
+        outcome.next = 'Resolve the release-level or earlier target result before retrying.';
+      }
+    }
+    record.targets[target] = outcome;
+  }
+  const queue = admission(plan, mode, env.RELEASE_FINGERPRINT);
   if (plan.controlBase) record.controlBase = plan.controlBase;
   record.fingerprint = queue.fingerprint;
   if (mode === 'ready') {
     check((await gh('git/ref/heads/main')).object?.sha === source, 'Main advanced. Use the current successful main build.');
     for (const [key, value] of Object.entries(queue)) appendFileSync(env.GITHUB_OUTPUT, key + '=' + value + '\n');
-    record.targets = plan.targets;
     record.status = queue.production ? 'queued' : Object.values(plan.targets).some(t => t.status === 'manual') ? 'held' : 'no-op';
     record.reason = record.status === 'queued' ? 'Awaiting scoped checks and any required environment approval. No release yet.'
       : record.status === 'held' ? 'Only manual review targets are retained. Obtain scoped approval before promotion.'
       : plan.controlBase ? 'Only release controls, documentation or tests changed. No product target selected.'
-      : 'No supported release artifacts. Nothing queued.';
+      : Object.keys(plan.targets).length ? 'Artifacts retained for owner dispatch. No automatic target selected.'
+      : 'No supported release artifacts. Check the build’s affected targets and retained artifacts.';
     return;
   }
   check(token?.trim() && /^[a-f0-9]{32}$/.test(account), 'Missing release configuration');
@@ -401,12 +431,18 @@ async function automatic(mode, env, event, record) {
     const temp = join(env.RUNNER_TEMP, 'auto-' + target);
     mkdirSync(temp);
     const child = { ...env, TARGET: target, SOURCE: source, RUN_ID: run, ARCHIVE: archive, PREVIOUS: previous, RUNNER_TEMP: temp };
+    const item = record.targets[target];
+    Object.assign(item, { phase: 'Archive verification', reason: 'The exact retained artifact could not be verified.', smoke: 'not run',
+      next: 'Inspect the archive verification step and the selected build receipt.' });
     execFileSync('python3',['-I','-B','tools/deploy/release_archive.py'],{ env: child, stdio:'inherit', timeout:180000 });
+    Object.assign(item, { phase: 'Current source check', reason: 'Could not confirm that this build is still current.',
+      next: 'Use the newest successful main build.' });
     check(await current(), 'Main advanced after artifact verification');
+    Object.assign(item, { phase: 'Promotion and smoke checks', reason: 'A verified serving receipt is missing.', smoke: 'unconfirmed',
+      next: 'Check the active deployment and any rollback before retrying.' });
     execFileSync(process.execPath,['tools/deploy/promote.mjs'],{ env: child, stdio:'inherit', timeout:600000 });
     return JSON.parse(readFileSync(join(temp, 'serving.json'), 'utf8'));
   };
-  record.targets = Object.fromEntries(Object.entries(plan.targets).filter(([, t]) => t.status !== 'queued'));
   await runAutomatic({ context, mode, artifact, pin, changes, current, health, release, ancestor, schema,
     readWaitlistPhotos: head => exactWaitlistPhotos(head, git), evidence: record.targets });
   const outcomes = Object.values(record.targets);
