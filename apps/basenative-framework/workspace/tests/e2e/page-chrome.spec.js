@@ -112,9 +112,12 @@ test('phone navigation exposes Docs and Playground and restores focus from More'
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/docs/');
-  const bar = page.getByRole('navigation', { name: 'Primary', exact: true });
+  const bar = page
+    .getByRole('navigation', { name: 'Primary', exact: true })
+    .and(page.locator('body > nav[data-variant="app-bar"]'));
   await expect(bar.getByRole('link', { name: 'Docs' })).toHaveAttribute('aria-current', 'page');
-  await expect(bar.getByRole('link', { name: 'Playground' })).toBeVisible();
+  const playground = bar.getByRole('link', { name: 'Playground', exact: true });
+  await expect(playground).toBeVisible();
   const searchWidths = await page.locator(`${NAV} input[type='search']`).evaluate((input) => ({
     input: input.getBoundingClientRect().width,
     subnav: input.closest('aside').getBoundingClientRect().width,
@@ -140,12 +143,9 @@ test('phone navigation exposes Docs and Playground and restores focus from More'
   await expect(destinations).toBeHidden();
   await expect(more).toBeFocused();
 
-  await bar.getByRole('link', { name: 'Playground' }).click();
+  await playground.click();
   await expect(page.getByRole('heading', { name: 'Playground', exact: true })).toBeVisible();
-  await expect(bar.getByRole('link', { name: 'Playground' })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
+  await expect(playground).toHaveAttribute('aria-current', 'page');
   await more.click();
   await expect(destinations).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -153,7 +153,7 @@ test('phone navigation exposes Docs and Playground and restores focus from More'
   await expect(
     page
       .getByRole('navigation', { name: 'Sections', exact: true })
-      .getByRole('link', { name: 'Playground' }),
+      .getByRole('link', { name: 'Playground', exact: true }),
   ).toHaveAttribute('aria-current', 'page');
 });
 
