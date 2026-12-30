@@ -10,6 +10,7 @@ const event = workflow_run => ({action:'completed',repository:{full_name:repo},w
 const run = { id:123, path:'.github/workflows/ci.yml', event:'push', head_branch:'main', head_sha:source,
   actor:{id:23459839}, head_repository:{full_name:repo}, repository:{full_name:repo},
   status:'completed', conclusion:'success', run_attempt:1 };
+const prBrowserSelector = 'apps/greenput-platform/workspace/scripts/ci/e2e-scope.mjs';
 test('trusted owner successful main completion only; no PR, stale, retry or failed builds', () => {
   assert.deepEqual(autoContext(env,event(run)),{source,run:'123',root:true});
   for (const change of [{event:'pull_request'},{head_branch:'feature'},{head_sha:previous},{actor:{id:1}},
@@ -41,15 +42,15 @@ test('nested eligible API is verified before compatible Pages; blocked API preve
     health:async()=>calls.push('health'),release:async p=>{calls.push(p.target);if(p.target==='greenput-api')apiSource=source;}};
   const api='apps/greenput-platform/workspace/apps/api/src/lib/format.ts';
   const app='apps/greenput-platform/workspace/apps/platform/src/app/shell.css';
-  assert.deepEqual(await runAutomatic({...base,changes:async()=>[api,app]}),[{target:'greenput-api',status:'verified'},{target:'greenput-app',status:'verified'}]);
+  assert.deepEqual(await runAutomatic({...base,changes:async()=>[api,app,prBrowserSelector]}),[{target:'greenput-api',status:'verified'},{target:'greenput-app',status:'verified'}]);
   assert.deepEqual(calls,['greenput-api','health','greenput-app']);
   apiSource=previous;calls.length=0;
-  assert.deepEqual(await runAutomatic({...base,changes:async()=>[api,app,'apps/greenput-platform/workspace/migrations/060.sql']}),[{target:'greenput-api',status:'hold'},{target:'greenput-app',status:'hold'}]);
+  assert.deepEqual(await runAutomatic({...base,changes:async()=>[api,app,prBrowserSelector,'apps/greenput-platform/workspace/migrations/060.sql']}),[{target:'greenput-api',status:'hold'},{target:'greenput-app',status:'hold'}]);
   assert.deepEqual(calls,[]);
 });
 test('shared picker assets keep the serving API pinned, and mixed or changing pins stop the app', async () => {
   const app='d'.repeat(40), base='apps/greenput-platform/workspace/apps/';
-  const views=['libs/basenative/src/picker.js','libs/basenative/test/picker-browser.mjs'];
+  const views=['libs/basenative/src/picker.js','libs/basenative/test/picker-browser.mjs',prBrowserSelector];
   const payment=base+'api/src/routes/payments.ts';
   const calls=[];
   const opts={context:{source,root:false},mode:'production',current:async()=>true,artifact:async()=>archive,
@@ -73,6 +74,18 @@ test('shared picker assets keep the serving API pinned, and mixed or changing pi
 });
 test('automatic staging is rejected before reading the provider or releasing', async () => {
   await assert.rejects(runAutomatic({ mode: 'staging', context: { source, root: true } }), /Unknown release mode/);
+});
+
+test('only the exact PR browser selector is ignored in the GreenPut serving delta', () => {
+  const base = 'apps/greenput-platform/workspace/';
+  for (const target of ['greenput-api', 'greenput-app']) {
+    assert.equal(eligible(target, [prBrowserSelector, base + 'scripts/ci/e2e-scope.test.mjs']), 'unchanged');
+    for (const path of ['scripts/ci/e2e-scope-extra.mjs', 'migrations/060.sql', 'pnpm-lock.yaml']) {
+      assert.equal(eligible(target, [prBrowserSelector, base + path]), 'hold', path);
+    }
+  }
+  assert.equal(eligible('greenput-api', [prBrowserSelector, base + 'apps/api/src/routes/chat.ts']), 'hold');
+  assert.equal(eligible('greenput-app', [prBrowserSelector, base + 'apps/platform/src/routes/billing/billing.ts']), 'hold');
 });
 
 test('ordinary Messages, customer and read-only Reports UI views are eligible, not route registration or security routes', () => {

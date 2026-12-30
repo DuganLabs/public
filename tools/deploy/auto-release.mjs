@@ -16,6 +16,7 @@ const paths = { 'CI': '.github/workflows/ci.yml', 'GreenPut (apps/greenput-platf
 const workerTargets = new Set(['gp-tenant-site','greenput-api']);
 const rootTargets = new Set(['gp-tenant-site','gp-tenant-site-staging']);
 const apiBase = 'apps/greenput-platform/workspace/';
+const prBrowserSelector = apiBase + 'scripts/ci/e2e-scope.mjs';
 function check(ok, message) { if (!ok) throw new Error(message); }
 
 export function autoContext(env, event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8'))) {
@@ -92,7 +93,7 @@ export function eligible(target, files, manifest) {
   let changed = false;
   for (const file of files) {
     if (typeof file !== 'string' || !file || file.includes('\\') || file.startsWith('/')) return 'hold';
-    if (evidence.test(file) || /\.md$/i.test(file)) continue;
+    if (file === prBrowserSelector || evidence.test(file) || /\.md$/i.test(file)) continue;
     if (target === 'gp-tenant-site' && file === waitlistPhotos && validWaitlistPhotos(manifest)) {
       changed = true;
       continue;
@@ -149,6 +150,8 @@ export function retainedArtifact(context, target, artifacts) {
 // ref update, never the cumulative serving diff of an affected product.
 function controlFile(file) {
   return /^\.github\/workflows\/[^/]+\.ya?ml$/.test(file)
+    || file === prBrowserSelector || file === apiBase + 'scripts/ci/e2e-scope.test.mjs'
+    || file === '.nxignore' || file === 'apps/basenative-framework/project.json'
     || file === 'tools/ci/platform-cache-proof.mjs'
     || file === 'tools/deploy/marketing-assets.mjs' || file === 'tools/deploy/verify-marketing.mjs'
     // The loopback harness and its SQLite test shim never enter a Worker bundle.
@@ -224,7 +227,7 @@ function presentationOnly(files) {
   // The Jobs, portal and other views can also call API mutations.
   // Only shared appearance assets can be independent of application contracts.
   return files.some(file => sharedAppearance.test(file))
-    && files.every(file => sharedAppearance.test(file) || evidence.test(file) || file.endsWith('.md'));
+    && files.every(file => file === prBrowserSelector || sharedAppearance.test(file) || evidence.test(file) || file.endsWith('.md'));
 }
 
 export async function runAutomatic({ context, mode, artifact, pin, changes, current, health, release, evidence, ancestor, schema, readWaitlistPhotos }) {

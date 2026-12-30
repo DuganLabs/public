@@ -49,6 +49,8 @@ test('exact snapshot is order independent, rejects stale, altered, incomplete an
 
 test('a proven control-only main update retains artifacts without selecting products or clearing a hold', async () => {
   const files = ['.github/workflows/promote.yml', 'tools/deploy/auto-release.mjs', 'tools/ci/platform-cache-proof.mjs',
+    '.github/workflows/greenput.yml', '.nxignore', 'apps/basenative-framework/project.json',
+    'apps/greenput-platform/workspace/scripts/ci/e2e-scope.mjs', 'apps/greenput-platform/workspace/scripts/ci/e2e-scope.test.mjs',
     'tools/deploy/pool-schema.mjs', 'tools/deploy/production-schema.mjs',
     'tools/deploy/promote-worker.mjs', 'tools/deploy/verify-greenput-tenant.mjs',
     'tools/deploy/marketing-assets.mjs', 'tools/deploy/verify-marketing.mjs',
@@ -82,6 +84,7 @@ test('a proven control-only main update retains artifacts without selecting prod
   assert.throws(() => releasePlan(context, pool(proof), base), /matching archive/);
   assert.throws(() => releasePlan(context, pool(dist, dist), base), /ambiguous/);
   for (const file of ['services/tenant-site/src/index.js', 'services/tenant-site/test/local/unreviewed.mjs',
+    'nx.json', 'apps/basenative-framework/workspace/package.json', 'apps/greenput-platform/workspace/scripts/ci/e2e-scope-extra.mjs',
     'services/tenant-site/project.json', 'services/leads/src/index.js', 'apps/t4bs/private/src/index.js', 'libs/basenative/src/picker.js', 'tools/deploy/build-worker.mjs',
     'apps/greenput-platform/workspace/apps/api/src/routes/payments.ts', 'services/leads/migrations/001.sql']) {
     assert.equal(await controlOnlyBase(source, history([...files, file]), async () => [update]), undefined);
