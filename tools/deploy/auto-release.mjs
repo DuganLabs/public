@@ -100,7 +100,7 @@ function controlFile(file) {
     // The loopback harness and its SQLite test shim never enter a Worker bundle.
     || file === '.codex/environments/environment.toml' || file === 'services/leads/test/_d1.mjs'
     || /^services\/tenant-site\/(?:README\.md|test\/(?:local-replica-browser|local\/(?:cli|offline|rows|server))\.mjs)$/.test(file)
-    || /^tools\/deploy\/(?:(?:auto-release|promote|public-stage-candidate|release-receipt)\.mjs|release_archive\.py)$/.test(file)
+    || /^tools\/deploy\/(?:(?:auto-release|promote|public-stage-candidate|release-receipt|pool-schema|production-schema)\.mjs|release_archive\.py)$/.test(file)
     || /^tools\/deploy\/test\/[^/]+\.(?:test\.mjs|py)$/.test(file)
     || /^(?:(?:docs|standards)\/.*\.md|AGENTS\.md|(?:apps\/[^/]+\/(?:workspace\/)?)?README\.md)$/.test(file)
     || /^(?:libs\/(?:basenative|greenput|pm)|services\/tenant-site)\/test\/[^/]+\.test\.mjs$/.test(file);
