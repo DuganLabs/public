@@ -5,6 +5,20 @@
   "sourceRoot": "apps/basenative-framework/workspace",
   "tags": ["scope:product", "type:nested-workspace"],
   "targets": {
+    "check": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "{workspaceRoot}/tools/framework-evidence.mjs",
+        "{workspaceRoot}/libs/basenative/src/framework-release.generated.json",
+        "{projectRoot}/workspace/.changeset/config.json",
+        "{projectRoot}/workspace/.changeset/*.md",
+        "!{projectRoot}/workspace/.changeset/README.md",
+        "{projectRoot}/workspace/packages/*/package.json",
+        "{projectRoot}/workspace/packages/*/CHANGELOG.md",
+        "{projectRoot}/workspace/docs/roadmap.md"
+      ],
+      "options": { "command": "node tools/framework-evidence.mjs --check" }
+    },
     "install": {
       "executor": "nx:run-commands",
       "cache": false,
