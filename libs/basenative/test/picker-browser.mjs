@@ -27,7 +27,7 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
       await page.setContent(`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-test'; script-src 'nonce-test'">
         <style nonce="test">${PICKER_CSS}</style>
         <form>
-          <label>Delivery<select name="method" required aria-controls="note">
+          <label><span>Delivery</span><select name="method" required aria-controls="note">
             <option value="">Select a method</option>
             <optgroup label="Unavailable" disabled><option>Air</option></optgroup>
             <optgroup label="Available"><option>Boat</option><option>Rail</option></optgroup>
@@ -46,6 +46,7 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
       const list = page.getByRole('listbox', { name:'Delivery' });
       assert.equal(await page.locator('[multiple][data-bn-picker-control]').count(), 0);
       assert.equal(await method.evaluate(el => el.validity.valueMissing && el.inert && el.tabIndex === -1), true);
+      assert.equal(await method.evaluate(el => el.getClientRects().length), 0, 'no rendered native wheel target');
       await page.keyboard.press('Tab');
       await page.keyboard.press('Alt+ArrowDown');
       await list.waitFor();
@@ -64,6 +65,14 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
       await page.keyboard.press('Enter');
       assert.equal(await method.inputValue(), 'Rail');
       assert.deepEqual(await page.evaluate(() => window.events), ['method:input','method:change']);
+      await method.evaluate(el => { el.value = 'Boat'; });
+      assert.equal(await select.textContent(), 'Boat');
+      await method.evaluate(el => { el.selectedIndex = 3; });
+      assert.equal(await select.textContent(), 'Rail');
+      await page.getByText('Delivery', { exact: true }).tap();
+      await list.waitFor();
+      await page.keyboard.press('Escape');
+      assert.equal(await method.inputValue(), 'Rail');
       await page.evaluate(() => {
         document.addEventListener('pointerdown', e => {
           if(e.pointerType==='touch') window.tapCancelled=e.defaultPrevented;

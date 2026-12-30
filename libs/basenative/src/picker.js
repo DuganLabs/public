@@ -12,20 +12,15 @@ export const PICKER_CSS = TEMPORAL_PICKER_CSS + `
   box-sizing:border-box; min-block-size:max(44px,var(--size-target-min,2.75rem));
   padding-inline-end:2.625rem; background-image:none; cursor:pointer; text-overflow:ellipsis;
 }
-[data-bn-picker-face] > select[data-bn-picker-control]:not([multiple]):not([size]) {background-image:none}
 [data-bn-picker-face] > :is(input,select)[data-bn-picker-control] {-webkit-tap-highlight-color:transparent}
 [data-bn-picker-face] > input[data-bn-picker-control]::-webkit-calendar-picker-indicator {display:none}
-[data-bn-picker-face] > select[data-bn-picker-control]::picker-icon {display:none}
 [data-bn-picker-face] > svg {
   position:absolute; inset-inline-end:.8rem; top:50%; transform:translateY(-50%); pointer-events:none;
   inline-size:1.125rem; block-size:1.125rem; color:var(--color-text-label-2,currentColor);
 }
 [data-bn-picker-face] > :disabled + svg {opacity:.6}
 [data-bn-picker-face] > :disabled {cursor:default}
-/* Leave the platform's localized display and form behavior intact. Only the
-   transparent button can receive a tap, keyboard focus or label activation. */
 [data-bn-picker-face] > [data-bn-picker-control] {pointer-events:none}
-[data-bn-picker-face][data-bn-multiline] > select[data-bn-picker-control][inert] {display:block}
 [data-bn-picker-face] > button[data-bn-picker-trigger] {
   all:unset; position:absolute; inset:0; z-index:2; box-sizing:border-box;
   inline-size:100%; block-size:100%; border-radius:inherit; cursor:pointer;
@@ -34,6 +29,29 @@ export const PICKER_CSS = TEMPORAL_PICKER_CSS + `
 [data-bn-picker-face] > button[data-bn-picker-trigger]:disabled {cursor:default}
 [data-bn-picker-trigger] > span {
   position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); pointer-events:none;
+}
+/* An enhanced select is still the form control, but has no native widget in
+   the render tree. WebKit cannot open it during touch or label activation. */
+[data-bn-picker-face] > select[data-bn-picker-control][inert],
+[data-bn-picker-face][data-bn-multiline] > select[data-bn-picker-control][inert] + span[aria-hidden="true"] {display:none}
+[data-bn-picker-face] > select[data-bn-picker-control] ~ button[data-bn-picker-trigger] {
+  position:relative; display:block; min-block-size:max(44px,var(--size-target-min,2.75rem)); block-size:auto;
+  padding-block:.625rem; padding-inline:.75rem 2.625rem; text-align:start; font:inherit; color:inherit;
+  border:1px solid var(--gp-border-control,var(--color-border-separator,GrayText));
+  border-radius:var(--radius-control,var(--size-radius-sm,.5rem));
+  background:var(--color-fill-tertiary,var(--color-fill-3,Field));
+}
+[data-bn-picker-face] > select[data-bn-picker-control] ~ svg {z-index:3}
+[data-bn-picker-face] > select[data-bn-picker-control] ~ button[data-bn-picker-trigger]:disabled {opacity:.65}
+[data-bn-picker-face] > select[data-bn-picker-control] ~ button[data-bn-picker-trigger][aria-invalid="true"] {
+  border-color:var(--color-danger-border,var(--color-danger,Mark));
+}
+[data-bn-picker-face] > select[data-bn-picker-control] ~ button[data-bn-picker-trigger] > span {
+  position:static; display:block; inline-size:auto; block-size:auto; clip-path:none;
+  text-overflow:ellipsis; white-space:nowrap;
+}
+[data-bn-picker-face][data-bn-multiline] > select[data-bn-picker-control] ~ button[data-bn-picker-trigger] > span {
+  white-space:normal; overflow-wrap:anywhere;
 }
 [data-bn-picker-face] > button[data-bn-picker-trigger][data-bn-picker-open] {anchor-name:--bn-current-picker}
 [data-bn-picker-face] > button[data-bn-picker-trigger]:focus-visible {
@@ -130,7 +148,7 @@ function close(restore=false){
   if(restore && trigger.isConnected)trigger.focus({preventScroll:true});
 }
 function position({panel,input,trigger}){
-  if(!input.isConnected || !input.getClientRects().length || !trigger.getClientRects().length ||
+  if(!input.isConnected || !trigger.getClientRects().length ||
       input.matches(':disabled,[readonly]')){
     close();return;
   }
@@ -406,6 +424,22 @@ function refreshField(e){
   const entry=fields.get(e.target);
   if(entry)sync(entry);
 }
+function mirrorSelectValue(entry){
+  const {input}=entry;
+  const restore=[];
+  // Assigning select.value or selectedIndex does not fire change or mutate an
+  // attribute. Keep the mounted face in sync without changing native setters.
+  for(const key of ['value','selectedIndex']){
+    if(Object.hasOwn(input,key))continue;
+    const {get,set}=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,key);
+    const update=function(value){set.call(this,value);if(this===input)sync(entry)};
+    Object.defineProperty(input,key,{get,set:update,configurable:true});
+    restore.push(()=>{
+      if(Object.getOwnPropertyDescriptor(input,key)?.set===update)delete input[key];
+    });
+  }
+  return ()=>restore.forEach(remove=>remove());
+}
 doc.addEventListener('input',refreshField,true);
 doc.addEventListener('change',refreshField,true);
 doc.addEventListener('invalid',e=>{
@@ -441,6 +475,7 @@ function detach(entry){
   const {input,face,trigger,created,graphic,hidden,tab}=entry;
   if(current?.entry===entry)close();
   fields.delete(input);triggers.delete(trigger);
+  entry.restoreValue?.();
   for(const {node,original} of entry.labels){
     if(node.htmlFor===trigger.id)copy(node,'for',original);
   }
@@ -508,6 +543,7 @@ function enhance(input){
   for(const {node} of labels)node.htmlFor=trigger.id;
   input.setAttribute('data-bn-picker-control','');
   input.inert=true;
+  if(single)entry.restoreValue=mirrorSelectValue(entry);
   input.tabIndex=-1;
   if(focused)trigger.focus({preventScroll:true});
   input.setAttribute('aria-hidden','true');
@@ -536,7 +572,7 @@ function mount(){
       for(const node of change.addedNodes)if(node.nodeType===1&&node.isConnected)scan(node);
     }
     if(current&&(!current.input.isConnected||current.input.matches(':disabled,[readonly]')||
-        !current.input.getClientRects().length))close();
+        !current.trigger.getClientRects().length))close();
   });
   observer.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:[
     'hidden','disabled','readonly','required','multiple','size','type','data-bn-picker','selected','value',
