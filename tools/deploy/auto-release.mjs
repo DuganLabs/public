@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { digest, publish, receipt, review } from './release-receipt.mjs';
-import { greenputProduction, poolPaths } from './pool-schema.mjs';
+import { greenputProduction, poolPaths, poolMetadata, metadataRows } from './pool-schema.mjs';
 import { productionPoolProof } from './production-schema.mjs';
 import { account as schemaAccount } from './schema-rehearsal.mjs';
 
@@ -180,13 +180,14 @@ export async function runAutomatic({ context, mode, artifact, pin, changes, curr
   check(mode === 'production', 'Unknown release mode');
   const result = [];
   const targets = context.root ? ['gp-tenant-site'] : ['greenput-api','greenput-app'];
-  let client;
-  let servingApi, proof;
+  let client, servingApi, proof;
   // Both product selection and the client's API compatibility check must see
   // the same evidence. An unverified receipt leaves the original holds intact.
   const inputs = async (from, item) => {
     const files = await changes(from);
     if (context.root || !schema || !poolPaths.every(path => files.includes(path))) return files;
+    // A modification or removal is not the additive pair that was applied.
+    if (!sha.test(from) || execFileSync('git', ['ls-tree','--name-only',from,'--',...poolPaths]).length) return files;
     proof ??= Promise.resolve().then(() => schema(servingApi)).catch(() => null);
     const applied = await proof;
     if (!applied) return files;
@@ -329,14 +330,9 @@ async function automatic(mode, env, event, record) {
   const schema = async api => {
     check(account === schemaAccount && api.database === greenputProduction.id, 'Wrong production store');
     return productionPoolProof({ source, gh, ancestor,
-      readReceipt: (id, digest) => JSON.parse(execFileSync('python3',
-        ['-I','-B','tools/deploy/release_archive.py','--pool-receipt',String(id),digest],
-        { env: { GH_TOKEN, PATH:env.PATH, HOME:env.HOME }, encoding:'utf8', timeout:100000, maxBuffer:65536, stdio:['ignore','pipe','ignore'] })),
       query: async sql => {
-        check(/^SELECT [^;]+ FROM (?:schema_migrations|sqlite_schema) [^;]+$/.test(sql), 'Expected schema metadata only');
-        const rows = await cf('/d1/database/' + greenputProduction.id + '/query', sql);
-        check(rows.length === 1 && rows[0].success === true && rows[0].meta?.changed_db === false, 'Invalid metadata result');
-        return rows[0].results;
+        check(poolMetadata.includes(sql), 'Expected schema metadata only');
+        return metadataRows(await cf('/d1/database/' + greenputProduction.id + '/query', sql));
       },
     });
   };

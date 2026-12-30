@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { targets, plan } from '../schema-rehearsal.mjs';
-import { production, productionPoolProof } from '../production-schema.mjs';
+import { production, productionPoolProof, recheckPool } from '../production-schema.mjs';
 import { applyPool, poolPaths } from '../pool-schema.mjs';
 import { runAutomatic } from '../auto-release.mjs';
 
@@ -57,7 +57,7 @@ async function releaseFixture(t) {
     query:async sql=>db.prepare(sql).all() };
   const calls = [], evidence = {};
   const opts = { context:{source:revision,root:false}, mode:'production', current:async()=>true, evidence,
-    schema:()=>productionPoolProof(verify), pin:async()=>({source, previous:'a'.repeat(8)+'-aaaa-aaaa-aaaa-aaaaaaaaaaaa'}),
+    schema:()=>productionPoolProof(verify), pin:async()=>({source:'955036eb42f116b59e96f8e02a137776dc89c1a4', previous:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'}),
     artifact:async()=>'e'.repeat(64), health:async()=>calls.push('health'),
     release:async ({target})=>{calls.push(target); return {status:'verified',version:'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',deployment:'dddddddd-dddd-dddd-dddd-dddddddddddd'};} };
   return { run, archive, receipt, db, calls, evidence, verify,
@@ -70,6 +70,25 @@ test('only the applied pair is reconciled and the compatible client still needs 
   assert.deepEqual(calls,['health','greenput-app']);
   assert.equal(evidence['greenput-api'].status,'unchanged');
   assert.equal(evidence['greenput-app'].appliedSchema.run,23);
+});
+
+test('a later main can check the original synthetic store using metadata only, without replaying 060 or 061', async t => {
+  const { db, args, writes } = fixture(t);
+  const { verify, receipt, archive } = await releaseFixture(t);
+  await applyPool(args);
+  const run = await verify.gh('actions/runs/21');
+  const count = writes.length;
+  const options = { source:verify.source, run,
+    artifacts:[{...archive,...(await verify.gh('actions/runs/21/artifacts')).artifacts[0], workflow_run:run}],
+    receipt:{rehearsalRun:receipt.rehearsalRun, rehearsalDigest:receipt.rehearsalDigest},
+    readReceipt:async()=>({...args.receipt, source:run.head_sha, complete:true, scope:'rehearse-greenput-060-061'}),
+    query:async sql=>{assert.match(sql,/^SELECT [^;]+ FROM (?:schema_migrations|sqlite_schema) [^;]+$/); return db.prepare(sql).all();} };
+  await recheckPool(options);
+  assert.equal(options.receipt.revalidated.database, targets[1].id);
+  assert.equal(writes.length, count);
+  await assert.rejects(recheckPool({...options,readReceipt:async()=>receipt}));
+  db.exec('DROP TRIGGER trg_pool_offer_binding');
+  await assert.rejects(recheckPool(options));
 });
 
 test('absent, stale, partial, wrong-store and rolled-back proofs retain both migration holds', async t => {

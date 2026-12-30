@@ -14,6 +14,12 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
 const compact = sql => sql.replace(/\s+/g, ' ').trim();
 const metadata = "SELECT name,type,sql FROM sqlite_schema WHERE lower(name) IN " +
   "('consent_records','workspaces','lead_offers','lead_transfers','trg_pool_offer_binding','trg_pool_transfer_receipt')";
+export const poolMetadata = Object.freeze([ledgerQuery(greenput), metadata]);
+
+export function metadataRows(rows) {
+  assert(rows.length === 1 && rows[0].success === true && rows[0].meta?.changed_db === false);
+  return rows[0].results;
+}
 
 function poolPlan(source) {
   assert.match(source, /^[a-f0-9]{40}$/);
@@ -51,12 +57,13 @@ function checkSchema(rows, candidates, step) {
 }
 
 // A receipt proves a past apply. Recheck current metadata in case of a restore.
-export async function confirmPool({ source, receipt, query }) {
+export async function confirmPool({ source, receipt, query, target = greenputProduction }) {
+  assert(target === greenputProduction || target === greenput);
   const { names, candidates } = poolPlan(source);
-  assert(receipt.complete === true && receipt.scope === 'apply-greenput-060-061');
-  assert.deepEqual(Object.keys(receipt.databases), [greenputProduction.name]);
-  const db = receipt.databases[greenputProduction.name];
-  assert.equal(db.id, greenputProduction.id);
+  assert(receipt.complete === true && receipt.scope === (target === greenputProduction ? 'apply-greenput-060-061' : 'rehearse-greenput-060-061'));
+  assert.deepEqual(Object.keys(receipt.databases), [target.name]);
+  const db = receipt.databases[target.name];
+  assert.equal(db.id, target.id);
   assert.deepEqual(db.beforeLedger, names.slice(0, 54));
   assert.deepEqual(db.finalLedger, names);
   assert.deepEqual(db.applied, candidates.map(({ name, sha256 }) => ({ name, sha256 })));

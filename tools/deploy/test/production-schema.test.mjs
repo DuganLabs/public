@@ -12,9 +12,12 @@ test('060 and 061 require separate single-attempt main dispatches and a same-sou
     PRODUCTION_SCHEMA_APPROVAL:'rehearse-greenput-060-061', CLOUDFLARE_ACCOUNT_ID:account, RELEASE_SOURCE:source, GITHUB_SHA:source };
   const digest = 'sha256:' + '2'.repeat(64);
   const apply = {...env, PRODUCTION_SCHEMA_APPROVAL:'apply-greenput-060-061', REHEARSAL_RUN:'123', REHEARSAL_DIGEST:digest};
+  const recheck = {...apply, PRODUCTION_SCHEMA_APPROVAL:'recheck-greenput-060-061'};
   assert.equal(approve(env), source);
   assert.equal(approve(apply), source);
-  for (const mode of [env, apply]) {
+  assert.equal(approve(recheck), source);
+  assert.throws(() => approve({...recheck, REHEARSAL_RUN:''}));
+  for (const mode of [env, apply, recheck]) {
     for (const bad of [{GITHUB_EVENT_NAME:'push'}, {GITHUB_ACTOR_ID:'42'}, {GITHUB_RUN_ATTEMPT:'2'}, {GITHUB_SHA:'different'}]) {
       assert.throws(() => approve({...mode, ...bad}));
     }
@@ -28,6 +31,7 @@ test('060 and 061 require separate single-attempt main dispatches and a same-sou
   const artifact = { name:'pool-rehearsal-'+source, digest, expired:false };
   const evidence = { run, artifacts:[artifact], source, id:'123', digest, pool:true };
   verifyRehearsal(evidence);
+  verifyRehearsal({...evidence,run:{...run,display_title:recheck.PRODUCTION_SCHEMA_APPROVAL+' · '+source}});
   for (const bad of [{id:456}, {head_sha:'different'}, {path:'other'}, {conclusion:'failure'}, {run_attempt:2}, {display_title:'other'}]) {
     assert.throws(() => verifyRehearsal({...evidence, run:{...run, ...bad}}));
   }
