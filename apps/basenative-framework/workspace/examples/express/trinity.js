@@ -126,7 +126,7 @@ function docsTokenLadderCss() {
 /**
  * The single versioned, minified stylesheet linked by layout.html (/site.css):
  * layers, reset, the catalog sheet (tokens + all components including chrome),
- * self-hosted font faces (rewritten to /fonts/src/), site layout styles,
+ * site layout styles and their self-hosted font faces,
  * skip-link / visually-hidden utilities, and /docs token swatch/radius rules.
  * Collapses five blocking CSS requests and all inline <style> blocks into one
  * cached, strict-CSP-safe stylesheet.
@@ -135,13 +135,9 @@ export function siteBundleCss() {
   if (cachedBundleCss) return cachedBundleCss;
   const layers = readFileSync(join(componentsDir, 'layers.css'), 'utf8');
   const reset = readFileSync(join(componentsDir, 'reset.css'), 'utf8');
-  const fonts = readFileSync(join(repoRoot, 'packages/fonts/fonts.css'), 'utf8').replaceAll(
-    "url('./src/",
-    "url('/fonts/src/",
-  );
   const siteStyles = readFileSync(join(__dirname, 'public/styles.css'), 'utf8');
   cachedBundleCss = minifyStylesheet(
-    [layers, reset, rawSiteCss, siteTokensCss(), fonts, siteStyles, SKIP_AND_SR_CSS, docsTokenLadderCss()].join('\n'),
+    [layers, reset, rawSiteCss, siteTokensCss(), siteStyles, SKIP_AND_SR_CSS, docsTokenLadderCss()].join('\n'),
   );
   return cachedBundleCss;
 }

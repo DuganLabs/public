@@ -230,17 +230,18 @@ writeFileSync(
   minifyStylesheet(readFileSync(join(root, 'packages', 'builder', 'src', 'builder.css'), 'utf8')),
 );
 
-// Copy ONLY the web font stylesheet and the .woff2 files it actually references
-// (never package.json, test.js, README.md, generate.py, or unused font files).
-const fontsDistDir = join(dist, 'fonts');
-const fontsSrcDistDir = join(fontsDistDir, 'src');
-mkdirSync(fontsSrcDistDir, { recursive: true });
-const rawFontsCss = readFileSync(join(root, 'packages', 'fonts', 'fonts.css'), 'utf8');
-writeFileSync(join(fontsDistDir, 'fonts.css'), minifyStylesheet(rawFontsCss));
-for (const match of rawFontsCss.matchAll(/url\(['"]\.\/src\/([^'"]+\.woff2)['"]\)/g)) {
-  const fontFile = match[1];
-  cpSync(join(root, 'packages', 'fonts', 'src', fontFile), join(fontsSrcDistDir, fontFile));
+// The site faces in public/styles.css use the same /fonts/src/ URLs as Express.
+const fontsPackage = join(root, 'packages', 'fonts');
+const fontsDist = join(dist, 'fonts');
+mkdirSync(join(fontsDist, 'src'), { recursive: true });
+for (const file of [
+  'alata-latin.woff2',
+  'instrument-sans-latin-variable.woff2',
+  'red-hat-mono-latin-variable.woff2',
+]) {
+  cpSync(join(fontsPackage, 'src', file), join(fontsDist, 'src', file));
 }
+cpSync(join(fontsPackage, 'OFL.txt'), join(fontsDist, 'OFL.txt'));
 
 // Copy icons
 cpSync(join(root, 'packages', 'icons', 'src'), join(dist, 'icons'), { recursive: true });
