@@ -76,8 +76,13 @@ def prepare(env):
     automatic = env["GITHUB_EVENT_NAME"] == "workflow_run"
     public_stage = target == "gp-tenant-site-staging"
     leads = target == "dl-leads"
+    tenant = target == "greenput-tenant"
+    owner_build = public_stage or leads or tenant
+    owner_dispatch = owner_build or target == "greenput-marketing"
+    previous = env.get("PREVIOUS", "")
+    require(previous != "inspect" or tenant, "Inspection is limited to the wildcard Worker")
     if automatic:
-        require(not leads and not public_stage, "Leads and staging require manual approval")
+        require(not owner_dispatch, "Selected Worker requires manual approval")
         event = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())
         event_run = event["workflow_run"]
         require(event["action"] == "completed" and event_run["id"] == int(run)
@@ -86,24 +91,28 @@ def prepare(env):
                 and event_run["head_repository"]["full_name"] == REPO
                 and event["repository"]["full_name"] == REPO and event_run["actor"]["id"] == 23459839
                 and event_run["run_attempt"] == 1 and event_run["status"] == "completed"
-                and event_run["conclusion"] == "success" and target not in ("t4bs", "greenput-marketing"),
+                and event_run["conclusion"] == "success" and target != "t4bs",
                 "Unexpected automatic release event")
     else:
         require(env["GITHUB_EVENT_NAME"] == "workflow_dispatch", "Expected manual main dispatch")
-        if target == "greenput-marketing" or public_stage or leads:
+        if owner_dispatch:
             require(env.get("GITHUB_ACTOR_ID") == "23459839", "Expected owner dispatch")
-        if public_stage or leads:
-            require(source == env["GITHUB_SHA"] and env.get("GITHUB_RUN_ATTEMPT") == "1",
-                    "Expected current main artifact and first-attempt dispatch")
-            require(re.fullmatch("[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", env.get("PREVIOUS", "")),
+        if owner_build:
+            # A newer control checkout may promote the wildcard Worker only
+            # after the promoter verifies ancestry and unchanged build inputs.
+            control = env.get("GITHUB_SHA", "")
+            require(re.fullmatch("[a-f0-9]{40}", control) and (tenant or source == control)
+                    and env.get("GITHUB_RUN_ATTEMPT") == "1", "Expected main control and first-attempt dispatch")
+            require(previous == "inspect" or re.fullmatch("[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", previous),
                     "Missing Worker rollback pin")
-        if leads:
+        if leads or tenant:
             require(not env.get("TREE") and not env.get("SHARED"), "Unexpected co-selected input")
     require(re.fullmatch("[a-f0-9]{40}", source) and re.fullmatch("[1-9][0-9]*", run)
             and re.fullmatch("[a-f0-9]{64}", digest), "Invalid build identity")
     name = {"t4bs": "dist-" + source, "gp-tenant-site": "dist-" + source, "dl-leads": "dist-" + source,
             "gp-tenant-site-staging": "public-stage-" + source, "greenput-app": "platform-dist",
-            "greenput-api": "worker-bundle", "greenput-marketing": "marketing-worker-bundle"}[target]
+            "greenput-api": "worker-bundle", "greenput-marketing": "marketing-worker-bundle",
+            "greenput-tenant": "tenant-worker-bundle"}[target]
     workflow = "ci" if target in ("t4bs", "gp-tenant-site", "gp-tenant-site-staging", "dl-leads") else "greenput"
     path = "runs/" + run
     record = api(path)
@@ -112,7 +121,7 @@ def prepare(env):
             and record["head_sha"] == source and record["conclusion"] == "success"
             and record["status"] == "completed" and record["head_repository"]["full_name"] == REPO
             and record["path"] == f".github/workflows/{workflow}.yml", "Expected successful main build")
-    if public_stage or leads:
+    if owner_build:
         require((record.get("actor") or {}).get("id") == 23459839,
                 "Expected owner Worker build")
     pool = api(path + "/artifacts?per_page=100")
@@ -124,7 +133,7 @@ def prepare(env):
         require(len(matches) == 1 and not matches[0]["expired"], "Missing or ambiguous artifact")
         a = matches[0]
         require(0 < a["size_in_bytes"] < 100 * 1024**2, "Invalid artifact size")
-        if target == "greenput-marketing" or public_stage or leads:
+        if owner_dispatch:
             build = a.get("workflow_run") or {}
             require(build.get("id") == int(run) and build.get("head_sha") == source
                     and build.get("head_branch") == "main", "Selected Worker artifact source mismatch")
@@ -158,7 +167,7 @@ def prepare(env):
             require(bundle.namelist() == ["index.js"], "Expected one public staging module")
         extract(root / "build.zip", root / "dist", single="index.js")
         require((root / "dist/index.js").stat().st_size > 0, "Missing public staging module")
-    elif leads or target == "greenput-marketing":
+    elif leads or tenant or target == "greenput-marketing":
         # The root dist archive can contain unrelated projects. Never extract
         # another project's module or any auxiliary files alongside this one.
         prefix = "leads/" if leads else ""
@@ -171,7 +180,8 @@ def prepare(env):
         extract(root / "build.zip", root / "candidate", prefix, single="index.js")
         module = (root / "candidate/index.js").read_bytes()
         require(len(module) > 0, "Missing Worker module")
-        receipt = "leads-module.json" if leads else "marketing-module.json"
+        receipt = {"dl-leads": "leads-module.json", "greenput-marketing": "marketing-module.json",
+                   "greenput-tenant": "tenant-module.json"}[target]
         (root / receipt).write_text(json.dumps({
             "target": target, "source": source, "run": run, "archive": digest,
             "sha256": hashlib.sha256(module).hexdigest(),
