@@ -20,7 +20,7 @@ import {
 } from '../lib/response';
 import { validate } from '../middleware/validate';
 import { CustomerPortalMagicLinkSchema } from '@greenput/shared/validators';
-import { appendCommsEvent } from './comms';
+import { appendCommsEvent, relayCommsEvent } from './comms';
 import { rpOriginRefusal } from '../lib/webauthn-origin';
 import {
   generateRegistrationOptions,
@@ -1375,6 +1375,7 @@ portalRouter.post(
     let body: {
       roomId?: string;
       clientId?: string;
+      senderId?: unknown;
       eventType?: string;
       payload?: string;
     };
@@ -1400,19 +1401,28 @@ portalRouter.post(
     const room = await findOwnedPortalRoom(env, session, roomId);
     if (!room) return notFound('Chat room');
 
+    const senderId = isGlobalConsumer(session)
+      ? `consumer:${session.consumerId}`
+      : `customer:${session.customerId}`;
+    if (body.senderId !== undefined && body.senderId !== senderId) {
+      return error(
+        'Sign in as the sender to retry this message',
+        401,
+        'SEND_SESSION_CHANGED',
+      );
+    }
     const { event, deduplicated } = await appendCommsEvent(env, {
       roomId,
       workspaceId: room.workspaceId,
       clientId,
-      senderId: isGlobalConsumer(session)
-        ? `consumer:${session.consumerId}`
-        : `customer:${session.customerId}`,
+      senderId,
       senderName:
         `${session.firstName} ${session.lastName}`.trim() || session.email,
       eventType,
       payload,
     });
 
+    if (!deduplicated) await relayCommsEvent(env, event).catch(() => undefined);
     return json({ data: { event, deduplicated } }, deduplicated ? 200 : 201);
   },
 );
