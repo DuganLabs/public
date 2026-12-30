@@ -37,11 +37,22 @@ export class ChatRoom {
   constructor(state: DurableObjectState, env: Env) {
     this.state = state;
     this.env = env;
+    for (const socket of state.getWebSockets()) {
+      const participant = socket.deserializeAttachment() as Participant | null;
+      if (participant?.verified) this.sessions.set(socket, participant);
+      else socket.close(1012, 'Reconnect to restore the session');
+    }
   }
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
 
+    if (url.pathname === '/internal/events' && request.method === 'POST') {
+      // Only the authenticated Worker can access a Durable Object stub.
+      const event = (await request.json()) as { roomId: string };
+      this.broadcast({ type: 'event', event });
+      return new Response(null, { status: 204 });
+    }
     if (url.pathname.endsWith('/ws')) {
       return this.handleWebSocket(request, url);
     }
@@ -68,6 +79,7 @@ export class ChatRoom {
       verified: userId !== '',
       tracks: [],
     };
+    server.serializeAttachment(participant);
     this.sessions.set(server, participant);
     if (roomId) {
       void this.state.storage.put('roomId', roomId);
@@ -96,11 +108,12 @@ export class ChatRoom {
 
     switch (msg.type) {
       case 'join':
-        this.handleJoin(ws, participant, msg);
+        await this.handleJoin(ws, participant, msg);
         break;
 
       case 'session-created':
         participant.sessionId = msg.sessionId as string;
+        ws.serializeAttachment(participant);
         this.broadcast(
           {
             type: 'participant-session',
@@ -114,6 +127,7 @@ export class ChatRoom {
 
       case 'tracks-published':
         participant.tracks = msg.tracks as Participant['tracks'];
+        ws.serializeAttachment(participant);
         this.broadcast(
           {
             type: 'new-tracks',
@@ -146,7 +160,7 @@ export class ChatRoom {
         break;
 
       case 'comms-event':
-        await this.handleCommsEvent(participant, msg);
+        await this.handleCommsEvent(ws, participant, msg);
         break;
 
       case 'ack':
@@ -260,6 +274,7 @@ export class ChatRoom {
   }
 
   private async handleCommsEvent(
+    ws: WebSocket,
     participant: Participant,
     msg: WsMessage,
   ): Promise<void> {
@@ -277,7 +292,7 @@ export class ChatRoom {
 
     if (!roomId || !workspaceId || !payload.trim()) return;
 
-    const { event } = await appendCommsEvent(this.env, {
+    const { event, deduplicated } = await appendCommsEvent(this.env, {
       roomId,
       workspaceId,
       clientId,
@@ -287,6 +302,10 @@ export class ChatRoom {
       payload,
     });
 
+    if (deduplicated) {
+      ws.send(JSON.stringify({ type: 'event', event }));
+      return;
+    }
     this.broadcast({ type: 'event', event });
 
     // Schedule delayed 15-minute unread digest check via Twilio SendGrid.
@@ -307,6 +326,7 @@ export class ChatRoom {
       !roomId ||
       !participant.userId ||
       participant.userId.startsWith('customer:') ||
+      participant.userId.startsWith('consumer:') ||
       seq <= 0
     ) {
       return;

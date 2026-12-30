@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CommsSyncEngine, type OutboxItem } from '@greenput/shared/comms';
+import {
+  CommsSyncEngine,
+  MemoryCommsStore,
+  type CommsEvent,
+  type OutboxItem,
+} from '@greenput/shared/comms';
 import { renderPortalLoginRoute } from './portal-login.js';
 import { portalChatSocketUrl, renderPortalHomeRoute } from './portal-home.js';
 import { buildTestDeps, createFakeFetch, tick } from '../../test/helpers.js';
@@ -33,6 +38,7 @@ describe('consumer portal routes', () => {
     document.body.innerHTML = '';
     window.history.replaceState(null, '', '/');
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     vi.clearAllMocks();
   });
 
@@ -146,7 +152,10 @@ describe('consumer portal routes', () => {
     input.value = 'next draft';
     input.dispatchEvent(new Event('input'));
     send.form?.dispatchEvent(new Event('submit', { cancelable: true }));
-    expect(enqueue).toHaveBeenCalledTimes(1);
+    expect(enqueue).toHaveBeenCalledExactlyOnceWith(
+      'first draft',
+      expect.stringMatching(/^[0-9a-f-]{14}7[0-9a-f-]{21}$/i),
+    );
     finish({
       roomId: 'one',
       clientId: 'queued',
@@ -160,9 +169,7 @@ describe('consumer portal routes', () => {
     expect(send.disabled).toBe(false);
     expect(send.textContent).toBe('Send');
     expect(send.hasAttribute('aria-busy')).toBe(false);
-    expect(
-      root.querySelector('[data-testid="portal-chat-msg"]')?.textContent,
-    ).not.toMatch(/delivered|sent/i);
+    expect(root.querySelector('[data-testid="portal-chat-msg"]')).toBeNull();
   });
 
   it('restores a failed draft only in the original provider room', async () => {
@@ -196,6 +203,164 @@ describe('consumer portal routes', () => {
     expect(alert?.textContent).toContain('queued');
     expect(alert?.textContent).not.toContain('internal detail');
     expect(root.querySelector('[data-testid="portal-chat-msg"]')).toBeNull();
+  });
+
+  it('restores only the signed-in sender’s queue on remount and settles identical texts by client ID', async () => {
+    const store = new MemoryCommsStore();
+    const payload = 'Synthetic booking question';
+    const createdAt = '2026-12-30T19:00:00Z';
+    for (const item of [
+      {
+        roomId: 'one',
+        clientId: 'legacy',
+        senderId: undefined,
+        payload: 'Legacy device draft',
+      },
+      {
+        roomId: 'one',
+        clientId: 'foreign',
+        senderId: 'consumer:other',
+        payload: 'Other sign-in draft',
+      },
+      {
+        roomId: 'two',
+        clientId: 'other-room',
+        senderId: 'consumer:test',
+        payload: 'Other provider draft',
+      },
+    ])
+      await store.enqueueOutbox({
+        ...item,
+        createdAt,
+        eventType: 'message',
+        attempts: 0,
+      });
+    const permitted = new Set<string>();
+    const receipts = new Map<string, CommsEvent>();
+    vi.stubGlobal('WebSocket', undefined);
+    const start = CommsSyncEngine.prototype.start;
+    const engines: CommsSyncEngine[] = [];
+    vi.spyOn(CommsSyncEngine.prototype, 'start').mockImplementation(function (
+      this: CommsSyncEngine,
+    ) {
+      Object.assign(this, { store });
+      engines.push(this);
+      return start.call(this);
+    });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const path = new URL(String(input), window.location.origin).pathname;
+      if (path === '/api/portal/me')
+        return reply({
+          consumer: {
+            id: 'test',
+            firstName: 'Test',
+            lastName: 'Customer',
+            email: 'consumer@example.com',
+          },
+        });
+      if (path === '/api/portal/rooms')
+        return reply([
+          { id: 'one', name: 'First' },
+          { id: 'two', name: 'Second' },
+        ]);
+      if (
+        [
+          '/api/portal/jobs',
+          '/api/portal/estimates',
+          '/api/portal/invoices',
+        ].includes(path)
+      )
+        return reply([]);
+      if (path === '/api/portal/comms/sync') return reply({ events: [] });
+      if (path === '/api/portal/comms/events') {
+        const item = JSON.parse(String(init?.body)) as OutboxItem;
+        expect(item.senderId).toBe('consumer:test');
+        if (!permitted.has(item.clientId)) return reply(null);
+        let event = receipts.get(item.clientId);
+        if (!event) {
+          event = {
+            ...item,
+            id: `db-${item.clientId}`,
+            seq: receipts.size + 1,
+            senderId: 'consumer:test',
+            senderName: 'Test Customer',
+            createdAt: new Date().toISOString(),
+          };
+          receipts.set(item.clientId, event);
+        }
+        return reply({ event });
+      }
+      throw new Error('Unexpected portal request ' + path);
+    });
+    const mountPortal = async () => {
+      const view = renderPortalHomeRoute(
+        buildTestDeps({ fetch: createFakeFetch().fetch }),
+        { id: 'one' },
+      );
+      dispose = view.dispose;
+      document.body.append(view.element);
+      await tick();
+      return view;
+    };
+    let view = await mountPortal();
+    const bubbles = () =>
+      Array.from(
+        view.element.querySelectorAll<HTMLElement>(
+          '[data-testid="portal-chat-msg"]',
+        ),
+      );
+    for (let index = 0; index < 2; index += 1) {
+      const input = view.element.querySelector<HTMLInputElement>(
+        '[data-testid="portal-chat-input"]',
+      )!;
+      input.value = payload;
+      input.dispatchEvent(new Event('input'));
+      input.form?.dispatchEvent(new Event('submit', { cancelable: true }));
+      await tick();
+    }
+    const ids = (await store.listOutbox('one'))
+      .filter((item) => item.senderId === 'consumer:test')
+      .map((item) => item.clientId);
+    expect(new Set(ids).size).toBe(2);
+    expect(bubbles()).toHaveLength(2);
+    view.element
+      .querySelector<HTMLButtonElement>('[data-testid="portal-room-two"]')
+      ?.click();
+    await tick();
+    expect(
+      bubbles().map((bubble) => bubble.querySelector('span')?.textContent),
+    ).toEqual(['Other provider draft']);
+    view.dispose();
+    view.element.remove();
+    view = await mountPortal();
+    expect(bubbles()).toHaveLength(2);
+    expect(
+      bubbles().every((bubble) =>
+        /Queued|Waiting to retry/.test(bubble.textContent ?? ''),
+      ),
+    ).toBe(true);
+    const engine = engines.at(-1)!;
+    permitted.add(ids[0]!);
+    await engine.drainOutbox();
+    await tick();
+    expect(bubbles()).toHaveLength(2);
+    expect(
+      bubbles().filter((bubble) =>
+        bubble.querySelector('small')?.textContent?.includes('Sent'),
+      ),
+    ).toHaveLength(1);
+    permitted.add(ids[1]!);
+    await engine.drainOutbox();
+    await tick();
+    expect(
+      bubbles().filter((bubble) =>
+        bubble.querySelector('small')?.textContent?.includes('Sent'),
+      ),
+    ).toHaveLength(2);
+    expect([...receipts.keys()]).toEqual(ids);
+    expect(
+      (await store.listOutbox('one')).map((item) => item.clientId),
+    ).toEqual(['foreign', 'legacy']);
   });
 
   async function enrollCustomer(status: number) {

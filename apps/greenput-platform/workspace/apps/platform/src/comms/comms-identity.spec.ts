@@ -118,16 +118,20 @@ describe('CommsSyncEngine (offline outbox, Background Sync & online fallback)', 
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     const queued = await engine.enqueueMessage('Queued while offline');
     expect(isUuidV7(queued.clientId)).toBe(true);
-    expect(registeredTags).toContain(DRAIN_OUTBOX_SYNC_TAG);
+    // A durable write can complete before serviceWorker.ready resolves.
+    await vi.waitFor(() =>
+      expect(registeredTags).toContain(DRAIN_OUTBOX_SYNC_TAG),
+    );
     expect(await store.listOutbox('room-offline')).toHaveLength(1);
 
     // Simulate network coming back online (Safari/Firefox fallback)
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
     window.dispatchEvent(new Event('online'));
-    await new Promise((r) => setTimeout(r, 20));
+    await vi.waitFor(async () =>
+      expect(await store.listOutbox('room-offline')).toHaveLength(0),
+    );
 
     expect(postedClientIds).toEqual([queued.clientId]);
-    expect(await store.listOutbox('room-offline')).toHaveLength(0);
     expect(await store.getLastSeenSeq('room-offline')).toBe(1);
     const stored = await store.getAllRoomEvents('room-offline');
     expect(stored).toHaveLength(1);
@@ -138,7 +142,11 @@ describe('CommsSyncEngine (offline outbox, Background Sync & online fallback)', 
 
   it('replays missed events in order via GET /api/comms/sync?after={lastSeenSeq}', async () => {
     const store = new MemoryCommsStore();
-    await store.setLastSeenSeq('room-delta', 5);
+    // Neither an out-of-order room event nor another user advances this replay.
+    const scope = 'sync:/api/comms:u1:room-delta';
+    await store.setLastSeenSeq('room-delta', 9);
+    await store.setLastSeenSeq('sync:/api/comms:u2:room-delta', 11);
+    await store.setLastSeenSeq(scope, 5);
 
     const requestedUrls: string[] = [];
     const fakeFetch: typeof fetch = vi.fn(async (input) => {
@@ -193,7 +201,10 @@ describe('CommsSyncEngine (offline outbox, Background Sync & online fallback)', 
     const caught = await engine.catchUp();
     expect(caught.map((e) => e.seq)).toEqual([6, 7]);
     expect(requestedUrls.some((u) => u.includes('after=5'))).toBe(true);
-    expect(await store.getLastSeenSeq('room-delta')).toBe(7);
+    expect(await store.getLastSeenSeq(scope)).toBe(7);
+    expect(await store.getLastSeenSeq('sync:/api/comms:u2:room-delta')).toBe(
+      11,
+    );
 
     engine.dispose();
   });

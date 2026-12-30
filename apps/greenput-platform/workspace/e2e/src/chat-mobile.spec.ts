@@ -83,6 +83,7 @@ async function geometry(page: Page) {
     const composer = rect('[data-bn-chat-input]');
     const status = rect('[data-bn-status-pill]');
     const transport = rect('[data-bn-transport-pill]');
+    const hasQueue = transport.width > 0;
     const header = rect('[data-bn-chat-header]');
     const stream = rect('[data-bn-chat-messages]');
     const field = rect('[data-testid="chat-input"]');
@@ -111,7 +112,7 @@ async function geometry(page: Page) {
     };
     return {
       header: header.height,
-      sameRow: Math.abs(status.top - transport.top) <= 1,
+      sameRow: !hasQueue || Math.abs(status.top - transport.top) <= 1,
       noOverflow:
         document.documentElement.scrollWidth <= innerWidth + 1 &&
         transport.right <= innerWidth + 1 &&
@@ -135,7 +136,7 @@ async function geometry(page: Page) {
             startCall.bottom <= sidebar.bottom + 1),
       contrast: Math.min(
         contrast('[data-bn-status-pill]'),
-        contrast('[data-bn-transport-pill]'),
+        hasQueue ? contrast('[data-bn-transport-pill]') : Infinity,
       ),
     };
   });
@@ -160,7 +161,7 @@ for (const width of [320, 390, 768, 1440])
       await page.goto(`/chat/${room.id}`);
       await expect(page.getByTestId('chat-heading')).toHaveText(room.name);
       await expect(page.locator('[data-bn-status-pill]')).toHaveText(
-        'Connected',
+        'Live updates',
       );
       await expect(
         page.getByText('Synthetic message 13:', { exact: false }),
@@ -179,11 +180,20 @@ for (const width of [320, 390, 768, 1440])
       await page.getByTestId('chat-input').fill('Synthetic queued message');
       await page.getByTestId('chat-input').press('Enter');
       await expect(page.getByTestId('chat-transport-status')).toContainText(
-        '1 queued',
+        '1 message queued',
       );
       await expect(
         page.getByText('Synthetic queued message', { exact: true }),
       ).toBeVisible();
+      if (width === 390 && colorScheme === 'light') {
+        await page.reload();
+        const queued = page
+          .locator('[data-bn-chat-msg]')
+          .filter({ hasText: 'Synthetic queued message' });
+        await expect(queued).toBeVisible();
+        await expect(queued).toContainText(/Queued|Waiting to retry/);
+        await expect(queued).toHaveCount(1);
+      }
       const after = await geometry(page);
       expect(after).toMatchObject({
         sameRow: true,

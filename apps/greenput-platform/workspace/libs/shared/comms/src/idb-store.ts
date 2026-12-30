@@ -14,6 +14,23 @@
 
 import type { CommsEvent, OutboxItem, SyncMetaRecord } from './types.js';
 
+export function confirmsOutboxItem(
+  event: CommsEvent,
+  item: OutboxItem,
+): boolean {
+  return (
+    Number.isSafeInteger(event.seq) &&
+    event.seq > 0 &&
+    typeof event.id === 'string' &&
+    event.id.length > 0 &&
+    event.roomId === item.roomId &&
+    event.clientId === item.clientId &&
+    (item.senderId === undefined || event.senderId === item.senderId) &&
+    event.eventType === item.eventType &&
+    event.payload === item.payload
+  );
+}
+
 export const COMMS_DB_NAME = 'greenput-comms-v1';
 export const COMMS_DB_VERSION = 1;
 
@@ -24,7 +41,7 @@ export interface CommsStore {
   enqueueOutbox(item: OutboxItem): Promise<void>;
   listOutbox(roomId?: string): Promise<OutboxItem[]>;
   removeOutbox(clientId: string): Promise<void>;
-  incrementOutboxAttempt(clientId: string): Promise<void>;
+  incrementOutboxAttempt(clientId: string, failed?: boolean): Promise<void>;
   getLastSeenSeq(scopeKey: string): Promise<number>;
   setLastSeenSeq(scopeKey: string, seq: number): Promise<void>;
   close(): void;
@@ -112,7 +129,10 @@ export class CommsIdbStore implements CommsStore {
     for (const ev of events) {
       eventStore.put(ev);
       if (ev.clientId) {
-        outboxStore.delete(ev.clientId);
+        const pending = (await reqToPromise(outboxStore.get(ev.clientId))) as
+          OutboxItem | undefined;
+        if (pending && confirmsOutboxItem(ev, pending))
+          outboxStore.delete(ev.clientId);
       }
       const prev = maxByRoom.get(ev.roomId) ?? 0;
       if (ev.seq > prev) maxByRoom.set(ev.roomId, ev.seq);
@@ -192,14 +212,17 @@ export class CommsIdbStore implements CommsStore {
     await txDone(tx);
   }
 
-  async incrementOutboxAttempt(clientId: string): Promise<void> {
+  async incrementOutboxAttempt(
+    clientId: string,
+    failed?: boolean,
+  ): Promise<void> {
     const db = await this.open();
     const tx = db.transaction('outbox', 'readwrite');
     const store = tx.objectStore('outbox');
     const existing = (await reqToPromise(store.get(clientId))) as
       OutboxItem | undefined;
     if (existing) {
-      store.put({ ...existing, attempts: existing.attempts + 1 });
+      store.put({ ...existing, attempts: existing.attempts + 1, failed });
     }
     await txDone(tx);
   }
@@ -246,7 +269,9 @@ export class MemoryCommsStore implements CommsStore {
   async putEvents(events: readonly CommsEvent[]): Promise<void> {
     for (const ev of events) {
       this.events.set(`${ev.roomId}:${ev.seq}`, ev);
-      this.outbox.delete(ev.clientId);
+      const pending = this.outbox.get(ev.clientId);
+      if (pending && confirmsOutboxItem(ev, pending))
+        this.outbox.delete(ev.clientId);
       const prevRoom = this.meta.get(metaKey(ev.roomId)) ?? 0;
       if (ev.seq > prevRoom) this.meta.set(metaKey(ev.roomId), ev.seq);
       const prevGlobal = this.meta.get(metaKey('global')) ?? 0;
@@ -283,12 +308,16 @@ export class MemoryCommsStore implements CommsStore {
     this.outbox.delete(clientId);
   }
 
-  async incrementOutboxAttempt(clientId: string): Promise<void> {
+  async incrementOutboxAttempt(
+    clientId: string,
+    failed?: boolean,
+  ): Promise<void> {
     const existing = this.outbox.get(clientId);
     if (existing) {
       this.outbox.set(clientId, {
         ...existing,
         attempts: existing.attempts + 1,
+        failed,
       });
     }
   }
