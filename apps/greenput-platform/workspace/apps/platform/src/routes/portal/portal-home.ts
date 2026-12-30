@@ -48,6 +48,7 @@ interface PortalRoom {
 interface PortalSummaryRow {
   readonly id: string;
   readonly title?: string;
+  readonly workspaceId?: string;
   readonly status?: string;
   readonly total?: number;
   readonly job_number?: string;
@@ -403,7 +404,7 @@ export function renderPortalHomeRoute(
   // ── Center: Live WebRTC / Offline-First Chat ───────────────────
   const chatHeading = el(
     'h1',
-    { 'data-testid': 'portal-chat-heading' },
+    { tabindex: '-1', 'data-testid': 'portal-chat-heading' },
     'Messages',
   );
   const transportPill = el(
@@ -523,6 +524,20 @@ export function renderPortalHomeRoute(
     ),
   );
 
+  function selectRoom(room: PortalRoom): void {
+    const me = identity.peek();
+    if (!me || !root.isConnected || !rooms.peek().includes(room)) return;
+    if (activeRoom.peek()?.id === room.id) return;
+    messages.set([]);
+    activeRoom.set(room);
+    startComms(room, me);
+  }
+
+  function messageProvider(room: PortalRoom): void {
+    selectRoom(room);
+    chatHeading.focus();
+  }
+
   function senderIdentifier(me: PortalIdentity | null): string {
     if (!me) return '';
     return me.isGlobal ? `consumer:${me.id}` : `customer:${me.id}`;
@@ -605,15 +620,8 @@ export function renderPortalHomeRoute(
             'data-testid': `portal-room-${room.id}`,
           },
           el('strong', {}, room.providerName ?? room.name),
-          el('small', {}, `Room ${room.id.slice(0, 8)}`),
         );
-        btn.addEventListener('click', () => {
-          const me = identity();
-          if (!me || activeRoom()?.id === room.id) return;
-          messages.set([]);
-          activeRoom.set(room);
-          startComms(room, me);
-        });
+        btn.addEventListener('click', () => selectRoom(room));
         roomsList.append(el('li', {}, btn));
       }
     }).dispose,
@@ -686,7 +694,14 @@ export function renderPortalHomeRoute(
       });
     }).dispose,
     effect(() => {
-      renderSummaryList(jobsList, jobs(), 'jobs', 'No scheduled jobs yet.');
+      renderSummaryList(
+        jobsList,
+        jobs(),
+        'jobs',
+        'No scheduled jobs yet.',
+        rooms(),
+        messageProvider,
+      );
     }).dispose,
     effect(() => {
       renderSummaryList(
@@ -694,6 +709,8 @@ export function renderPortalHomeRoute(
         estimates(),
         'estimates',
         'No estimates yet.',
+        rooms(),
+        messageProvider,
       );
     }).dispose,
     effect(() => {
@@ -702,6 +719,8 @@ export function renderPortalHomeRoute(
         invoices(),
         'invoices',
         'No invoices yet.',
+        rooms(),
+        messageProvider,
       );
     }).dispose,
   );
@@ -994,6 +1013,8 @@ function renderSummaryList(
   rows: PortalList<PortalSummaryRow>,
   kind: SummaryKind,
   emptyText: string,
+  rooms: readonly PortalRoom[],
+  onMessageProvider: (room: PortalRoom) => void,
 ): void {
   clear(target);
   if (typeof rows === 'string' || rows.length === 0) {
@@ -1015,7 +1036,7 @@ function renderSummaryList(
     const dates: [string, string | null | undefined][] =
       kind === 'jobs'
         ? [
-            ['Appointment', row.scheduled_start],
+            ['Appointment starts', row.scheduled_start],
             ['Scheduled end', row.scheduled_end],
           ]
         : kind === 'estimates'
@@ -1035,6 +1056,30 @@ function renderSummaryList(
       typeof row.total === 'number' && Number.isFinite(row.total)
         ? formatCurrency(row.total, { cents: true })
         : null;
+
+    // Match session-scoped lists by workspace, never by display name or record ID.
+    const providerRooms = row.workspaceId
+      ? rooms.filter((room) => room.workspaceId === row.workspaceId)
+      : [];
+    const room = providerRooms.length === 1 ? providerRooms[0] : undefined;
+    const messageProvider = room
+      ? el(
+          'button',
+          {
+            type: 'button',
+            'data-bn-button': '',
+            'data-bn-variant': 'secondary',
+            'aria-label': `Message provider about ${reference ?? title}`,
+          },
+          'Message provider',
+        )
+      : null;
+    if (messageProvider && room) {
+      messageProvider.addEventListener('click', () => {
+        if (messageProvider.isConnected) onMessageProvider(room);
+      });
+    }
+
     target.append(
       el(
         'li',
@@ -1046,7 +1091,7 @@ function renderSummaryList(
           'div',
           { 'data-gp-portal-summary-meta': '' },
           status ? el('span', {}, status) : null,
-          amount ? el('strong', {}, amount) : null,
+          amount ? el('strong', {}, `Total: ${amount}`) : null,
         ),
         ...dates.flatMap(([label, value]) => {
           const formatted = dateLabel(value);
@@ -1061,6 +1106,7 @@ function renderSummaryList(
               ]
             : [];
         }),
+        messageProvider,
       ),
     );
   }
