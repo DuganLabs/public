@@ -15,18 +15,30 @@
    time zone. Use no production cookies, credentials, customer records,
    provider calls, mail/SMS sends or payments.
 
-| Surface                   | Source and fixture                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Business portal           | `/dashboard`, `/jobs`, `/jobs?view=calendar&week=YYYY-MM-DD`, `/leads` (list or pipeline), `/customers/:id`, `/estimates`, `/jobs/:id`, and `/settings`. Use the app's normal `{ data, meta? }` wire shape with an authenticated owner, one workspace, linked jobs, customers and estimates, and a dated calendar.                                             |
+| Surface                   | Source and fixture                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Business portal           | `/dashboard`, `/jobs`, `/jobs?view=calendar&week=YYYY-MM-DD`, `/leads` (list or pipeline), `/customers/:id`, `/estimates`, `/jobs/:id`, and `/settings`. Use the app's normal `{ data, meta? }` wire shape with an authenticated owner, one workspace, linked jobs, customers and estimates, and a dated calendar.                                                      |
 | Customer portal           | `/portal` uses a separate customer session. Mock `/api/portal/me` with `{ data: { consumer } }` and rooms, jobs, estimates and invoices with `{ data: [...] }`. Match the provider room to the records by `workspaceId`. Include a scheduled appointment, a sent estimate, a paid invoice and seeded conversation events. Render `customer-portal.webp` from this view. |
-| Invoice                   | `/api/jobs/:id/invoice` or the shared [`generateInvoiceHtml`](../../libs/shared/documents/src/invoice.ts) renderer. Use two or three line items, exact integer cents and matching totals. Capture the document and its print affordance.                                                                                                                       |
-| Signup confirmation email | [`brandedVerificationEmail`](../../../../../libs/greenput/src/email-template.js) renders the tenant website signup template. Pass a synthetic brand, six-digit code and example link. Capture the returned HTML in the browser as a template preview.                                                                                                          |
+| Invoice                   | `/api/jobs/:id/invoice` or the shared [`generateInvoiceHtml`](../../libs/shared/documents/src/invoice.ts) renderer. Use two or three line items, exact integer cents and matching totals. Capture the document and its print affordance.                                                                                                                                |
+| Signup confirmation email | [`brandedVerificationEmail`](../../../../../libs/greenput/src/email-template.js) renders the tenant website signup template. Pass a synthetic brand, six-digit code and example link. Capture the returned HTML in the browser as a template preview.                                                                                                                   |
 
 The signup template is for a tenant website, separate from customer portal
 access and invoice delivery. Keep marketing labels and alt text consistent
 with the flow visible in the capture. Keep mock HTML and fixtures local.
 Record the revision, route, viewport and theme, then copy only reviewed
 WebPs into marketing assets.
+
+## Current capture sources
+
+- Business desktop uses Alder Electric at 1280 × 800 on `9e5f499d7394f8d7a75e442ca9e6428a3f4dfa3a`.
+  The light tiles show Today, Jobs, Leads, a customer and the weekly calendar.
+  The Business hero pairs dark Today with light Jobs on the compact 390 × 844
+  mobile shell from `a9e9cf90c181f7416f0ec53e9b10c3190de62f64`.
+- Customer uses Cedar & Circuit Electric on `/portal` at `9e5f499d7394f8d7a75e442ca9e6428a3f4dfa3a`.
+  The light 1600 × 1000 desktop and dark 390 × 852 phone use the same sample job.
+- The Northline Electric invoice and signup email use the renderers in the
+  table at `955036eb42f116b59e96f8e02a137776dc89c1a4` in light mode at 1600 × 1000.
+  Check both at 390 × 844 before publishing a replacement.
 
 ## Hero exports
 

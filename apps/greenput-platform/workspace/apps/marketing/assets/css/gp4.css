@@ -2360,7 +2360,7 @@
       inset-inline: var(--space-scale-16);
       inset-block-end: var(--space-inset-bar-edge);
       padding-block: var(--space-scale-16);
-      padding-inline: var(--space-scale-16);
+      padding-inline: var(--space-scale-8);
       background-color: var(--color-bkg-raised);
       border: var(--size-border-thin) solid var(--color-border-default);
       border-radius: var(--size-radius-card);

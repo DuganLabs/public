@@ -9,7 +9,7 @@ const greenput = {
   photos,
   showcase: {
     category: 'Coming soon',
-    hero: { src: '/_bn/media/business-5193b6acb7b4203e.webp', alt: 'Sample workday with scheduled visits on the dashboard and job details on a phone' },
+    hero: { src: '/_bn/media/business-e9a9c90403280526.webp', alt: 'Sample workday with scheduled visits on the dashboard and job details on a phone' },
     icons: ['inbox', 'calendar', 'card'],
     feature: {
       src: '/_bn/media/customer-1e4cc9eb95e46f32.webp', alt: 'Sample conversation with an electrician alongside a visit, an estimate and an invoice',
