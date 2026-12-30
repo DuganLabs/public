@@ -1,25 +1,17 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { join, resolve } from 'node:path';
 import { createSqliteD1, type SqliteD1 } from '@greenput/shared/testing';
-// By relative path, as intake-routes.spec.ts does: the seed loader reads
-// seeds/pricing/ with node:fs and is kept out of the barrel. Read-only use.
 import { loadFlattenedSeed } from '../../../libs/shared/pricing/src/seed-loader';
 import handler from './index.js';
 import type { Env } from './env.js';
-import { flowForService } from './service-flow';
-
-/**
- * Warren's report (2026-11-01): starting a quote from the Services page made
- * him pick the same service twice — once on the card, then again on the
- * /quote picker. A service card that maps to a published flow now starts that
- * flow in one click, landing on its first real question. /quote with no
- * service still shows the picker.
- */
 
 const ROOT = resolve(__dirname, '../../..');
 const SEED_DIR = join(ROOT, 'seeds', 'pricing');
 const { rateCard, machines } = loadFlattenedSeed(SEED_DIR);
-const q = (v: string) => `'${v.replace(/'/g, "''")}'`;
+const workspace = '00000000-0000-4000-8000-000000000001';
+const publicSlugs = ['ev-charger-install', 'panel-service-upgrade'];
+const ev = machines.find((machine) => machine.slug === publicSlugs[0])!;
+const q = (value: string) => "'" + value.replace(/'/g, "''") + "'";
 
 let sqlite: SqliteD1;
 let env: Env;
@@ -31,14 +23,38 @@ beforeEach(() => {
       resolve(ROOT, 'scripts/preview/seed.sql'),
     ],
     sql: [
-      `INSERT INTO rate_cards (id, workspace_id, name) VALUES ('rc', NULL, 'Greenput default');`,
-      `INSERT INTO rate_card_versions (id, rate_card_id, version_number, rates_json, status)
-         VALUES ('rcv', 'rc', 1, ${q(JSON.stringify(rateCard))}, 'published');`,
+      "UPDATE workspaces SET timezone='America/Chicago' WHERE id=" +
+        q(workspace),
+      "INSERT INTO workspace_availability (id,workspace_id,weekday,opens_at,closes_at,is_open) VALUES ('demo-open'," +
+        q(workspace) +
+        ",1,'08:00','17:00',1)",
+      "INSERT INTO rate_cards (id, workspace_id, name) VALUES ('rc'," +
+        q(workspace) +
+        ",'Published demo rates')",
+      "INSERT INTO rate_card_versions (id, rate_card_id, version_number, rates_json, status) VALUES ('rcv','rc',1," +
+        q(JSON.stringify(rateCard)) +
+        ",'published')",
       ...machines.flatMap((m, i) => [
-        `INSERT INTO pricing_fsms (id, workspace_id, slug, vertical, name, description, current_version_id)
-           VALUES ('fsm${i}', NULL, ${q(m.slug)}, ${q(m.vertical)}, ${q(m.name)}, '', 'fsmv${i}');`,
-        `INSERT INTO pricing_fsm_versions (id, fsm_id, version_number, graph_json, status)
-           VALUES ('fsmv${i}', 'fsm${i}', 1, ${q(JSON.stringify(m))}, 'published');`,
+        'INSERT INTO pricing_fsms (id,workspace_id,slug,vertical,name,description,current_version_id) VALUES (' +
+          [
+            q('fsm' + i),
+            publicSlugs.includes(m.slug) ? q(workspace) : 'NULL',
+            q(m.slug),
+            q(m.vertical),
+            q(m.name),
+            "''",
+            q('fsmv' + i),
+          ].join(',') +
+          ')',
+        'INSERT INTO pricing_fsm_versions (id,fsm_id,version_number,graph_json,status) VALUES (' +
+          [
+            q('fsmv' + i),
+            q('fsm' + i),
+            '1',
+            q(JSON.stringify(m)),
+            "'published'",
+          ].join(',') +
+          ')',
       ]),
     ],
   });
@@ -46,104 +62,161 @@ beforeEach(() => {
 });
 afterEach(() => sqlite.close());
 
+const host = 'https://demo.greenput.com';
 const fetchPage = (url: string, init?: RequestInit) =>
   handler.fetch(new Request(url, { redirect: 'manual', ...init }), env);
-
-/** The card on /services whose heading is `name`. */
-function cardFor(html: string, name: string): string {
-  const cards = html.split('<li data-bn="bn-info-card">').slice(1);
-  const card = cards.find((c) => c.startsWith(`<h2>${name}</h2>`));
-  if (!card) throw new Error(`no service card "${name}"`);
-  return card.slice(0, card.indexOf('</li>'));
-}
-
 const sessions = () => sqlite.rows('pricing_quote_sessions');
+const start = (flow: string) =>
+  fetchPage(host + '/quote/start', {
+    method: 'POST',
+    body: new URLSearchParams({ flow }),
+  });
 
-describe('Services page → quote, one service pick', () => {
-  it('a mapped service starts its flow in one click and opens at the first real question', async () => {
-    const services = await fetchPage('https://demo.greenput.com/services');
+describe('the same published catalog drives the storefront and intake', () => {
+  it('starts the exact service from its card and opens at the first question', async () => {
+    const services = await fetchPage(host + '/services');
     expect(services.status).toBe(200);
-    const card = cardFor(await services.text(), 'EV Charger Installation');
+    const card = (await services.text())
+      .split('<li data-bn="bn-info-card">')
+      .find((part) => part.startsWith('<h2>' + ev.name + '</h2>'))
+      ?.split('</li>')[0];
     expect(card).toContain('<form method="post" action="/quote/start"');
     expect(card).toContain(
       '<input type="hidden" name="flow" value="ev-charger-install">',
     );
-    // Rendering the page is a GET: it must not have started anything.
     expect(sessions()).toHaveLength(0);
 
-    const fd = new FormData();
-    fd.set('flow', 'ev-charger-install');
-    const started = await fetchPage('https://demo.greenput.com/quote/start', {
-      method: 'POST',
-      body: fd,
-    });
+    const started = await start('ev-charger-install');
     expect(started.status).toBe(303);
     const location = started.headers.get('Location') ?? '';
     expect(location).toMatch(/^\/quote\/s\/[0-9a-f-]{36}$/);
     expect(sessions()).toHaveLength(1);
-
-    const first = await fetchPage(`https://demo.greenput.com${location}`);
+    const first = await fetchPage(host + location);
     expect(first.status).toBe(200);
-    const html = await first.text();
-    // A question screen, the first one — not the service picker again.
-    expect(html).toContain('name="stateId"');
-    expect(html).toContain('Question 1 of about');
-    expect(html).not.toContain('Get a real price');
-    expect(html).not.toContain('name="flow"');
+    expect(await first.text()).toContain('name="stateId"');
   });
 
-  it('a service with no matching flow still goes to the picker', async () => {
-    const html = await (
-      await fetchPage('https://demo.greenput.com/services')
-    ).text();
-    const card = cardFor(html, 'Ceiling Fan Installation');
-    expect(card).not.toContain('action="/quote/start"');
-    expect(card).toContain('href="/quote"');
-  });
-
-  it('/quote with no service shows the picker with every published flow', async () => {
-    const res = await fetchPage('https://demo.greenput.com/quote');
-    expect(res.status).toBe(200);
-    const html = await res.text();
-    expect(html).toContain('Get a real price');
-    expect(html.match(/action="\/quote\/start"/g)).toHaveLength(
-      machines.length,
+  it('offers only owned ready services across home, services, contact and structured data', async () => {
+    for (const path of ['/', '/services', '/contact']) {
+      const html = await (await fetchPage(host + path)).text();
+      expect(html).toContain(ev.name);
+      expect(html).not.toContain('Ceiling Fan Installation');
+      expect(html).not.toContain('ev_charger');
+      expect(html).not.toContain('full range');
+      const json =
+        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html);
+      expect(json).not.toBeNull();
+      const offers = JSON.parse(json?.[1] ?? '{}').makesOffer;
+      expect(offers).toHaveLength(publicSlugs.length);
+      expect(
+        offers.map(
+          (offer: { itemOffered: { name: string } }) => offer.itemOffered.name,
+        ),
+      ).toContain(ev.name);
+      if (path === '/contact') {
+        expect(html).toContain('<option value="ev-charger-install">');
+      }
+    }
+    const quote = await (await fetchPage(host + '/quote')).text();
+    expect(quote).toContain('Check pricing online');
+    expect(quote.match(/action="\/quote\/start"/g)).toHaveLength(
+      publicSlugs.length,
     );
     expect(sessions()).toHaveLength(0);
   });
-});
 
-describe('flowForService', () => {
-  const flows = machines.map((m) => ({
-    slug: m.slug,
-    name: m.name,
-    vertical: m.vertical,
-  }));
-  it.each([
-    ['EV Charger Installation', 'ev-charger-install'],
-    ['ev_charger', 'ev-charger-install'],
-    ['ev-charger-install', 'ev-charger-install'],
-    ['Tesla Wall Connector install', 'ev-charger-install'],
-    ['Panel Upgrade', 'panel-service-upgrade'],
-    ['Outlet & Switch Installation', 'circuit-outlet-addition'],
-    ['Whole-home surge protection', 'whole-home-surge-protection'],
-  ])('maps %s to %s', (service, slug) => {
-    expect(flowForService(service, flows)?.slug).toBe(slug);
+  it('uses the same number of D1 reads with one service or two', async () => {
+    const reads = vi.spyOn(env.DB, 'prepare');
+    try {
+      const populated = await fetchPage(host + '/services');
+      expect(
+        (await populated.text()).match(/action="\/quote\/start"/g),
+      ).toHaveLength(2);
+      const count = reads.mock.calls.length;
+      reads.mockClear();
+      sqlite.raw.exec(
+        "UPDATE pricing_fsms SET current_version_id=NULL WHERE slug='panel-service-upgrade'",
+      );
+      const reduced = await fetchPage(host + '/services');
+      expect(
+        (await reduced.text()).match(/action="\/quote\/start"/g),
+      ).toHaveLength(1);
+      expect(reads.mock.calls).toHaveLength(count);
+    } finally {
+      reads.mockRestore();
+    }
   });
-  it.each([
-    'Ceiling Fan Installation',
-    'Generator Installation',
-    'Whole-Home Rewiring',
-  ])('leaves %s unmapped', (service) => {
-    expect(flowForService(service, flows)).toBeNull();
+
+  it('rejects global, historical and unknown selections without writes', async () => {
+    for (const flow of ['troubleshooting-callout', 'ev_charger', 'unknown']) {
+      expect((await start(flow)).status).toBe(404);
+    }
+    const contact = (serviceType: string) =>
+      fetchPage(host + '/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          firstName: 'Jane',
+          lastName: 'Smith',
+          email: 'jane@example.com',
+          serviceType,
+        }),
+      });
+    const inquiries = () =>
+      sqlite
+        .rows<{ source: string; service_type: string }>('leads')
+        .filter((row) => row.source === 'website');
+    for (const serviceType of [
+      'ev_charger',
+      'troubleshooting-callout',
+      ev.name,
+    ]) {
+      const refused = await contact(serviceType);
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({
+        error: { field: 'serviceType' },
+      });
+    }
+    expect(sessions()).toHaveLength(0);
+    expect(inquiries()).toHaveLength(0);
+    expect((await contact('ev-charger-install')).status).toBe(200);
+    expect(inquiries()[0]?.service_type).toBe(ev.vertical);
   });
-  it('never maps to a flow the tenant does not publish', () => {
-    expect(
-      flowForService(
-        'EV Charger Installation',
-        flows.filter((f) => f.vertical !== 'ev_charger'),
-      ),
-    ).toBeNull();
+
+  it('withholds a managed reservation and empties the list when booking readiness is lost', async () => {
+    sqlite.raw.exec(
+      'INSERT INTO rate_card_versions (id,rate_card_id,version_number,rates_json,status) ' +
+        "SELECT 'managed-rate',rate_card_id,2,rates_json,status FROM rate_card_versions WHERE id='rcv';" +
+        'INSERT INTO workspace_service_revisions (id,workspace_id,slug,revision,rate_card_version_id,definition_json) ' +
+        "SELECT current_version_id,workspace_id,slug,1,'managed-rate','{}' FROM pricing_fsms WHERE slug='ev-charger-install'",
+    );
+    const html = await (await fetchPage(host + '/services')).text();
+    expect(html).not.toContain(ev.name);
+    expect(html).toContain('panel-service-upgrade');
+    expect((await start('ev-charger-install')).status).toBe(404);
+
+    sqlite.raw.exec(
+      "UPDATE workspace_availability SET is_open=0 WHERE id='demo-open'",
+    );
+    const quoteResponse = await fetchPage(host + '/quote');
+    expect(quoteResponse.status).toBe(200);
+    const empty = await quoteResponse.text();
+    expect(empty).toContain('No online estimates yet');
+    expect(empty).toContain('<title>Ask about your job');
+    expect(empty).toContain(
+      '<h1 id="quote-heading" data-bn="bn-large-title">Ask about your job</h1>',
+    );
+    expect(empty).not.toContain('Get a price');
+    expect(empty).not.toContain('Instant price');
+    const icons = [
+      ...empty.matchAll(/<link rel="icon"[^>]+href="([^"]+)"/g),
+    ].map((match) => match[1]);
+    expect(icons).toEqual(['/favicon-gp-v1.ico', '/favicon-gp-v1.svg']);
+    expect(empty).not.toContain('action="/quote/start"');
+    const fallback = await (await fetchPage(host + '/services')).text();
+    expect(fallback).toContain('No services are listed yet');
+    expect(fallback).not.toContain('makesOffer');
+    expect(sessions()).toHaveLength(0);
   });
 });
 

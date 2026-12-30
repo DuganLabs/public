@@ -19,18 +19,8 @@ export interface HoursRow {
 
 export interface ServiceCard {
   name: string;
-  query: string;
-  /**
-   * The published quote flow this service maps to (service-flow.ts), or
-   * null. When set, the card starts that flow directly instead of sending
-   * the homeowner to the /quote picker to choose the same service again.
-   */
-  flow: string | null;
-}
-
-export interface QuoteCard {
-  name: string;
-  description: string;
+  slug: string;
+  description?: string;
 }
 
 export interface TenantChrome {
@@ -77,7 +67,6 @@ export interface TenantPages {
   hasHours: boolean;
   hours: readonly HoursRow[];
   serviceTypes: readonly ServiceCard[];
-  quoteFlows: readonly QuoteCard[];
   faqEntries: readonly { q: string; a: string }[];
   formStatus: string | null;
   formMessage: string;
@@ -261,7 +250,7 @@ export function homePage(p: TenantPages): string {
     ? `<img src="${esc(p.logoUrl)}" alt="${esc(p.workspaceName)} logo" width="200" height="80" data-bn="hero-logo">`
     : '';
   const actions = [
-    priceOrQuote(p, 'Get a price now', 'Get a free quote'),
+    priceOrQuote(p, 'Get a price now', 'Request a quote'),
     callButton(p),
   ]
     .filter(Boolean)
@@ -283,10 +272,11 @@ export function homePage(p: TenantPages): string {
     p.serviceTypes.length > 0
       ? `<section data-bn="bn-section" aria-labelledby="services-preview-heading"><div data-bn-column>
       <p data-bn="bn-kicker">What we do</p>
-      <h2 id="services-preview-heading" data-bn="bn-large-title">${esc(p.trade)} work, start to finish</h2>
+      <h2 id="services-preview-heading" data-bn="bn-large-title">Listed services</h2>
       <ul data-bn="bn-card-grid">${p.serviceTypes
         .map(
-          (svc) => `<li data-bn="bn-info-card"><h3>${esc(svc.name)}</h3></li>`,
+          (svc) =>
+            `<li data-bn="bn-info-card"><h3>${esc(svc.name)}</h3>${svc.description ? `<p>${esc(svc.description)}</p>` : ''}</li>`,
         )
         .join('')}</ul>
       ${button('See every service', '/services', 'bordered')}
@@ -295,33 +285,26 @@ export function homePage(p: TenantPages): string {
   const quotes = p.hasQuote
     ? `<section data-bn="bn-section" aria-labelledby="quote-promo-heading"><div data-bn-column>
       <p data-bn="bn-kicker">Price it yourself</p>
-      <h2 id="quote-promo-heading" data-bn="bn-large-title">A real price, without waiting on us</h2>
-      <p data-bn="bn-lead">Answer a few questions about the job and you get a price at the end — not a call-back, and not a number we move later. These are the jobs we can price this way today.</p>
-      <ul data-bn="bn-card-grid">${p.quoteFlows
-        .map(
-          (flow) =>
-            `<li data-bn="bn-info-card"><a href="/quote"><h3>${esc(flow.name)}</h3><p>${esc(flow.description)}</p></a></li>`,
-        )
-        .join('')}</ul>
+      <h2 id="quote-promo-heading" data-bn="bn-large-title">Check pricing online</h2>
+      <p data-bn="bn-lead">Answer a few questions to check whether your job qualifies for an online estimate.</p>
       ${button('Start a price', '/quote', 'prominent')}
     </div></section>`
     : '';
   const stepOne = p.hasQuote
-    ? `<li><h3>Price it yourself, or tell us</h3><p>Answer a few questions and this site prices the job on the spot. Would rather describe it in your own words? Send the form or ring us.</p></li>`
+    ? `<li><h3>Check pricing or describe your job</h3><p>Some listed jobs qualify for an online estimate. You can also send the business a message.</p></li>`
     : `<li><h3>Tell us what is going on</h3><p>Send the form or ring us. Describe the problem in your own words — you do not need the right word for it.</p></li>`;
   const ctaCopy = p.hasQuote
-    ? 'Price it here in about two minutes, or tell us about it and we will come back within one business day. No obligation either way, and no call-out charge for the quote.'
-    : 'Tell us about it and we will come back to you within one business day — no obligation, no call-out charge for the quote.';
+    ? 'Check whether your job qualifies for online pricing or send the business a message.'
+    : 'Tell us about the job and ask whether the business can help.';
   const ctaActions = p.hasQuote
     ? `${button('Get a price now', '/quote', 'prominent')}${button('Send us the details instead', '/contact', 'bordered')}${callButton(p)}`
-    : `${button('Get a free quote', '/contact', 'prominent')}${callButton(p)}`;
+    : `${button('Request a quote', '/contact', 'prominent')}${callButton(p)}`;
   return `${hero}
 <section data-bn="bn-section" aria-label="What you can count on"><div data-bn-column>
   <ul data-bn="bn-inset-list">
     ${licensed}
-    <li data-bn="bn-inset-row"><strong>Free written quotes</strong><span>A price before any work starts</span></li>
+    <li data-bn="bn-inset-row"><strong>Job inquiries</strong><span>Ask about scope, pricing and availability</span></li>
     <li data-bn="bn-inset-row"><strong>${esc(p.areaLabel)}</strong><span>${esc(p.areaDetail)}</span></li>
-    <li data-bn="bn-inset-row"><strong>A real reply</strong><span>Within one business day</span></li>
   </ul>
 </div></section>
 ${services}
@@ -331,8 +314,8 @@ ${quotes}
   <h2 id="how-heading" data-bn="bn-large-title">Three steps, no surprises</h2>
   <ol data-bn="bn-steps">
     ${stepOne}
-    <li><h3>We look and we quote</h3><p>We come out, work out what the job actually needs, and put a written price in front of you before anything starts.</p></li>
-    <li><h3>We book it and do it</h3><p>You get a date and a time window. We turn up, do the work, clear up after ourselves, and you pay the price you agreed.</p></li>
+    <li><h3>Confirm the scope</h3><p>Ask the business what it can offer for your address and what the work would cost.</p></li>
+    <li><h3>Ask about availability</h3><p>Agree a date and time with the business before arranging the work.</p></li>
   </ol>
 </div></section>
 <section data-bn="bn-section" aria-labelledby="quote-heading"><div data-bn-column>
@@ -347,20 +330,16 @@ export function servicesPage(p: TenantPages): string {
     p.serviceTypes.length > 0
       ? `<ul data-bn="bn-card-grid">${p.serviceTypes
           .map((svc) => {
-            const intro = `<h2>${esc(svc.name)}</h2><p>${esc(svc.name)}, quoted in writing before the work starts.</p>`;
+            const details = svc.description
+              ? `<p>${esc(svc.description)}</p>`
+              : '';
+            const intro = `<h2>${esc(svc.name)}</h2>${details}`;
             // One click into the first real question: a POST, because a
             // GET (crawlers, link previews) must never create a session.
-            if (p.hasQuote && svc.flow) {
-              return `<li data-bn="bn-info-card">${intro}<form method="post" action="/quote/start"><input type="hidden" name="flow" value="${esc(svc.flow)}">${renderBnButton('Price this now', { type: 'submit', variant: 'bordered', size: 'large' })}</form></li>`;
-            }
-            const href = p.hasQuote
-              ? '/quote'
-              : `/contact?service=${svc.query}`;
-            const label = p.hasQuote ? 'Price this now' : 'Ask about this';
-            return `<li data-bn="bn-info-card">${intro}${button(label, href, 'bordered')}</li>`;
+            return `<li data-bn="bn-info-card">${intro}<form method="post" action="/quote/start"><input type="hidden" name="flow" value="${esc(svc.slug)}">${renderBnButton('Price this now', { type: 'submit', variant: 'bordered', size: 'large' })}</form></li>`;
           })
           .join('')}</ul>`
-      : `<p>We cover the full range of ${esc(p.trade)} work. Tell us what you need and we will tell you straight whether we are the right people for it.</p>${priceOrQuote(p, 'Get a price', 'Get in touch')}`;
+      : `<p>No services are listed yet. Tell us about your job to ask what the business can offer.</p>${priceOrQuote(p, 'Get a price', 'Get in touch')}`;
   const licensed = p.license
     ? `<li data-bn="bn-info-card"><h3>Licensed</h3><p>Licence ${esc(p.license)}. Ask to see the paperwork any time.</p></li>`
     : '';
@@ -368,7 +347,7 @@ export function servicesPage(p: TenantPages): string {
     id: 'services',
     kicker: 'Services',
     headingHtml: `What ${esc(p.workspaceName)} does`,
-    lead: `${p.trade} work for homes${p.areaSuffix}. If what you need is not on the list, ask — it is usually still a yes.`,
+    lead: `Browse listed services or contact the business about your job.`,
   })}
 <section data-bn="bn-section"><div data-bn-column>${cards}</div></section>
 <section data-bn="bn-section" aria-labelledby="areas-heading"><div data-bn-column>
@@ -376,8 +355,7 @@ export function servicesPage(p: TenantPages): string {
   <h2 id="areas-heading" data-bn="bn-large-title">What you get either way</h2>
   <ul data-bn="bn-card-grid">
     ${licensed}
-    <li data-bn="bn-info-card"><h3>Free written quotes</h3><p>You see the price before anything starts. If the job changes on the day, we tell you before we carry on.</p></li>
-    <li data-bn="bn-info-card"><h3>We stand behind it</h3><p>If something we did is not right, tell us and we come back and put it right.</p></li>
+    <li data-bn="bn-info-card"><h3>Ask about your job</h3><p>Contact the business to confirm what it can offer, pricing and availability.</p></li>
   </ul>
 </div></section>`;
 }
@@ -401,7 +379,7 @@ export function aboutPage(p: TenantPages): string {
   <h2 data-bn="bn-large-title">Plain answers and work that lasts</h2>
   <p>We do ${esc(p.trade)} work on homes${esc(p.areaSuffix)}. Most of it is the unglamorous kind: the thing that stopped working, the bit of the house that was never done properly, the upgrade you have been putting off.</p>
   <p>We will tell you what the job actually needs — including when it needs less than you thought. You get a written price before anything starts, a time window we keep to, and a tidy house when we leave.</p>
-  ${button('Get a free quote', '/contact', 'prominent')}
+  ${button('Request a quote', '/contact', 'prominent')}
   <ul data-bn="bn-card-grid">
     <li data-bn="bn-info-card"><h3>Straight answers</h3><p>If it is not our kind of job, or not worth doing, we say so before you spend anything.</p></li>
     <li data-bn="bn-info-card"><h3>Written quotes</h3><p>A price on paper before the first tool comes out — and we stick to it.</p></li>
@@ -421,12 +399,12 @@ export function contactPage(p: TenantPages): string {
   const hidden = p.formMessage ? '' : ' hidden';
   const status = p.formStatus ? ` data-bn-status="${esc(p.formStatus)}"` : '';
   const options = p.serviceTypes
-    .map((svc) => `<option value="${esc(svc.name)}">${esc(svc.name)}</option>`)
+    .map((svc) => `<option value="${esc(svc.slug)}">${esc(svc.name)}</option>`)
     .join('');
   const nudge = p.hasQuote
     ? `<section data-bn="bn-section" aria-labelledby="quote-nudge-heading"><div data-bn-column>
       <h2 id="quote-nudge-heading" data-bn="bn-large-title">Want the price now?</h2>
-      <p>For the jobs we price instantly, answering a few questions gets you a real range in about two minutes — no waiting on a call-back. The form below is still here if you would rather just describe it.</p>
+      <p>Check whether a listed job qualifies for an online estimate. The form below is still here if you would rather just describe it.</p>
       ${button('Get a price', '/quote', 'prominent')}
     </div></section>`
     : '';
@@ -444,9 +422,9 @@ export function contactPage(p: TenantPages): string {
     : '';
   return `${renderPageHero({
     id: 'contact',
-    kicker: 'Free quote',
+    kicker: 'Request a quote',
     headingHtml: 'Tell us about the job',
-    lead: 'A few details is plenty. We will read it, work out what it needs, and come back to you within one business day.',
+    lead: 'Send a few details so the business can follow up about your job.',
   })}
 ${nudge}
 <section data-bn="bn-section"><div data-bn-column data-bn-narrow>
@@ -473,7 +451,7 @@ ${nudge}
     <h2>What happens next</h2>
     <ol data-bn="bn-steps">
       <li>We read it — a person, not a robot.</li>
-      <li>We come back within one business day, by whichever way you asked.</li>
+      <li>The business can follow up using the contact details you provide.</li>
       <li>If it needs a look, we book a time that suits you and quote in writing.</li>
     </ol>
     ${next}

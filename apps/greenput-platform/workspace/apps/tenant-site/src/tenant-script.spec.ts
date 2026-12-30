@@ -9,7 +9,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   renderTenantPage,
   tenantScript,
-  type ServiceType,
   type WorkspaceData,
 } from './render.js';
 
@@ -27,9 +26,9 @@ const WORKSPACE: WorkspaceData = {
   zip: '80202',
 };
 
-const SERVICES: ServiceType[] = [
-  { name: 'Outlet & Switch Installation', count: 1 },
-  { name: 'Panel Upgrade', count: 2 },
+const SERVICES: ServiceCard[] = [
+  { name: 'Outlet & Switch Installation', slug: 'outlet-and-switch' },
+  { name: 'Panel Upgrade', slug: 'panel-upgrade' },
 ];
 
 /**
@@ -39,7 +38,7 @@ const SERVICES: ServiceType[] = [
  */
 function loadContactPage(search = ''): void {
   window.history.replaceState(null, '', `/contact${search}`);
-  const html = renderTenantPage(WORKSPACE, '/contact', SERVICES, []);
+  const html = renderTenantPage(WORKSPACE, '/contact', SERVICES);
   const body = /<body[^>]*>([\s\S]*)<\/body>/.exec(html)?.[1] ?? '';
   expect(body).not.toBe('');
   document.body.innerHTML = body.replace(/<script[\s\S]*?<\/script>/g, '');
@@ -226,14 +225,14 @@ describe('the contact form submit (GP-043)', () => {
 });
 
 describe('the ?service= preselect (GP-044)', () => {
-  it('selects a service whose name carries an ampersand from the encoded link', () => {
-    loadContactPage('?service=Outlet%20%26%20Switch%20Installation');
-    expect(select().value).toBe('Outlet & Switch Installation');
+  it('selects the exact catalog slug even when the display name contains an ampersand', () => {
+    loadContactPage('?service=outlet-and-switch');
+    expect(select().value).toBe('outlet-and-switch');
   });
 
-  it('selects a plain name', () => {
+  it('does not guess a catalog slug from a name', () => {
     loadContactPage('?service=Panel%20Upgrade');
-    expect(select().value).toBe('Panel Upgrade');
+    expect(select().value).toBe('');
   });
 
   it('leaves the placeholder selected, not a blank, for a name the form does not offer', () => {

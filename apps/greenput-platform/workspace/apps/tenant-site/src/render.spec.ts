@@ -46,7 +46,7 @@ describe('phone display (GP-041)', () => {
   const PAGES = ['/', '/services', '/about', '/contact'] as const;
 
   it.each(PAGES)('%s shows the formatted number as text', (path) => {
-    const html = renderTenantPage(WORKSPACE, path, [], [], {
+    const html = renderTenantPage(WORKSPACE, path, [], {
       brandOrigin: BRAND_ORIGIN,
     });
     expect(html).toContain(DISPLAY);
@@ -56,7 +56,7 @@ describe('phone display (GP-041)', () => {
   });
 
   it('formats the nav, footer, hero and CTA text', () => {
-    const html = renderTenantPage(WORKSPACE, '/', [], [], {
+    const html = renderTenantPage(WORKSPACE, '/', [], {
       brandOrigin: BRAND_ORIGIN,
     });
     expect(html).toContain(`aria-label="Call Reed HVAC on ${DISPLAY}"`);
@@ -66,14 +66,14 @@ describe('phone display (GP-041)', () => {
   });
 
   it('formats the "rather talk?" line on the contact page', () => {
-    const html = renderTenantPage(WORKSPACE, '/contact', [], [], {
+    const html = renderTenantPage(WORKSPACE, '/contact', [], {
       brandOrigin: BRAND_ORIGIN,
     });
     expect(html).toContain(`<strong>Rather talk?</strong>${DISPLAY}</span>`);
   });
 
   it.each(PAGES)('%s keeps every tel: href on the E.164 value', (path) => {
-    const html = renderTenantPage(WORKSPACE, path, [], [], {
+    const html = renderTenantPage(WORKSPACE, path, [], {
       brandOrigin: BRAND_ORIGIN,
     });
     const hrefs = html.match(/href="tel:[^"]*"/g) ?? [];
@@ -84,7 +84,7 @@ describe('phone display (GP-041)', () => {
   });
 
   it('keeps the JSON-LD telephone on the E.164 value', () => {
-    const html = renderTenantPage(WORKSPACE, '/', [], [], {
+    const html = renderTenantPage(WORKSPACE, '/', [], {
       brandOrigin: BRAND_ORIGIN,
     });
     expect(html).toContain(`"telephone":"${E164}"`);
@@ -105,7 +105,7 @@ describe('phone display (GP-041)', () => {
   it('renders no phone at all for a workspace without one', () => {
     const silent: WorkspaceData = { ...WORKSPACE, phone: '' };
     for (const path of PAGES) {
-      const html = renderTenantPage(silent, path, [], [], {
+      const html = renderTenantPage(silent, path, [], {
         brandOrigin: BRAND_ORIGIN,
       });
       expect(html).not.toContain('tel:');
@@ -122,7 +122,7 @@ describe('phone display (GP-041)', () => {
 
   it('leaves a non-NANP number as stored rather than mangling it', () => {
     const uk: WorkspaceData = { ...WORKSPACE, phone: '+442079460958' };
-    const html = renderTenantPage(uk, '/', [], [], {
+    const html = renderTenantPage(uk, '/', [], {
       brandOrigin: BRAND_ORIGIN,
     });
     expect(html).toContain('href="tel:+442079460958"');
@@ -146,7 +146,7 @@ describe('renderTenantPage SEO surface', () => {
   });
 
   it('includes Open Graph and Twitter Card tags on the home page', () => {
-    const html = renderTenantPage(WORKSPACE, '/', [], [], {
+    const html = renderTenantPage(WORKSPACE, '/', [], {
       brandOrigin: BRAND_ORIGIN,
     });
     expect(html).toMatch(/<meta property="og:site_name" content="Reed HVAC">/);
@@ -197,18 +197,12 @@ describe('renderTenantPage SEO surface', () => {
     // the first pointed a 1200x630 social slot at a square logo. Both are
     // replaced by the card, which is the right shape and carries the business
     // name whether or not a logo was ever uploaded.
-    const withLogo = renderTenantPage(WORKSPACE, '/', [], [], {
+    const withLogo = renderTenantPage(WORKSPACE, '/', [], {
       brandOrigin: BRAND_ORIGIN,
     });
-    const noLogo = renderTenantPage(
-      { ...WORKSPACE, logo_url: null },
-      '/',
-      [],
-      [],
-      {
-        brandOrigin: BRAND_ORIGIN,
-      },
-    );
+    const noLogo = renderTenantPage({ ...WORKSPACE, logo_url: null }, '/', [], {
+      brandOrigin: BRAND_ORIGIN,
+    });
     for (const html of [withLogo, noLogo]) {
       expect(html).toMatch(
         /<meta property="og:image" content="https:\/\/brand\.greenput\.com\/reed-hvac\/[0-9a-f]{8}\/card\.png">/,
@@ -270,7 +264,7 @@ describe('renderTenantPage SEO surface', () => {
   });
 
   it('never puts the phone number in a share tag', () => {
-    const html = renderTenantPage(WORKSPACE, '/', [], [], {
+    const html = renderTenantPage(WORKSPACE, '/', [], {
       brandOrigin: BRAND_ORIGIN,
     });
     const shareTags = html.match(
@@ -285,8 +279,8 @@ describe('renderTenantPage SEO surface', () => {
 
   it('renders the JSON-LD payload as parsed JSON, not a raw {{ placeholder }}', () => {
     const html = renderTenantPage(WORKSPACE, '/', [
-      { name: 'AC repair', count: 3 },
-      { name: 'Furnace install', count: 1 },
+      { name: 'AC repair', slug: 'ac-repair' },
+      { name: 'Furnace install', slug: 'furnace-install' },
     ]);
     expect(html).not.toContain('{{ structuredData }}');
     expect(html).not.toContain('<!--__STRUCTURED_DATA__-->');
@@ -359,7 +353,7 @@ describe('renderTenantPage SEO surface', () => {
 
   it('inserts the rendered page body as markup, not escaped text', () => {
     const html = renderTenantPage(WORKSPACE, '/services', [
-      { name: 'AC repair', count: 3 },
+      { name: 'AC repair', slug: 'ac-repair' },
     ]);
     expect(html).toContain('<main id="main-content">');
     expect(html).toContain('data-bn="bn-card-grid"');
@@ -369,7 +363,7 @@ describe('renderTenantPage SEO surface', () => {
 
   it('neutralises markup in service names', () => {
     const html = renderTenantPage(WORKSPACE, '/', [
-      { name: '<script>alert(1)</script>', count: 1 },
+      { name: '<script>alert(1)</script>', slug: 'fixture' },
     ]);
     expect(html).not.toContain('<script>alert(1)</script>');
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
@@ -416,14 +410,14 @@ describe('renderTenantPage 404 fallback', () => {
       description: 'A Level 2 charger.',
       vertical: 'ev_charger',
     };
-    const priced = renderTenantPage(WORKSPACE, '/nothing-here', [], [flow]);
+    const priced = renderTenantPage(WORKSPACE, '/nothing-here', [flow]);
     expect(priced).toContain('href="/"');
     expect(priced).toContain('data-bn="bn-button"');
     expect(priced).toContain('href="/quote"');
     expect(priced).toContain('>Get a price<');
     expect(priced).not.toContain('>Get a quote<');
 
-    const unpriced = renderTenantPage(WORKSPACE, '/nothing-here', [], []);
+    const unpriced = renderTenantPage(WORKSPACE, '/nothing-here', []);
     expect(unpriced).toContain('data-bn="bn-button"');
     expect(unpriced).toContain('href="/contact"');
     expect(unpriced).not.toContain('href="/quote"');
@@ -434,10 +428,10 @@ describe('renderTenantPage 404 fallback', () => {
     expect(isKnownTenantPath('/proposal')).toBe(true);
     expect(isKnownTenantPath('/invoice')).toBe(true);
     expect(isKnownTenantPath('/nothing-here')).toBe(false);
-    expect(renderTenantPage(WORKSPACE, '/proposal', [], [])).toContain(
+    expect(renderTenantPage(WORKSPACE, '/proposal', [])).toContain(
       'Open the proposal link',
     );
-    expect(renderTenantPage(WORKSPACE, '/invoice', [], [])).toContain(
+    expect(renderTenantPage(WORKSPACE, '/invoice', [])).toContain(
       'Open the invoice link',
     );
   });
@@ -673,19 +667,17 @@ describe('the instant-price funnel', () => {
   const PAGES = ['/', '/services', '/contact', '/about'];
 
   it.each(PAGES)('links to /quote from %s when flows are published', (path) => {
-    expect(renderTenantPage(WORKSPACE, path, [], FLOWS)).toContain(
-      'href="/quote"',
-    );
+    expect(renderTenantPage(WORKSPACE, path, FLOWS)).toContain('href="/quote"');
   });
 
   it.each(PAGES)('links nowhere near /quote from %s with none', (path) => {
-    expect(renderTenantPage(WORKSPACE, path, [], [])).not.toContain(
+    expect(renderTenantPage(WORKSPACE, path, [])).not.toContain(
       'href="/quote"',
     );
   });
 
   it("makes the nav's primary action the price, not the contact form", () => {
-    const html = renderTenantPage(WORKSPACE, '/', [], FLOWS);
+    const html = renderTenantPage(WORKSPACE, '/', FLOWS);
     expect(html).toContain(
       '<a href="/quote" data-bn="nav-cta-link">Get a price</a>',
     );
@@ -695,16 +687,16 @@ describe('the instant-price funnel', () => {
   });
 
   it('keeps the old contact CTA for a tenant with nothing to price', () => {
-    const html = renderTenantPage(WORKSPACE, '/', [], []);
+    const html = renderTenantPage(WORKSPACE, '/', []);
     expect(html).toContain(
       '<a href="/contact" data-bn="nav-cta-link">Get a quote</a>',
     );
     expect(html).not.toContain('Get a price');
   });
 
-  it('names what it can price on the home page', () => {
-    const html = renderTenantPage(WORKSPACE, '/', [], FLOWS);
-    expect(html).toContain('Level 2 EV charger install');
+  it('names listed services once on the home page alongside the price action', () => {
+    const html = renderTenantPage(WORKSPACE, '/', FLOWS);
+    expect(html.split('<h3>Level 2 EV charger install</h3>')).toHaveLength(2);
     expect(html).toContain('Panel replacement and service upgrade');
     expect(html).toContain(
       'Nine questions, about two minutes, and a real price.',
@@ -712,7 +704,7 @@ describe('the instant-price funnel', () => {
   });
 
   it('offers the price above the contact form without removing the form', () => {
-    const html = renderTenantPage(WORKSPACE, '/contact', [], FLOWS);
+    const html = renderTenantPage(WORKSPACE, '/contact', FLOWS);
     expect(html).toContain('Want the price now?');
     expect(html).toContain('id="lead-form"');
     expect(html.indexOf('Want the price now?')).toBeLessThan(
@@ -721,8 +713,8 @@ describe('the instant-price funnel', () => {
   });
 
   it('stops promising a call-back as the only way to get a number', () => {
-    const html = renderTenantPage(WORKSPACE, '/', [], FLOWS);
-    expect(html).toContain('A price in about two minutes');
+    const html = renderTenantPage(WORKSPACE, '/', FLOWS);
+    expect(html).toContain('Check pricing for listed jobs');
     expect(html).not.toContain(
       'Free quotes · We reply within one business day',
     );
@@ -797,7 +789,7 @@ describe('unbacked trust claims', () => {
     'never promises 24/7 cover or free estimates on any page ($name, licence $license_num)',
     (workspace) => {
       for (const path of PAGES) {
-        const html = renderTenantPage(workspace, path, [], [], {
+        const html = renderTenantPage(workspace, path, [], {
           availability: WEEK,
         });
         expect(html, path).not.toContain('24/7');
@@ -815,7 +807,7 @@ describe('unbacked trust claims', () => {
     (path) => {
       for (const html of [
         renderTenantPage(WORKSPACE, path, []),
-        renderTenantPage(WORKSPACE, path, [], [], { availability: [] }),
+        renderTenantPage(WORKSPACE, path, [], { availability: [] }),
       ]) {
         expect(html).not.toContain('<section data-bn="hours"');
         expect(html).not.toContain('data-bn="hours-row"');
@@ -826,7 +818,7 @@ describe('unbacked trust claims', () => {
   );
 
   it('renders the week from availability rows, Monday first, closed days as Closed', () => {
-    const html = renderTenantPage(WORKSPACE, '/about', [], [], {
+    const html = renderTenantPage(WORKSPACE, '/about', [], {
       availability: WEEK,
     });
     expect(html).toContain('<section data-bn="hours"');
@@ -847,7 +839,7 @@ describe('unbacked trust claims', () => {
   });
 
   it('mirrors the open days into LocalBusiness openingHoursSpecification, and only those', () => {
-    const html = renderTenantPage(WORKSPACE, '/', [], [], {
+    const html = renderTenantPage(WORKSPACE, '/', [], {
       availability: WEEK,
     });
     const ld = JSON.parse(jsonLd(html)) as {
@@ -870,7 +862,7 @@ describe('unbacked trust claims', () => {
 
   it('shows the hours block but no openingHoursSpecification for a week with no open day', () => {
     const closed = WEEK.map((d) => ({ weekday: d.weekday, isOpen: false }));
-    const html = renderTenantPage(WORKSPACE, '/about', [], [], {
+    const html = renderTenantPage(WORKSPACE, '/about', [], {
       availability: closed,
     });
     expect(html).toContain('<section data-bn="hours"');
@@ -910,10 +902,10 @@ describe('the generated mark on the page itself', () => {
 
   it('colours the nav and about monograms from the same identity as the card', () => {
     const identity = generatedIdentityFor(noLogo);
-    const home = renderTenantPage(noLogo, '/', [], [], {
+    const home = renderTenantPage(noLogo, '/', [], {
       brandOrigin: BRAND_ORIGIN,
     });
-    const about = renderTenantPage(noLogo, '/about', [], [], {
+    const about = renderTenantPage(noLogo, '/about', [], {
       brandOrigin: BRAND_ORIGIN,
     });
     for (const html of [home, about]) {
@@ -933,7 +925,7 @@ describe('the generated mark on the page itself', () => {
 
   it('shows the same letters as the mark the API draws', () => {
     const identity = generatedIdentityFor(noLogo);
-    const html = renderTenantPage(noLogo, '/', [], [], {
+    const html = renderTenantPage(noLogo, '/', [], {
       brandOrigin: BRAND_ORIGIN,
     });
     expect(identity.initials).toBe('RH');
@@ -941,7 +933,7 @@ describe('the generated mark on the page itself', () => {
   });
 
   it('still prefers an uploaded logo in the nav', () => {
-    const html = renderTenantPage(WORKSPACE, '/', [], [], {
+    const html = renderTenantPage(WORKSPACE, '/', [], {
       brandOrigin: BRAND_ORIGIN,
     });
     expect(html).toContain('<img src="https://cdn.example/reed-hvac/logo.png"');
@@ -974,7 +966,7 @@ describe('JSON-LD carries the brand assets', () => {
     const noLogo: WorkspaceData = { ...WORKSPACE, logo_url: null };
     const urls = brandAssetUrls(BRAND_ORIGIN, noLogo);
     const data = jsonLd(
-      renderTenantPage(noLogo, '/', [], [], { brandOrigin: BRAND_ORIGIN }),
+      renderTenantPage(noLogo, '/', [], { brandOrigin: BRAND_ORIGIN }),
     );
     expect(data.logo).toBe(urls?.markUrl);
     expect(data.image).toBe(urls?.cardUrl);
@@ -983,7 +975,7 @@ describe('JSON-LD carries the brand assets', () => {
   it('never displaces an uploaded logo', () => {
     const urls = brandAssetUrls(BRAND_ORIGIN, WORKSPACE);
     const data = jsonLd(
-      renderTenantPage(WORKSPACE, '/', [], [], { brandOrigin: BRAND_ORIGIN }),
+      renderTenantPage(WORKSPACE, '/', [], { brandOrigin: BRAND_ORIGIN }),
     );
     expect(data.logo).toBe('https://cdn.example/reed-hvac/logo.png');
     expect(data.image).toBe(urls?.cardUrl);
@@ -1020,7 +1012,7 @@ describe('the og:image URL this page emits, for every shared case', () => {
         custom_hostname: testCase.workspace.custom_hostname ?? null,
         custom_domain_status: testCase.workspace.custom_domain_status ?? null,
       };
-      const html = renderTenantPage(workspace, '/', [], [], {
+      const html = renderTenantPage(workspace, '/', [], {
         brandOrigin: BRAND_ORIGIN,
       });
       const emitted = html.match(
@@ -1053,7 +1045,7 @@ describe('the og:image URL this page emits, for every shared case', () => {
       name: '"><script>alert(1)</script>',
       logo_url: null,
     };
-    const html = renderTenantPage(hostile, '/', [], [], {
+    const html = renderTenantPage(hostile, '/', [], {
       brandOrigin: BRAND_ORIGIN,
     });
     const head = html.slice(0, html.indexOf('</head>'));
@@ -1073,7 +1065,7 @@ describe('the og:image URL this page emits, for every shared case', () => {
   it('advertises no card at all for a slugless workspace, rather than a broken URL', () => {
     const slugless: WorkspaceData = { ...WORKSPACE, slug: '', logo_url: null };
     expect(brandAssetUrls(BRAND_ORIGIN, slugless)).toBeNull();
-    const html = renderTenantPage(slugless, '/', [], [], {
+    const html = renderTenantPage(slugless, '/', [], {
       brandOrigin: BRAND_ORIGIN,
     });
     expect(html).toContain(
@@ -1084,15 +1076,9 @@ describe('the og:image URL this page emits, for every shared case', () => {
 
   it('refuses a junk BRAND_ORIGIN rather than emitting it', () => {
     for (const origin of ['javascript:alert(1)', 'api.greenput.com', '  ']) {
-      const html = renderTenantPage(
-        { ...WORKSPACE, logo_url: null },
-        '/',
-        [],
-        [],
-        {
-          brandOrigin: origin,
-        },
-      );
+      const html = renderTenantPage({ ...WORKSPACE, logo_url: null }, '/', [], {
+        brandOrigin: origin,
+      });
       expect(html).toContain(
         '<meta property="og:image" content="https://app.greenput.com/og-image.png">',
       );
@@ -1103,7 +1089,7 @@ describe('the og:image URL this page emits, for every shared case', () => {
   it('keeps the facts and the version in step', () => {
     // Belt and braces on the producer side: the version in the emitted URL is
     // the hash of the facts derived from the same row.
-    const html = renderTenantPage(WORKSPACE, '/', [], [], {
+    const html = renderTenantPage(WORKSPACE, '/', [], {
       brandOrigin: BRAND_ORIGIN,
     });
     const emitted = html.match(
@@ -1138,7 +1124,7 @@ describe('the contact form without JavaScript (GP-004)', () => {
   });
 
   it('renders the sent message when the redirect said so', () => {
-    const html = renderTenantPage(WORKSPACE, '/contact', [], [], {
+    const html = renderTenantPage(WORKSPACE, '/contact', [], {
       leadForm: leadFormOutcomeFrom(new URLSearchParams('sent=1')),
     });
     expect(html).toContain(
@@ -1148,7 +1134,7 @@ describe('the contact form without JavaScript (GP-004)', () => {
   });
 
   it('renders the error and flags only the named field', () => {
-    const html = renderTenantPage(WORKSPACE, '/contact', [], [], {
+    const html = renderTenantPage(WORKSPACE, '/contact', [], {
       leadForm: leadFormOutcomeFrom(
         new URLSearchParams('error=contact&field=email'),
       ),
@@ -1183,7 +1169,7 @@ describe('the contact form without JavaScript (GP-004)', () => {
         message: LEAD_FORM_ERRORS.unknown,
         field: null,
       });
-      const html = renderTenantPage(WORKSPACE, '/contact', [], [], {
+      const html = renderTenantPage(WORKSPACE, '/contact', [], {
         leadForm: outcome,
       });
       expect(html).not.toContain('onerror');
@@ -1262,25 +1248,14 @@ describe('the phone nav without JavaScript (GP-042)', () => {
   });
 });
 
-describe('the Services page "Ask about this" link (GP-044)', () => {
-  const ask = (name: string): string =>
-    renderTenantPage(WORKSPACE, '/services', [{ name, count: 1 }], []);
-
-  it('URL-encodes the service name, so an ampersand is not a query separator', () => {
-    const html = ask('Outlet & Switch Installation');
+describe('the Services page starts the exact catalog slug', () => {
+  it('preserves the submitted slug while escaping the display name', () => {
+    const html = renderTenantPage(WORKSPACE, '/services', [
+      { name: 'Outlet & Switch Installation', slug: 'outlet-and-switch' },
+    ]);
     expect(html).toContain(
-      `href="/contact?service=${encodeURIComponent('Outlet & Switch Installation')}"`,
+      '<input type="hidden" name="flow" value="outlet-and-switch">',
     );
-    expect(html).toContain(
-      'href="/contact?service=Outlet%20%26%20Switch%20Installation"',
-    );
-    // The visible name is still the plain name, HTML-escaped once.
     expect(html).toContain('<h2>Outlet &amp; Switch Installation</h2>');
-  });
-
-  it('leaves a plain name readable in the link', () => {
-    const html = ask('Panel Upgrade');
-    expect(html).toContain('href="/contact?service=Panel%20Upgrade"');
-    expect(html).not.toContain('%25');
   });
 });

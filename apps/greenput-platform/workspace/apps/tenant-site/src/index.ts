@@ -31,7 +31,7 @@ import {
 import { intakeStyles } from './intake';
 import { handleQuoteRequest, isQuotePath } from './intake-routes';
 import { carryPreviewSlug } from './preview-slug';
-import { listPublishedFlows, type D1Like } from '@greenput/shared/pricing';
+import { publicServices } from './service-catalog';
 import {
   CONSENT_TEXT_FORM_V1,
   recordConsent,
@@ -409,6 +409,28 @@ async function handleLeadSubmission(
   }
 
   try {
+    // The service selector carries a public catalog slug. No service is a
+    // valid general inquiry, but a stale or foreign selection is never saved.
+    const [chosen] =
+      serviceType && serviceType !== 'Other'
+        ? await publicServices(env.DB, workspace.id, serviceType)
+        : [];
+    if (serviceType && serviceType !== 'Other' && !chosen) {
+      return asForm
+        ? redirectToContact({ error: 'serviceType', field: 'serviceType' })
+        : jsonResponse(
+            {
+              ok: false,
+              error: {
+                code: 'VALIDATION_ERROR',
+                field: 'serviceType',
+                message: FIELD_MESSAGES.serviceType,
+              },
+            },
+            400,
+          );
+    }
+
     // leads.created_by is a NOT NULL foreign key to users(id): attribute the
     // website lead to the workspace owner (or the most senior member).
     const attributedTo = await env.DB.prepare(
@@ -458,7 +480,7 @@ async function handleLeadSubmission(
         email,
         phone,
         email ? 'email' : 'phone',
-        serviceType,
+        chosen?.vertical ?? serviceType,
         notes,
         now,
         now,
@@ -941,21 +963,6 @@ const site = {
     // authenticated read is GET /api/assets/lookup/:qrCode and the tool that
     // uses it belongs in apps/platform (GP-022).
 
-    // service_type lives on leads (the same field this page writes to), not
-    // on jobs. Jobs are individual bookings; services are demand-side.
-    const servicesResult = await env.DB.prepare(
-      `SELECT service_type as name, COUNT(*) as count
-       FROM leads
-       WHERE workspace_id = ? AND service_type IS NOT NULL AND service_type != ''
-       GROUP BY service_type
-       ORDER BY count DESC
-       LIMIT 12`,
-    )
-      .bind(workspace.id)
-      .all<{ name: string; count: number }>();
-
-    const serviceTypes = servicesResult.results ?? [];
-
     // The recurring week the contractor entered (GP-101), for the About
     // page's hours block and the LocalBusiness openingHoursSpecification.
     // No rows ⇒ an empty list ⇒ neither renders (GP-011): the page must not
@@ -977,51 +984,26 @@ const site = {
       }),
     );
 
-    // What this tenant can price without a human. Every quote call to action
-    // on the marketing pages is gated on it being non-empty — the feature was
-    // live at /quote for weeks with nothing on the site linking to it, so the
-    // only visitors who ever saw it were the ones who typed the URL.
-    //
-    // Two indexed reads at worst, on a response cached for 300s at the edge
-    // and 1800s at the origin. listPublishedFlows falls back to Greenput's
-    // global templates, so this is normally non-empty even for a tenant who
-    // has authored nothing.
-    const quoteFlows = await listPublishedFlows(
-      env.DB as unknown as D1Like,
-      workspace.id,
-    );
+    const services = await publicServices(env.DB, workspace.id);
 
     // Render page with BaseNative SSR — falls back to a branded, noindexed
     // 404 (still with the tenant's own nav/footer) for any unmatched path.
-    const html = renderTenantPage(
-      workspace,
-      pathname,
-      serviceTypes,
-      quoteFlows.map((f) => ({
-        slug: f.slug,
-        name: f.name,
-        description: f.description,
-        vertical: f.vertical,
-      })),
-      {
-        // Where this tenant's own share card is served from. Empty in staging
-        // and preview, which have no brand hostname — the page then advertises
-        // Greenput's own card rather than a URL that 404s. See env.ts.
-        brandOrigin: env.BRAND_ORIGIN,
-        availability,
-        // Outcome of a no-JavaScript POST /leads, carried in the query (GP-004).
-        leadForm: leadFormOutcomeFrom(url.searchParams),
-      },
-    );
+    const html = renderTenantPage(workspace, pathname, services, {
+      // Where this tenant's own share card is served from. Empty in staging
+      // and preview, which have no brand hostname — the page then advertises
+      // Greenput's own card rather than a URL that 404s. See env.ts.
+      brandOrigin: env.BRAND_ORIGIN,
+      availability,
+      // Outcome of a no-JavaScript POST /leads, carried in the query (GP-004).
+      leadForm: leadFormOutcomeFrom(url.searchParams),
+    });
     const known = isKnownTenantPath(pathname);
 
     return new Response(html, {
       status: known ? 200 : 404,
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': known
-          ? 'public, max-age=300, s-maxage=1800'
-          : 'no-store',
+        'Cache-Control': known ? 'public, no-cache' : 'no-store',
         ...securityHeaders({ nonce }),
       },
     });
