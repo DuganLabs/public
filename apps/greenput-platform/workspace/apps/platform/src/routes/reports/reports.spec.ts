@@ -79,7 +79,7 @@ describe('renderReportsRoute', () => {
     return view.element;
   }
 
-  it('defaults to revenue and shows the metrics and keyboard-scrollable chart', async () => {
+  it('shows the revenue totals, period amounts and job counts on a shared scale', async () => {
     const root = mount();
     await tick();
 
@@ -87,11 +87,19 @@ describe('renderReportsRoute', () => {
     expect(cards[0]?.textContent).toBe('$2,500');
     expect(cards[1]?.textContent).toBe('10');
     expect(cards[2]?.textContent).toBe('$250');
-    const chart = root.querySelector(
-      '[role="img"][aria-label="Revenue by period"]',
+    const table = root.querySelector('[data-bn-table-wrap="comparison"] table');
+    expect(table?.querySelector('caption')?.textContent).toBe(
+      'Revenue by period',
     );
-    expect(chart?.getAttribute('tabindex')).toBe('0');
-    expect(chart?.querySelectorAll('[data-bn-bar]')).toHaveLength(2);
+    const rows = table?.querySelectorAll('tbody tr');
+    expect(rows).toHaveLength(2);
+    expect(rows?.[0]?.textContent).toContain('2026-02');
+    expect(rows?.[0]?.textContent).toContain('4 jobs');
+    expect(rows?.[0]?.textContent).toContain('$1,000');
+    const tracks = table?.querySelectorAll('progress');
+    expect(tracks?.[0]?.getAttribute('value')).toBe('100000');
+    expect(tracks?.[0]?.getAttribute('max')).toBe('150000');
+    expect(tracks?.[1]?.getAttribute('max')).toBe('150000');
     expect(root.querySelector('[data-bn-empty]')).toBeNull();
   });
 
@@ -107,7 +115,7 @@ describe('renderReportsRoute', () => {
     expect(root.querySelector('[role="status"]')?.textContent).toContain(
       'No paid jobs in this date range.',
     );
-    expect(root.querySelector('[data-bn-bar-chart]')).toBeNull();
+    expect(root.querySelector('[data-bn-table-wrap="comparison"]')).toBeNull();
   });
 
   it('distinguishes zero-value paid jobs and keeps their customer breakdown', async () => {
@@ -126,7 +134,7 @@ describe('renderReportsRoute', () => {
     expect(root.querySelector('[role="status"]')?.textContent).toContain(
       'Revenue was $0 for this date range.',
     );
-    expect(root.querySelector('[data-bn-bar-chart]')).toBeNull();
+    expect(root.querySelector('[data-bn-table-wrap="comparison"]')).toBeNull();
     expect(root.querySelector('table')?.textContent).toContain('Reed Co');
   });
 

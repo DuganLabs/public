@@ -220,6 +220,8 @@ for (const width of [375, 1440]) {
   test(`home table and toast demos lay out cleanly @${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
+    // Hydration replaces the server-rendered tray. Measure the mounted nodes.
+    await page.waitForSelector('html[data-bn-specimens-mounted]');
     const table = page.locator("[data-bn-gallery] table[data-variant='striped']").first();
     await table.scrollIntoViewIfNeeded();
     const t = await table.evaluate((tb) => {

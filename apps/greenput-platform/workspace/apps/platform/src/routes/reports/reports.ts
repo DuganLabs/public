@@ -1,11 +1,11 @@
 /**
  * `/reports` — multi-tab analytics: Revenue / Pipeline / Campaigns / Technicians.
  *
- * Mirrors [ReportsComponent](apps/platform/src/app/features/reports/reports.component.ts).
  */
 
 import { effect, signal } from '@basenative/runtime';
 import { createResource } from '@basenative/fetch';
+import { renderProgress } from '@greenput/shared/design';
 import type { PlatformDeps } from '../../deps.js';
 import type {
   CampaignReport,
@@ -18,6 +18,8 @@ import { adoptSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, type Cleanup } from '../../lib/dom.js';
 import { formatCurrency } from '../../lib/format.js';
+import { fromHtml } from '../../lib/html.js';
+import { mountTabs } from '../shared/tabs.js';
 import {
   fill,
   mountTable,
@@ -132,39 +134,32 @@ export function renderReportsRoute(deps: PlatformDeps): RouteView {
     el('div', { 'data-bn-toolbar': '' }, rangeSelect, periodSelect),
   );
 
-  // ── tabs ───────────────────────────────────────────────────────────────
-  const tabs = el('div', { 'data-bn-segmented': 'balanced', role: 'tablist' });
-  function renderTabs(active: TabName): void {
-    clear(tabs);
-    for (const t of TABS) {
-      const btn = el(
-        'button',
-        {
-          type: 'button',
-          'data-bn-button': '',
-          'data-testid': `reports-tab-${t.value}`,
-          role: 'tab',
-          'aria-selected': active === t.value ? 'true' : 'false',
-        },
-        t.label,
-      );
-      if (active === t.value) btn.setAttribute('data-bn-active', '');
-      btn.addEventListener('click', () => tab.set(t.value));
-      tabs.append(btn);
-    }
+  // Keep tab buttons mounted so changing reports preserves keyboard focus.
+  const views = TABS.map(({ value, label }) => ({
+    id: value,
+    label,
+    testId: 'reports-tab-' + value,
+    content: el('div', { 'data-bn-report-panel': '' }),
+  }));
+  const tabs = mountTabs({
+    id: 'reports',
+    tabs: views,
+    active: 'revenue',
+    onChange: (id) => tab.set(id as TabName),
+  });
+  const tabList = tabs.element.querySelector('[role="tablist"]');
+  tabList?.setAttribute('aria-label', 'Reports');
+  tabList?.setAttribute('data-bn-tab-layout', 'balanced');
+  for (const panel of tabs.element.querySelectorAll('[role="tabpanel"]')) {
+    panel.setAttribute('tabindex', '0');
   }
-  renderTabs('revenue');
-  cleanups.push(
-    effect(() => {
-      renderTabs(tab());
-    }).dispose,
-  );
-
-  const panel = el('div', { 'data-bn-report-panel': '' });
+  cleanups.push(tabs.dispose);
 
   cleanups.push(
     effect(() => {
       const active = tab();
+      const panel = views.find(({ id }) => id === active)?.content;
+      if (!panel) return;
       clear(panel);
       if (active === 'revenue') {
         panel.append(
@@ -206,8 +201,7 @@ export function renderReportsRoute(deps: PlatformDeps): RouteView {
     'section',
     { 'data-bn-list-route': '', 'data-bn-route': 'reports' },
     header,
-    tabs,
-    panel,
+    tabs.element,
   );
 
   return {
@@ -294,31 +288,44 @@ function renderRevenueChart(data: RevenueReport): HTMLElement {
     return el('p', { 'data-bn-empty': '', role: 'status' }, message);
   }
 
-  const max = Math.max(1, ...data.byPeriod.map((p) => p.revenue));
-  const chart = el('div', {
-    'data-bn-bar-chart': '',
-    role: 'img',
-    'aria-label': 'Revenue by period',
-    'aria-description': data.byPeriod
-      .map((p) => `${p.period}: ${formatCurrency(p.revenue / 100)}`)
-      .join(', '),
-    tabindex: '0',
+  const max = Math.max(1, ...data.byPeriod.map((point) => point.revenue));
+  const chart = el('div', { 'data-bn-table-wrap': 'comparison' });
+  mountTable(chart, {
+    caption: 'Revenue by period',
+    rows: data.byPeriod,
+    columns: [
+      {
+        key: 'period',
+        label: 'Period',
+        value: (point) => point.period,
+        cell: (point, cell) => {
+          const jobs = point.job_count === 1 ? 'job' : 'jobs';
+          fill(cell, ...twoLines(point.period, point.job_count + ' ' + jobs));
+        },
+      },
+      {
+        key: 'revenue',
+        label: 'Revenue',
+        align: 'end',
+        value: (point) => formatCurrency(point.revenue / 100),
+        cell: (point, cell) => {
+          // The amount is already available as text. A positive-scale bar
+          // cannot represent a negative adjustment.
+          if (point.revenue < 0) return;
+          cell.append(
+            fromHtml(
+              renderProgress({
+                value: point.revenue,
+                max,
+                attrs: 'aria-hidden="true"',
+              }),
+            ),
+          );
+        },
+      },
+    ],
   });
-  for (const point of data.byPeriod) {
-    const heightPct = (point.revenue / max) * 100;
-    chart.append(
-      el(
-        'div',
-        { 'data-bn-bar': '' },
-        el('div', {
-          'data-bn-bar-fill': '',
-          style: `height: ${heightPct}%`,
-          title: `${formatCurrency(point.revenue / 100)} (${point.job_count} ${point.job_count === 1 ? 'job' : 'jobs'})`,
-        }),
-        el('span', { 'data-bn-bar-label': '' }, point.period),
-      ),
-    );
-  }
+  chart.querySelector('caption')?.removeAttribute('data-bn-sr-only');
   return chart;
 }
 
