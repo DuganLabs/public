@@ -102,14 +102,16 @@ test('manual and automatic releases share the same target locks across workflows
   lock(release.jobs['auto-promote'],
     "deploy-production-${{ github.event.workflow_run.name == 'CI' && 'tenant-site-worker' || 'greenput' }}", 'production');
   assert.deepEqual(release.on.workflow_dispatch.inputs.target.options.sort(),
-    ['dl-leads', 'gp-tenant-site', 'gp-tenant-site-staging', 'greenput-api', 'greenput-app', 'greenput-marketing', 't4bs']);
+    ['dl-leads', 'gp-tenant-site', 'gp-tenant-site-staging', 'greenput-api', 'greenput-app', 'greenput-marketing', 'greenput-tenant', 't4bs']);
   assert.match(release.jobs.promote.if, /inputs.target != 'dl-leads' \|\| \(github.run_attempt == 1 && inputs.source == github.sha\)/);
   assert.doesNotMatch(JSON.stringify(release.jobs['auto-promote']), /dl-leads/);
   assert.match(release.jobs.promote.if, /github.event_name == 'workflow_dispatch'/);
   assert.match(release.jobs.promote.if, /github.ref == 'refs\/heads\/main'/);
   assert.match(release.jobs.promote.if, /github.actor_id == '23459839'/);
   assert.match(release.jobs.promote.if, /inputs.target != 'gp-tenant-site-staging' \|\| \(github.run_attempt == 1 && inputs.source == github.sha\)/);
-  assert.match(release.jobs.promote.steps[0].with['fetch-depth'], /inputs.target == 'greenput-marketing' && '0'/);
+  assert.match(release.jobs.promote.steps[0].with['fetch-depth'], /\(inputs.target == 'greenput-marketing' \|\| inputs.target == 'greenput-tenant'\) && '0'/);
+  assert.match(release.jobs.promote.if, /inputs.target != 'greenput-tenant' \|\| github.run_attempt == 1/);
+  assert.doesNotMatch(JSON.stringify(release.jobs['auto-promote']), /greenput-tenant/);
   const archive = release.jobs.promote.steps.find(step => step.id === 'archive');
   assert.match(archive.run, /release_archive.py/);
   assert.deepEqual(Object.keys(archive.env), ['GH_TOKEN']);

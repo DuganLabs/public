@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { setTimeout as sleep } from 'node:timers/promises';
+import timers from 'node:timers/promises';
 import { tenantFailure } from './verify-tenant-sites.mjs';
 
 // Code-only by default. The sole binding change is a manual, owner-approved
@@ -45,6 +45,17 @@ const profiles = {
       ENVIRONMENT: { type: 'plain_text', text: 'production' },
     },
   },
+  'greenput-tenant': {
+    date: '2026-04-23',
+    flags: ['nodejs_compat'],
+    required: {
+      DB: { type: 'd1', id: 'ec38a8c4-b992-4a92-b809-27554ae806af' },
+      INTAKE_PHOTOS: { type: 'r2_bucket', bucket_name: 'greenput-files' },
+      ENVIRONMENT: { type: 'plain_text', text: 'production' },
+      BRAND_ORIGIN: { type: 'plain_text', text: 'https://brand.greenput.com' },
+      API_ORIGIN: { type: 'plain_text', text: 'https://api.greenput.com' },
+    },
+  },
   'greenput-marketing': {
     date: '2026-04-23',
     flags: ['nodejs_compat'],
@@ -84,6 +95,7 @@ function resources(project, details) {
       'Production Worker resource mismatch');
   }
   if (keepAssets) check(byName.size === Object.keys(required).length, 'Unexpected marketing binding');
+  if (project === 'greenput-tenant') check(byName.size === Object.keys(required).length, 'Unexpected tenant binding');
   if (project === 'dl-leads') {
     for (const [name, binding] of byName) {
       check(name === receiptFlag.name ? isDeepStrictEqual(binding, receiptFlag)
@@ -126,24 +138,8 @@ export async function verifyLeadsBoundary(fetcher = fetch) {
     && /<form\b[^>]*\baction="\/api\/lead"/i.test(await home.text()), 'HiPower intake unavailable');
 }
 
-export async function promoteWorker({ project, previous, source, bytes, sha256, verify, beforeActivate = async () => {}, fetcher = fetch }) {
-  const leads = project === 'dl-leads';
-  const activation = process.env.ENABLE_HIPOWER_RECEIPTS ?? 'false';
-  check(activation === 'false' || (activation === 'true' && leads), 'Invalid HiPower receipt activation');
-  if (leads) {
-    const env = process.env;
-    check(env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.GITHUB_ACTOR_ID === '23459839'
-      && env.GITHUB_REPOSITORY === 'DuganLabs/public' && env.GITHUB_REF === 'refs/heads/main'
-      && env.GITHUB_RUN_ATTEMPT === '1' && env.GITHUB_SHA === source && env.PREVIOUS === previous
-      && env.TARGET === project, 'Expected pinned manual owner leads release');
-  }
-  check(typeof project === 'string' && Object.hasOwn(profiles, project) && uuid(previous)
-    && typeof source === 'string' && /^[a-f0-9]{40}$/.test(source)
-    && bytes instanceof Uint8Array && bytes.length > 0 && typeof verify === 'function'
-    && typeof fetcher === 'function', 'Invalid Worker release pins');
-  const code = new Uint8Array(bytes);
-  check(createHash('sha256').update(code).digest('hex') === sha256, 'Worker artifact digest mismatch');
-  const { date, flags, keepAssets, exposed = false } = profiles[project];
+function workerApi(project, fetcher) {
+  const { exposed = false } = profiles[project];
   const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env;
   check(/^[a-f0-9]{32}$/.test(account) && token?.trim(), 'Missing Worker release configuration');
   const base = 'https://api.cloudflare.com/client/v4/accounts/' + account + '/workers/scripts/' + project;
@@ -190,7 +186,7 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
       await inspect(newest, recovery, failed);
       return current(active, newest, head.id);
     }
-    return { id: head.id, latest: newest };
+    return { id: head.id, latest: newest, message: head.annotations?.['workers/message'] };
   }
 
   async function inspect(id, reference, failed) {
@@ -201,8 +197,52 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
     if (reference) check(isDeepStrictEqual(bindings, reference), 'Worker bindings changed');
     const exposure = await request('/subdomain');
     check(exposure.enabled === exposed && exposure.previews_enabled === exposed, 'Unexpected Worker exposure');
-    return bindings;
+    return { bindings, message: details.annotations?.['workers/message'] };
   }
+  return { request, current, inspect };
+}
+
+// Older Wrangler uploads had no message. A labelled version must agree
+// with its serving deployment, and only a commit SHA may enter the receipt.
+function tenantSource(version, deployment) {
+  if (version == null && deployment == null) return;
+  check(typeof version === 'string' && /^[a-f0-9]{40}$/.test(version) && deployment === version,
+    'Unexpected tenant Worker source');
+  return version;
+}
+
+export async function inspectTenantWorker({ fetcher = fetch } = {}) {
+  const { request, inspect, current } = workerApi('greenput-tenant', fetcher);
+  const { items } = await request('/versions');
+  const previous = Array.isArray(items) && items[0]?.id;
+  check(uuid(previous), 'Missing tenant Worker version');
+  const version = await inspect(previous);
+  const serving = await current(previous, previous);
+  const source = tenantSource(version.message, serving.message);
+  return { previous, ...(source && { source }) };
+}
+
+export async function promoteWorker({ project, previous, source, bytes, sha256, verify, beforeActivate = async () => {}, fetcher = fetch }) {
+  const leads = project === 'dl-leads';
+  const tenant = project === 'greenput-tenant';
+  const activation = process.env.ENABLE_HIPOWER_RECEIPTS ?? 'false';
+  check(activation === 'false' || (activation === 'true' && leads), 'Invalid HiPower receipt activation');
+  if (leads || tenant) {
+    const env = process.env;
+    check(env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.GITHUB_ACTOR_ID === '23459839'
+      && env.GITHUB_REPOSITORY === 'DuganLabs/public' && env.GITHUB_REF === 'refs/heads/main'
+      && env.GITHUB_RUN_ATTEMPT === '1' && (leads ? env.GITHUB_SHA : env.SOURCE) === source
+      && env.PREVIOUS === previous && env.TARGET === project,
+    leads ? 'Expected pinned manual owner leads release' : 'Expected pinned manual owner tenant release');
+  }
+  check(typeof project === 'string' && Object.hasOwn(profiles, project) && uuid(previous)
+    && typeof source === 'string' && /^[a-f0-9]{40}$/.test(source)
+    && bytes instanceof Uint8Array && bytes.length > 0 && typeof verify === 'function'
+    && typeof fetcher === 'function', 'Invalid Worker release pins');
+  const code = new Uint8Array(bytes);
+  check(createHash('sha256').update(code).digest('hex') === sha256, 'Worker artifact digest mismatch');
+  const { date, flags, keepAssets } = profiles[project];
+  const { request, current, inspect } = workerApi(project, fetcher);
 
   async function publicFailure(phase, id) {
     try {
@@ -215,8 +255,9 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
 
   const preflight = await publicFailure('pre', previous);
   check(!preflight, 'Worker preflight failed. ' + preflight);
-  const initial = await inspect(previous);
+  const { bindings: initial, message } = await inspect(previous);
   const original = await current(previous, previous, null, project === 'gp-tenant-site' ? initial : null);
+  if (tenant) check(tenantSource(message, original.message) !== source, 'Tenant source is already serving');
   const expected = new Map(initial);
   const bindings = [...initial.keys()].map(name => ({ name, type: 'inherit' }));
   if (activation === 'true') {
@@ -235,8 +276,9 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
   form.set('index.js', new Blob([code], { type: 'application/javascript+module' }), 'index.js');
   const { id: version } = await request('/versions?bindings_inherit=strict', form);
   check(uuid(version) && version !== previous && version !== original.latest, 'Invalid Worker candidate');
-  await inspect(version, expected);
-  await current(previous, version, original.id, undefined, keepAssets || leads ? previous : undefined);
+  const candidate = await inspect(version, expected);
+  if (tenant) check(candidate.message === source, 'Unexpected tenant Worker candidate source');
+  await current(previous, version, original.id, undefined, keepAssets || leads || tenant ? previous : undefined);
 
   async function deploy(target) {
     const result = await request('/deployments', JSON.stringify({
@@ -252,28 +294,34 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
     await current(previous, version, original.id, undefined, previous);
   }
   await beforeActivate();
-  if (leads) await current(previous, version, original.id, undefined, previous);
+  if (leads || tenant) await current(previous, version, original.id, undefined, previous);
   const deployment = await deploy(version);
+  async function checkDeployment() {
+    const active = await current(version, version, deployment);
+    if (tenant) check(active.message === source, 'Unexpected tenant Worker deployment source');
+  }
   let diagnostic = '';
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      await current(version, version, deployment);
-      await inspect(version, expected);
+      await checkDeployment();
+      const live = await inspect(version, expected);
+      if (tenant) check(live.message === source, 'Unexpected tenant Worker version source');
       diagnostic = await publicFailure('post', version);
       check(!diagnostic, 'Worker public check failed');
-      await current(version, version, deployment);
+      await checkDeployment();
       return { version, deployment, ...(leads && expected.has(receiptFlag.name) ? { hipowerReceiptsEnabled: true } : {}) };
     } catch {
-      if (attempt < 2) await sleep(2000);
+      // The wildcard can still serve the previous response during edge propagation.
+      if (attempt < 2) await timers.setTimeout(tenant ? 15000 : 2000);
     }
   }
 
   // Never undo another rollout, even if it happens to use the same version.
-  await current(version, version, deployment);
+  await checkDeployment();
   const rollback = await deploy(previous);
   await current(previous, version, rollback);
   await inspect(previous, initial);
-  if (keepAssets || leads) {
+  if (keepAssets || leads || tenant) {
     check(!await publicFailure('rollback', previous), 'Previous Worker restored but public verification failed');
     await current(previous, version, rollback);
   }

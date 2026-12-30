@@ -47,7 +47,7 @@ def run(target, artifacts, digest, expected=None, *, manual=False, downloads=Non
             "run_attempt": 1, "status": "completed", "conclusion": "success"}}
         event_file = root / "event.json"
         event_file.write_text(json.dumps(event))
-        path = workflow or ("greenput" if target == "greenput-marketing" else "ci")
+        path = workflow or ("greenput" if target in ("greenput-marketing", "greenput-tenant") else "ci")
         record = {**event["workflow_run"], "path": f".github/workflows/{path}.yml", **(build_patch or {})}
         calls = []
         def fake_api(path, binary=False):
@@ -77,8 +77,8 @@ def run(target, artifacts, digest, expected=None, *, manual=False, downloads=Non
         module.prepare(env)
         assert (root / "promotion/dist/index.js").read_bytes() == expected
         assert len([call for call in calls if call.endswith("/zip")]) == (2 if target == "gp-tenant-site" else 1)
-        if target in ("greenput-marketing", "dl-leads"):
-            filename = "leads-module.json" if target == "dl-leads" else "marketing-module.json"
+        if target in ("greenput-marketing", "greenput-tenant", "dl-leads"):
+            filename = target.split("-")[-1] + "-module.json"
             receipt = json.loads((root / "promotion" / filename).read_text(encoding="utf-8"))
             assert [p.name for p in (root / "promotion/dist").iterdir()] == ["index.js"]
             assert receipt == {"target": target, "source": source, "run": "123", "archive": digest,
@@ -112,6 +112,7 @@ marketing_options = {"manual": True, "downloads": {"artifacts/5/zip": marketing_
 run("greenput-marketing", [marketing, ordinary], marketing["digest"][7:], marketing_module, **marketing_options)
 run("greenput-marketing", [marketing], marketing["digest"][7:])
 run("greenput-marketing", [marketing], marketing["digest"][7:], owner=False, **marketing_options)
+run("greenput-marketing", [marketing], marketing["digest"][7:], env_patch={"PREVIOUS": "inspect"}, **marketing_options)
 run("greenput-marketing", [marketing], marketing["digest"][7:], workflow="ci", **marketing_options)
 run("greenput-marketing", [marketing], "b" * 64, **marketing_options)
 run("greenput-marketing", [marketing, marketing], marketing["digest"][7:], **marketing_options)
@@ -129,17 +130,45 @@ wrong_stage = {**entry("public-stage-" + source, 7, extra.getvalue()), "workflow
 run("gp-tenant-site-staging", [wrong_stage], wrong_stage["digest"][7:], manual=True,
     downloads={"artifacts/7/zip": extra.getvalue()})
 
-def leads_bundle(files):
+def worker_bundle(label, files):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as bundle:
         for name, content in files:
             bundle.writestr(name, content)
     data = buffer.getvalue()
-    return {**entry("dist-" + source, 8, data), "workflow_run": provenance}, {"artifacts/8/zip": data}
+    return {**entry(label, 8, data), "workflow_run": provenance}, {"artifacts/8/zip": data}
+
+tenant_files = [("index.js", b"demo and wildcard"), ("index.js.map", b"map"), ("README.md", b"readme")]
+tenant, tenant_downloads = worker_bundle("tenant-worker-bundle", tenant_files)
+pin = tenant["digest"][7:]
+# The current control checkout can include a newer promoter. The JS verifier
+# checks ancestry and unchanged product inputs before any Worker activation.
+run("greenput-tenant", [ordinary, marketing, tenant], pin, b"demo and wildcard", manual=True,
+    downloads=tenant_downloads, env_patch={"GITHUB_SHA": "b" * 40})
+run("greenput-tenant", [tenant], pin, b"demo and wildcard", manual=True,
+    downloads=tenant_downloads, env_patch={"PREVIOUS": "inspect"})
+run("greenput-tenant", [tenant], pin, downloads=tenant_downloads)
+run("greenput-tenant", [tenant], pin, downloads=tenant_downloads, env_patch={"PREVIOUS": "inspect"})
+run("greenput-tenant", [marketing], marketing["digest"][7:], **marketing_options)
+for options in ({"owner": False}, {"workflow": "ci"}, {"build_patch": {"actor": {"id": 99}}},
+                {"build_patch": {"run_attempt": 2}}, {"build_patch": {"event": "workflow_dispatch"}},
+                {"build_patch": {"conclusion": "failure"}}, {"build_patch": {"head_branch": "other"}}):
+    run("greenput-tenant", [tenant], pin, manual=True, downloads=tenant_downloads, **options)
+for patch in ({"GITHUB_SHA": ""}, {"GITHUB_RUN_ATTEMPT": "2"}, {"PREVIOUS": "bad"}, {"PREVIOUS": "Inspect"},
+              {"TREE": "other"}, {"SHARED": "other"}):
+    run("greenput-tenant", [tenant], pin, manual=True, downloads=tenant_downloads, env_patch=patch)
+for candidates in ([tenant, tenant], [{**tenant, "expired": True}], [marketing], [ordinary],
+                   [{**tenant, "workflow_run": {**provenance, "head_sha": "b" * 40}}]):
+    run("greenput-tenant", candidates, pin, manual=True, downloads=tenant_downloads)
+run("greenput-tenant", [tenant], "0" * 64, manual=True, downloads=tenant_downloads)
+for invalid in (tenant_files[1:], [("index.js", b"")], tenant_files + [("extra.js", b"extra")],
+                tenant_files + [("../index.js", b"extra")]):
+    item, content = worker_bundle("tenant-worker-bundle", invalid)
+    run("greenput-tenant", [item], item["digest"][7:], manual=True, downloads=content)
 
 files = [("tenant-site-worker/index.js", b"unrelated"), ("leads/index.js", b"leads"),
          ("leads/index.js.map", b"map"), ("leads/README.md", b"readme")]
-leads, downloads = leads_bundle(files)
+leads, downloads = worker_bundle("dist-" + source, files)
 digest = leads["digest"][7:]
 run("dl-leads", [leads], digest, b"leads", manual=True, downloads=downloads)
 run("dl-leads", [leads], digest, downloads=downloads)
@@ -147,7 +176,8 @@ for options in ({"owner": False}, {"workflow": "greenput"}, {"build_patch": {"ac
                 {"build_patch": {"run_attempt": 2}}, {"build_patch": {"event": "workflow_dispatch"}},
                 {"build_patch": {"conclusion": "failure"}}):
     run("dl-leads", [leads], digest, manual=True, downloads=downloads, **options)
-for patch in ({"GITHUB_SHA": "b"*40}, {"GITHUB_RUN_ATTEMPT": "2"}, {"PREVIOUS": "bad"}, {"TREE": "other"}):
+for patch in ({"GITHUB_SHA": "b"*40}, {"GITHUB_RUN_ATTEMPT": "2"}, {"PREVIOUS": "bad"}, {"PREVIOUS": "inspect"},
+              {"TREE": "other"}):
     run("dl-leads", [leads], digest, manual=True, downloads=downloads, env_patch=patch)
 for candidates in ([leads, leads], [{**leads, "expired": True}], [stage],
                    [{**leads, "workflow_run": {**provenance, "id": 124}}]):
@@ -155,5 +185,5 @@ for candidates in ([leads, leads], [{**leads, "expired": True}], [stage],
 run("dl-leads", [leads], "0"*64, manual=True, downloads=downloads)
 for invalid in (files[:1], [("leads/index.js", b"")], files + [("leads/extra.js", b"other")],
                 files + [("leads/../index.js", b"extra")]):
-    item, content = leads_bundle(invalid)
+    item, content = worker_bundle("dist-" + source, invalid)
     run("dl-leads", [item], item["digest"][7:], manual=True, downloads=content)
