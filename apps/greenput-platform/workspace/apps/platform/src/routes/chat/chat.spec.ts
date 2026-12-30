@@ -212,53 +212,73 @@ describe('renderChatRoute', () => {
     ).toBe('Room room-abc');
   });
 
-  it('Start video call on a Worker without Calls says so plainly and never asks for the camera', async () => {
-    const fake = createFakeFetch();
-    fake.respond('/api/chat/rooms/room-abc/session', () =>
-      jsonResponse(
-        {
-          error: {
-            code: 'CALLS_NOT_CONFIGURED',
-            message: 'Video calling is not configured',
-          },
-        },
-        { status: 503 },
-      ),
-    );
-    const deps = buildTestDeps({ fetch: fake.fetch });
-    const view = renderChatRoute(deps, { id: 'room-abc' });
-    dispose = view.dispose;
-    document.body.append(view.element);
-    await tick();
+  it.each([
+    [503, 'CALLS_NOT_CONFIGURED', VIDEO_UNAVAILABLE_MESSAGE],
+    [402, 'PAYMENT_REQUIRED', 'A billing issue is blocking video calls.'],
+  ])(
+    'explains an unavailable call (%i) before asking for the camera',
+    async (status, code, message) => {
+      const fake = createFakeFetch();
+      const session = vi.fn(() =>
+        jsonResponse(
+          { error: { code, message: 'Private provider error detail' } },
+          { status },
+        ),
+      );
+      fake.respond('/api/chat/rooms/room-abc/session', session);
+      const deps = buildTestDeps({ fetch: fake.fetch });
+      const view = renderChatRoute(deps, { id: 'room-abc' });
+      dispose = view.dispose;
+      document.body.append(view.element);
+      await tick();
 
-    const getUserMedia = vi.fn();
-    const original = (
-      navigator as { mediaDevices?: { getUserMedia?: unknown } }
-    ).mediaDevices;
-    (navigator as { mediaDevices: unknown }).mediaDevices = { getUserMedia };
-
-    (
-      view.element.querySelector(
-        '[data-testid="chat-start-call"]',
-      ) as HTMLButtonElement
-    ).click();
-    await tick();
-    await tick();
-    await tick();
-
-    const error = view.element.querySelector('[data-testid="chat-error"]');
-    expect(error?.hasAttribute('hidden')).toBe(false);
-    expect(error?.textContent).toBe(VIDEO_UNAVAILABLE_MESSAGE);
-    expect(getUserMedia).not.toHaveBeenCalled();
-    // Messaging is untouched: the call controls still offer a call, not a
-    // half-open one.
-    expect(
-      view.element.querySelector('[data-testid="chat-hangup"]'),
-    ).toBeNull();
-
-    if (original)
-      (navigator as { mediaDevices: unknown }).mediaDevices = original;
-  });
+      const getUserMedia = vi.fn();
+      const original = Object.getOwnPropertyDescriptor(
+        navigator,
+        'mediaDevices',
+      );
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: { getUserMedia },
+      });
+      try {
+        const button = view.element.querySelector<HTMLButtonElement>(
+          '[data-testid="chat-start-call"]',
+        );
+        if (!button) throw new Error('Missing Start video call button');
+        button.focus();
+        button.click();
+        expect(button.getAttribute('aria-busy')).toBe('true');
+        button.click();
+        await vi.waitFor(() => {
+          const error = view.element.querySelector(
+            '[data-testid="chat-error"]',
+          );
+          expect(error?.hasAttribute('hidden')).toBe(false);
+          expect(error?.textContent).toContain(message);
+          expect(error?.textContent).not.toContain(
+            'Private provider error detail',
+          );
+          expect(button.disabled).toBe(false);
+        });
+        expect(session).toHaveBeenCalledTimes(1);
+        expect(getUserMedia).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(button);
+        expect(
+          view.element.querySelector('[data-testid="chat-hangup"]'),
+        ).toBeNull();
+        expect(
+          view.element.querySelector<HTMLButtonElement>(
+            '[data-testid="chat-send"]',
+          )?.disabled,
+        ).toBe(false);
+      } finally {
+        if (original)
+          Object.defineProperty(navigator, 'mediaDevices', original);
+        else Reflect.deleteProperty(navigator, 'mediaDevices');
+      }
+    },
+  );
 
   it('renders the chat shell with a Send button and Start video call', async () => {
     const fake = createFakeFetch();

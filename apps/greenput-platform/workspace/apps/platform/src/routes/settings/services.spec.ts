@@ -88,6 +88,7 @@ async function mount(
       )
     );
   });
+  window.history.replaceState({}, '', '/settings?tab=services');
   const deps = buildTestDeps({ fetch: fake.fetch });
   deps.auth.setUser(
     role
@@ -101,7 +102,6 @@ async function mount(
         }
       : null,
   );
-  window.history.replaceState({}, '', '/settings?tab=services');
   const view = renderSettingsRoute(deps);
   dispose = view.dispose;
   document.body.append(view.element);
