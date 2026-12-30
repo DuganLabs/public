@@ -33,6 +33,7 @@ const reviewedControlPaths = [...buildInputs,
   ':(exclude)' + workspace + '/apps/platform/src',
   ':(exclude)' + workspace + '/e2e/src',
   ':(exclude)libs/basenative/src/record-detail.css',
+  ':(exclude)apps/basenative-framework/workspace/tests/e2e/page-chrome.spec.js',
 ];
 const sum = bytes => createHash('sha256').update(bytes).digest('hex');
 const git = args => execFileSync('git', args, { timeout: 30000, stdio: ['ignore', 'pipe', 'ignore'] });
