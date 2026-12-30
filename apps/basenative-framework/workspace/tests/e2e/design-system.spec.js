@@ -812,8 +812,8 @@ async function sitePalette(page) {
       probe.remove();
       return color;
     }
-    const canvas = paint('--reference-canvas');
-    const ink = paint('--reference-ink');
+    const canvas = paint('--site-reference-canvas');
+    const ink = paint('--site-reference-ink');
     const neutral = (color) => {
       const rgb = color.match(/\d+/g)?.slice(0, 3);
       return rgb?.length === 3 && new Set(rgb).size === 1;
@@ -825,7 +825,7 @@ async function sitePalette(page) {
       problems.push('body does not paint the reference canvas and ink');
     if (paint('--color-tint') !== ink) problems.push('site tint does not match reference ink');
     const live = body.querySelector('[data-demo-count]');
-    if (live && getComputedStyle(live).backgroundColor !== paint('--reference-live'))
+    if (live && getComputedStyle(live).backgroundColor !== paint('--site-reference-live'))
       problems.push('live counter does not use the live-state accent');
     return problems;
   });
@@ -935,7 +935,7 @@ async function sidebarAccent(page) {
       else if (
         !same(
           getComputedStyle(trigger, '::before').backgroundColor,
-          resolve(trigger, 'background-color', '--reference-panel'),
+          resolve(trigger, 'background-color', '--site-reference-panel'),
         )
       )
         problems.push('the current Docs entry does not use the selected panel surface');
@@ -1150,7 +1150,7 @@ test.describe('contents scrollspy', () => {
     await expect(tocLink).toHaveCSS('text-decoration-line', 'underline');
     const expected = await tocLink.evaluate((link) => {
       const probe = document.createElement('span');
-      probe.style.color = 'var(--reference-ink)';
+      probe.style.color = 'var(--site-reference-ink)';
       link.append(probe);
       const color = getComputedStyle(probe).color;
       probe.remove();

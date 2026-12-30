@@ -3602,5 +3602,105 @@
   "spacing-half": {
     "$value": "0.125rem",
     "$type": "string"
+  },
+  "site-reference-canvas": {
+    "$value": "#f9f9f9",
+    "$type": "color"
+  },
+  "site-reference-surface": {
+    "$value": "#fff",
+    "$type": "color"
+  },
+  "site-reference-panel": {
+    "$value": "#f2f2f2",
+    "$type": "color"
+  },
+  "site-reference-ink": {
+    "$value": "#1c1c1c",
+    "$type": "color"
+  },
+  "site-reference-muted": {
+    "$value": "#474747",
+    "$type": "color"
+  },
+  "site-reference-line": {
+    "$value": "rgb(0 0 0 / 12%)",
+    "$type": "color"
+  },
+  "site-reference-live": {
+    "$value": "#70fac2",
+    "$type": "color"
+  },
+  "site-reference-shadow": {
+    "$value": "0 3px 14px rgb(0 0 0 / 6%)",
+    "$type": "shadow"
+  },
+  "site-reference-nav-size": {
+    "$value": "0.875rem",
+    "$type": "dimension"
+  },
+  "site-reference-action-gap": {
+    "$value": "0.375rem",
+    "$type": "dimension"
+  },
+  "site-reference-nav-inset": {
+    "$value": "0.2rem",
+    "$type": "dimension"
+  },
+  "site-reference-lede-gap": {
+    "$value": "0.5625rem",
+    "$type": "dimension"
+  },
+  "site-reference-title-size": {
+    "$value": "clamp(2.125rem, 4vw, 2.875rem)",
+    "$type": "dimension"
+  },
+  "site-reference-title-tracking": {
+    "$value": "-0.035em",
+    "$type": "dimension"
+  },
+  "site-reference-ink-offset": {
+    "$value": "0.25em",
+    "$type": "dimension"
+  },
+  "site-reference-rail-width": {
+    "$value": "18rem",
+    "$type": "dimension"
+  },
+  "site-reference-contents-width": {
+    "$value": "15rem",
+    "$type": "dimension"
+  },
+  "site-reference-demo-min": {
+    "$value": "17rem",
+    "$type": "dimension"
+  },
+  "site-reference-reader-max": {
+    "$value": "77rem",
+    "$type": "dimension"
+  },
+  "site-reference-text-measure": {
+    "$value": "36rem",
+    "$type": "dimension"
+  },
+  "site-reference-menu-width": {
+    "$value": "11rem",
+    "$type": "dimension"
+  },
+  "site-reference-menu-offset": {
+    "$value": "4.375rem",
+    "$type": "dimension"
+  },
+  "site-reference-menu-shift": {
+    "$value": "8rem",
+    "$type": "dimension"
+  },
+  "site-reference-field-height": {
+    "$value": "9rem",
+    "$type": "dimension"
+  },
+  "site-reference-viewport": {
+    "$value": "100dvh",
+    "$type": "dimension"
   }
 }

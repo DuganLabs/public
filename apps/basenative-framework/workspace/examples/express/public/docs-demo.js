@@ -70,7 +70,7 @@ const copyTokens = document.querySelector('[data-copy-tokens]');
 const sample = document.querySelector('[data-canvas-sample]');
 const theme = document.documentElement;
 function updateSample() {
-  sample.textContent = getComputedStyle(theme).getPropertyValue('--reference-canvas').trim().toUpperCase();
+  sample.textContent = getComputedStyle(theme).getPropertyValue('--site-reference-canvas').trim().toUpperCase();
 }
 updateSample();
 new MutationObserver(updateSample).observe(theme, { attributeFilter: ['data-theme'] });
