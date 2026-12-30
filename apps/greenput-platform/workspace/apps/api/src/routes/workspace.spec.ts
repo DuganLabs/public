@@ -757,7 +757,7 @@ describe('Team invitation email and lifecycle against isolated SQLite', () => {
       expect((await email(newToken)).ok).toBe(true);
       expect(send).toHaveBeenCalledTimes(1);
       expect(String(send.mock.calls[0]?.[1].body)).toContain(share.url);
-      const put = vi.fn(async () => {});
+      const put = vi.fn(async () => undefined);
       const accept = (value: string) =>
         invitationsRouter.fetch(
           new Request(
