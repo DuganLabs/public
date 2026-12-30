@@ -1,3 +1,4 @@
+import { shot } from '../page-data.js';
 /**
  * Guide HTML in the v4 section vocabulary. Copy lives in guides.ts.
  * No page stylesheet of its own: the document shell loads gp4.css.
@@ -17,8 +18,7 @@ const chev = '<svg aria-hidden="true"><use href="#i-chev"/></svg>';
 const icon = (id: string): string =>
   `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
 
-/** The jobs-calendar crop: the week grid, with the price panel left out of frame. */
-const GUIDES_HERO = `<figure><img src="/screens/scheduling-week.webp" alt="The Jobs calendar in Greenput: a week grid with six scheduled jobs placed across Monday to Friday" width="1600" height="1000" fetchpriority="high" decoding="async"></figure>`;
+const GUIDES_HERO = `<figure>${shot('scheduling-week', 'high')}</figure>`;
 
 const GUIDE_ICONS = [
   'i-pin',

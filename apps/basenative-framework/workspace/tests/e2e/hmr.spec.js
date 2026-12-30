@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { createServer } from 'node:http';
+import { once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createHmrProxy, findFreePort } from '../../packages/hmr/src/index.js';
+import { createHmrProxy } from '../../packages/hmr/src/index.js';
 
 // End-to-end proof, in a real browser, that a patch keeps the caret where the
 // user left it. The page is deliberately BaseNative-shaped: a server-rendered
@@ -50,7 +51,6 @@ test.beforeAll(async () => {
   statePath = join(dir, 'page.state.json');
   writeFileSync(statePath, JSON.stringify({ count: 1, hint: false }));
 
-  const upstreamPort = await findFreePort(41_000);
   upstream = createServer((req, res) => {
     // A route that answers 200 text/html with a body that is not a document —
     // what a crashed handler or a misconfigured error page actually looks like.
@@ -63,12 +63,12 @@ test.beforeAll(async () => {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     res.end(PAGE(state.count, state.hint));
   });
-  await new Promise((resolve) => upstream.listen(upstreamPort, '127.0.0.1', resolve));
+  upstream.listen(0, '127.0.0.1');
+  await once(upstream, 'listening');
 
-  const publicPort = await findFreePort(41_100);
   proxy = createHmrProxy({
-    targetPort: upstreamPort,
-    port: publicPort,
+    targetPort: upstream.address().port,
+    port: 0,
     host: '127.0.0.1',
     roots: [dir],
     cwd: dir,
@@ -76,8 +76,8 @@ test.beforeAll(async () => {
     settleMs: 10,
     env: { NODE_ENV: 'development' },
   });
-  await proxy.listen();
-  baseURL = `http://127.0.0.1:${publicPort}`;
+  const { host, port } = await proxy.listen();
+  baseURL = `http://${host}:${port}`;
 });
 
 test.afterAll(async () => {

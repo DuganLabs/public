@@ -20,12 +20,13 @@
 //   GET  /leads?source=&q=&format=json|csv
 import { tenantExperience } from '../../../libs/greenput/src/experiences.js';
 import { routeLead } from './routing.js';
+import { canAcknowledge, acknowledgeRequest, processReceiptApproval } from './request-receipt.js';
 import { detectSpamSignals, flagSpamLead, reclaimSpamRow } from './spam.js';
 import { recordLeadSaleShareFlag } from './sale-share.js';
 import { isSyntheticEmail } from './synthetic.js';
 import { viewLink, applyLink } from './booking.js';
 import { handleStripeWebhook } from './billing.js';
-import { requestDoi, doiAction, confirmCode } from './doi.js';
+import { requestDoi, doiAction, confirmCode, welcomeAllowed } from './doi.js';
 import { ledger, recordConsentText } from './ledger.js';
 import { projectInquiries } from './project-inquiries.js';
 import { handleConsentRoute } from './consent-ledger.js';
@@ -67,7 +68,7 @@ export function secretFor(env, siteKey) {
   return env.TURNSTILE_SECRET_KEY || '';
 }
 
-export async function verifyTurnstile(env, token, ip, fetchImpl = fetch, siteKey = '', expected = null) {
+export async function verifyTurnstile(env, token, ip, fetchImpl = fetch, siteKey = '', expected = null, onVerified = null) {
   const secret = secretFor(env, siteKey);
   if (!secret) return false; // fail closed
   if (!token) return false;
@@ -77,7 +78,9 @@ export async function verifyTurnstile(env, token, ip, fetchImpl = fetch, siteKey
   if (ip) body.set('remoteip', ip);
   const r = await fetchImpl(SITEVERIFY, { method: 'POST', body });
   const j = await r.json().catch(() => ({}));
-  return j.success === true && (!expected || (j.hostname === expected.hostname && j.action === expected.action));
+  const verified = j.success === true && (!expected || (j.hostname === expected.hostname && j.action === expected.action));
+  if (verified && r.ok) onVerified?.(j);
+  return verified;
 }
 
 // Non-blocking new-lead ping. Both vars must be set (Doppler duganlabs/prd_leads
@@ -120,7 +123,10 @@ async function addLead(request, env, ctx) {
     if (b.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email)) return json({ error: 'email' }, 400);
   }
   const now = Date.now();
-  const human = await verifyTurnstile(env, b.token, b.ip, fetch, b.siteKey);
+  let receipt = false;
+  const human = await verifyTurnstile(env, b.token, b.ip, fetch, b.siteKey, null, proof => {
+    receipt = canAcknowledge(env, b, proof);
+  });
   const ipHash = b.ip ? await sha256(`${env.IP_SALT ?? 'dl'}:${b.ip}`) : null;
   // Legal proof of consent: the exact statement the site rendered (sent by the site Worker, never by the browser) is
   // stored once by hash, and every checkbox submit appends one ledger row, whatever happens to the lead afterwards.
@@ -142,14 +148,14 @@ async function addLead(request, env, ctx) {
   // its 'request' row; every other outcome (plain signup, duplicate, suppressed, rate limited) writes it here.
   let logged = false;
   const once = async (row) => { if (!logged) { logged = true; return submit(row); } };
-  const res = await storeLead(b, env, ctx, ipHash, textHash, now, once);
+  const res = await storeLead(b, env, ctx, ipHash, textHash, now, once, receipt);
   if (!logged) await once(await env.DB.prepare('SELECT * FROM leads WHERE email = ? AND source = ?').bind(b.email, b.source).first());
   // greenput T15 (F13): persist the no-sale/share flag on the stored lead (never fails the submit).
   await recordLeadSaleShareFlag(env, b);
   return res;
 }
 
-async function storeLead(b, env, ctx, ipHash, textHash, now, onRow) {
+async function storeLead(b, env, ctx, ipHash, textHash, now, onRow, receipt) {
   if (ipHash) {
     const { n } = await env.DB.prepare(
       `SELECT COUNT(*) AS n FROM leads WHERE ip_hash = ? AND created_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ?)`,
@@ -225,6 +231,16 @@ async function storeLead(b, env, ctx, ipHash, textHash, now, onRow) {
       phone: b.phone ?? null, service, zip: b.zip ?? null, smsConsent,
     }) : null;
     if (ctx?.waitUntil) { ctx.waitUntil(ping); if (routed) ctx.waitUntil(routed); }
+    // Only the winning insert can acknowledge a request. Persist its original
+    // consent first, then let routing finish its independent duplicate check.
+    if (receipt && routed && reclaimedId == null && res.meta.changes === 1) {
+      const submitId = await onRow({ id: newId, email: b.email, source: b.source, host: b.host });
+      const phone = smsConsent && b.smsConsentVersion === 'sms-v1' ? b.phone : null;
+      const task = routed.then(() => acknowledgeRequest(env, newId, submitId, b.email, phone))
+        .catch(() => console.error('request receipt outcome unavailable'));
+      if (ctx?.waitUntil) ctx.waitUntil(task);
+      else await task;
+    }
   }
   return json({ ok: true });
 }
@@ -404,6 +420,10 @@ export default {
         const notify = (row) => ctx?.waitUntil?.(notifyNewLead(env, { source: row.source, host: row.host ?? null, email: row.email, name: row.name ?? null, interest: row.interest ?? null, userAgent: row.user_agent ?? null, createdAt: new Date().toISOString() }));
         return await confirmCode(env, b, ipHash, notify);
       }
+      if (request.method === 'POST' && url.pathname === '/doi/welcome-check') {
+        const b = await request.json().catch(() => null);
+        return json({ allowed: Boolean(b) && await welcomeAllowed(env, b) });
+      }
       if (request.method === 'POST' && url.pathname === '/unsubscribe') {
         const b = await request.json().catch(() => null);
         if (!b || typeof b.token !== 'string') return json({ ok: false, code: 'invalid' }, 400);
@@ -464,6 +484,15 @@ export default {
       LEADS: { fetch: (url, init) => mailEvent(env, new Request(url, init)) },
     };
     for (const msg of batch.messages) {
+      const sms = msg.body?.kind === 'hipower.request-sms.v1';
+      if (batch.queue === 'dl-mail-events' && (sms || msg.body?.kind === 'hipower.request-receipt.v1')) {
+        // An ambiguous provider response must not cause another delivery.
+        try {
+          if (!sms || (msg.attempts ?? 1) === 1) await processReceiptApproval(env, msg.body);
+        } catch { console.error('request receipt outcome unavailable'); }
+        msg.ack();
+        continue;
+      }
       const ev = fromProviderMailEvent(msg.body);
       if (!ev) {
         msg.ack();

@@ -15,11 +15,24 @@
  */
 (function () {
   var sheet = null;
+  var trigger = document.getElementById('site-tabs-more-btn');
+  // The native popover contains ordinary navigation links, with Tab order
+  // and light dismiss. Advertising an ARIA menu would promise arrow keys.
+  if (trigger) {
+    trigger.removeAttribute('aria-haspopup');
+    trigger.setAttribute('aria-controls', trigger.getAttribute('popovertarget'));
+  }
 
   function align(menu) {
     var anchorId = menu.getAttribute('anchor');
     var button = anchorId && document.getElementById(anchorId);
     if (!button) return;
+    // A top-layer popover can outlive its trigger when the phone bar
+    // switches to the desktop rail. Close it before measuring again.
+    if (!button.getClientRects().length) {
+      menu.hidePopover();
+      return;
+    }
     var box = button.getBoundingClientRect();
     var width = menu.offsetWidth || menu.getBoundingClientRect().width;
     var height = menu.offsetHeight || menu.getBoundingClientRect().height;
@@ -53,7 +66,7 @@
     'toggle',
     function (event) {
       var menu = event.target;
-      if (!menu || menu.tagName !== 'MENU') return;
+      if (!menu?.matches?.('nav[data-variant="app-bar"] > menu[anchor]')) return;
       if (event.newState !== 'open') return;
       align(menu);
     },

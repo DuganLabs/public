@@ -12,7 +12,7 @@
       "executor": "nx:run-commands",
       "cache": true,
       "options": {
-        "command": "node --test 'apps/warrendugan/private/tests/*.test.mjs'"
+        "command": "node --test \"apps/warrendugan/private/tests/*.test.mjs\""
       }
     },
     "build": {

@@ -1,5 +1,7 @@
 import { escapeHtml } from './escape.js';
 
+const PANEL = '<div class="bn-inspector" role="group" aria-label="Property inspector">';
+
 function renderField(nodeId, prop, value, binding, options = {}) {
   const id = `bn-prop-${nodeId}-${prop.name}`;
   const label = escapeHtml(prop.label || prop.name);
@@ -74,7 +76,7 @@ export function renderInspector(state, palette, options = {}) {
 
   if (!selectedId) {
     return (
-      '<div class="bn-inspector" aria-label="Property inspector">' +
+      PANEL +
       '<p class="bn-inspector__empty">Select a component to edit its properties.</p>' +
       '<p class="bn-inspector__empty">Click a component on the canvas to select it — its properties, duplicate, and remove live here.</p>' +
       '</div>'
@@ -84,7 +86,7 @@ export function renderInspector(state, palette, options = {}) {
   const node = state.getNode(selectedId);
   if (!node) {
     return (
-      '<div class="bn-inspector" aria-label="Property inspector">' +
+      PANEL +
       '<p class="bn-inspector__empty">Component not found.</p>' +
       '</div>'
     );
@@ -99,7 +101,7 @@ export function renderInspector(state, palette, options = {}) {
 
   if (!def || !def.props.length) {
     return (
-      `<div class="bn-inspector" aria-label="Property inspector">${heading}` +
+      PANEL + heading +
       '<p class="bn-inspector__empty">No editable properties.</p>' +
       '</div>'
     );
@@ -118,7 +120,7 @@ export function renderInspector(state, palette, options = {}) {
     `</footer>`;
 
   return (
-    `<div class="bn-inspector" aria-label="Property inspector">${heading}` +
+    PANEL + heading +
     `<form class="bn-inspector__form" data-bn-inspector-form="${escapeHtml(node.id)}">${fields}</form>` +
     actions +
     `</div>`

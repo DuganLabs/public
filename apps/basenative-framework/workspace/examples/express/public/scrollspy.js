@@ -16,7 +16,7 @@
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
 
   var linkByTarget = new Map();
-  for (var link of nav.querySelectorAll('a[href^="#"]')) {
+  for (var link of nav.querySelectorAll('li a[href^="#"]')) {
     var id = decodeURIComponent(link.getAttribute('href').slice(1));
     var target = id && document.getElementById(id);
     if (target) linkByTarget.set(target, link);
@@ -24,28 +24,41 @@
 
   /* Scroll the row, never the page: scrollIntoView would also scroll
      the document to the sticky bar's static position. */
-  function reveal(link) {
+  function reveal(link, keyboard) {
     if (!row || !link) return;
     var r = row.getBoundingClientRect();
     var l = link.getBoundingClientRect();
-    var delta = l.left + l.width / 2 - (r.left + r.width / 2);
+    var pad = 8;
+    var delta =
+      l.left < r.left + pad
+        ? l.left - r.left - pad
+        : l.right > r.right - pad
+          ? l.right - r.right + pad
+          : 0;
     if (Math.abs(delta) < 1) return;
     row.scrollTo({
       left: row.scrollLeft + delta,
-      behavior: reduce && reduce.matches ? 'auto' : 'smooth',
+      behavior: keyboard || (reduce && reduce.matches) ? 'instant' : 'smooth',
     });
   }
 
   var current = null;
   function setCurrent(link) {
-    if (!link || link === current) return;
+    if (link === current) return;
     current = link;
     for (var other of linkByTarget.values()) {
       if (other === link) other.setAttribute('aria-current', 'true');
       else other.removeAttribute('aria-current');
     }
-    reveal(link);
+    if (!row?.contains(document.activeElement)) reveal(link);
   }
+
+  function revealFocused(event) {
+    var link = event.target.closest('a[href^="#"]');
+    if (link) reveal(link, true);
+  }
+
+  nav.addEventListener('focusin', revealFocused);
 
   function syncHidden() {
     for (var [section, a] of linkByTarget) {
@@ -55,7 +68,10 @@
   }
   syncHidden();
   if (typeof MutationObserver !== 'undefined') {
-    var mo = new MutationObserver(syncHidden);
+    var mo = new MutationObserver(function () {
+      syncHidden();
+      onScroll();
+    });
     for (var s of linkByTarget.keys())
       mo.observe(s, { attributes: true, attributeFilter: ['hidden'] });
   }
@@ -69,6 +85,7 @@
   }
   for (var [, a2] of linkByTarget) {
     a2.addEventListener('click', function (event) {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       setCurrent(event.currentTarget);
       clearTimeout(held);
       held = setTimeout(release, 1000);
@@ -77,7 +94,7 @@
 
   function pick() {
     if (held || !linkByTarget.size) return;
-    var line = window.innerHeight / 2;
+    var line = window.scrollY === 0 ? 0 : window.innerHeight / 2;
     var doc = document.documentElement;
     var atEnd = window.scrollY + window.innerHeight >= doc.scrollHeight - 2;
     var best = null;

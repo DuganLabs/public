@@ -12,6 +12,29 @@ const copyModule = /^(?:gp4-(?:content|pages)|og-images-2|page-data|geo\/(?:docu
 const assetTypes = { css: /^text\/css\b/i, ttf: /^(?:font\/ttf|application\/(?:octet-stream|x-font-ttf))\b/i, webp: /^image\/webp\b/i };
 const buildInputs = [workspace, 'libs', 'apps/basenative-framework', '.nvmrc', 'package.json',
   'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/greenput.yml'];
+const reviewedAssetRelease = {
+  change: 'cea4cf594284f7df1c2231f69299478ae4824482',
+  tree: '04f03e93aea740134a0fa0e83cc8d8cfe2fea1ab',
+  // Retained marketing-worker-bundle from the successful #822 main build.
+  source: '0357fa00d81f974bc2fd14aa03e6f7d3c02caffb',
+  buildTree: 'a344819aa936a585b2f52b4f772273c08240f13b',
+  run: '52838779554',
+  archive: '1c225e036cf391cb0a698fa8e4d48af48cb7c667230b366b78055e8e2cd0421c',
+  // Wrangler dry runs from the source and this control produced identical
+  // Worker bytes and input inventories. The retained source remains fixed.
+  equivalentControl: 'df04b18a21a5e7cb8001cc537e5f863904cc426c',
+  previous: '30b5ba91-d854-4d02-a686-cbbb0c67b2bd',
+  previousSource: '8f891f0bc23729308e6a7253ae40dede3930107a',
+};
+// These independent route/test paths do not feed the pinned marketing
+// bundle. Shared dependencies, manifests, toolchain and controls stay guarded.
+const reviewedControlPaths = [...buildInputs,
+  ':(exclude)' + workspace + '/apps/api/src',
+  ':(exclude)' + workspace + '/apps/platform/src',
+  ':(exclude)' + workspace + '/e2e/src',
+  ':(exclude)libs/basenative/src/record-detail.css',
+  ':(exclude)apps/basenative-framework/workspace/tests/e2e/page-chrome.spec.js',
+];
 const sum = bytes => createHash('sha256').update(bytes).digest('hex');
 const git = args => execFileSync('git', args, { timeout: 30000, stdio: ['ignore', 'pipe', 'ignore'] });
 
@@ -25,20 +48,26 @@ export function marketingCopyOnly(files) {
 }
 
 // The reviewed build can predate the promoter itself, but never a change to its build inputs.
-export function marketingAssets(source, control, readGit = git) {
+function verifiedMarketingChange(source, control, readGit) {
   if (!commit.test(source) || !commit.test(control) || readGit(['rev-parse', 'HEAD']).toString().trim() !== control)
     throw new Error('Unverified marketing promotion checkout');
   const read = args => readGit(args).toString();
-  try { readGit(['merge-base', '--is-ancestor', source, control]); } catch {
+  const pinned = source === reviewedAssetRelease.source;
+  const baseline = pinned ? reviewedAssetRelease.equivalentControl : source;
+  try {
+    readGit(['merge-base', '--is-ancestor', source, control]);
+    if (pinned) readGit(['merge-base', '--is-ancestor', baseline, control]);
+  } catch {
     throw new Error('Marketing build must be on the verified main history');
   }
-  if (read(['diff', '--name-only', '-z', source, control, '--', ...buildInputs]))
+  const paths = pinned ? reviewedControlPaths : buildInputs;
+  if (read(['diff', '--name-only', '-z', baseline, control, '--', ...paths]))
     throw new Error('Marketing build inputs changed after the verified archive');
-  const change = read(['log', '-1', '--first-parent', '--format=%H', source, '--', marketing]).trim();
-  if (!commit.test(change) || !marketingCopyOnly(read(['diff', '--name-only', '-z', change + '^', change]).split('\0').filter(Boolean)))
-    throw new Error('Latest marketing change is outside the reviewed copy scope');
+  return read(['log', '-1', '--first-parent', '--format=%H', source, '--', marketing]).trim();
+}
 
-  const entries = read(['ls-tree', '-rz', source, '--', assetRoot]).split('\0').filter(Boolean);
+function readMarketingAssets(source, readGit) {
+  const entries = readGit(['ls-tree', '-rz', source, '--', assetRoot]).toString().split('\0').filter(Boolean);
   if (!entries.length) throw new Error('Missing marketing assets');
   return entries.map(entry => {
     const match = /^100644 blob ([a-f0-9]{40})\t(.+)$/.exec(entry);
@@ -47,22 +76,66 @@ export function marketingAssets(source, control, readGit = git) {
     const extension = /^(?:css|fonts|screens)\/[a-zA-Z0-9-]+\.(css|ttf|webp)$/.exec(path ?? '')?.[1];
     if (!extension || !file.startsWith(assetRoot)) throw new Error('Unexpected marketing asset');
     const bytes = readGit(['cat-file', 'blob', match[1]]);
-    return { path: '/' + path, type: assetTypes[extension], size: bytes.length, sha256: sum(bytes) };
+    return { path: '/' + path, type: assetTypes[extension], size: bytes.length, sha256: sum(bytes), bytes };
   });
+}
+
+
+function assetProbes(assets) {
+  return assets.map(({ path, type, size, sha256 }) => ({ path, type, size, sha256 }));
+}
+
+function copyOnlyAssets(source, change, readGit) {
+  if (!commit.test(change) || !marketingCopyOnly(readGit(['diff', '--name-only', '-z', change + '^', change])
+    .toString().split('\0').filter(Boolean)))
+    throw new Error('Latest marketing change is outside the reviewed copy scope');
+  return assetProbes(readMarketingAssets(source, readGit));
+}
+
+export function marketingAssets(source, control, readGit = git) {
+  return copyOnlyAssets(source, verifiedMarketingChange(source, control, readGit), readGit);
+}
+
+export function marketingRelease(source, control, previous, readGit = git) {
+  const change = verifiedMarketingChange(source, control, readGit);
+  const reviewed = reviewedAssetRelease;
+  if (change !== reviewed.change) {
+    const assets = copyOnlyAssets(source, change, readGit);
+    return { before: assets, after: assets };
+  }
+
+  if (previous !== reviewed.previous)
+    throw new Error('Unverified rollback version for the marketing asset release');
+  if (source !== reviewed.source
+    || readGit(['rev-parse', change + '^']).toString().trim() !== reviewed.previousSource
+    || readGit(['rev-parse', source + ':' + marketing]).toString().trim() !== reviewed.tree
+    || readGit(['rev-parse', source + '^{tree}']).toString().trim() !== reviewed.buildTree)
+    throw new Error('Marketing asset release differs from the reviewed build');
+
+  const assets = readMarketingAssets(source, readGit);
+  return {
+    before: assetProbes(readMarketingAssets(reviewed.previousSource, readGit)),
+    after: assetProbes(assets),
+    files: assets.map(({ path, bytes, sha256 }) => ({ path, bytes, sha256 })),
+  };
 }
 
 export function verifyMarketingModule({ receipt, source, run, archive, bytes }) {
   const sha256 = sum(bytes);
+  const reviewed = reviewedAssetRelease;
+  if (source === reviewed.source && (run !== reviewed.run || archive !== reviewed.archive))
+    throw new Error('Marketing archive differs from the reviewed release');
   if (!bytes.length || !digest.test(archive) || !isDeepStrictEqual(receipt,
     { target: 'greenput-marketing', source, run, archive, sha256 })) throw new Error('Marketing module receipt mismatch');
   return sha256;
 }
 
 // Ordinary public GETs, independent of the Cloudflare API and without an owner session.
-export function marketingPublicChecks(assets, fetcher = fetch) {
-  if (!assets.length) throw new Error('Missing marketing asset checks');
+export function marketingPublicChecks(assets, fetcher = fetch, before = assets) {
+  if (!assets.length || !before.length) throw new Error('Missing marketing asset checks');
   return async (phase, version) => {
     const candidate = phase === 'candidate';
+    const updated = candidate || phase === 'post';
     if (candidate && !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(version))
       throw new Error('Invalid marketing candidate version');
     const host = candidate ? 'https://' + version.slice(0, 8) + '-greenput-marketing.greenput.workers.dev' : origin;
@@ -70,9 +143,19 @@ export function marketingPublicChecks(assets, fetcher = fetch) {
       { path: '/pricing', label: /<title>[^<]*pricing/i, post: /Homeowners do not pay a booking deposit/i },
       { path: '/guides', label: /Guides for homeowners/i },
       { path: '/guides/why-ev-charger-quotes-vary', label: /Why EV charger quotes vary/i,
+        post: /href="\/guides\/homeowner-pricing"/i },
+      { path: '/guides/homeowner-pricing', label: /What an install costs/i,
         post: /There is no homeowner booking deposit/i },
     ];
-    await Promise.all([...documents, ...assets].map(async probe => {
+    if (before !== assets) {
+      documents.push(
+        { path: '/', label: /<h1\b[^>]*\bid="home-s1-title"/i, screens: ['/screens/jobs.webp'] },
+        { path: '/features', label: /<h1\b[^>]*\bid="features-s1-title"/i,
+          screens: ['/screens/today.webp', '/screens/customer-portal.webp', '/screens/signup-confirmation.webp'] },
+      );
+    }
+    const inventory = phase === 'pre' || phase === 'rollback' ? before : assets;
+    await Promise.all([...documents, ...inventory].map(async probe => {
       const response = await fetcher(host + probe.path, {
         method: 'GET', redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(10000),
         headers: { 'Cache-Control': 'no-cache' },
@@ -84,8 +167,13 @@ export function marketingPublicChecks(assets, fetcher = fetch) {
       }
       if (probe.label) {
         const text = (await response.text()).replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
-        if (!probe.label.test(text) || ((candidate || phase === 'post') && probe.post && !probe.post.test(text)))
+        if (!probe.label.test(text) || (updated && probe.post && !probe.post.test(text)))
           throw new Error('Marketing public copy mismatch');
+        if (updated && probe.screens) {
+          const images = new Set(Array.from(text.matchAll(/<img\b[^>]*\ssrc="(\/screens\/[a-z0-9-]+\.webp)"/gi), match => match[1]));
+          if (probe.screens.some(path => !images.has(path)))
+            throw new Error('Marketing screenshot reference mismatch');
+        }
       } else {
         const hash = createHash('sha256');
         let size = 0;

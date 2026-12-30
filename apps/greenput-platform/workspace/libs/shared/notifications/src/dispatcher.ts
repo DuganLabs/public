@@ -65,7 +65,11 @@ export interface SmsBillingHook {
     | { ok: true; sid?: string | null }
     | {
         ok: false;
-        reason: 'USAGE_EXHAUSTED' | 'SEND_FAILED' | 'DELIVERY_DISABLED';
+        reason:
+          | 'USAGE_EXHAUSTED'
+          | 'SEND_FAILED'
+          | 'DELIVERY_DISABLED'
+          | 'DELIVERY_UNCONFIRMED';
         error?: string;
       }
   >;
@@ -251,8 +255,8 @@ interface EmailFallback {
 /**
  * Send one SMS. With a billing hook, a refusal or a send failure is logged
  * and the same notice goes out by email when that email is not already
- * queued — a lead alert whose only selected channel is SMS still arrives.
- * Without a hook the shared sender runs and a failure stays a failed SMS.
+ * queued. An unconfirmed outcome skips fallback because the SMS may already
+ * have been accepted. Without a hook the shared sender runs and a failure stays a failed SMS.
  */
 async function deliverSms(
   env: Env,
@@ -305,11 +309,15 @@ async function deliverSms(
     eventType: params.eventType,
     recipient: params.to,
     status: 'failed',
-    error: result.error ?? result.reason,
+    error:
+      result.reason === 'DELIVERY_UNCONFIRMED'
+        ? 'SMS acceptance could not be confirmed.'
+        : (result.error ?? result.reason),
   });
 
   if (
     result.reason === 'DELIVERY_DISABLED' ||
+    result.reason === 'DELIVERY_UNCONFIRMED' ||
     params.emailAlreadyQueued ||
     !params.emailFallback
   )

@@ -24,43 +24,45 @@
     }
   }
 
+  /* The system hues are independent of the brand tint. Only indigo
+     needs light initials in both appearances. */
   figure[data-variant="tone-0"] {
     --color-bkg-avatar: var(--palette-system-blue);
-    --color-text-avatar: var(--color-text-on-tint);
+    --color-text-avatar: var(--palette-black);
   }
 
   figure[data-variant="tone-1"] {
     --color-bkg-avatar: var(--palette-system-green);
-    --color-text-avatar: var(--color-text-on-tint);
+    --color-text-avatar: var(--palette-black);
   }
 
   figure[data-variant="tone-2"] {
     --color-bkg-avatar: var(--palette-system-orange);
-    --color-text-avatar: var(--color-text-on-tint);
+    --color-text-avatar: var(--palette-black);
   }
 
   figure[data-variant="tone-3"] {
     --color-bkg-avatar: var(--palette-system-purple);
-    --color-text-avatar: var(--color-text-on-tint);
+    --color-text-avatar: var(--palette-black);
   }
 
   figure[data-variant="tone-4"] {
     --color-bkg-avatar: var(--palette-system-teal);
-    --color-text-avatar: var(--color-text-on-tint);
+    --color-text-avatar: var(--palette-black);
   }
 
   figure[data-variant="tone-5"] {
     --color-bkg-avatar: var(--palette-system-pink);
-    --color-text-avatar: var(--color-text-on-tint);
+    --color-text-avatar: var(--palette-black);
   }
 
   figure[data-variant="tone-6"] {
     --color-bkg-avatar: var(--palette-system-indigo);
-    --color-text-avatar: var(--color-text-on-tint);
+    --color-text-avatar: var(--palette-white);
   }
 
   figure[data-variant="tone-7"] {
     --color-bkg-avatar: var(--palette-system-red);
-    --color-text-avatar: var(--color-text-on-tint);
+    --color-text-avatar: var(--palette-black);
   }
 }

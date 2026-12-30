@@ -1784,11 +1784,7 @@ No `<style>` tags, no inline styles, no class-based scoping.
   real schema and the real seeded machines, and Chromium reaches it as
   `demo.greenput.site` via `--host-resolver-rules`. It is served over HTTPS
   because the site's own CSP carries `upgrade-insecure-requests`.
-- **Product screenshots:** `node scripts/screenshots/capture.mjs` shoots the five
-  tiles greenput.com/features shows from the real product — the platform build
-  plus apps/api and apps/tenant-site in-process over `createSqliteD1` and
-  `scripts/screenshots/seed.sql` — into `apps/marketing/assets/screens/`; the
-  header of `capture.ts` has the build step and what each shot must show.
+- **Product screenshots:** Follow the [capture recipe](scripts/screenshots/README.md) for the portals, email and invoice. The legacy capture harness writes temporary references only.
 - Run: `pnpm exec nx run platform:test` (unit), `pnpm exec nx run-many --target=test`
   (everything), `pnpm exec nx e2e <project>` (E2E).
 

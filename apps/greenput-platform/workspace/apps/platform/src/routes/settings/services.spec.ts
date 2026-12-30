@@ -88,6 +88,7 @@ async function mount(
       )
     );
   });
+  window.history.replaceState({}, '', '/settings?tab=services');
   const deps = buildTestDeps({ fetch: fake.fetch });
   deps.auth.setUser(
     role
@@ -101,7 +102,6 @@ async function mount(
         }
       : null,
   );
-  window.history.replaceState({}, '', '/settings?tab=services');
   const view = renderSettingsRoute(deps);
   dispose = view.dispose;
   document.body.append(view.element);
@@ -289,6 +289,22 @@ describe('Services in Settings', () => {
     } finally {
       media.mockRestore();
     }
+  });
+
+  it('opens Availability from Services and focuses the selected tab', async () => {
+    await mount('owner', both);
+    const availability = document.querySelector<HTMLAnchorElement>(
+      'a[href="/settings?tab=availability"]',
+    );
+    if (!availability) throw Error('Missing availability shortcut');
+    availability.click();
+    await tick();
+    const tab = button('settings-tab-availability');
+    expect(tab.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tab);
+    expect(
+      document.querySelector('[data-testid="service-revisions"]'),
+    ).toBeNull();
   });
 
   it('moves review focus to a safe control without adding a tab stop to the heading', async () => {

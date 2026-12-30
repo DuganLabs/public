@@ -5,7 +5,7 @@
 // options.routes / options.ownerRoutes / options.hubStats, and supplies passkey
 // storage through options.passkeyStore (the PasskeyStore contract).
 import { withBrand } from './brand.js';
-import { hasMark, faviconSvg } from './logo.js';
+import { hasMark, faviconSvg, greenputIconPath } from './logo.js';
 import { landing, login, ownerSetup, privacy, terms, message, hub, monogram, OWNER_PATHS, LEGACY_PATHS, mountPaths } from './render.js';
 import { baseSecurityHeaders, htmlHeaders, withNoTransform, json } from './headers.js';
 import { requireOwner } from './auth/access.js';
@@ -194,7 +194,8 @@ async function handleRequest(c, request, env, assets, options, auth) {
   const analytics = !ownerHost && !!c.analyticsToken;
 
   if (isRead && path === '/healthz') return json({ ok: true, app: c.source });
-  if (isRead && path === '/favicon.svg') {
+  const assetPath = c.brand?.mark === 'greenput' && path === url.pathname && !url.search ? greenputIconPath(path) : path;
+  if (isRead && assetPath === '/favicon.svg') {
     return new Response(hasMark(c) ? faviconSvg(c) : favicon(c), {
       headers: {
         'content-type': 'image/svg+xml; charset=utf-8',
@@ -212,7 +213,7 @@ async function handleRequest(c, request, env, assets, options, auth) {
     '/og.png': ['og.png', 'image/png'],
     '/og/privacy.png': ['og/privacy.png', 'image/png'],
     '/og/terms.png': ['og/terms.png', 'image/png'],
-  }[path];
+  }[assetPath];
   if (isRead && asset) {
     const [key, type] = asset;
     // Sites without generated brand assets keep the legacy generated favicon.ico; the rest 404.

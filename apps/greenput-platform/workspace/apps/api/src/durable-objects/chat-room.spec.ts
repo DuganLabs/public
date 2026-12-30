@@ -1,4 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { describe, it, expect, vi } from 'vitest';
+import { createSqliteD1 } from '@greenput/shared/testing';
+import { ChatRoom } from './chat-room';
+import { commsRouter } from '../routes/comms';
+import type { Env } from '../env';
 
 describe('ChatRoom', () => {
   it('should export ChatRoom class', async () => {
@@ -91,4 +96,109 @@ describe('ChatRoom message protocol logic', () => {
     }
     expect(parsed).toBeNull();
   });
+});
+
+it('persists one message across live send, Durable Object wake, and HTTP retry', async () => {
+  const schema = readFileSync(
+    new URL('../../../../schema.sql', import.meta.url),
+    'utf8',
+  );
+  const db = createSqliteD1({ sql: [schema] });
+  try {
+    db.raw.exec(`
+      INSERT INTO workspaces (id, name, slug, trade, phone, email, street, city, state, zip)
+        VALUES ('workspace', 'Sample Electric', 'sample-electric', 'electrical', '', 'office@example.com', '', '', '', '');
+      INSERT INTO users (id, workspace_id, first_name, last_name, email, role, password_hash)
+        VALUES ('sender', 'workspace', 'Sample', 'Sender', 'sender@example.com', 'owner', ''),
+               ('recipient', 'workspace', 'Sample', 'Recipient', 'recipient@example.com', 'tech', '');
+      INSERT INTO chat_rooms (id, workspace_id, name, created_by)
+        VALUES ('room', 'workspace', 'Synthetic room', 'sender');
+    `);
+    const sockets = ['sender', 'recipient'].map((userId) => ({
+      deserializeAttachment: () => ({
+        userId,
+        name: userId,
+        roomId: 'room',
+        workspaceId: 'workspace',
+        verified: true,
+        tracks: [],
+      }),
+      send: vi.fn<(frame: string) => void>(),
+    }));
+    const state = {
+      getWebSockets: () => sockets,
+      storage: { put: vi.fn(), getAlarm: vi.fn(), setAlarm: vi.fn() },
+    } as unknown as DurableObjectState;
+    const env = { DB: db.db } as Env;
+    const resumedRoom = new ChatRoom(state, env);
+    const frame = {
+      type: 'comms-event',
+      roomId: 'room',
+      clientId: 'message-1',
+      eventType: 'message',
+      payload: 'Synthetic delivery proof',
+    };
+    const sender = sockets[0]!;
+    const recipient = sockets[1]!;
+    await resumedRoom.webSocketMessage(
+      sender as unknown as WebSocket,
+      JSON.stringify(frame),
+    );
+    const receipt = JSON.parse(sender.send.mock.calls.at(0)![0]);
+    expect(receipt).toMatchObject({
+      type: 'event',
+      event: {
+        roomId: 'room',
+        clientId: 'message-1',
+        senderId: 'sender',
+        seq: 1,
+      },
+    });
+    expect(JSON.parse(recipient.send.mock.calls.at(0)![0])).toEqual(receipt);
+
+    const req = new Request('http://127.0.0.1/api/comms/events', {
+      method: 'POST',
+      body: JSON.stringify(frame),
+    });
+    Object.assign(req, {
+      user: {
+        id: 'sender',
+        workspaceId: 'workspace',
+        firstName: 'Sample',
+        lastName: 'Sender',
+      },
+    });
+    const result = await commsRouter.fetch(req, env);
+    expect(result.status).toBe(200);
+    expect(await result.json()).toMatchObject({
+      data: { event: receipt.event, deduplicated: true },
+    });
+    await resumedRoom.webSocketMessage(
+      sender as unknown as WebSocket,
+      JSON.stringify(frame),
+    );
+    expect(sender.send).toHaveBeenCalledTimes(2);
+    expect(recipient.send).toHaveBeenCalledTimes(1);
+    expect(db.rows('comms_events')).toHaveLength(1);
+    await resumedRoom.webSocketMessage(
+      recipient as unknown as WebSocket,
+      JSON.stringify({ type: 'ack', seq: 1 }),
+    );
+    expect(db.rows('comms_cursors')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ user_id: 'sender', last_acked_seq: 1 }),
+        expect.objectContaining({ user_id: 'recipient', last_acked_seq: 1 }),
+      ]),
+    );
+    await resumedRoom.webSocketMessage(
+      sender as unknown as WebSocket,
+      JSON.stringify({ ...frame, clientId: 'message-2' }),
+    );
+    expect(db.rows('comms_events')).toMatchObject([
+      { client_id: 'message-1', payload: frame.payload, seq: 1 },
+      { client_id: 'message-2', payload: frame.payload, seq: 2 },
+    ]);
+  } finally {
+    db.close();
+  }
 });

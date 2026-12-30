@@ -67,9 +67,9 @@ One-shot convenience over `renderCombobox` and `hydrateCombobox`. Returns `{ htm
 
 Render the combobox as an HTML string — pre-paint friendly and usable with no JavaScript (the `<input>` still submits its value as a normal form field). The static markup includes:
 
-- root `<div data-bn="combobox" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-owns="{listId}">`
+- root `<div data-bn="combobox" id="{id}">`. The input carries the combobox role.
 - `<label for="{id}-input">` (only when `label` is provided)
-- `<input data-bn="cb-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{listId}" aria-describedby="{liveId}">`
+- `<input data-bn="cb-input" role="combobox" aria-haspopup="listbox" aria-autocomplete="list" aria-expanded="false" aria-controls="{listId}" aria-describedby="{liveId}">`
 - `<button data-bn="cb-toggle" tabindex="-1" aria-hidden="true">` — the dropdown-arrow affordance
 - `<ul data-bn="cb-listbox" role="listbox" hidden>` — populated and unhidden by `hydrateCombobox`
 - `<datalist>` mirroring the options, as a no-JS fallback for the bare `<input>`
@@ -87,6 +87,8 @@ Render the combobox as an HTML string — pre-paint friendly and usable with no 
 - `options.ariaDescribedBy` — extra id(s) appended to the input's `aria-describedby`, alongside the live region's id
 
 **Returns:** HTML string.
+
+Use a visible `label` and a stable `id`. A named input submits its text. After hydration, choosing `{ value: "orange", label: "Orange County" }` displays and submits `Orange County` while `onChange` receives `orange`. Use the callback to set a separate field if the server needs an option ID, or validate and map the input text on the server. Revalidate after editing the text. The plain input and datalist still submit text on pages without hydration.
 
 ---
 

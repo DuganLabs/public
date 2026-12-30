@@ -21,7 +21,7 @@ import {
   trinityComponentInfo,
   trinitySiteCss,
 } from '../examples/express/trinity.js';
-import { staticTasks } from '../examples/express/site-data.js';
+import { REPO_URL, staticTasks } from '../examples/express/site-data.js';
 import { checkComparePage } from './check-compare-page.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -128,6 +128,9 @@ writeFileSync(
   minifyStylesheet(readFileSync(join(express, 'public', 'styles.css'), 'utf8')),
 );
 cpSync(join(express, 'public', 'boot.js'), join(dist, 'boot.js'));
+for (const module of ['reference-nav.js', 'docs-demo.js']) {
+  cpSync(join(express, 'public', module), join(dist, module));
+}
 cpSync(join(express, 'public', 'scrollspy.js'), join(dist, 'scrollspy.js'));
 cpSync(join(express, 'public', 'page-filter.js'), join(dist, 'page-filter.js'));
 cpSync(join(express, 'public', 'more-menu.js'), join(dist, 'more-menu.js'));
@@ -230,17 +233,18 @@ writeFileSync(
   minifyStylesheet(readFileSync(join(root, 'packages', 'builder', 'src', 'builder.css'), 'utf8')),
 );
 
-// Copy ONLY the web font stylesheet and the .woff2 files it actually references
-// (never package.json, test.js, README.md, generate.py, or unused font files).
-const fontsDistDir = join(dist, 'fonts');
-const fontsSrcDistDir = join(fontsDistDir, 'src');
-mkdirSync(fontsSrcDistDir, { recursive: true });
-const rawFontsCss = readFileSync(join(root, 'packages', 'fonts', 'fonts.css'), 'utf8');
-writeFileSync(join(fontsDistDir, 'fonts.css'), minifyStylesheet(rawFontsCss));
-for (const match of rawFontsCss.matchAll(/url\(['"]\.\/src\/([^'"]+\.woff2)['"]\)/g)) {
-  const fontFile = match[1];
-  cpSync(join(root, 'packages', 'fonts', 'src', fontFile), join(fontsSrcDistDir, fontFile));
+// The site faces in public/styles.css use the same /fonts/src/ URLs as Express.
+const fontsPackage = join(root, 'packages', 'fonts');
+const fontsDist = join(dist, 'fonts');
+mkdirSync(join(fontsDist, 'src'), { recursive: true });
+for (const file of [
+  'alata-latin.woff2',
+  'instrument-sans-latin-variable.woff2',
+  'red-hat-mono-latin-variable.woff2',
+]) {
+  cpSync(join(fontsPackage, 'src', file), join(fontsDist, 'src', file));
 }
+cpSync(join(fontsPackage, 'OFL.txt'), join(fontsDist, 'OFL.txt'));
 
 // Copy icons
 cpSync(join(root, 'packages', 'icons', 'src'), join(dist, 'icons'), { recursive: true });
@@ -331,16 +335,11 @@ for (const entry of readdirSync(docsApiSrc)) {
   }
 }
 
-const REPO_TREE_URL =
-  'https://github.com/DuganLabs/public/tree/main/apps/basenative-framework/workspace';
 const deployedLlmsTxt = readFileSync(join(root, 'llms.txt'), 'utf8')
   .replaceAll('[llms-full.txt](./llms-full.txt)', `[llms-full.txt](${SITE_URL}/llms-full.txt)`)
-  .replaceAll(
-    '[docs/llm/START.md](./docs/llm/START.md). Deployed copy: https://basenative.com/llms-start.txt',
-    `[llms-start.txt](${SITE_URL}/llms-start.txt)`,
-  )
+  .replaceAll('(./docs/llm/START.md)', `(${SITE_URL}/llms-start.txt)`)
   .replace(/→ docs\/api\/([a-z0-9-]+\.md)/g, `→ ${SITE_URL}/docs/api/$1`)
-  .replace(/→ packages\/([a-z0-9-]+\/src)/g, `→ ${REPO_TREE_URL}/packages/$1`);
+  .replace(/→ packages\/([a-z0-9-]+\/src)/g, `→ ${REPO_URL}/packages/$1`);
 writeFileSync(join(dist, 'llms.txt'), deployedLlmsTxt);
 console.log('  llms.txt (deployed URLs)');
 cpSync(join(root, 'llms-full.txt'), join(dist, 'llms-full.txt'));

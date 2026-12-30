@@ -54,6 +54,96 @@ pm/epics.generated.mjs                  parsed pm/EPICS.md for the portfolio Wor
 - Agents change these files only through PRs, so every change gets review, history and CI.
 - D1 is a **mirror** for the UI (phase 2), never the source of truth.
 
+### P5 delivery phase — compare the owner board with D1
+
+The first [source acceptance card](../../apps/duganlabs/pm/cards/T357999.md)
+checks whether a D1 snapshot can reproduce the Git task backlog before any
+change of writer. Git still supplies the owner board and all edits. This work
+can proceed alongside the existing P0–P3 cards without changing their scope.
+
+1. In an isolated test database, load the tenant fixture and
+   [mirror schema](../../services/tenant-site/migrations/pm/0001-authority.sql).
+   The schema is outside the Worker's configured migration directory.
+2. The internal `importPmMirror` caller supplies the verified owner portfolio,
+   reviewed Git SHA and expected mirror version. One immutable event records
+   the snapshot and updates its task rows atomically. Retrying the current
+   revision with identical content adds no event.
+3. With `GREENPUT_PM_MIRROR_ENABLED=true` in the test fixture, the primary
+   owner's unfiltered `GET https://admin.duganlabs.com/projects` compares
+   the normalized tasks, including properties and empty boards. A match
+   shows the imported SHA prefix. Missing, stale or unavailable data leaves
+   the Git board readable. The request never imports or updates tasks.
+
+Run `node --test services/tenant-site/test/pm-mirror.test.mjs services/tenant-site/test/engineering.test.mjs`
+after generating the boards. The flag is off by default. Live migration,
+import, writer fencing, cutover and rollback require separate review.
+
+#### P5 queue authority for task cards
+
+The [internal queue](../../services/tenant-site/src/pm-queue.js) requires
+`enabled: true`, a verified owner portfolio and an explicit generation.
+It has no Worker route or dispatch binding. The [isolated schema](../../services/tenant-site/migrations/pm/0003-queue.sql)
+extends the two PM migrations outside the deployed migration directory.
+Run `node --test services/tenant-site/test/pm-authority.test.mjs services/tenant-site/test/pm-ei-task.test.mjs`
+after generating boards to exercise it in disposable databases.
+
+The authority row has one writer phase and a monotonic generation. The
+original mode and epoch identify the legacy import format. A transition
+compares the tenant, phase, generation, import version and SHA, edit
+revision and task digest in the update. Reopen the handle after a write.
+
+| Phase | Allowed operation | Condition for leaving |
+| --- | --- | --- |
+| Git | Git owns card edits. Only generation 1 permits background mirror imports. | Acquire the external Git fence, then pin the final reviewed SHA and portfolio digest. |
+| Frozen | Import the exact pinned snapshot. | Verify the event, projection and Markdown round-trip before granting D1. |
+| D1 | Rename a card or process the synthetic EI finding. | Increment the generation to stop edits and invalidate leases before export. |
+| Export | Read the latest committed definitions and empty board list. | Verify parsed files and an independently loaded restored Git portfolio at the reviewed SHA. |
+
+A rename appends an immutable revision and updates the projected card
+in one statement. The import digest remains attached to the original
+snapshot. Lease acquisition persists its generation. Completion checks
+the active grant, claim generation, worker, import version, fence and
+expiry in the same write. The receipt has no external effect.
+
+#### External dependency for Git enforcement
+
+The database cannot prevent a Git merge. Before any promotion, a trusted
+merge path must serialize the freeze with every ref update that adds,
+changes, renames or deletes `apps/*/pm/cards/*.md`. This includes manual
+PRs, owner actions, CLI writes, merge-proof automation and changes already
+queued. Stop new admission, drain or reject outstanding ref updates,
+then read the final head and definitions while the fence is held.
+A prior green PR check alone can become stale.
+
+Keep the fence through D1 operation and recovery. During export, allow
+only the reviewed restore against the expected Git head. Reload those
+definitions at the resulting SHA, verify parity, then grant Git a fresh
+generation before reopening ordinary merges. If the restore or ref result
+is uncertain, keep both writers stopped. No hosted fence is installed by
+this code. Briefs, product files and epics remain in Git.
+
+### Compare an existing checkout with main
+
+Before assigning open work, refresh the remote reference with `git fetch origin main`
+and run `node tools/pm/reconcile.mjs` from the checkout you are assessing.
+Use `--ref=<commit>` to pin a review or `--json` to save the comparison privately.
+The report compares the app and card ID across the current files, including
+uncommitted work, and the named Git tree. It separates active work, backlog and
+additional upstream work. It never writes cards, changes branches or fetches.
+
+The reference totals count `done` and `dropped` separately across all boards,
+including cards omitted from the open work lists. JSON exposes these counts as
+`referenceClosed.done` and `referenceClosed.dropped`. The report always marks
+`productionEvidence` as `not_assessed`. Before reporting a change live, check the
+production target's serving revision and verify the behavior users see. For
+releases through **Promote verified build**, check that target's verified
+production receipt in `release.json` against the intended change.
+
+Check referenced PRs against the merged change and the applicable acceptance
+evidence. Review changed titles and missing IDs before carrying work forward.
+An absent card has no implied disposition. Keep deployment, consent, receipt
+and commercial acceptance separate from the engineering status.
+
 ### Cards: `apps/<app>/pm/cards/<ID>.md` (one file per card)
 
 ```md

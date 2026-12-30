@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { autoContext, eligible, retainedArtifact, runAutomatic } from '../auto-release.mjs';
 const source = 'a'.repeat(40), previous = 'b'.repeat(40), archive = 'c'.repeat(64);
 const repo = 'DuganLabs/public';
@@ -45,21 +47,43 @@ test('nested eligible API is verified before compatible Pages; blocked API preve
   assert.deepEqual(await runAutomatic({...base,changes:async()=>[api,app,'apps/greenput-platform/workspace/migrations/060.sql']}),[{target:'greenput-api',status:'hold'},{target:'greenput-app',status:'hold'}]);
   assert.deepEqual(calls,[]);
 });
-test('staging uses only exact public stage target; stale main and missing artifact never release',async()=>{
+test('shared picker assets keep the serving API pinned, and mixed or changing pins stop the app', async () => {
+  const app='d'.repeat(40), base='apps/greenput-platform/workspace/apps/';
+  const views=['libs/basenative/src/picker.js','libs/basenative/test/picker-browser.mjs'];
+  const payment=base+'api/src/routes/payments.ts';
   const calls=[];
-  const base={context:{source,root:true},mode:'staging',artifact:async()=>archive,pin:async()=>({previous:'uuid',source:previous}),
-    changes:async()=>assert.fail('staging has no production diff'),current:async()=>true,health:async()=>assert.fail('no API'),release:async p=>calls.push(p)};
-  assert.deepEqual(await runAutomatic(base),[{target:'gp-tenant-site-staging',status:'verified'}]);
-  assert.equal(calls[0].target,'gp-tenant-site-staging');calls.length=0;
-  await runAutomatic({...base,current:async()=>false});await runAutomatic({...base,artifact:async()=>null});
+  const opts={context:{source,root:false},mode:'production',current:async()=>true,artifact:async()=>archive,
+    ancestor:async(a,b)=>a===previous&&b===app,
+    pin:async target=>({previous:target,source:target==='greenput-api'?previous:app}),
+    changes:async from=>from===previous?[payment,...views]:views,
+    health:async()=>calls.push('health'),release:async p=>calls.push(p.target)};
+  await runAutomatic(opts);
+  assert.deepEqual(calls,['health','greenput-app']);
+  calls.length=0;
+  await runAutomatic({...opts,changes:async()=>[...views,payment]});
+  for (const path of ['jobs/jobs','estimates/estimates','opportunities/opportunities','shared/field']) {
+    const view=base+'platform/src/routes/'+path+'.ts';
+    assert.equal(eligible('greenput-app',[view]),'eligible');
+    await runAutomatic({...opts,changes:async from=>[...await opts.changes(from),view]});
+  }
+  await runAutomatic({...opts,ancestor:async()=>false});
+  let reads=0;
+  await assert.rejects(runAutomatic({...opts,pin:async target=>({...await opts.pin(target),previous:++reads})}),/Serving app or API changed/);
   assert.deepEqual(calls,[]);
 });
+test('automatic staging is rejected before reading the provider or releasing', async () => {
+  await assert.rejects(runAutomatic({ mode: 'staging', context: { source, root: true } }), /Unknown release mode/);
+});
 
-test('ordinary Messages and customer UI views are eligible, not route registration or security routes', () => {
+test('ordinary Messages, customer and read-only Reports UI views are eligible, not route registration or security routes', () => {
   const base='apps/greenput-platform/workspace/apps/';
-  const views=['platform/src/routes/chat/chat.ts','platform/src/routes/chat/chat-list.ts','platform/src/routes/customers/customer-detail.ts'].map(p=>base+p);
+  const views=['platform/src/routes/chat/chat.ts','platform/src/routes/chat/chat-list.ts','platform/src/routes/customers/customer-detail.ts','platform/src/routes/reports/reports.ts'].map(p=>base+p);
   assert.equal(eligible('greenput-app',views),'eligible');
   assert.equal(eligible('greenput-api',views),'unchanged');
+  const external = ['libs/basenative/src/native-controls.js','libs/basenative/src/temporal-picker.js','libs/basenative/src/record-detail.css'];
+  assert.equal(eligible('greenput-app',external),'eligible');
+  assert.equal(eligible('greenput-api',external),'unchanged');
+  assert.equal(eligible('greenput-app',[...external,base+'platform/src/routes/login/login.ts']),'hold');
   assert.equal(eligible('greenput-app',[...views,'services/leads/migrations/0026_project_inquiries.sql']),'eligible');
   for (const path of ['platform/src/routes.ts','platform/src/app/router.ts','platform/src/routes/login/login.ts','platform/src/routes/chat/auth.ts','platform/src/routes/billing/billing.ts','platform/src/routes/accept-invite/accept-invite.ts']) {
     assert.equal(eligible('greenput-app',[...views,base+path]),'hold');
@@ -96,4 +120,63 @@ test('actual serving source distinguishes unchanged, held changes and eligible m
   assert.deepEqual(await runAutomatic({...base,changes:async()=>['services/leads/migrations/0100.sql']}),[{target:'gp-tenant-site',status:'hold'}]);
   assert.deepEqual(await runAutomatic({...base,changes:async()=>['docs/test.md']}),[{target:'gp-tenant-site',status:'unchanged'}]);
   assert.deepEqual(await runAutomatic({...base,pin:async()=>({previous:'uuid',source}),changes:async()=>assert.fail('no diff')}),[{target:'gp-tenant-site',status:'unchanged'}]);
+});
+
+test('only the verified source’s two hash-bound GreenPut showcase stills qualify', async () => {
+  const path = 'services/tenant-site/tenants/greenput/photos.json';
+  // Real encoded stills, including on the commit before the artwork changes.
+  const raw = readFileSync(new URL('../../../' + path, import.meta.url), 'utf8')
+    .replaceAll('\r\n', '\n').replace('/field-', '/business-').replace('/doorstep-', '/customer-');
+  const photos = JSON.parse(raw);
+  const [business, customer] = Object.keys(photos).sort();
+  const encode = value => JSON.stringify(value, null, 2) + '\n';
+  const released = [], evidence = {};
+  const base = {
+    context: { source, root: true }, mode: 'production', evidence, current: async () => true,
+    pin: async () => ({ previous: 'a0000000-0000-0000-0000-000000000000', source: previous }),
+    artifact: async () => archive, health: async () => assert.fail('unexpected API check'),
+    release: async pins => {
+      released.push(pins);
+      return { status: 'verified', version: 'b0000000-0000-0000-0000-000000000000',
+        deployment: 'c0000000-0000-0000-0000-000000000000' };
+    },
+  };
+  function classify(manifest, files = [path]) {
+    return runAutomatic({ ...base, changes: async () => files,
+      readWaitlistPhotos: async head => { assert.equal(head, source); return manifest; } });
+  }
+  assert.equal(eligible('gp-tenant-site', [path]), 'hold');
+  assert.equal(eligible('gp-tenant-site', [path], true), 'hold');
+  assert.deepEqual(await runAutomatic({ ...base, changes: async () => [path],
+    readWaitlistPhotos: async () => raw, artifact: async () => null }),
+    [{ target: 'gp-tenant-site', status: 'held: eligible source has no verified artifact' }]);
+  assert.deepEqual(await classify(raw, ['services/tenant-site/src/showcase.js', path]),
+    [{ target: 'gp-tenant-site', status: 'verified' }]);
+  assert.equal(released.length, 1);
+  const changed = Buffer.from(photos[business], 'base64');
+  changed[changed.length - 2] ^= 1;
+  const wrongContainer = Buffer.from(photos[business], 'base64');
+  wrongContainer.write('XMP ', 12, 'ascii');
+  const newHash = bytes => path => path.replace(/[a-f0-9]{16}\.webp$/,
+    createHash('sha256').update(bytes).digest('hex').slice(0, 16) + '.webp');
+  const negative = [
+    undefined, '{}', raw.replace('  ', '\t'),
+    raw.replace('{\n', '{\n  ' + JSON.stringify(business) + ': "duplicate",\n'),
+    encode({ [business]: photos[business] }),
+    encode({ ...photos, '/_bn/media/extra-0000000000000000.webp': photos[business] }),
+    encode({ ...photos, [business]: changed.toString('base64') }),
+    encode({ ...photos, [business]: photos[business] + ' ' }),
+    encode({ [newHash(wrongContainer)(business)]: wrongContainer.toString('base64'), [customer]: photos[customer] }),
+    encode({ [business]: photos[business], [customer.replace('customer-', 'business-')]: photos[customer] }),
+  ];
+  for (const candidate of negative) {
+    assert.deepEqual(await classify(candidate), [{ target: 'gp-tenant-site', status: 'hold' }]);
+    assert.deepEqual(evidence['gp-tenant-site'].inputs, [path]);
+  }
+  for (const independent of ['services/tenant-site/tenants/basenative/photos.json',
+    'services/tenant-site/src/provider-grants.js', 'services/leads/migrations/0100.sql']) {
+    assert.deepEqual(await classify(raw, [path, independent]), [{ target: 'gp-tenant-site', status: 'hold' }]);
+    assert.deepEqual(evidence['gp-tenant-site'].inputs, [independent]);
+  }
+  assert.equal(released.length, 1);
 });

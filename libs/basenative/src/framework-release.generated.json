@@ -369,7 +369,11 @@
         "@basenative/wrangler-preset"
       ]
     ],
-    "pending": []
+    "pending": [
+      "current-runtime-guide.md",
+      "keep-dialog-context.md",
+      "preserve-builder-editing.md"
+    ]
   },
   "roadmap": [
     {

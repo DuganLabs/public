@@ -62,7 +62,13 @@ test('directory search and category use only published page text, with no stored
       page.setDefaultTimeout(5000);
       await page.goto(directory);
       const query = page.getByRole('searchbox', { name:'Find a business' });
-      const category = page.getByRole('combobox', { name:'Category' });
+      const category = page.locator('[data-bn="filterable-list"] select');
+      const trigger = page.getByRole('combobox', { name:'Category' });
+      const chooseSupplies = async () => {
+        const option = page.getByRole('option', { name:'Café supplies', exact:true });
+        if (width < 768) { await trigger.tap(); await option.tap(); }
+        else { await trigger.click(); await option.click(); }
+      };
       const reset = page.getByRole('button', { name:'Clear filters' });
       const list = page.getByRole('list', { name:'Businesses' });
       const shown = () => list.locator('li:visible').count();
@@ -77,7 +83,7 @@ test('directory search and category use only published page text, with no stored
         assert.match(await list.locator('li:visible').textContent(), /Café/);
       }
       await query.fill('West bank');
-      await category.selectOption({ label:'Café supplies' });
+      await chooseSupplies();
       assert.equal(await shown(),1);
       assert.match(await list.locator('li:visible').textContent(), /Riverside Repair/);
       await query.fill('no matching business');
@@ -89,7 +95,7 @@ test('directory search and category use only published page text, with no stored
       assert.equal(await category.inputValue(),'');
       assert.ok(await query.evaluate(el => el === document.activeElement));
       await query.fill('North shore');
-      await category.selectOption({ label:'Café supplies' });
+      await chooseSupplies();
       assert.equal(await shown(),1);
       assert.match(await list.locator('li:visible').textContent(), /Avenue Cycles/);
       if (journeySelected) await checkpoint();
@@ -98,7 +104,7 @@ test('directory search and category use only published page text, with no stored
       assert.equal(await shown(),1);
       await query.focus();
       await page.keyboard.press('Tab');
-      assert.ok(await category.evaluate(el => el === document.activeElement));
+      assert.ok(await trigger.evaluate(el => el === document.activeElement));
       assert.deepEqual(await page.evaluate(() => ({
         local:Object.entries(localStorage), session:Object.entries(sessionStorage), history:history.state,
       })), saved);
@@ -126,7 +132,7 @@ test('directory search and category use only published page text, with no stored
       assert.ok(navigations.length === 2 || navigations.length === 3 && navigations[2] === directory);
       // A category-only decision is deliberately distinct from combined text.
       await query.fill('');
-      await category.selectOption({ label:'Café supplies' });
+      await chooseSupplies();
       assert.equal(await shown(),2);
       const branch = list.getByRole('link',{name:/Riverside Repair/});
       if (width < 768) await Promise.all([page.waitForURL(x.origin + '/articles/dock'), branch.tap()]);

@@ -113,30 +113,24 @@ export const APPEARANCE_CSS = `@layer components {
   @media(max-width:23rem){fieldset[data-bn="appearance"] span{padding-inline:.42rem}}
   @media(forced-colors:active){fieldset[data-bn="appearance"] :checked+span{border:2px solid Highlight}}
 }
-/* The footer uses an icon rail. Keep the full touch targets independent
-   of the 30px visible selection, including on hosts that load glass last. */
+/* Keep the footer's compact icon treatment inside full-size radio targets. */
 footer fieldset[data-bn="appearance"]>[data-bn="segmented"]{
-  display:grid;grid-template-columns:repeat(3,44px);padding:0;gap:0;background:none;
-  border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;isolation:isolate
+  display:flex;flex-wrap:wrap;padding:0;gap:0;background:none;
+  border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none
 }
-footer fieldset[data-bn="appearance"]>[data-bn="segmented"]::before{
-  inset-block:7px;inset-inline-start:0;inline-size:44px;border-radius:999px;
-  background:var(--glass-fill,var(--color-fill-3));box-shadow:none
-}
+footer fieldset[data-bn="appearance"]>[data-bn="segmented"]::before{content:none}
 footer fieldset[data-bn="appearance"]>[data-bn="segmented"] label{
-  min-inline-size:44px;min-block-size:44px;padding:0;align-items:center;justify-content:stretch
+  flex:0 0 44px;min-block-size:44px;padding:0;place-items:center
 }
 footer fieldset[data-bn="appearance"]>[data-bn="segmented"] label input+span{
-  padding:0;min-height:30px;min-block-size:30px;inline-size:100%;border-radius:999px
+  padding:0;min-block-size:28px;inline-size:32px;border-radius:999px
+}
+footer fieldset[data-bn="appearance"]>[data-bn="segmented"] input:checked+span{
+  background:var(--glass-fill,var(--color-fill-3,var(--color-background-grouped-2)));
+  box-shadow:inset 0 0 0 1px var(--glass-outline,var(--color-text-label-2))
 }
 footer fieldset[data-bn="appearance"]>[data-bn="segmented"] input:focus-visible+span{
   outline:2px solid currentColor;outline-offset:-2px
-}
-@media(max-width:18rem){
-  footer fieldset[data-bn="appearance"]>[data-bn="segmented"]{grid-template-columns:44px}
-  footer fieldset[data-bn="appearance"]>[data-bn="segmented"]::before{
-    inset-block:0 auto;block-size:44px;inset-inline:0;inline-size:auto
-  }
 }`;
 
 export const PAGE_APPEARANCE_CSS = `@layer components {

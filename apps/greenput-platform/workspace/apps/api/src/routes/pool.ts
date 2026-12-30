@@ -19,9 +19,9 @@ poolRouter.get('/offers', async (req: IRequest, env: Env) => {
   const column =
     direction === 'outgoing' ? 'o.from_workspace_id' : 'o.to_workspace_id';
   const { results } = await env.DB.prepare(
-    `SELECT o.id, o.lead_id, o.consumer_id, o.from_workspace_id,
+    `SELECT o.id, o.from_workspace_id,
             o.to_workspace_id, o.status, o.offered_at, o.responded_at,
-            l.service_type, l.first_name, l.last_name,
+            l.service_type,
             fw.name AS from_name, tw.name AS to_name
      FROM lead_offers o
      JOIN leads l ON l.id = o.lead_id
@@ -32,7 +32,9 @@ poolRouter.get('/offers', async (req: IRequest, env: Env) => {
   )
     .bind(workspaceId)
     .all();
-  return json({ data: results ?? [] });
+  const response = json({ data: results ?? [] });
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
 });
 
 // POST /api/pool/offers { leadId, toWorkspaceId } — offer one of my

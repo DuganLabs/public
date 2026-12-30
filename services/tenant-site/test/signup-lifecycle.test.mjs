@@ -98,6 +98,97 @@ test('verified code and signed links use only their own tenant and current regis
   assert.equal(x.mailer.sent.length, 3);
 });
 
+function verificationActions(mail) {
+  return {
+    code: mail.text.match(/\n(\d{6})\n/)[1],
+    link: mail.text.match(/\/confirm\/[\w.-]+/)[0],
+    unsubscribe: mail.headers['List-Unsubscribe'].match(/\/unsubscribe\/[\w.-]+/)[0],
+  };
+}
+
+test('only the first confirmed GreenPut signup produces a welcome, across link and code races', async t => {
+  const x = fixture(t);
+  x.siteEnv.GREENPUT_WELCOME_EMAIL = 'true';
+  x.siteEnv.MAIL_POSTAL_ADDRESS = 'Synthetic postal fixture';
+  assert.equal((await x.signup('greenput')).status, 303);
+  const { code, link, unsubscribe } = verificationActions(x.mailer.sent[0]);
+  assert.equal((await x.request('greenput', link)).status, 200);
+  assert.equal(x.mailer.sent.length, 1, 'GET must only describe the confirmation');
+
+  const responses = await Promise.all([
+    x.request('greenput', '/verify', { email, code }),
+    x.request('greenput', link, {}),
+  ]);
+  assert.equal(responses.filter(res => res.status === 200).length, 1);
+  assert.equal(x.lookup('greenput').status, 'confirmed');
+  assert.equal(x.mailer.sent.length, 2);
+  const welcome = x.mailer.sent[1];
+  assert.equal(welcome.to, email);
+  assert.equal(welcome.subject, 'Welcome to the GreenPut waitlist');
+  assert.match(welcome.text, /invitation.*does not create an account/s);
+  assert.match(welcome.html, /Synthetic postal fixture/);
+  assert.match(welcome.headers['List-Unsubscribe'], /https:\/\/greenput\.com\/unsubscribe\//);
+  assert.equal(welcome.headers['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click');
+  const confirmed = responses.find(res => res.status === 200);
+  const content = await confirmed.text();
+  assert.equal(/visitor@example|Synthetic postal fixture/.test(content), false);
+  await x.request('greenput', link, {});
+  await x.request('greenput', '/verify', { email, code });
+  assert.equal(x.mailer.sent.length, 2);
+
+  await x.request('greenput', unsubscribe, { 'List-Unsubscribe': 'One-Click' });
+  assert.equal(x.lookup('greenput').status, 'unsubscribed');
+  x.db.prepare("UPDATE leads SET doi_last_sent_at = ? WHERE source = 'greenput'").run('2020-01-01T00:00:00Z');
+  assert.equal((await x.signup('greenput')).status, 303);
+  const renewed = verificationActions(x.mailer.sent.at(-1));
+  assert.equal((await x.request('greenput', renewed.link, {})).status, 200);
+  assert.equal(x.mailer.sent.filter(mail => mail.subject === welcome.subject).length, 1);
+});
+
+test('GreenPut welcome skips missing consent, missing activation or postal data, and withdrawn subscriptions', async t => {
+  for (const scenario of ['no consent', 'default off', 'no postal address', 'withdrawn', 'suppressed', 'other site', 'send fails']) {
+    await t.test(scenario, async t => {
+      const x = fixture(t);
+      const site = scenario === 'other site' ? 'basenative' : 'greenput';
+      if (scenario !== 'default off') x.siteEnv.GREENPUT_WELCOME_EMAIL = 'true';
+      if (scenario !== 'no postal address') x.siteEnv.MAIL_POSTAL_ADDRESS = 'Synthetic postal fixture';
+      assert.equal((await x.signup(site)).status, 303);
+      const { code, link, unsubscribe } = verificationActions(x.mailer.sent[0]);
+      if (scenario === 'no consent') {
+        x.db.prepare("UPDATE leads SET consent_version = 'unmatched' WHERE source = 'greenput'").run();
+      }
+      if (scenario === 'withdrawn' || scenario === 'suppressed') {
+        const leads = x.siteEnv.LEADS;
+        x.siteEnv.LEADS = { fetch: async (url, init) => {
+          if (String(url).endsWith('/doi/welcome-check')) {
+            if (scenario === 'withdrawn') {
+              await x.request(site, unsubscribe, { 'List-Unsubscribe': 'One-Click' });
+            } else {
+              await suppress(x.env, email, 'complaint', 'greenput');
+            }
+          }
+          return leads.fetch(url, init);
+        } };
+      }
+      let failedSends = 0;
+      if (scenario === 'send fails') x.mailer.send = async () => {
+        failedSends++;
+        throw new Error('Synthetic sender failure');
+      };
+      const confirmed = scenario === 'send fails'
+        ? await x.request(site, '/verify', { email, code })
+        : await x.request(site, link, {});
+      assert.equal(confirmed.status, 200);
+      assert.equal(x.mailer.sent.length, 1);
+      assert.equal((await x.request(site, link, {})).status, 409);
+      if (scenario === 'withdrawn' || scenario === 'suppressed') {
+        assert.equal(x.lookup(site).status, scenario === 'withdrawn' ? 'unsubscribed' : 'suppressed');
+      }
+      assert.equal(failedSends, scenario === 'send fails' ? 1 : 0);
+    });
+  }
+});
+
 test('waitlist selection checks confirmation evidence, tenant, withdrawal, DNC and suppression before review', async (t) => {
   const x = fixture(t);
   const { resolveLead, canInvite } = invitationLeadSource(x.LEADS);

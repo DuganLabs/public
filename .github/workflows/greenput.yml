@@ -1,6 +1,5 @@
-# Matching pushes and pull requests run checks. Manual runs default to checks.
-# Release dispatches include remote data, secret and infrastructure changes.
-# Production follows staging in the same run at the same main revision.
+# PRs verify changes. Eligible main artifacts ship via promote.yml.
+# Only explicit maintenance dispatches use the legacy staged release jobs.
 name: GreenPut (apps/greenput-platform)
 
 on:
@@ -28,6 +27,26 @@ on:
     paths:
       - 'apps/greenput-platform/workspace/**'
       - '.github/workflows/greenput.yml'
+      # These exact BaseNative inputs are consumed by the platform build.
+      - 'libs/basenative/src/appearance.js'
+      - 'libs/basenative/src/components.js'
+      - 'libs/basenative/src/danger.js'
+      - 'libs/basenative/src/escape.js'
+      - 'libs/basenative/src/icon-reference.js'
+      - 'libs/basenative/src/icons.js'
+      - 'libs/basenative/src/liquid-glass.js'
+      - 'libs/basenative/src/native-controls.js'
+      - 'libs/basenative/src/picker.js'
+      - 'libs/basenative/src/record-detail.css'
+      - 'libs/basenative/src/standalone-appearance.js'
+      - 'libs/basenative/src/temporal-picker.js'
+      - 'libs/basenative/scripts/font-files.mjs'
+      - 'apps/basenative-framework/workspace/packages/fonts/OFL.txt'
+      - 'apps/basenative-framework/workspace/packages/fonts/src/alata-latin.woff2'
+      - 'apps/basenative-framework/workspace/packages/fonts/src/instrument-sans-latin-variable.woff2'
+      - 'apps/basenative-framework/workspace/packages/fonts/src/red-hat-mono-latin-variable.woff2'
+      - 'tools/ci/platform-cache-proof.mjs'
+      - '.nvmrc'
       # Docs-only changes don't start a run (no runner minutes, no Nx Cloud credits).
       # Negated paths: GitHub forbids combining paths and paths-ignore on one event.
       - '!**/*.md'
@@ -38,6 +57,26 @@ on:
     paths:
       - 'apps/greenput-platform/workspace/**'
       - '.github/workflows/greenput.yml'
+      # These exact BaseNative inputs are consumed by the platform build.
+      - 'libs/basenative/src/appearance.js'
+      - 'libs/basenative/src/components.js'
+      - 'libs/basenative/src/danger.js'
+      - 'libs/basenative/src/escape.js'
+      - 'libs/basenative/src/icon-reference.js'
+      - 'libs/basenative/src/icons.js'
+      - 'libs/basenative/src/liquid-glass.js'
+      - 'libs/basenative/src/native-controls.js'
+      - 'libs/basenative/src/picker.js'
+      - 'libs/basenative/src/record-detail.css'
+      - 'libs/basenative/src/standalone-appearance.js'
+      - 'libs/basenative/src/temporal-picker.js'
+      - 'libs/basenative/scripts/font-files.mjs'
+      - 'apps/basenative-framework/workspace/packages/fonts/OFL.txt'
+      - 'apps/basenative-framework/workspace/packages/fonts/src/alata-latin.woff2'
+      - 'apps/basenative-framework/workspace/packages/fonts/src/instrument-sans-latin-variable.woff2'
+      - 'apps/basenative-framework/workspace/packages/fonts/src/red-hat-mono-latin-variable.woff2'
+      - 'tools/ci/platform-cache-proof.mjs'
+      - '.nvmrc'
       # Docs-only changes don't start a run (no runner minutes, no Nx Cloud credits).
       # Negated paths: GitHub forbids combining paths and paths-ignore on one event.
       - '!**/*.md'
@@ -169,7 +208,16 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: pnpm exec nx affected --target=test --exclude=greenput --base="origin/$BASE_REF"
+        run: |
+          # Nx cannot infer changes above this nested workspace. Include the
+          # platform once when its external BaseNative inputs changed. Keep
+          # the ordinary affected projects, without a second test sweep.
+          projects=$(pnpm exec nx show projects --affected --with-target test --exclude=greenput --base="origin/$BASE_REF" --json)
+          if ! git diff --quiet "origin/$BASE_REF...HEAD" -- ':(top)libs/basenative/src' ':(top)libs/basenative/scripts/font-files.mjs' ':(top)apps/basenative-framework/workspace/packages/fonts'; then
+            projects=$(PROJECTS="$projects" node -e 'console.log(JSON.stringify([...new Set([...JSON.parse(process.env.PROJECTS), "platform"])]))')
+          fi
+          selection=$(PROJECTS="$projects" node -e 'console.log(JSON.parse(process.env.PROJECTS).join(","))')
+          if [[ -n "$selection" ]]; then pnpm exec nx run-many --target=test --projects="$selection" --exclude=greenput; fi
 
       - name: Upload coverage report
         if: always()
@@ -311,6 +359,10 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Verify external build input trigger coverage
+        working-directory: .
+        run: node tools/ci/platform-cache-proof.mjs --check-selection
 
       - name: Build platform app
         run: pnpm exec nx run platform:build

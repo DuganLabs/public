@@ -3,9 +3,42 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { production, approve, applyReviewed } from '../production-schema.mjs';
+import { production, approve, applyReviewed, verifyRehearsal } from '../production-schema.mjs';
 import { plan, account } from '../schema-rehearsal.mjs';
 const source = execFileSync('git', ['rev-parse','HEAD'], {encoding:'utf8'}).trim();
+test('060 and 061 require separate single-attempt main dispatches and a same-source rehearsal', () => {
+  const env = { GITHUB_ACTIONS:'true', GITHUB_EVENT_NAME:'workflow_dispatch', GITHUB_RUN_ATTEMPT:'1',
+    GITHUB_REPOSITORY:'DuganLabs/public', GITHUB_REF:'refs/heads/main', GITHUB_ACTOR_ID:'23459839',
+    PRODUCTION_SCHEMA_APPROVAL:'rehearse-greenput-060-061', CLOUDFLARE_ACCOUNT_ID:account, RELEASE_SOURCE:source, GITHUB_SHA:source };
+  const digest = 'sha256:' + '2'.repeat(64);
+  const apply = {...env, PRODUCTION_SCHEMA_APPROVAL:'apply-greenput-060-061', REHEARSAL_RUN:'123', REHEARSAL_DIGEST:digest};
+  const recheck = {...apply, PRODUCTION_SCHEMA_APPROVAL:'recheck-greenput-060-061'};
+  assert.equal(approve(env), source);
+  assert.equal(approve(apply), source);
+  assert.equal(approve(recheck), source);
+  assert.throws(() => approve({...recheck, REHEARSAL_RUN:''}));
+  for (const mode of [env, apply, recheck]) {
+    for (const bad of [{GITHUB_EVENT_NAME:'push'}, {GITHUB_ACTOR_ID:'42'}, {GITHUB_RUN_ATTEMPT:'2'}, {GITHUB_SHA:'different'}]) {
+      assert.throws(() => approve({...mode, ...bad}));
+    }
+  }
+  assert.throws(() => approve({...env, REHEARSAL_RUN:'123'}));
+  assert.throws(() => approve({...apply, REHEARSAL_RUN:''}));
+  assert.throws(() => approve({...apply, REHEARSAL_DIGEST:'not-a-digest'}));
+  const run = { id:123, head_sha:source, head_branch:'main', actor:{id:23459839}, repository:{full_name:env.GITHUB_REPOSITORY},
+    path:'.github/workflows/production-schema.yml', conclusion:'success', run_attempt:1, event:'workflow_dispatch',
+    display_title:env.PRODUCTION_SCHEMA_APPROVAL+' · '+source };
+  const artifact = { name:'pool-rehearsal-'+source, digest, expired:false };
+  const evidence = { run, artifacts:[artifact], source, id:'123', digest, pool:true };
+  verifyRehearsal(evidence);
+  verifyRehearsal({...evidence,run:{...run,display_title:recheck.PRODUCTION_SCHEMA_APPROVAL+' · '+source}});
+  for (const bad of [{id:456}, {head_sha:'different'}, {path:'other'}, {conclusion:'failure'}, {run_attempt:2}, {display_title:'other'}]) {
+    assert.throws(() => verifyRehearsal({...evidence, run:{...run, ...bad}}));
+  }
+  for (const bad of [{name:'another-target'}, {expired:true}, {digest:'other'}]) {
+    assert.throws(() => verifyRehearsal({...evidence, artifacts:[{...artifact, ...bad}]}));
+  }
+});
 function fixtures() {
   const dbs=new Map(production.map(t=>[t.id,new DatabaseSync(':memory:')]));
   let writes=0;

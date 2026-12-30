@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { memoryTenantConfigStore } from '@duganlabs/greenput';
+import { greenputIconPath } from '@duganlabs/basenative/logo';
 import { loadAllDomainConfigs } from '../../../tools/greenput/seed-all-domains.mjs';
 import { fingerprint } from './_compiled-worker.mjs';
 
@@ -34,7 +35,8 @@ test('all canonical owner sign-ins reflow at 320px with real doubled browser tex
         try {
           await context.route('**/*', async route => {
             const url = new URL(route.request().url());
-            if (!hosts.has(url.hostname) || !localPaths.has(url.pathname) || route.request().method() !== 'GET') return route.abort();
+            const path = url.hostname === 'private.greenput.com' && !url.search ? greenputIconPath(url.pathname) : url.pathname;
+            if (!hosts.has(url.hostname) || !localPaths.has(path) || route.request().method() !== 'GET') return route.abort();
             const response = await worker.fetch(new Request(url.href), {});
             return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: Buffer.from(await response.arrayBuffer()) });
           });

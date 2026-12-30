@@ -332,6 +332,8 @@ export function renderLeadsRoute(deps: PlatformDeps): RouteView {
     }),
   );
 
+  const listView = el('div', {}, tableWrap);
+  const boardView = el('div', {}, kanban);
   const tabs = mountTabs({
     id: 'leads-view',
     active: view.peek(),
@@ -340,24 +342,17 @@ export function renderLeadsRoute(deps: PlatformDeps): RouteView {
         id: 'list',
         label: 'List',
         testId: 'leads-view-list',
-        content: tableWrap,
+        content: listView,
       },
       {
         id: 'kanban',
         label: 'Kanban',
         testId: 'leads-view-kanban',
-        content: kanban,
+        content: boardView,
       },
     ],
     onChange: (id) => view.set(id === 'kanban' ? 'kanban' : 'list'),
   });
-  cleanups.push(
-    tabs.dispose,
-    effect(() => {
-      tabs.select(view());
-    }).dispose,
-  );
-
   const empty = el(
     'p',
     { 'data-bn-empty': '', hidden: true },
@@ -372,6 +367,15 @@ export function renderLeadsRoute(deps: PlatformDeps): RouteView {
     'p',
     { 'data-bn-loading': '', role: 'status', hidden: true },
     'Loading leads…',
+  );
+  cleanups.push(
+    tabs.dispose,
+    effect(() => {
+      const mode = view();
+      const activeView = mode === 'list' ? listView : boardView;
+      activeView.prepend(loadingNode, errorNode, notice, empty);
+      tabs.select(mode);
+    }).dispose,
   );
 
   // ── create panel ───────────────────────────────────────────────────────
@@ -440,14 +444,7 @@ export function renderLeadsRoute(deps: PlatformDeps): RouteView {
       if (open) {
         content.append(panel.element);
       } else {
-        content.append(
-          loadingNode,
-          errorNode,
-          notice,
-          empty,
-          tabs.element,
-          pager.element,
-        );
+        content.append(tabs.element, pager.element);
       }
     }).dispose,
   );

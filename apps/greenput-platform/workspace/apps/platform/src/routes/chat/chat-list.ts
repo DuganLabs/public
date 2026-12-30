@@ -142,6 +142,7 @@ export function renderChatListRoute(deps: PlatformDeps): RouteView {
     submitting,
     submitError,
     submitLabel: 'Start conversation',
+    pendingLabel: 'Starting…',
     syncForm: () => {
       nameInput.value = name.peek();
     },

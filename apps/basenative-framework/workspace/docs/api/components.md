@@ -37,6 +37,29 @@ const field = renderComponent(registry, render, 'field', {
 
 Use `bindFieldValidation(root)` to install client validation on a form subtree and `reportField(control)` to update an individual control. Put native constraints on the control itself. The required mark on the label is visual. Always check submissions on the server too.
 
+## Select a single value
+
+The [Select factory](#select) has two variants. The default `select` variant uses a button and listbox. Hydrate it with the same initial props as the server markup. Pass `id`, a visible label that references that ID, `label` for the listbox, and `name` for the submitted field.
+
+```js
+const trade = renderComponent(registry, render, 'select', {
+  id: 'service-trade', name: 'trade', label: 'Trade', value: 'electrical',
+  options: [
+    { value: 'electrical', label: 'Electrical' },
+    { value: 'plumbing', label: 'Plumbing' },
+  ],
+});
+const field = renderComponent(registry, render, 'field', {
+  controlId: 'service-trade', label: 'Trade', controlHtml: trade.html,
+});
+```
+
+Enclose `field.html` in a form. In the popover variant, the named hidden input carries the option’s `value`. The trigger alone does not submit anything. Opening and moving with the arrows, Home, End or a typed character does not change the form value. Enter or Space commits the active option. Escape closes without committing. Tab closes and moves focus onward.
+
+Set `variant: "native"` for browser-managed interaction before hydration. It renders a real `<select>`, which carries the name and selected value itself. Disabled native selects are omitted from submission. Use a plain labelled `<select>` with a native constraint such as required when the form needs it. The factory has no required prop. In the popover variant, the `disabled` prop disables the trigger alone. Omit `name` or use a disabled fieldset to exclude its hidden value. Validate allowed values on the server in both cases.
+
+Choose [Combobox](#combobox) when the user needs to filter choices by typing, and [date and time inputs](date.md) when the value represents a calendar date or wall time.
+
 ## Escaping policy
 
 Ordinary text bindings escape text. Pass only trusted, already rendered markup to slots such as `controlHtml` and `bodyHtml`. Never put raw user text into one of these slots. Validate URL destinations independently. Choose names and variants from the registry.

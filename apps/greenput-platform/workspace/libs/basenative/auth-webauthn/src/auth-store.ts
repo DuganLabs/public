@@ -44,6 +44,8 @@ export interface AuthStore<TUser = AuthUser> {
    * the part a route should branch on. Null whenever `error` is null.
    */
   readonly errorKind: Signal<AuthErrorKind | null>;
+  /** Support reference for this sign-in only. Never include a credential or email. */
+  readonly verificationFailure: Signal<string | null>;
   readonly sessionChecked: Signal<boolean>;
   readonly initials: Signal<string>;
   readonly displayName: Signal<string>;
@@ -109,12 +111,36 @@ export function createAuthStore<TUser extends AuthUser = AuthUser>(
   const _errorKind: Signal<AuthErrorKind | null> = signal<AuthErrorKind | null>(
     null,
   );
+  const _verificationFailure = signal<string | null>(null);
   const _sessionChecked: Signal<boolean> = signal(false);
   // Feature detection itself can finish after a click or route disposal.
   let conditionalAttempt = 0;
 
-  /** Set both halves of the error state together so they can never disagree. */
+  function isVerificationFailure(err: unknown): err is ApiError {
+    if (!err || typeof err !== 'object') return false;
+    const e = err as Partial<ApiError>;
+    return (
+      e.name === 'ApiError' &&
+      typeof e.status === 'number' &&
+      typeof e.url === 'string' &&
+      e.url.endsWith('/api/auth/webauthn/login/verify')
+    );
+  }
+
   function setError(err: unknown, fallback: string): void {
+    let reference = null;
+    if (isVerificationFailure(err) && err.status >= 500 && err.status < 600) {
+      const id = err.response?.headers?.get('X-Request-ID');
+      // The cross-origin API may not expose this header. Report a time rather
+      // than assigning a fictitious request ID to an uncorrelated failure.
+      const time =
+        new Date().toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
+      const prefix = id?.match(
+        /^([0-9a-f]{8})-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+      )?.[1];
+      reference = prefix ? time + ' · ' + prefix : time;
+    }
+    _verificationFailure.set(reference);
     _error.set(errorMessage(err, fallback));
     _errorKind.set(classifyAuthError(err));
   }
@@ -145,6 +171,7 @@ export function createAuthStore<TUser extends AuthUser = AuthUser>(
   }
 
   function clearError(): void {
+    _verificationFailure.set(null);
     _error.set(null);
     _errorKind.set(null);
   }
@@ -186,7 +213,13 @@ export function createAuthStore<TUser extends AuthUser = AuthUser>(
       if (attempt !== conditionalAttempt) return false;
       await afterLogin(user);
       return true;
-    } catch {
+    } catch (err) {
+      // An idle autofill probe or dismissal is silent. Once the person has
+      // chosen a credential, a rejected verification needs the same feedback
+      // as the explicit button. Ignore abandoned or superseded attempts.
+      if (attempt === conditionalAttempt && isVerificationFailure(err)) {
+        setError(err, 'Passkey authentication failed.');
+      }
       return false;
     }
   }
@@ -294,6 +327,7 @@ export function createAuthStore<TUser extends AuthUser = AuthUser>(
     loading: _loading,
     error: _error,
     errorKind: _errorKind,
+    verificationFailure: _verificationFailure,
     sessionChecked: _sessionChecked,
     initials,
     displayName,

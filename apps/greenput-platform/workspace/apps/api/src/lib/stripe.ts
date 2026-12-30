@@ -559,13 +559,25 @@ export async function cancelPaymentIntent(
 export async function refundPaymentIntent(
   env: Env,
   paymentIntentId: string,
-  params: { reverseTransfer?: boolean } = {},
-): Promise<{ id: string; status: string }> {
-  return stripeRequest<{ id: string; status: string }>({
+  params: {
+    reverseTransfer?: boolean;
+    amountCents?: number;
+    idempotencyKey?: string;
+  } = {},
+) {
+  return stripeRequest<{
+    id: string;
+    status: string;
+    amount: number;
+    currency: string;
+    payment_intent: string;
+  }>({
     method: 'POST',
     path: '/refunds',
+    idempotencyKey: params.idempotencyKey,
     body: {
       payment_intent: paymentIntentId,
+      amount: params.amountCents,
       reverse_transfer: params.reverseTransfer ? 'true' : undefined,
       refund_application_fee: params.reverseTransfer ? 'true' : undefined,
     },

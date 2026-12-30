@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderShell } from './shell.js';
 import { createDeps } from '../deps.js';
 import {
@@ -135,6 +135,63 @@ describe('renderShell', () => {
     expect(
       shell.element.querySelector('[data-bn-user-name]')?.textContent,
     ).toBe('Jane Doe');
+  });
+
+  it('moves one appearance group between the mobile menu and footer layouts', async () => {
+    history.replaceState(null, '', '/dashboard');
+    const breakpoint = Object.assign(new EventTarget(), { matches: false });
+    const realMatchMedia = window.matchMedia.bind(window);
+    const matchMedia = vi
+      .spyOn(window, 'matchMedia')
+      .mockImplementation((query) =>
+        query === '(min-width: 64rem)'
+          ? (breakpoint as MediaQueryList)
+          : realMatchMedia(query),
+      );
+    const footer = document.createElement('footer');
+    footer.innerHTML =
+      '<fieldset data-bn="appearance"><input type="radio" value="dark" checked></fieldset>';
+    const appearance = footer.firstElementChild;
+    const deps = buildTestDeps({ fetch: createFakeFetch().fetch });
+    deps.auth.setUser({
+      id: 'u1',
+      email: 'jane@example.com',
+      firstName: 'Jane',
+      lastName: 'Doe',
+      role: 'owner',
+      workspaceId: 'w1',
+    });
+    const shell = renderShell(deps, footer);
+    dispose = () => {
+      shell.dispose();
+      shell.element.remove();
+      matchMedia.mockRestore();
+    };
+    document.body.append(shell.element);
+    await tick();
+
+    expect(shell.element.querySelector('[data-bn-shell-sheet] fieldset')).toBe(
+      appearance,
+    );
+    expect(footer.isConnected).toBe(false);
+
+    breakpoint.matches = true;
+    breakpoint.dispatchEvent(new Event('change'));
+    expect(footer.firstElementChild).toBe(appearance);
+    expect(footer.isConnected).toBe(true);
+
+    breakpoint.matches = false;
+    breakpoint.dispatchEvent(new Event('change'));
+    expect(footer.isConnected).toBe(false);
+
+    await deps.router.navigate('/portal/login');
+    await tick();
+    expect(shell.element.querySelector('[data-bn-bare] + footer')).toBe(footer);
+    expect(footer.firstElementChild).toBe(appearance);
+    expect(appearance?.querySelector('input')?.checked).toBe(true);
+    expect(
+      shell.element.querySelectorAll('fieldset[data-bn="appearance"]'),
+    ).toHaveLength(1);
   });
 
   it('marks the active nav item based on the URL', async () => {

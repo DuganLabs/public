@@ -185,7 +185,11 @@ function walk(dir, out = []) {
   }
   return out;
 }
-const appFiles = () => walk(join(ROOT, 'apps')).filter((f) => !/[\\/](basenative-framework|greenput-platform)[\\/]/.test(f));
+// The generated PM view quotes retired routes from briefs, e.g. the old
+// waitlist endpoint. Keep scanning every application handler and configuration.
+const appFiles = () => walk(join(ROOT, 'apps')).filter((f) =>
+  !/[\\/](basenative-framework|greenput-platform)[\\/]/.test(f)
+  && !/[\\/]pm[\\/]pm\.generated\.js$/.test(f));
 
 test('no site writes leads itself: INSERT INTO leads / waitlist lives only in services/leads', () => {
   const hits = [];

@@ -107,27 +107,54 @@ until the pilot is ready for live charges).
    that allocates `hi-power`, or set `lead_fee_override_usd = 1` on that
    row. Details: `docs/billing-lead-fees.md`.
 
-## Twilio (A2P 10DLC / error 18601)
+## Team invitations
 
-Twilio rejected the business profile with 18601: the association between
-the registered business name and the website could not be verified.
+Email and manual links are independent of SMS. Keep text delivery disabled.
+A business profile alone does not authorize a sender or campaign. The
+[privacy policy](https://greenput.com/privacy) and [terms](https://greenput.com/terms)
+describe a single optional HiPower request receipt. Neither that receipt,
+a waitlist signup nor a verification code grants permission to text a teammate.
 
-The public operator line is config. `OPERATOR_LEGAL_NAME` defaults to
-**Greenput LLC** and `OPERATOR_MAILING_ADDRESS` is empty
-(`apps/marketing/src/worker/geo/entity.ts`). The marketing site shows
-"Operated by Greenput LLC" and the contact form, with no personal name
-and no street. That line is on the footer, `/contact`, `/privacy`, and
-`/terms`. Organization JSON-LD `legalName` is the same constant.
-`llms.txt` has no address and no personal name. A home street or a
-personal legal name must not be written into those constants, the HTML,
-or the schema.
+Before considering a GreenPut invitation campaign, retain the exact optional
+step shown to the recipient, including GreenPut as sender, invitation purpose,
+frequency, rates, help and opt-out instructions, and links to program-specific
+terms and privacy disclosures. [Twilio 30552](https://www.twilio.com/docs/api/errors/30552)
+requires evidence from that step. A workspace manager cannot opt in for
+someone else. Keep merchant programs and their sender identities separate.
 
-SMS copy on those two pages covers the only messages this product sends:
-one-time login and verification codes, and lead notifications. Both pages
-say frequency varies, message and data rates may apply, STOP opts out,
-HELP gets help, consent is not a condition of purchase, and mobile
-numbers are not shared for third-party marketing.
+An illustrative one-message sample for review only is “GreenPut: Join
+[workspace] with [single-use link] by [expiry UTC]. Reply STOP to opt out
+or HELP for help. Message and data rates may apply.”
 
-Resubmitting the Twilio profile is manual, and only after this marketing
-Worker is deployed so https://greenput.com actually serves the new pages.
-This change does not deploy and does not send SMS.
+Bind the opt-in to the verified recipient, inviting workspace, sender and
+disclosure version. Check withdrawal and suppression at dispatch. Keep
+the invitation ID, deduplication key, consent reference, provider ID and
+timestamped delivery events in restricted records. Keep tokens, message bodies
+and phone numbers out of logs. Provider acceptance, delivery, link use and
+passkey enrollment are separate events. Unknown delivery must not trigger
+a second send or charge.
+
+## Sender identity
+
+For an identity mismatch (18601), check the association between the registered
+business name and the website.
+
+The public GreenPut waitlist runs on the shared tenant-site Worker.
+Its sole proprietor byline and Organization JSON-LD use the existing
+`legalName` in `services/tenant-site/tenants/greenput/content.json`.
+Keep it aligned with `OPERATOR_LEGAL_NAME` in
+`apps/marketing/src/worker/geo/entity.ts`. The public
+[contact page](https://greenput.com/contact) uses the business support
+email from that same module. Keep private contact details and registration
+records out of the site, source and logs.
+
+Before resubmission, check the rendered [waitlist](https://greenput.com/),
+[privacy policy](https://greenput.com/privacy) and
+[terms of service](https://greenput.com/terms) against the registered
+operator. The HiPowerInc request program also has its own
+[privacy policy](https://hipowerinc.com/privacy) and
+[SMS terms](https://hipowerinc.com/terms). The optional text confirms a
+service request. Joining a waitlist does not authorize SMS.
+
+Verify the public pages after the tenant-site release. Updating the pages
+does not submit or approve a Twilio registration or enable sending.

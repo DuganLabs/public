@@ -1062,14 +1062,18 @@ describe('dialog behavior — show, backdrop, change reports', () => {
     assert.deepEqual(changes, [true, false]);
   });
 
-  it('a backdrop click closes; a content click does not', () => {
+  it('backdrop clicks close, but content, padding and layout gaps stay inside', () => {
     const dialog = fakeDialog();
+    dialog.getBoundingClientRect = () => ({ left: 20, right: 300, top: 100, bottom: 400 });
     const vm = createDialogBehavior({ id: 'dlg' });
     vm.show(dialog);
     vm.onBackdropClick({ target: { closest: () => dialog }, currentTarget: dialog });
     assert.equal(dialog.open, true, 'the click landed on content inside the dialog');
-    vm.onBackdropClick({ target: dialog, currentTarget: dialog });
-    assert.equal(dialog.open, false, 'target === currentTarget is the backdrop itself');
+    const click = { target: dialog, currentTarget: dialog, clientX: 100, clientY: 105 };
+    vm.onClick(click);
+    assert.equal(dialog.open, true, 'the root also receives clicks on its own padding');
+    vm.onBackdropClick({ ...click, clientY: 80 });
+    assert.equal(dialog.open, false, 'the click landed outside the dialog bounds');
   });
 
   it('resolves the dialog from an invoker event and no-ops without a document', () => {

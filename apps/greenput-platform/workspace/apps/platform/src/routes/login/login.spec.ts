@@ -62,6 +62,26 @@ describe('renderLoginRoute', () => {
     expect(view.element.querySelector('a[href="/onboarding"]')).toBeNull();
   });
 
+  it('leads with synced passkeys and keeps phone handoff as optional help', () => {
+    const fake = createFakeFetch();
+    const view = renderLoginRoute(buildTestDeps({ fetch: fake.fetch }));
+    dispose = view.dispose;
+    const intro = view.element.querySelector('p');
+    expect(intro?.textContent).toContain('saved GreenPut passkey in Passwords');
+    const help = view.element.querySelector('details');
+    expect(help?.open).toBe(false);
+    expect(help?.textContent).toContain('password manager');
+    expect(help?.querySelector('summary')?.textContent).toBe(
+      'Using a new device?',
+    );
+    expect(help?.textContent).toMatch(
+      /Passwords & Keychain.*same Apple Account.*Bluetooth.*another device.*QR code/,
+    );
+    expect(help?.textContent).toContain('Settings → Security → Add a passkey');
+    expect(view.element.querySelector('details a[href="/recover"]')).toBeNull();
+    expect(view.element.querySelector('input')?.required).toBe(false);
+  });
+
   it('never shows the raw transport message in the inline alert', () => {
     const fake = createFakeFetch();
     const deps = buildTestDeps({ fetch: fake.fetch });
@@ -79,6 +99,20 @@ describe('renderLoginRoute', () => {
     expect(errorBanner?.hasAttribute('hidden')).toBe(false);
     expect(errorBanner?.textContent).not.toBe('Not Found');
     expect(errorBanner?.textContent?.length).toBeGreaterThan(20);
+  });
+
+  it('shows the failure time without disclosing raw provider details', () => {
+    const fake = createFakeFetch();
+    const deps = buildTestDeps({ fetch: fake.fetch });
+    const view = renderLoginRoute(deps);
+    dispose = view.dispose;
+    deps.auth.verificationFailure.set('2026-01-01 10:30:14 UTC');
+    setAuthError(deps, 'private server error', 'server');
+    const banner = view.element.querySelector('[data-bn-error]');
+    expect(banner?.textContent).toContain('2026-01-01 10:30:14 UTC');
+    expect(banner?.textContent).not.toContain('private server error');
+    deps.auth.clearError();
+    expect(banner?.textContent).toBe('');
   });
 
   it('uses the sign-in response code to explain the address problem without retrying', async () => {

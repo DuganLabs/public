@@ -29,8 +29,7 @@ import { join } from 'node:path';
 
 const FONT_DIR = process.env.GP_OG_FONT_DIR ?? './og-fonts';
 
-// The leaf mark, verbatim from the favicon the worker serves (index.ts
-// FAVICON_SVG): leaf path + vein strokes on the 1024 grid.
+// The marketing share cards retain the leaf artwork on the 1024 grid.
 const LEAF = `
   <path d="M820 200 C 820 200 540 180 380 340 C 220 500 200 760 200 820 C 280 820 540 800 700 640 C 860 480 820 200 820 200 Z" fill="#4EAF7C"/>
   <path d="M780 240 L 280 800" stroke="#0F0E0C" stroke-width="28" stroke-linecap="round" fill="none"/>

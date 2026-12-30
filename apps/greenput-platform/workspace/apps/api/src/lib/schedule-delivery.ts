@@ -13,7 +13,8 @@ import {
 import type { Env } from '../env';
 import { newId } from './response';
 import { resolveLeadRate, UnmappedLeadServiceError } from './lead-rate-card';
-import { recordLeadMeter } from './lead-meter';
+import { prepareLeadMeter } from './lead-meter';
+import { grantDigest, transferredGrantSql as originalGrant } from './pool';
 import { chargeBookedLeadFee } from './lead-fee-billing';
 import { assertCanReceiveLeads } from './lead-billing-gate';
 import { releaseDeposit } from './deposits';
@@ -75,6 +76,7 @@ export class DeliveryError extends Error {
 
 interface LeadRow {
   id: string;
+  updated_at: string;
   service_type: string;
   first_name: string;
   last_name: string;
@@ -97,7 +99,7 @@ async function loadLead(
 ): Promise<LeadRow | null> {
   return env.DB.prepare(
     `SELECT id, service_type, first_name, last_name, email, phone, street,
-            city, state, zip, accepted_at, withdrawn_at
+            city, state, zip, accepted_at, withdrawn_at, updated_at
        FROM leads WHERE id = ? AND workspace_id = ?`,
   )
     .bind(leadId, workspaceId)
@@ -110,6 +112,45 @@ interface EnrollmentRow {
   service_type: string;
   window_ids_json: string;
 }
+
+// A transfer marks acceptance but is not a booking. A normal acceptance
+// cannot use this exception. Reconstruct the exact offered fields with
+// the original lead version, since the transfer updated the lead timestamp.
+const transferSnapshot = `SELECT ${originalGrant} AS snapshot, o.origin_consent_digest AS digest
+  FROM lead_transfers t
+  JOIN lead_offers o ON o.id=t.offer_id AND o.origin_consent_id=t.origin_consent_id
+  JOIN leads l ON l.id=t.lead_id AND l.workspace_id=t.to_workspace_id
+  JOIN consent_records c ON c.id=t.origin_consent_id
+  WHERE l.id=? AND l.workspace_id=?`;
+const transferred = `EXISTS (
+  SELECT 1 FROM lead_transfers t
+  JOIN leads l ON l.id=t.lead_id
+  JOIN consent_records c ON c.id=t.origin_consent_id
+  JOIN lead_offers o ON o.id=t.offer_id AND o.status='accepted'
+    AND o.to_workspace_id=t.to_workspace_id AND o.from_workspace_id=t.from_workspace_id
+    AND o.consumer_id=t.consumer_id AND o.lead_id=t.lead_id AND o.responded_at=t.created_at
+  JOIN consent_records src ON src.id=t.origin_consent_id AND src.id=o.origin_consent_id
+    AND src.workspace_id=t.from_workspace_id AND src.lead_id=t.lead_id
+    AND src.consumer_id=t.consumer_id AND src.revoked_at IS NULL
+    AND src.allow_network_reroute=1 AND src.reroute_to_workspace_id=t.to_workspace_id
+    AND src.reroute_wording_version='pool-reroute-v1'
+    AND julianday(src.reroute_verified_at)<=julianday(o.offered_at)
+    AND julianday(src.reroute_expires_at)>julianday(?)
+    AND julianday(src.reroute_expires_at)>julianday('now')
+  JOIN consent_records dest ON dest.id=t.receiver_consent_id AND dest.source='pool_offer'
+    AND dest.workspace_id=t.to_workspace_id AND dest.lead_id=t.lead_id
+    AND dest.consumer_id=t.consumer_id AND dest.allow_network_reroute=0
+    AND dest.reroute_wording_version=src.reroute_wording_version
+    AND dest.revoked_at IS NULL AND dest.purpose=src.purpose AND dest.purpose='quote-and-schedule'
+    AND dest.fields=src.fields AND dest.consent_text=src.consent_text
+    AND dest.consumer_email=src.consumer_email AND dest.consumer_phone=src.consumer_phone
+  WHERE t.lead_id=leads.id AND t.to_workspace_id=leads.workspace_id
+    AND o.origin_consent_digest=? AND ${originalGrant}=?
+    AND t.created_at=leads.accepted_at AND t.created_at=leads.updated_at
+    AND src.consumer_email=lower(trim(leads.email)) AND src.consumer_phone=trim(leads.phone)
+    AND leads.qualified_at IS NOT NULL AND leads.converted_to_opportunity_id IS NULL
+    AND NOT EXISTS (SELECT 1 FROM lead_deliveries d WHERE d.lead_id=t.lead_id AND d.workspace_id=t.to_workspace_id)
+)`;
 
 export async function deliverLead(
   env: Env,
@@ -133,7 +174,27 @@ export async function deliverLead(
       'A withdrawn lead cannot be delivered',
     );
   }
-  if (lead.accepted_at) {
+  const received = !!lead.accepted_at;
+  const receipt =
+    received &&
+    env.ENVIRONMENT === 'staging' &&
+    env.POOL_BOOKING_WORKSPACE_ID === workspaceId &&
+    env.STRIPE_SECRET_KEY?.startsWith('sk_test_')
+      ? await env.DB.prepare(transferSnapshot)
+          .bind(lead.id, workspaceId)
+          .first<{ snapshot: string; digest: string }>()
+      : null;
+  const binding = receipt ? [nowIso, receipt.digest, receipt.snapshot] : [];
+  if (
+    received &&
+    (!receipt ||
+      receipt.digest !== (await grantDigest(receipt.snapshot)) ||
+      !(await env.DB.prepare(
+        `SELECT 1 FROM leads WHERE id=? AND workspace_id=? AND ${transferred}`,
+      )
+        .bind(lead.id, workspaceId, ...binding)
+        .first()))
+  ) {
     throw new DeliveryError(
       'ALREADY_ACCEPTED',
       'This lead has already been accepted or delivered',
@@ -346,6 +407,13 @@ export async function deliverLead(
   const title =
     `${lead.service_type} — ${lead.first_name} ${lead.last_name}`.trim();
   const slotStarts = slotStartsFor(slot.startUtc, slot.endUtc);
+  const { event: meter, statement: meterWrite } = await prepareLeadMeter(env, {
+    workspaceId,
+    leadId: lead.id,
+    serviceType: lead.service_type,
+    jobId,
+    deliveryId,
+  });
 
   const lane = await bookInFreeLane(env.DB, workspaceId, (lane) => [
     ...(existingCustomer
@@ -428,15 +496,28 @@ export async function deliverLead(
       `UPDATE leads
           SET accepted_at = ?, status = 'accepted',
               converted_to_opportunity_id = ?, updated_at = ?
-        WHERE id = ? AND workspace_id = ? AND accepted_at IS NULL`,
-    ).bind(nowIso, opportunityId, nowIso, lead.id, workspaceId),
+        WHERE id = ? AND workspace_id = ? AND updated_at = ?
+          AND withdrawn_at IS NULL AND status <> 'withdrawn'
+          AND ${received ? transferred : 'accepted_at IS NULL AND NOT EXISTS (SELECT 1 FROM lead_transfers t WHERE t.lead_id=leads.id)'}`,
+    ).bind(
+      nowIso,
+      opportunityId,
+      nowIso,
+      lead.id,
+      workspaceId,
+      lead.updated_at,
+      ...binding,
+    ),
+    // The required lead_id is null on a stale or competing claim, rolling
+    // back all of this attempt's writes, including lane and customer.
     env.DB.prepare(
       `INSERT INTO lead_deliveries
          (id, lead_id, workspace_id, job_id, user_id, slot_start, slot_end, status, created_at)
-       VALUES (?,?,?,?,?,?,?,'booked',?)`,
+       VALUES (?,(SELECT id FROM leads WHERE id=? AND converted_to_opportunity_id=?),?,?,?,?,?,'booked',?)`,
     ).bind(
       deliveryId,
       lead.id,
+      opportunityId,
       workspaceId,
       jobId,
       slot.userId,
@@ -444,45 +525,72 @@ export async function deliverLead(
       slot.endUtc,
       nowIso,
     ),
+    ...(meterWrite ? [meterWrite] : []),
+    // An ignored insert can report success. Resolve the required activity
+    // reference from this delivery and its fee (or the existing same-shop
+    // fee) so a missing receipt aborts the batch. Demo shops have no meter.
     env.DB.prepare(
       `INSERT INTO activity_log (id, workspace_id, user_id, entity_type, entity_id, action, meta, created_at)
-       VALUES (?,?,?,'lead',?,'delivered',?,?)`,
+       VALUES (?,?,?,'lead',(SELECT d.lead_id FROM lead_deliveries d
+         WHERE d.id=? AND d.job_id=? AND d.lead_id=? AND d.workspace_id=?
+           AND (?=0 OR EXISTS (SELECT 1 FROM lead_meter_events m
+             WHERE m.workspace_id=d.workspace_id AND m.lead_id=d.lead_id))),
+          'delivered',?,?)`,
     ).bind(
       newId(),
       workspaceId,
       actorUserId,
+      deliveryId,
+      jobId,
       lead.id,
+      workspaceId,
+      Number(!!meterWrite),
       JSON.stringify({ jobId, userId: slot.userId, slotStart: slot.startUtc }),
       nowIso,
     ),
-  ]);
+  ]).catch((error: unknown) => {
+    if (
+      String(error).includes(
+        'NOT NULL constraint failed: lead_deliveries.lead_id',
+      )
+    ) {
+      throw new DeliveryError(
+        'ALREADY_ACCEPTED',
+        'The lead or transfer grant changed before booking.',
+      );
+    }
+    throw error;
+  });
   if (lane === null) {
     // The per-user fit was real but every workspace lane at that
     // half-hour is taken — nothing was written; report a scope miss.
     return { delivered: false, reason: 'no_slot_in_scope' };
   }
 
-  // Booking IS the billing event: the booking batch above committed
-  // (job 'scheduled', slots, lead_deliveries 'booked'), so the meter
-  // row — linked to that job and delivery — then the off-session
-  // charge. The card gate already ran. A decline stays pending (the
+  // The booking and its pending fee committed together. Only a fresh
+  // meter id that actually exists may charge. A decline stays pending (the
   // fee stands; undo does not waive it) and does not roll the booking
   // back. It does pause the next delivery. With Stripe configured, the
   // booking text goes out only after the fee is actually collected — a
   // US SMS is under Stripe's minimum, so it is not its own charge, and
   // a paused shop must not keep spending Twilio credit.
-  const meter = await recordLeadMeter(env, {
-    workspaceId,
-    leadId: lead.id,
-    serviceType: lead.service_type,
-    jobId,
-    deliveryId,
-  });
   let chargeOutcome: string | null = null;
-  if (meter.inserted) {
+  if (meterWrite) {
     const charged = await chargeBookedLeadFee(env, meter.id);
     chargeOutcome = charged.outcome;
   }
+
+  // The isolated transfer rehearsal has no authorization to send messages.
+  if (received)
+    return {
+      delivered: true,
+      deliveryId,
+      jobId,
+      userId: slot.userId,
+      slotStart: slot.startUtc,
+      slotEnd: slot.endUtc,
+      meterEventId: meter.id,
+    };
 
   // No deposit is opened at delivery. The booking-deposit model was
   // revoked on 2026-10-20 (Warren): a booking's legitimacy comes from

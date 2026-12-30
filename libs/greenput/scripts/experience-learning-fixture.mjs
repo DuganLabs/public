@@ -1,7 +1,7 @@
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { performance } from "node:perf_hooks";
-import { evaluateHiPowerLearning, HIPOWER_EXPERIMENT as plan } from "../src/experience-learning.js";
+import { evaluateHiPowerLearning, HIPOWER_EXPERIMENT as plan, hiPowerRenderReference } from "../src/experience-learning.js";
 
 export const syntheticScope = Object.freeze({ tenant: plan.tenant, mode: plan.mode });
 
@@ -20,8 +20,14 @@ export function buildHiPowerFixture() {
     const start = 3000 + index * 1000;
     const record = (at, kind, component, more) =>
       batch.events.push({ at, kind, component, session, revision, ...more });
-    batch.grants.push({ session, assignment, grantedAt: start - 1, revokedAt: null });
-    record(start, "exposure", "section", { source: ["campaign", "direct", "unknown"][index % 3] });
+    batch.grants.push({ session, assignment, purpose: plan.purpose, consentVersion: plan.consentVersion,
+      gpc: false, grantedAt: start - 2, expiresAt: 600_000, revokedAt: null });
+    const theme = index % 4 < 2 ? "light" : "dark";
+    const heightClass = index % 8 < 4 ? "short" : "regular";
+    const render = hiPowerRenderReference(revision, theme, heightClass);
+    record(start - 1, "attachment", "section", { render, theme, heightClass });
+    record(start, "exposure", "section", { render, foreground: true, settled: true, intersecting: true,
+      source: ["campaign", "direct", "unknown"][index % 3] });
     const j = Math.floor(index / 2);
     if (j < (treatment ? 9 : 24)) record(start + 10, "validationError", "field", { slot: plan.field, code: "required" });
     if (j === 2) record(start + 20, "accessibilityIssue", "field", { slot: plan.field, code: "keyboard" });

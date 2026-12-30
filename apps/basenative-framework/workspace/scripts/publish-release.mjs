@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Release publisher for every @basenative package.
-// release.yml hands publishing to this script through the changesets
+// basenative-release.yml hands publishing to this script through the changesets
 // action's publish-script.
 //
 //   node scripts/publish-release.mjs              # publish or stage what is missing
@@ -72,7 +72,7 @@ export const RELEASE_STATE_FILE = '.publish-release-state.json';
 // either way.
 export const NPM_APPROVAL_USER = 'warrendugan';
 export const TRUSTED_PUBLISHER_NOTE =
-  'After the first approval, add a trusted publisher for each staged package on npmjs.com (package settings → Trusted Publisher: this repo, .github/workflows/release.yml, environment prd). That needs interactive 2FA, so the owner does it in the browser. The next release of that package then publishes over OIDC.';
+  'After the first approval, the owner can configure a trusted publisher for each staged package with interactive 2FA on npmjs.com. Use repository DuganLabs/public, workflow filename basenative-release.yml and environment prd. Verify the mapping before the next release.';
 
 // stdin is ignored so an npm prompt (web login, "Press ENTER", OTP) cannot
 // block the job. The timeout is the backstop for a poll that does not read

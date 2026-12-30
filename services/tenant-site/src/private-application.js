@@ -6,7 +6,7 @@ import { canAccessExperience, resolveExperience, TENANT_EXPERIENCES } from '@dug
 import { tenantSessionRoutes } from '@duganlabs/greenput/handoff';
 import { resolveExperiencePrincipal } from '@duganlabs/greenput/invitations';
 import { fontResponse } from './font-response.js';
-import { faviconSvg } from '@duganlabs/basenative/logo';
+import { faviconSvg, greenputIconPath } from '@duganlabs/basenative/logo';
 import { siteIcon } from './private-hosts.js';
 import { tenantOverview } from './overview.js';
 import { providerGrantsConfigured, providerGrantsPage, providerMapped } from './provider-grants.js';
@@ -113,8 +113,9 @@ export async function privateApplication(request, env, {store, auth, nonce, edit
   const read = request.method === 'GET' || request.method === 'HEAD';
   const {pathname} = url;
   // T4BS already has its own dedicated, separately gated brand handler.
+  const iconPath = tenant.siteId === 'greenput' ? greenputIconPath(pathname) : pathname;
   const publicAdminIcon = (admin || account) && tenant.siteId !== 't4bs'
-    && read && !url.search && Object.hasOwn(adminIconTypes, pathname);
+    && read && !url.search && Object.hasOwn(adminIconTypes, iconPath);
   const overview = admin && pathname === '/overview' && links.some(link => link.href === pathname);
   const archive = admin && (pathname === '/archive' || pathname.startsWith('/archive/')) && links.some(link=>link.href==='/archive');
   const claims = admin && pathname === '/claims' && links.some(link=>link.href===pathname);
@@ -135,11 +136,11 @@ export async function privateApplication(request, env, {store, auth, nonce, edit
     const brand = withBrand({brand:manifest.brand, name:manifest.siteName, domain:tenant.domain});
     if (publicAdminIcon) {
       if (manifest.brand?.mark !== tenant.siteId) return fail(404, 'not-found');
-      const svg = pathname === '/favicon.svg';
-      const file = svg ? faviconSvg(brand) : siteIcon(tenant.siteId, pathname);
+      const svg = iconPath === '/favicon.svg';
+      const file = svg ? faviconSvg(brand) : siteIcon(tenant.siteId, iconPath);
       if (!file) return fail(404, 'not-found');
       return new Response(request.method === 'HEAD' ? null : file, { headers: {
-        ...baseSecurityHeaders(), ...headers, 'content-type': adminIconTypes[pathname],
+        ...baseSecurityHeaders(), ...headers, 'content-type': adminIconTypes[iconPath],
         ...(svg ? { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" } : {}),
       }});
     }

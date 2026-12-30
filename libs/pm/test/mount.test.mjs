@@ -104,9 +104,17 @@ test('priority chip is text plus a token color, including a brief priority', asy
   const html = await (await app.fetch(new Request('https://private.demo.com/pm', { headers: { cookie: await cookie() } }), env)).text();
   assert.match(html, /<span class="epic">Epic E1<\/span><span class="pri pri-p1">P1<\/span><span class="owner">Owner TPM<\/span>/);
   assert.match(PM_CSS, /\.pm \.pri-p1\{color:var\(--accent-strong/);
-  assert.match(PM_CSS, /grid-template-columns:minmax\(0,1fr\)/);
-  assert.match(PM_CSS, /@media \(min-width:900px\)/);
-  assert.doesNotMatch(PM_CSS, /flex-wrap:\s*balance/);
+});
+
+test('the server-rendered board links to each lane and keeps inactive filters hidden', async () => {
+  const app = worker();
+  const html = await (await app.fetch(new Request('https://private.demo.com/pm', { headers: { cookie: await cookie() } }), env)).text();
+  assert.match(html, /<pm-filter for="board"[^>]* hidden>/);
+  assert.match(html, /<nav class="nav-links" aria-label="Board columns">/);
+  for (const id of ['Backlog', 'Ready', 'InProgress', 'Review', 'Done']) {
+    assert.ok(html.includes('href="#col-' + id + '"'));
+    assert.ok(html.includes('<h3 id="col-' + id + '" tabindex="-1">'));
+  }
 });
 
 test('chip text colors clear WCAG AA on the coming-soon surfaces', () => {

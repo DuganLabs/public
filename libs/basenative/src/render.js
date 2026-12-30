@@ -9,7 +9,7 @@ import { bnAppearance, APPEARANCE_CSS, PAGE_APPEARANCE_CSS, bnAppearanceScript }
 import { OWNER_PORTAL_CSS } from './owner-portal.js';
 import { GLASS_CSS, glassFontCss } from './liquid-glass.js';
 import { themeColors, emitBrandCss } from './brand.js';
-import { hasMark, inlineMark } from './logo.js';
+import { hasMark, inlineMark, GREENPUT_ICON_LINKS } from './logo.js';
 import { PRIVATE_FORM_PATH } from './auth/gate.js';
 import {
   bnNavbar,
@@ -61,7 +61,7 @@ export function operatorByline(c) {
   return `${c.name} is operated by ${c.legalName}, a sole proprietorship`;
 }
 
-function orgJsonLd(c) {
+export function orgJsonLd(c) {
   if (!c.legalName) return '';
   const payload = JSON.stringify({
     '@context': 'https://schema.org',
@@ -69,7 +69,7 @@ function orgJsonLd(c) {
     name: c.name,
     legalName: c.legalName,
     url: `https://${c.domain}`,
-  });
+  }).replaceAll('<', '\\u003c');
   return `<script type="application/ld+json">${payload}</script>`;
 }
 
@@ -90,6 +90,11 @@ export const siteIconLinks = html`<link rel="icon" href="/favicon.svg" type="ima
 <link rel="alternate icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">`;
 
+export const iconLinksFor = c => c.brand?.mark === 'greenput'
+  ? html`${raw(GREENPUT_ICON_LINKS)}
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">`
+  : siteIconLinks;
+
 export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false, minimal = false, mountedOwner = false, pageOnly = false, picker = false, pickerSymbolsIncluded = false }) {
   // canonicalHost (t4bs/T763800): the host the page's own URL is named on; default the apex (c.domain).
   const pageUrl = `https://${canonicalHost || c.domain}${path}`;
@@ -105,7 +110,7 @@ ${noindex ? raw('<meta name="robots" content="noindex, nofollow">') : ''}
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="${tc.light}">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="${tc.dark}">
 <meta name="color-scheme" content="light dark">${!pageOnly && bodyClass === 'owner-portal' ? bnAppearanceScript(nonce) : ''}
-${minimal ? '' : html`${siteIconLinks}
+${minimal ? '' : html`${iconLinksFor(c)}
 ${noindex && !canonicalOnNoindex ? '' : html`<link rel="canonical" href="${pageUrl}">`}
 <meta property="og:site_name" content="${c.name}">
 <meta property="og:title" content="${title}">
@@ -249,12 +254,27 @@ function signupForm(c, env, state, priv = false) {
 <template id="joined-tpl">${joined(c, priv)}</template>`;
 }
 
+// A tenant may require an answer without making text messages a condition of service.
+function smsChoice(sms, invalid, site) {
+  const option = (value, label) => bnField({
+    id: 'sms_consent_' + value, name: 'sms_consent', type: 'radio', value, label,
+    required: true, ariaDescribedBy: 'sms-disclosure status', ariaInvalid: invalid,
+  });
+  return html`<fieldset class="lf">
+    <legend>May we text you about this request? (Required)</legend>
+    <p class="sub" id="sms-disclosure">${sms.text}</p>
+    <p class="sub">${site.name} <a href="https://${site.domain}/terms" rel="noreferrer">SMS terms</a> · <a href="https://${site.domain}/privacy" rel="noreferrer">Privacy policy</a></p>
+    ${option('yes', 'Yes, text me')}
+    ${option('no', 'No, do not text me')}
+  </fieldset>`;
+}
+
 /** Pilot lead form (name, phone, service, ZIP, optional SMS opt-in). Same Turnstile + /api/lead flow as the email form. */
 function leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInvalid, priv = false }) {
   const lf = c.leadForm;
   const has = (f) => lf.fields.includes(f);
   const sms = lf.smsConsent;
-  return html`<form id="lead" class="signup lf" method="post" action="/api/lead" data-sitekey="${env.TURNSTILE_SITE_KEY ?? ''}" novalidate>
+  return html`<form id="lead" class="signup lf" method="post" action="/api/lead" data-sitekey="${env.TURNSTILE_SITE_KEY ?? ''}"${sms?.requireChoice ? raw(' data-sms-choice') : raw(' novalidate')}>
   ${has('name') ? bnField({ id: 'name', name: 'name', label: 'Name', type: 'text', autocomplete: 'name', enterkeyhint: 'next', required: true, maxlength: 120, ariaInvalid: state.error === 'name' }) : ''}
   ${has('phone') ? bnField({ id: 'phone', name: 'phone', label: 'Mobile phone', type: 'tel', inputmode: 'tel', autocomplete: 'tel', enterkeyhint: 'next', required: true, maxlength: 20, ariaInvalid: state.error === 'phone' }) : ''}
   ${bnField({ id: 'email', name: 'email', label: 'Email', type: 'email', inputmode: 'email', autocomplete: 'email', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'next', placeholder: c.placeholder ?? 'you@example.com', required: true, maxlength: 254, ariaDescribedBy: 'status', ariaInvalid: emailInvalid })}
@@ -262,7 +282,8 @@ function leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInval
   ${has('zip') ? bnField({ id: 'zip', name: 'zip', label: 'ZIP code', type: 'text', inputmode: 'numeric', pattern: '[0-9]{5}', autocomplete: 'postal-code', enterkeyhint: 'done', required: true, maxlength: 5, ariaInvalid: state.error === 'zip' }) : ''}
   ${bnField({ type: 'hidden', name: 'consent_version', value: c.consentVersion })}
   ${bnField({ id: 'consent', name: 'consent', type: 'checkbox', value: 'yes', required: true, ariaDescribedBy: 'status', ariaInvalid: consentInvalid, labelContent: consentLabel(c, c.consentText?.lead ?? consent.replace('Email me about', 'Contact me about my request with')) })}
-  ${sms ? bnField({ id: 'sms_consent', name: 'sms_consent', type: 'checkbox', value: 'yes', label: sms.text }) : ''}
+  ${sms?.requireChoice ? smsChoice(sms, state.error === 'sms_consent', c)
+    : sms ? bnField({ id: 'sms_consent', name: 'sms_consent', type: 'checkbox', value: 'yes', label: sms.text }) : ''}
   <div id="ts"></div>
   ${bnButton({ type: 'submit', label: cta, variant: 'primary' })}
   <p id="status" class="status${err ? ' err' : ''}" role="${err ? 'alert' : 'status'}" aria-live="${err ? 'assertive' : 'polite'}">${err}</p>
@@ -272,7 +293,7 @@ function leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInval
 
 // With host-supplied consent text the privacy sentence is "See our Privacy policy." (part of the hashed consent text).
 const consentLabel = (c, text) => c.consentText
-  ? html`<label for="consent">${text}</label> See our <a href="/privacy">Privacy policy</a>.`
+  ? html`<label for="consent">${text}</label> See our <a href="${c.privateForm && c.leadForm?.smsConsent?.requireChoice ? 'https://' + c.domain + '/privacy' : '/privacy'}">Privacy policy</a>.`
   : html`<label for="consent">${text}</label> <a href="/privacy">Privacy policy</a>.`;
 
 /** The 6-digit verification code step (a host that confirms signups by emailed code). */
@@ -328,8 +349,8 @@ function joined(c, priv = false) {
       role: 'status',
       tabindex: -1,
       icon: raw(icon('check', 22)),
-      title: 'Lead sent.',
-      message: 'It went through the same pipeline as a real lead. See it under Leads in the hub.',
+      title: 'Request received.',
+      message: 'Review the request under Leads in the hub.',
     });
   }
   // c.joinedNote ({ title, text }) lets a host replace the confirmation, e.g. a tenant that confirms signups by email first.
@@ -354,7 +375,7 @@ function joined(c, priv = false) {
   });
 }
 
-export const ERRORS = {
+const SIGNUP_ERRORS = {
   email: 'Please enter a valid email address.',
   consent: 'Please tick the box so we can email you.',
   name: 'Please enter your name.',
@@ -370,6 +391,8 @@ export const ERRORS = {
   rate: 'Too many attempts. Please try again in a few minutes.',
   server: 'Something went wrong on our side. Please try again.',
 };
+
+export const ERRORS = { ...SIGNUP_ERRORS, sms_consent: 'Choose Yes or No for text messages about this request.' };
 
 function visual(c) {
   if (!c.visual?.rows?.length) return '';
@@ -588,11 +611,12 @@ function serviceTerms(c) {
   <p>By using the site you agree to these terms and our <a href="/privacy">Privacy policy</a>.</p>`;
 }
 
-export function publishedNotice(c, key) {
+export function publishedNotice(c, key, hasTerms = false) {
   if (key === 'privacy') return privacyNotice(c, false);
   if (key !== 'terms') return '';
   // Only sites with a legalName previously published the standard terms.
   if (c.legalName) return serviceTerms(c);
+  if (hasTerms) return html`<p>These terms cover text confirmations for ${c.name} service requests. See our <a href="/privacy">Privacy policy</a> for how we use your information.</p>`;
   return html`<p>${c.name} has not published separate terms of service on this page.</p>
     <p>For information about signing up and managing your data, see the <a href="/privacy">Privacy policy</a>.</p>`;
 }
@@ -731,10 +755,10 @@ export function leadFormPage(c, env, { nonce, state = {}, email, paths = OWNER_P
 ${ownerBar(c, email, paths)}
 <main id="main" tabindex="-1" class="wrap page">
   <h1>Pilot lead form</h1>
-  <p class="sub">Only you can see this. A submission is a real lead: same Turnstile check, same routing and alerts. Use an address you control. <a href="${paths.hub}">Back to the hub</a></p>
+  <p class="sub">Only you can see this form. Submitting creates a real lead. Use an address you control. <a href="${paths.hub}">Back to the hub</a></p>
   ${signupForm(c, env, state, true)}
 </main></div>`;
-  return layout(c, { title: `Pilot lead form · ${c.name}`, description: 'Private area.', nonce, body, path: PRIVATE_FORM_PATH, noindex: true, scripts: `<script nonce="${esc(nonce)}">${CLIENT}</script>` });
+  return layout(c, { title: `Pilot lead form · ${c.name}`, description: 'Private area.', nonce, body, path: PRIVATE_FORM_PATH, noindex: true, scripts: `<script nonce="${esc(nonce)}">${signupClient({ requireChoice: c.leadForm?.smsConsent?.requireChoice, request: true })}</script>` });
 }
 
 const signupDate = new Intl.DateTimeFormat('en-US', {
@@ -901,22 +925,118 @@ const vRes=await fetch(AUTH+'/register/verify',{method:'POST',headers:{'content-
 const v=await vRes.json();if(vRes.ok&&v.ok){setBusy(btn,false,'Passkey ready',true);say('Passkey saved. Taking you through…',false);const go=()=>location.assign(back()||v.redirect||'/');if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)go();else setTimeout(go,400);return}say(human(v.message,'Passkey registration failed.'),true)}catch(err){say(err&&err.name==='NotAllowedError'?'Passkey creation was dismissed.':'Passkey registration didn’t complete. Try again.',true)}finally{if(btn&&!btn.classList.contains('ok')){btn.disabled=false;btn.setAttribute('aria-busy','false');const spin=btn.querySelector('.spin');if(spin)spin.remove();if(labelOf(btn))labelOf(btn).textContent='Create passkey'}}})}
 })();`;
 
-const CLIENT = `(()=>{const f=document.getElementById('lead');const MSG=${JSON.stringify(ERRORS)};if(!f)return;f.noValidate=true;const s=document.getElementById('status');const em=f.email;const co=f.consent;const key=f.dataset.sitekey;let wid,ready,inter=false,tsErr=false,waiting=false,tsBad=false,abortWait=null,btn=null,btnLabel='';const BUSY='Requesting…',VERIFY='Verifying…';const label=(t)=>{if(btn)btn.textContent=t};const reserve=()=>{if(!btn||!btn.style||btn.style.minWidth||typeof btn.cloneNode!=='function'||!f.parentNode||typeof getComputedStyle!=='function')return;const c=btn.cloneNode(true);const cs=getComputedStyle(btn);c.removeAttribute('id');c.style.cssText='position:absolute;visibility:hidden;pointer-events:none;min-width:0;width:auto';c.style.font=cs.font;c.style.letterSpacing=cs.letterSpacing;c.style.padding=cs.padding;c.style.border=cs.border;let w=0;for(const t of [btnLabel,VERIFY,BUSY]){c.textContent=t;f.parentNode.append(c);w=Math.max(w,c.getBoundingClientRect().width)}c.remove();if(w>0)btn.style.minWidth='min(100%,'+Math.ceil(w)+'px)'};const restore=()=>{if(!btn)return;btn.disabled=false;btn.setAttribute('aria-busy','false');label(btnLabel)};const promptCheck=()=>{if(waiting&&inter){label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)}};const tsFail=()=>{if(!waiting)return;tsBad=true;if(abortWait)abortWait()};
-const say=(msg,isErr)=>{s.className=isErr?'status err':'status';s.setAttribute('role',isErr?'alert':'status');s.setAttribute('aria-live',isErr?'assertive':'polite');s.textContent=msg};
-const load=()=>ready||(ready=new Promise((res,rej)=>{if(!key){res();return}window.__ts=()=>{wid=turnstile.render('#ts',{sitekey:key,action:'lead',appearance:'interaction-only','before-interactive-callback':()=>{inter=true;if(waiting)label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)},'after-interactive-callback':()=>{inter=false;if(waiting){label(BUSY);say(BUSY,false)}},'error-callback':()=>{tsErr=true;tsFail();return true},'expired-callback':()=>{tsFail()},'timeout-callback':()=>{tsFail()}});res()};const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__ts&render=explicit';sc.async=true;sc.onerror=()=>{ready=null;rej(new Error('verify'))};document.head.append(sc)}));
-const token=()=>new Promise((res,rej)=>{if(!key){res('');return}let n=0;let t;if(tsBad){rej(new Error('verify'));return}const stop=()=>{clearInterval(t);abortWait=null};abortWait=()=>{stop();rej(new Error('verify'))};t=setInterval(()=>{const v=turnstile.getResponse(wid);if(v){stop();res(v)}else if(tsErr||tsBad||++n>(inter?1200:150)){stop();rej(new Error('verify'))}else promptCheck()},100);promptCheck()});
-em.addEventListener('input',()=>{em.removeAttribute('aria-invalid');if(s.classList.contains('err'))say('',false)});
-co.addEventListener('change',()=>{co.removeAttribute('aria-invalid');if(s.classList.contains('err'))say('',false)});
+// Only the private form that requests a decision gets the extra validation.
+const SMS_VALIDATION = `const sms=Array.from(f.elements.sms_consent);
+for(const el of sms)el.addEventListener('change',()=>{
+  for(const option of sms)option.removeAttribute('aria-invalid');
+  if(s.textContent===MSG.sms_consent)say('',false)
+});
+function checkChoice(data){
+  if(data.getAll('consent').length!==1||data.get('consent')!=='yes'){
+    co.setAttribute('aria-invalid','true');say(MSG.consent,true);co.focus();return false
+  }
+  const values=data.getAll('sms_consent');
+  if(values.length===1&&['yes','no'].includes(values[0]))return true;
+  for(const el of sms)el.setAttribute('aria-invalid','true');
+  say(MSG.sms_consent,true);sms[0]?.focus();return false
+}
+`;
+
+// Refocusing an already active email field leaves a below-fold validation
+// message out of sight. Move only enough to show both, without scrolling the
+// focused control away when zoom or the keyboard leaves too little space.
+const SIGNUP_VISIBILITY = `const reveal=()=>{
+  const header=document.querySelector('.nav-chrome,.bar')?.getBoundingClientRect().height??0;
+  if(f.getBoundingClientRect?.().height+header<=(window.visualViewport?.height??window.innerHeight))
+    f.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'instant'})
+};
+`;
+
+// Opt-in feedback for request forms. Keep the live region outside the busy
+// button so its updates are announced even when that button is disabled.
+const REQUEST_FEEDBACK = `
+let slow;
+let problem;
+// The widget may disappear between polls. End this attempt rather than
+// throwing from the interval forever with the submit button disabled.
+const readToken=()=>{try{return turnstile.getResponse(wid)}catch{tsBad=true;return ''}};
+const widgetFailed=()=>{ready=null;wid=undefined;inter=false;tsErr=false};
+// The live region travels to the invalid control. Keep other descriptions
+// (such as SMS terms) intact without reading a phone error for every input.
+const describeProblem=()=>{
+  for(const el of f.querySelectorAll('[aria-invalid=true],[aria-describedby~="status"]')){
+    const ids=(el.getAttribute('aria-describedby')||'').split(/\\s+/).filter(id=>id&&id!=='status');
+    if(el.getAttribute('aria-invalid')==='true')ids.push('status');
+    if(ids.length)el.setAttribute('aria-describedby',ids.join(' '));
+    else el.removeAttribute('aria-describedby')
+  }
+};
+const positionFeedback=(msg,isErr)=>{
+  if(!msg){
+    for(const el of f.querySelectorAll?.('[aria-invalid=true]')||[])el.removeAttribute('aria-invalid');
+    if(problem){describeProblem();btn.after(s)}
+    problem=null;
+    return
+  }
+  const field=isErr&&f.querySelector('[aria-invalid=true]');
+  if(field){
+    describeProblem();
+    problem=field;
+    const row=field.closest('fieldset')||field.closest('.lf-row,.consent');
+    row?.after(s);
+    field.scrollIntoView({block:'center',behavior:'instant'})
+  }else if(!inter){
+    s.scrollIntoView?.({block:'nearest',behavior:'instant'})
+  }
+};
+const clearProblem=e=>{
+  if(problem&&e.target.name===problem.name)say('',false)
+};
+f.addEventListener('input',clearProblem);
+f.addEventListener('change',clearProblem);
+const restoreFocus=()=>{
+  if(!s.classList.contains('err'))return;
+  const target=problem||btn;
+  if(!document.activeElement||document.activeElement===document.body)target.focus({preventScroll:true})
+};
+const label=t=>{
+  if(!btn||btn.textContent===t)return;
+  btn.textContent=t;
+  if(btn.disabled&&window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches){
+    const spinner=document.createElement('span');
+    spinner.className='spin';
+    spinner.setAttribute('aria-hidden','true');
+    btn.prepend(spinner)
+  }
+};
+const progress=(text,detail)=>{
+  clearTimeout(slow);
+  label(text);
+  say(detail,false);
+  slow=setTimeout(()=>{
+    if(text===VERIFY&&inter)return;
+    say(text===VERIFY?'Still verifying. Nothing has been sent yet.':'Still waiting for confirmation. Please keep this page open.',false)
+  },7000)
+};
+const verifying=()=>progress(VERIFY,inter?MSG.verifyPrompt:'Verifying your request before sending.');
+`;
+
+const signupClient = ({ requireChoice = false, request = false } = {}) => `(()=>{const f=document.getElementById('lead');const MSG=${JSON.stringify(requireChoice ? ERRORS : SIGNUP_ERRORS)};if(!f)return;f.noValidate=true;const s=document.getElementById('status');const em=f.email;const co=f.consent;const key=f.dataset.sitekey;let wid,ready,inter=false,tsErr=false,waiting=false,tsBad=false,abortWait=null,btn=null,btnLabel='';const BUSY='${request ? 'Sending request…' : 'Requesting…'}',VERIFY='Verifying…';${request ? REQUEST_FEEDBACK : 'const label=(t)=>{if(btn)btn.textContent=t};'}const reserve=()=>{if(!btn||!btn.style||btn.style.minWidth||typeof btn.cloneNode!=='function'||!f.parentNode||typeof getComputedStyle!=='function')return;const c=btn.cloneNode(true);const cs=getComputedStyle(btn);c.removeAttribute('id');c.style.cssText='position:absolute;visibility:hidden;pointer-events:none;min-width:0;width:auto';c.style.font=cs.font;c.style.letterSpacing=cs.letterSpacing;c.style.padding=cs.padding;c.style.border=cs.border;let w=0;for(const t of [btnLabel,VERIFY,BUSY]){c.textContent=t;f.parentNode.append(c);w=Math.max(w,c.getBoundingClientRect().width)}c.remove();if(w>0)btn.style.minWidth='min(100%,'+Math.ceil(w)+'px)'};const restore=()=>{if(!btn)return;btn.disabled=false;btn.setAttribute('aria-busy','false');label(btnLabel)};const promptCheck=()=>{if(waiting&&inter){label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)}};const tsFail=()=>{if(!waiting)return;tsBad=true;if(abortWait)abortWait()};
+const say=(msg,isErr)=>{${request ? 'if(msg&&s.textContent===msg)return;' : ''}s.className=isErr?'status err':'status';s.setAttribute('role',isErr?'alert':'status');s.setAttribute('aria-live',isErr?'assertive':'polite');s.textContent=msg${request ? ';positionFeedback(msg,isErr)' : ''}};
+const load=()=>ready||(ready=new Promise((res,rej)=>{if(!key){res();return}window.__ts=()=>{${request ? 'try{' : ''}wid=turnstile.render('#ts',{sitekey:key,action:'lead',appearance:'interaction-only','before-interactive-callback':()=>{${request ? 'if(btn.disabled&&!waiting)return;' : ''}inter=true;if(waiting)label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)},'after-interactive-callback':()=>{inter=false;if(waiting){${request ? 'verifying()' : 'label(BUSY);say(BUSY,false)'}}},'error-callback':()=>{tsErr=true;tsFail();return true},'expired-callback':()=>{tsFail()},'timeout-callback':()=>{tsFail()}});res()${request ? "}catch{widgetFailed();rej(new Error('verify'))}" : ''}};const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__ts&render=explicit';sc.async=true;sc.onerror=()=>{ready=null;rej(new Error('verify'))};document.head.append(sc)}));
+const token=()=>new Promise((res,rej)=>{if(!key){res('');return}let n=0;let t;if(tsBad){rej(new Error('verify'));return}const stop=()=>{clearInterval(t);abortWait=null};abortWait=()=>{stop();rej(new Error('verify'))};t=setInterval(()=>{const v=${request ? 'readToken()' : 'turnstile.getResponse(wid)'};if(v){stop();res(v)}else if(tsErr||tsBad||++n>(inter?1200:150)){stop();rej(new Error('verify'))}else promptCheck()},100);promptCheck()});
+${request ? '' : `em.addEventListener('input',()=>{em.removeAttribute('aria-invalid');if(s.classList.contains('err'))say('',false)});
+co.addEventListener('change',()=>{co.removeAttribute('aria-invalid');if(s.classList.contains('err'))say('',false)});`}
 f.addEventListener('focusin',()=>{load().catch(()=>{})},{once:true});btn=f.querySelector('button[type="submit"]');btnLabel=btn?btn.textContent:'';const arm=()=>{try{reserve()}catch{}};if(document.fonts&&document.fonts.ready)document.fonts.ready.then(arm);else arm();
-f.addEventListener('submit',async(e)=>{e.preventDefault();if(btn.disabled)return;em.removeAttribute('aria-invalid');co.removeAttribute('aria-invalid');say('',false);
-if(!em.value||!em.checkValidity()){em.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.email)},true);em.focus();return}
-for(const n of ['name','phone','service','zip']){const el=f.elements[n];if(!el)continue;el.removeAttribute('aria-invalid');const v=el.value.trim();const d=v.replace(/\\D/g,'');const ok=n==='phone'?(d.length===10||(d.length===11&&d[0]==='1')):n==='zip'?/^\\d{5}$/.test(v):!!v;if(!ok){el.setAttribute('aria-invalid','true');say(MSG[n],true);el.focus();return}}
-if(!co.checked){co.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.consent)},true);co.focus();return}
-const b=f.querySelector('button[type="submit"]');const bl=b.textContent;btn=b;btnLabel=bl;reserve();b.disabled=true;b.setAttribute('aria-busy','true');if(inter){label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)}else{label(BUSY);say(BUSY,false)}waiting=true;tsBad=false;
-const fields=[em,co,...['name','phone','service','zip','sms_consent'].map(n=>f.elements[n])].filter(el=>el&&!el.disabled);
+${requireChoice ? SMS_VALIDATION : request ? '' : SIGNUP_VISIBILITY}f.addEventListener('submit',async(e)=>{e.preventDefault();if(btn.disabled)return;em.removeAttribute('aria-invalid');co.removeAttribute('aria-invalid');say('',false);
+if(!em.value||!em.checkValidity()){em.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.email)},true);em.focus();${request ? '' : 'reveal();'}return}
+for(const n of ['name','phone','service','zip']){const el=f.elements[n];if(!el)continue;el.removeAttribute('aria-invalid');const v=el.value.trim();const d=v.replace(/\\D/g,'');const ok=n==='phone'?${request ? '/^1?[2-9]\\d{9}$/.test(d)' : "(d.length===10||(d.length===11&&d[0]==='1'))"}:n==='zip'?/^\\d{5}$/.test(v):!!v;if(!ok){el.setAttribute('aria-invalid','true');say(MSG[n],true);el.focus();return}}
+if(!co.checked){co.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.consent)},true);co.focus();${request ? '' : 'reveal();'}return}
+${requireChoice ? 'if(!checkChoice(new FormData(f)))return;\n' : ''}const b=f.querySelector('button[type="submit"]');const bl=b.textContent;btn=b;btnLabel=bl;reserve();b.disabled=true;b.setAttribute('aria-busy','true');${request ? 'verifying();' : `if(inter){label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)}else{label(BUSY);say(BUSY,false)}`}waiting=true;tsBad=false;
+const fields=[em,co,...['name','phone','service','zip'${requireChoice ? '' : ",'sms_consent'"}].map(n=>f.elements[n])${requireChoice ? ',...sms' : ''}].filter(el=>el&&!el.disabled);
 const values=fields.map(el=>[el.value,el.checked]);
 const tpl=document.getElementById('joined-tpl');
-const reset=()=>{if(key&&wid!==undefined){tsErr=false;try{turnstile.reset(wid)}catch{}}};
+const reset=()=>{if(key&&wid!==undefined){tsErr=false;try{turnstile.reset(wid)}catch{${request ? 'widgetFailed()' : ''}}}};
 let sending=false,timer;
 try{
   await Promise.race([load(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('widget')),15000)})]);
@@ -924,10 +1044,9 @@ try{
   if(fields.some((el,i)=>el.value!==values[i][0]||el.checked!==values[i][1])){
     reset();say(MSG.edited,true);return
   }
-  label(BUSY);say(BUSY,false);
-  const addr=em.value;const fd=new FormData(f);if(tk)fd.set('cf-turnstile-response',tk);
-  sending=true;
-  for(const el of fields)el.disabled=true;
+${request ? '' : '  label(BUSY);say(BUSY,false);\n'}  const addr=em.value;const fd=new FormData(f);if(tk)fd.set('cf-turnstile-response',tk);
+${requireChoice ? '  if(!checkChoice(fd)){reset();return}\n' : ''}  sending=true;
+${request ? "  progress(BUSY,'Sending your request. Please keep this page open.');\n" : ''}  for(const el of fields)el.disabled=true;
   const request=new AbortController();
   timer=setTimeout(()=>request.abort(),30000);
   const r=await fetch(f.action,{method:'POST',body:fd,signal:request.signal,headers:{accept:'application/json'}});
@@ -942,10 +1061,11 @@ try{
   reset();say(j.message||MSG.server,true);
 }catch{
   waiting=false;reset();
-  const hint=tpl.content.querySelector?.('#verify')?' '+MSG.checkInbox:'';
+  const hint=${request ? "' Check Leads before trying again.'" : "tpl.content.querySelector?.('#verify')?' '+MSG.checkInbox:''"};
   say(sending?MSG.interrupted+hint:MSG.verify,true)
 }finally{
-  clearTimeout(timer);waiting=false;abortWait=null;
+  clearTimeout(timer);${request ? 'clearTimeout(slow);' : ''}waiting=false;abortWait=null;
   if(sending)for(const el of fields)el.disabled=false;
-  restore()
+  restore()${request ? ';restoreFocus()' : ''}
 }});})();`;
+const CLIENT = signupClient();

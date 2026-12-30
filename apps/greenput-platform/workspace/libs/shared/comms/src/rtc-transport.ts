@@ -62,6 +62,8 @@ export class CommsRtcTransport {
   private readonly peers = new Map<string, PeerSlot>();
   private connected = false;
   private disposed = false;
+  private reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+  private reconnectAttempt = 0;
 
   constructor(options: RtcTransportOptions) {
     this.options = options;
@@ -110,6 +112,7 @@ export class CommsRtcTransport {
     this.ws = socket;
 
     socket.onopen = () => {
+      this.reconnectAttempt = 0;
       this.connected = true;
       this.options.onConnectionChange?.(true);
       this.emitTransportChange();
@@ -122,7 +125,12 @@ export class CommsRtcTransport {
     };
 
     socket.onclose = () => {
+      if (this.disposed || socket !== this.ws) return;
+      this.ws = null;
       this.connected = false;
+      for (const peerId of this.peers.keys()) this.closePeer(peerId);
+      const delay = Math.min(1000 * 2 ** this.reconnectAttempt++, 30_000);
+      this.reconnectTimer = setTimeout(() => this.connect(), delay);
       this.options.onConnectionChange?.(false);
       this.emitTransportChange();
     };
@@ -262,14 +270,13 @@ export class CommsRtcTransport {
           senderId?: string;
           senderName?: string;
           payload?: string;
-          seq?: number;
           createdAt?: string;
         };
         if (
           parsed.type === 'p2p-message' &&
-          parsed.roomId &&
+          parsed.roomId === this.options.roomId &&
           parsed.clientId &&
-          parsed.senderId &&
+          parsed.senderId === remoteUserId &&
           parsed.payload !== undefined
         ) {
           const createdAt = parsed.createdAt ?? new Date().toISOString();
@@ -282,20 +289,6 @@ export class CommsRtcTransport {
             payload: parsed.payload,
             createdAt,
           });
-          if (typeof parsed.seq === 'number') {
-            this.options.onEvent({
-              id: parsed.clientId,
-              roomId: parsed.roomId,
-              seq: parsed.seq,
-              clientId: parsed.clientId,
-              senderId: parsed.senderId,
-              senderName,
-              eventType: 'message',
-              payload: parsed.payload,
-              createdAt,
-            });
-            this.sendAck(parsed.seq);
-          }
         }
       } catch {
         // Ignore malformed peer frames
@@ -316,9 +309,12 @@ export class CommsRtcTransport {
     switch (frame.type) {
       case 'event': {
         const ev = (frame as Extract<WsSignalFrame, { type: 'event' }>).event;
-        if (ev && typeof ev.seq === 'number') {
+        if (
+          ev?.roomId === this.options.roomId &&
+          Number.isSafeInteger(ev.seq) &&
+          ev.seq > 0
+        ) {
           this.options.onEvent(ev);
-          this.sendAck(ev.seq);
         }
         break;
       }
@@ -438,6 +434,7 @@ export class CommsRtcTransport {
 
   dispose(): void {
     this.disposed = true;
+    clearTimeout(this.reconnectTimer);
     this.connected = false;
     for (const userId of [...this.peers.keys()]) {
       this.closePeer(userId);
