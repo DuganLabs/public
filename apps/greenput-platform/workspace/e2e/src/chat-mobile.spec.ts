@@ -37,7 +37,18 @@ async function fixture(page: Page, baseURL: string) {
   const unexpected: string[] = [];
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname.startsWith('/api/')) {
+    if (url.origin === origin && url.pathname.endsWith('/session')) {
+      return route.fulfill({
+        status: 402,
+        json: {
+          error: {
+            code: 'PAYMENT_REQUIRED',
+            message: 'Private provider detail',
+          },
+        },
+      });
+    }
+    if (url.origin === origin && url.pathname.startsWith('/api/')) {
       const data = url.pathname.endsWith('/auth/me')
         ? { user }
         : url.pathname.endsWith('/messages')
@@ -88,8 +99,6 @@ async function geometry(page: Page) {
     const stream = rect('[data-bn-chat-messages]');
     const field = rect('[data-testid="chat-input"]');
     const send = rect('[data-testid="chat-send"]');
-    const sidebar = rect('[data-bn-chat-side]');
-    const participants = rect('[data-bn-participants]');
     const callPreview = rect('[data-bn-call-area]');
     const startCall = rect('[data-testid="chat-start-call"]');
     const channel = (x: number) => {
@@ -128,12 +137,10 @@ async function geometry(page: Page) {
       streamFits: stream.height >= 0 && stream.bottom <= composer.top + 1,
       idleCallFits:
         callPreview.height === 0 &&
-        (sidebar.height === 0
-          ? startCall.height === 0
-          : startCall.height >= 44 &&
-            startCall.height <= send.height * 2 &&
-            startCall.top >= participants.bottom - 1 &&
-            startCall.bottom <= sidebar.bottom + 1),
+        startCall.height >= 44 &&
+        startCall.height <= send.height * 2 &&
+        startCall.top >= header.top &&
+        startCall.bottom <= header.bottom + 1,
       contrast: Math.min(
         contrast('[data-bn-status-pill]'),
         hasQueue ? contrast('[data-bn-transport-pill]') : Infinity,
@@ -141,6 +148,56 @@ async function geometry(page: Page) {
     };
   });
 }
+
+test('mobile chat keeps the SVG back link and a keyboard-usable video call error', async ({
+  page,
+  baseURL,
+}) => {
+  // eslint-disable-next-line playwright/no-skipped-test
+  test.skip(
+    !baseURL || !['localhost', '127.0.0.1'].includes(new URL(baseURL).hostname),
+    'Offline local app only',
+  );
+  if (!baseURL) throw new Error('Missing local app origin');
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  const unexpected = await fixture(page, baseURL);
+  await page.goto(`/chat/${room.id}`);
+  await expect(page.getByTestId('chat-heading')).toHaveText(room.name);
+  const back = page.getByRole('link', { name: 'Back to messages' });
+  await expect(back.locator('svg[aria-hidden="true"] use')).toHaveAttribute(
+    'href',
+    '#bn-icon-back',
+  );
+  await expect(page.locator('symbol#bn-icon-back')).toHaveCount(1);
+  await page.evaluate(() => {
+    let permissionsRequested = 0;
+    document.body.dataset['mediaRequests'] = '0';
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: {
+        getUserMedia: async () => {
+          document.body.dataset['mediaRequests'] = String(
+            ++permissionsRequested,
+          );
+          throw new Error('Unexpected media request');
+        },
+      },
+    });
+  });
+  const call = page.getByRole('button', { name: 'Start video call' });
+  await call.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('chat-error')).toContainText(
+    'A billing issue is blocking video calls.',
+  );
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-media-requests',
+    '0',
+  );
+  await expect(call).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
+  expect(unexpected).toEqual([]);
+});
 
 for (const width of [320, 390, 768, 1440])
   for (const colorScheme of ['light', 'dark'] as const) {
