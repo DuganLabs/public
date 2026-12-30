@@ -410,7 +410,7 @@ const TEST_SIGNAL_ITEMS = [
 export const siteRoutes = [
   {
     path: '/',
-    pageSearch: { label: 'Search this page', placeholder: 'Search components and sections', items: '[data-bn-gallery] > li, main [data-bn-nav] > :not(h2, header, [data-bn-gallery])' },
+    pageSearch: { label: 'Search this page', placeholder: 'Search this page', items: '[data-bn-gallery] > li, main [data-bn-nav] > :not(h2, header, [data-bn-gallery])' },
     view: 'home.html',
     title: 'Apple-grade design system in plain HTML & CSS',
     description: DEFAULT_DESCRIPTION,
@@ -449,7 +449,7 @@ export const siteRoutes = [
   },
   {
     path: '/components',
-    pageSearch: { label: 'Search components', placeholder: 'Search components (e.g. button, dialog, tree…)', items: '[data-bn-component-card-host]', noun: ['component', 'components'] },
+    pageSearch: { label: 'Search components', placeholder: 'Search components', items: '[data-bn-component-card-host]', noun: ['component', 'components'] },
     view: 'components.html',
     title: 'Components',
     description: `${catalogEntries.length} semantic, server-rendered components built on native HTML primitives. No virtual DOM.`,
