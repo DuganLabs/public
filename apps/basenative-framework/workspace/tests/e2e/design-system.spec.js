@@ -999,6 +999,11 @@ test.describe('design system gates', () => {
           await page.setViewportSize({ width, height: 900 });
           await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
           await page.goto(path, { waitUntil: 'domcontentloaded' });
+          // The demo imports the runtime asynchronously after DOMContentLoaded.
+          // Its live canvas value is the last text inserted into the token cards.
+          if (path === '/docs') {
+            await expect(page.locator('[data-canvas-sample]')).toHaveText(/^#[0-9A-F]{6}$/);
+          }
           // Resolve all three faces before measuring long pages. Hidden panels
           // and the editor can first request the monospace face after hydration.
           await page.evaluate(async () => {
@@ -1054,7 +1059,9 @@ test.describe('design system gates', () => {
           await expect(page).toHaveScreenshot(`${slug(path)}-${theme}-${width}.png`, {
             fullPage: true,
             animations: 'disabled',
-            timeout: 20_000,
+            // The wide reference is over 27 million pixels. Allow time for
+            // two stable full-page captures without relaxing pixel equality.
+            timeout: path === '/docs' && width === 1280 ? 45_000 : 20_000,
             // Runs 39826460832 and 39831253277 differed by exactly 62 pixels on
             // /components at 768 and 1280 after the Liberation Sans pin and the
             // hidden card arrow. Run 39836500019 differed by 84–186 pixels on
