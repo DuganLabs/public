@@ -1,4 +1,5 @@
 import { listUnsubscribeHeaders, UNSUB_TTL_DAYS_DEFAULT } from './unsubscribe.js';
+import { greenPutVerificationMessage } from './email-template.js';
 
 // GreenPut double opt-in (T21 / brief F19). Pure logic, no imports: tenant-config driven.
 // States: submitted -> pending -> confirmed -> unsubscribed | suppressed. Only 'confirmed' counts as a lead.
@@ -78,6 +79,9 @@ export function verificationCodeEmail({ siteName, domain, code, ttlMinutes, link
   const mins = Number(ttlMinutes);
   const fallback = typeof link === 'string' && link.startsWith('https://') ? link : null;
   const subject = 'Your ' + name + ' verification code';
+  if (domain === 'greenput.com') {
+    return greenPutVerificationMessage({ subject, code, ttlMinutes: mins, link: fallback, unsubscribeUrl });
+  }
   const text = [
     'Your ' + name + ' verification code is:',
     String(code),
