@@ -260,6 +260,7 @@ export const UPSTREAM_OWNED = Object.freeze({
   '--palette-system-red': 'the system palette — platform-owned upstream, carries its own modes',
   '--palette-system-teal': 'the system palette — platform-owned upstream, carries its own modes',
   '--palette-transparent': 'a literal, not a theme decision',
+  '--palette-black': 'fixed ink paired with the upstream system avatar hues',
   '--palette-white': 'a literal, not a theme decision',
   '--shadow-float': 'elevation is a neutral alpha ramp, not a palette',
   '--shadow-focus': 'elevation is a neutral alpha ramp, not a palette',
