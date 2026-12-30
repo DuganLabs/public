@@ -35,7 +35,7 @@ test('onboarding doc opens with the new-app command, before any other section', 
 test('onboarding doc lists every live step with the owner new-app --checklist prints', () => {
   const steps = checklist();
   assert.equal(steps.length, 8);
-  const rows = doc.split('\n').filter((l) => /^\| \d+ \|/.test(l));
+  const rows = doc.split(/\r?\n/).filter((l) => /^\| \d+ \|/.test(l));
   assert.equal(rows.length, steps.length, 'one table row per live step');
   for (const s of steps) {
     const row = rows.find((l) => l.startsWith('| ' + s.n + ' |'));

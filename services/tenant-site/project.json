@@ -33,7 +33,7 @@
         "{workspaceRoot}/apps/greenput-platform/workspace/migrations/059-service-requests.sql"
       ],
       "options": {
-        "command": "node --test 'services/tenant-site/test/*.test.mjs'"
+        "command": "node --test \"services/tenant-site/test/*.test.mjs\""
       }
     },
     "build": {

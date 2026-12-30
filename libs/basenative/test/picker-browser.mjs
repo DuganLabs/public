@@ -41,10 +41,11 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
         window.events=[];
         for (const type of ['input','change']) document.addEventListener(type,e=>events.push(e.target.name+':'+type));
         ${bnPickerSource()}</script>`);
+      const method = page.locator('select[name="method"]');
       const select = page.getByRole('combobox', { name:'Delivery' });
       const list = page.getByRole('listbox', { name:'Delivery' });
       assert.equal(await page.locator('[multiple][data-bn-picker-control]').count(), 0);
-      assert.equal(await select.evaluate(el => el.validity.valueMissing), true);
+      assert.equal(await method.evaluate(el => el.validity.valueMissing && el.inert && el.tabIndex === -1), true);
       await page.keyboard.press('Tab');
       await page.keyboard.press('Alt+ArrowDown');
       await list.waitFor();
@@ -56,12 +57,12 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
       await page.keyboard.press('ArrowDown');
       assert.equal(await select.evaluate(el => document.getElementById(el.getAttribute('aria-activedescendant')).textContent), 'Boat');
       await page.keyboard.press('Escape');
-      assert.equal(await select.inputValue(), '');
+      assert.equal(await method.inputValue(), '');
       assert.equal(await select.getAttribute('aria-controls'), 'note');
       assert.equal(await select.getAttribute('aria-expanded'), 'false');
       await page.keyboard.press('r');
       await page.keyboard.press('Enter');
-      assert.equal(await select.inputValue(), 'Rail');
+      assert.equal(await method.inputValue(), 'Rail');
       assert.deepEqual(await page.evaluate(() => window.events), ['method:input','method:change']);
       await page.evaluate(() => {
         document.addEventListener('pointerdown', e => {
@@ -84,7 +85,7 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
         const id = open ? await page.getByRole('dialog').getAttribute('id') : null;
         assert.equal(await control.getAttribute('aria-controls'), id);
       }
-      const day = page.getByLabel('Day', {exact:true}).and(page.locator('input[type="date"]'));
+      const day = page.getByRole('button',{name:'Day',exact:true});
       await checkTemporal(day, false);
       await day.tap();
       const dialog = page.getByRole('dialog', {name:'Day'});
@@ -101,7 +102,7 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
         time.type='time';time.name='hour';time.setAttribute('aria-label','Hour');
         document.forms[0].append(time);
       });
-      const time=page.locator('input[name="hour"][data-bn-picker-control]');
+      const time=page.getByRole('button',{name:'Hour',exact:true});
       await time.tap();
       await page.getByRole('dialog', {name:'Hour'}).waitFor();
       await checkTemporal(time, true);
@@ -111,9 +112,9 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
       await select.tap();
       await page.evaluate(() => document.forms[0].reset());
       assert.equal(await list.count(),0);
-      assert.equal(await select.inputValue(),'');
+      assert.equal(await method.inputValue(),'');
       // Responsive tabs temporarily remove the select itself, not its face.
-      const chooser=await select.elementHandle();
+      const chooser=await method.elementHandle();
       await chooser.evaluate(el=>el.remove());
       assert.equal(await page.locator('[data-bn-picker-host]:not(:has(input,select))').count(),0);
       await chooser.evaluate(el=>document.querySelector('label').append(el));
@@ -137,10 +138,12 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
       const byline=page.getByRole('combobox',{name:'Byline'});
       const peopleList=page.getByRole('listbox',{name:'Byline'});
       const activeName=()=>peopleList.locator('[data-active]').evaluate(el=>el.getAttribute('aria-label')||el.textContent);
-      await byline.evaluate(el=>{el.options[2].disabled=true;el.focus()});
+      const person=page.locator('select[name="person"]');
+      await person.evaluate(el=>{el.options[2].disabled=true});
+      await byline.focus();
       await page.keyboard.type('WRiter 19');
       assert.equal(await activeName(),'Writer 19 (second)');
-      assert.equal(await byline.inputValue(),'');
+      assert.equal(await person.inputValue(),'');
       assert.equal(await peopleList.getByRole('option',{name:'Writer 19 (first)'}).getAttribute('aria-disabled'),'true');
       assert.ok(await peopleList.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await page.keyboard.press('Escape');
@@ -154,7 +157,7 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
       await page.keyboard.press('ArrowDown');
       assert.deepEqual(await page.evaluate(()=>events.filter(x=>x.startsWith('person:'))),[]);
       await page.keyboard.press('Space');
-      assert.equal(await byline.inputValue(),'laura');
+      assert.equal(await person.inputValue(),'laura');
       await byline.press('Space');
       await page.keyboard.press('End');
       assert.ok((await activeName()).startsWith('Lee & "L" '));
@@ -172,7 +175,7 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
         slot.setAttribute('aria-label','Release');
         document.forms[0].prepend(slot);
       });
-      const release=page.locator('[name="release"][data-bn-picker-control]');
+      const release=page.getByRole('button',{name:'Release',exact:true});
       const calendar=page.getByRole('dialog',{name:'Release'});
       const landscape={width:568,height:320}, narrow={width:500,height:300};
       const painted=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
@@ -219,7 +222,7 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
       await page.setViewportSize(narrow);
       await checkFocus('[role="spinbutton"]');
       await page.keyboard.press('Escape');
-      assert.equal(await release.inputValue(),'2025-03-31T14:22');
+      assert.equal(await page.locator('input[name="release"]').inputValue(),'2025-03-31T14:22');
       assert.ok(await release.evaluate(el=>el===document.activeElement));
       assert.deepEqual(errors,[]);
       await page.close();

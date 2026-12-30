@@ -1,4 +1,4 @@
-# F25 — W3: Bilateral confirm, booking fee, and Stripe invoice
+# F25 — W3: Confirmed booking and canonical merchant fee
 
 - status: accepted
 - owner: tpm
@@ -14,38 +14,33 @@
 
 ## Problem
 
-GreenPut makes money when a booking is confirmed by both sides. Today there is no confirmation, no fee and no invoice. Launch requires Stripe end to end; a manual payment path is not enough.
+The legacy pilot invoice/reversal design is not the canonical commercial lifecycle. Warren affirmed canonical v14 on Dec 28, 2026: rate exception only, not separate mechanisms.
 
 ## Users
 
-Homeowner and the pilot operator (both confirm), GreenPut owner (collects the fee).
+Homeowner, receiving merchant, GreenPut platform operator.
 
 ## Outcome
 
-A booking commits only when both the homeowner and the pilot operator confirm it. At commit, exactly one $1 fee is created for the pilot, added as a Stripe invoice item along with any pass-through infra lines, and the operator pays from a hosted Stripe invoice link. Webhook-confirmed payment is written to D1. This reuses the existing greenput-platform API Stripe integration; no new billing stack.
+A qualified appointment is committed via mutual confirmation or the approved schedule-aware flow. The receiving merchant is charged once per lead/workspace at its configured fee through the canonical platform PaymentIntent; HiPower has its configured pilot rate. A plain accept, reschedule in the same workspace, withdrawal before booking or an unconfirmed booking is not a new fee. No homeowner booking deposit. Ordinary cancellation/no-show/undo/withdrawal after booking retains the fee; proven fraud or platform fault may reverse it.
 
 ## Scope
 
-In: bilateral confirmation; the booking-commit fee ($1 pilot, exactly one per confirmed booking); a Stripe Customer for HiPowerInc; a $1 invoice item per confirmed booking plus pass-through infra lines; a hosted Stripe invoice link; a webhook that records payment in D1 only after Stripe confirms it. Reuse the existing greenput-platform API Stripe integration.
-Out: pricing beyond the $1 pilot, refunds and disputes, tax handling (todo after the first paid invoice).
+Reconcile legacy root booking/ledger to the canonical GreenPut model in [T971010](../cards/T971010.md), including automated collection with a saved card for self-booking, pause after failed/processing collection, provider-authoritative reconciliation and separate actual customer invoice/payment. No real charge during staging.
 
 ## Acceptance criteria
 
-- [ ] A booking commits only after both the homeowner and the pilot operator confirm; one-sided confirmation never commits.
-- [ ] Commit creates exactly one fee per confirmed booking; repeat confirms, retries and races never create a second fee (idempotent, covered by tests).
-- [ ] The pilot fee is $1, set in config, not hard-coded in more than one place.
-- [ ] A Stripe Customer exists for HiPowerInc (created once, reused).
-- [ ] Each confirmed booking adds one $1 invoice item to that Customer, plus any pass-through infra lines for the period, and the pilot operator receives a hosted Stripe invoice link.
-- [ ] A Stripe webhook writes payment confirmation to D1; the invoice shows paid only after that webhook, never from a client callback alone.
-- [ ] Payment keys come only from Doppler `duganlabs`; no card data touches DuganLabs code or logs. The existing greenput-platform API Stripe integration is reused.
+- [ ] Confirmed qualifying booking records one fee per lead/receiving workspace at the configured rate, including applicable priority discount; retry, same-shop rebooking and races never add a fee.
+- [ ] Both staff and homeowner self-booking collect without manual Collect/card update when a saved card and configured provider are ready. Failure is actionable, pending and pauses delivery; no new booking when blocked.
+- [ ] No booking deposit or normal cancellation refund; privacy withdrawal stops the relevant access independently from fees. Fraud/platform fault reverses only via approved durable reconciliation.
+- [ ] Merchant booking-fee PaymentIntent is not the homeowner's service invoice; verified settlement and refunds recorded independently, with no PII, credentials or card data in evidence.
+- [ ] Test-mode only until real provider/pilot approval. Keep historical code and ledger evidence intact.
 
 ## Metrics
 
-Confirmed bookings, fees created per confirmed booking (must be 1), Stripe invoices paid (source: D1 booking, fee and invoice records plus Stripe webhook log).
+Confirmed bookings, unique fees per receiver, collection latency/failure and reconciliation; homeowner-paid invoice evidenced separately in F26.
 
 ## Links
 
-- Epic: pm/EPICS.md (E13)
-- Reuses: greenput-platform API Stripe integration.
-- Payment path: Stripe (Customer, invoice items, hosted invoice link, webhook to D1).
-- Tier 3: money path that needs judgment (brief-dispatch-policy rule 2).
+- [Canonical fee billing](../../../greenput-platform/workspace/docs/billing-lead-fees.md)
+- [Factory plan](../../../../docs/architecture/product-factory-plan.md)

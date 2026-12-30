@@ -40,3 +40,12 @@ condition = "AND"
 [[allowlists]]
 description = "BaseNative: self-signed throwaway TLS key and a fake CSRF token in unit tests"
 paths = ['''apps/basenative-framework/workspace/packages/notify/src/notify\.test\.js$''', '''apps/basenative-framework/workspace/packages/middleware/src/middleware\.test\.js$''']
+
+# Historical PR scanner false positive: this exact line contains public Worker
+# version UUIDs from Cloudflare deployment metadata, never authorization keys.
+[[allowlists]]
+description = "Exact historical public Worker version identifiers in production schema review"
+paths = ['''^tools/deploy/production-schema\.mjs$''']
+regexTarget = "line"
+regexes = ['''^\s*for \(const \[name, expected\] of \[\['gp-tenant-site','758c4c7a-a681-4840-91b7-d1da6bd887f7'\],\['greenput-api','3d85cde7-39c7-41aa-a750-6ee6c0229d11'\]\]\) \{\s*$''']
+condition = "AND"

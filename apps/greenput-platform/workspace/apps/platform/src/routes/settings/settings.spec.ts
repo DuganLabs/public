@@ -155,6 +155,111 @@ describe('renderSettingsRoute', () => {
     });
   });
 
+  async function mountNotifications() {
+    const fake = createFakeFetch();
+    const path = '/api/notifications/preferences';
+    fake.respond('/api/workspace', () => jsonResponse({ data: WORKSPACE }));
+    fake.respond(path, () => jsonResponse({ data: [] }));
+    const puts: { body: unknown; reply: (response: Response) => void }[] = [];
+    const deps = buildTestDeps({
+      fetch: ((input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method !== 'PUT' || !String(input).endsWith(path))
+          return fake.fetch(input, init);
+        return new Promise<Response>((reply) => {
+          puts.push({ body: JSON.parse(String(init.body)), reply });
+        });
+      }) as typeof fetch,
+    });
+    const view = renderSettingsRoute(deps);
+    dispose = view.dispose;
+    const root = view.element;
+    document.body.append(root);
+    await tick();
+    const tab = root.querySelector<HTMLButtonElement>(
+      '[data-testid="settings-tab-notifications"]',
+    );
+    if (!tab) throw new Error('Missing notifications tab');
+    tab.click();
+    await tick();
+    const toggle = root.querySelector<HTMLInputElement>(
+      '[data-testid="settings-notif-new_lead-email"]',
+    );
+    const status = root.querySelector('output[role="status"]');
+    if (!toggle || !status) throw new Error('Missing notification controls');
+    return {
+      put(number: number) {
+        expect(puts).toHaveLength(number);
+        const request = puts[number - 1];
+        if (!request) throw new Error('Missing preference PUT');
+        return request;
+      },
+      toggle,
+      status,
+      error: () => root.querySelector('[role="alert"] p:not([hidden])'),
+    };
+  }
+
+  it('announces a delayed notification save and suppresses repeated PUTs', async () => {
+    const { toggle, status, put } = await mountNotifications();
+    toggle.click();
+    expect(toggle.disabled).toBe(true);
+    expect(toggle.getAttribute('aria-busy')).toBe('true');
+    expect(status.textContent).toBe('Saving preferences…');
+    toggle.click();
+    toggle.dispatchEvent(new Event('change', { bubbles: true }));
+    await tick();
+    const request = put(1);
+    expect(request.body).toEqual({
+      preferences: [{ eventType: 'new_lead', channel: 'email', enabled: true }],
+    });
+    expect(status.textContent).toBe('Saving preferences…');
+    request.reply(jsonResponse({ data: [] }));
+    await tick();
+    expect(toggle.disabled).toBe(false);
+    expect(toggle.hasAttribute('aria-busy')).toBe(false);
+    expect(toggle.checked).toBe(true);
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(status.textContent).toBe('Saved');
+  });
+
+  it('restores the last saved switch value after rejection and allows a retry', async () => {
+    const { toggle, status, put, error } = await mountNotifications();
+    toggle.click();
+    await tick();
+    put(1).reply(jsonResponse({ data: [] }));
+    await tick();
+    toggle.click();
+    await tick();
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    const failed = put(2);
+    failed.reply(
+      jsonResponse(
+        { error: { code: 'FAILED', message: 'Save failed' } },
+        { status: 400 },
+      ),
+    );
+    await tick();
+    expect(toggle.disabled).toBe(false);
+    expect(toggle.hasAttribute('aria-busy')).toBe(false);
+    expect(toggle.checked).toBe(true);
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(status.textContent).toBe('');
+    expect(error()?.textContent).toBe(
+      'Could not save New lead via email. Try again.',
+    );
+    toggle.click();
+    await tick();
+    expect(error()).toBeNull();
+    expect(status.textContent).toBe('Saving preferences…');
+    const retry = put(3);
+    expect(retry.body).toEqual(failed.body);
+    retry.reply(jsonResponse({ data: [] }));
+    await tick();
+    expect(toggle.checked).toBe(false);
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(status.textContent).toBe('Saved');
+  });
+
   it('renders API keys with a parsed scope list and the prefix', async () => {
     const fake = createFakeFetch();
     fake.respond('/api/workspace', () => jsonResponse({ data: WORKSPACE }));

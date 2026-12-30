@@ -8,6 +8,12 @@
     "test": {
       "executor": "nx:run-commands",
       "cache": true,
+      "inputs": [
+        "default", "^production",
+        "{workspaceRoot}/.github/workflows/ci.yml",
+        "{workspaceRoot}/.github/workflows/promote.yml",
+        "{workspaceRoot}/.github/workflows/greenput.yml"
+      ],
       "options": { "command": "node --test tools/deploy/test/*.test.mjs" }
     }
   }

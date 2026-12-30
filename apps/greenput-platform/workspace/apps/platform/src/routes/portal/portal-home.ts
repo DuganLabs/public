@@ -26,6 +26,7 @@ import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
 import { formatCurrency, formatRelativeTime } from '../../lib/format.js';
+import { bindPendingButton } from '../shared/pending.js';
 import type { RouteView } from '../types.js';
 
 interface PortalIdentity {
@@ -47,6 +48,7 @@ interface PortalRoom {
 interface PortalSummaryRow {
   readonly id: string;
   readonly title?: string;
+  readonly workspaceId?: string;
   readonly status?: string;
   readonly total?: number;
   readonly job_number?: string;
@@ -178,7 +180,7 @@ const PORTAL_HOME_SHEET = defineSheet(`
   font-size: var(--gp-text-xs);
   color: var(--gp-text-muted);
 }
-[data-gp-portal-pill][data-gp-p2p] {
+[data-gp-portal-pill][data-gp-connected] {
   background: var(--gp-surface-sunk);
   border: 1px solid var(--gp-success);
   color: var(--gp-primary-text);
@@ -402,7 +404,7 @@ export function renderPortalHomeRoute(
   // ── Center: Live WebRTC / Offline-First Chat ───────────────────
   const chatHeading = el(
     'h1',
-    { 'data-testid': 'portal-chat-heading' },
+    { tabindex: '-1', 'data-testid': 'portal-chat-heading' },
     'Messages',
   );
   const transportPill = el(
@@ -411,6 +413,7 @@ export function renderPortalHomeRoute(
       'data-gp-portal-pill': '',
       'data-bn-entry-state': '',
       'data-testid': 'portal-transport-status',
+      role: 'status',
     },
     'Select a provider',
   );
@@ -421,7 +424,7 @@ export function renderPortalHomeRoute(
   const input = el('input', {
     type: 'text',
     'data-bn-input': '',
-    placeholder: 'Message your service provider…',
+    placeholder: 'Write a message…',
     'aria-label': 'Message',
     'data-testid': 'portal-chat-input',
   }) as HTMLInputElement;
@@ -435,6 +438,13 @@ export function renderPortalHomeRoute(
     },
     'Send',
   ) as HTMLButtonElement;
+  const setSending = bindPendingButton(sendBtn, 'Queuing…');
+  // A provider switch must never move a draft or a late error into another room.
+  const drafts = new Map<
+    string,
+    { text: string; sending: boolean; error: string | null }
+  >();
+  const sendError = signal<string | null>(null);
   const composer = el(
     'form',
     { 'data-gp-portal-composer': '' },
@@ -515,6 +525,20 @@ export function renderPortalHomeRoute(
     ),
   );
 
+  function selectRoom(room: PortalRoom): void {
+    const me = identity.peek();
+    if (!me || !root.isConnected || !rooms.peek().includes(room)) return;
+    if (activeRoom.peek()?.id === room.id) return;
+    messages.set([]);
+    activeRoom.set(room);
+    startComms(room, me);
+  }
+
+  function messageProvider(room: PortalRoom): void {
+    selectRoom(room);
+    chatHeading.focus();
+  }
+
   function senderIdentifier(me: PortalIdentity | null): string {
     if (!me) return '';
     return me.isGlobal ? `consumer:${me.id}` : `customer:${me.id}`;
@@ -546,28 +570,24 @@ export function renderPortalHomeRoute(
       }
     }).dispose,
     effect(() => {
-      const st = status();
       const room = activeRoom();
       if (!room) {
-        transportPill.removeAttribute('data-gp-p2p');
+        transportPill.removeAttribute('data-gp-connected');
         transportPill.textContent = 'No provider selected';
         return;
       }
-      const parts: string[] = [];
-      if (st.p2pPeers > 0) {
-        parts.push(
-          `WebRTC P2P (${st.p2pPeers} ${st.p2pPeers === 1 ? 'peer' : 'peers'})`,
-        );
-        transportPill.setAttribute('data-gp-p2p', '');
-      } else {
-        transportPill.removeAttribute('data-gp-p2p');
-        parts.push(st.wsConnected ? 'WebSocket' : 'Offline');
-      }
-      parts.push(st.isLeader ? 'Leader' : 'Follower');
+      const st = status();
+      const connected = st.p2pPeers > 0 || st.wsConnected;
+      transportPill.toggleAttribute('data-gp-connected', connected);
+      const parts = [connected ? 'Connected' : 'Not connected'];
       if (st.outboxCount > 0) {
-        parts.push(`${st.outboxCount} queued`);
+        const label = st.outboxCount === 1 ? 'message' : 'messages';
+        parts.push(`${st.outboxCount} ${label} queued`);
       }
-      transportPill.textContent = parts.join(' · ');
+      const message = parts.join(' · ');
+      if (transportPill.textContent !== message) {
+        transportPill.textContent = message;
+      }
     }).dispose,
     effect(() => {
       const list = rooms();
@@ -597,15 +617,8 @@ export function renderPortalHomeRoute(
             'data-testid': `portal-room-${room.id}`,
           },
           el('strong', {}, room.providerName ?? room.name),
-          el('small', {}, `Room ${room.id.slice(0, 8)}`),
         );
-        btn.addEventListener('click', () => {
-          const me = identity();
-          if (!me || activeRoom()?.id === room.id) return;
-          messages.set([]);
-          activeRoom.set(room);
-          startComms(room, me);
-        });
+        btn.addEventListener('click', () => selectRoom(room));
         roomsList.append(el('li', {}, btn));
       }
     }).dispose,
@@ -622,7 +635,7 @@ export function renderPortalHomeRoute(
       });
     }).dispose,
     effect(() => {
-      const msg = errorMsg();
+      const msg = [sendError(), errorMsg()].filter(Boolean).join(' ');
       if (msg) {
         errorBanner.textContent = msg;
         errorBanner.removeAttribute('hidden');
@@ -644,7 +657,7 @@ export function renderPortalHomeRoute(
             'p',
             { 'data-bn-secondary': '' },
             activeRoom()
-              ? 'No messages yet. Say hello to start a live WebRTC conversation.'
+              ? 'No messages yet. Say hello to your provider.'
               : 'Choose a provider to start a conversation.',
           ),
         );
@@ -652,13 +665,6 @@ export function renderPortalHomeRoute(
       }
       for (const m of list) {
         const own = selfIds.has(m.senderId);
-        const meta = [
-          formatRelativeTime(m.createdAt),
-          m.viaP2p ? 'P2P' : null,
-          typeof m.seq === 'number' ? `#${m.seq}` : null,
-        ]
-          .filter(Boolean)
-          .join(' · ');
         messagesBox.append(
           el(
             'article',
@@ -669,7 +675,7 @@ export function renderPortalHomeRoute(
             },
             own ? null : el('strong', {}, m.senderName),
             el('span', {}, m.content),
-            el('small', {}, meta),
+            el('small', {}, formatRelativeTime(m.createdAt)),
           ),
         );
       }
@@ -678,7 +684,14 @@ export function renderPortalHomeRoute(
       });
     }).dispose,
     effect(() => {
-      renderSummaryList(jobsList, jobs(), 'jobs', 'No scheduled jobs yet.');
+      renderSummaryList(
+        jobsList,
+        jobs(),
+        'jobs',
+        'No scheduled jobs yet.',
+        rooms(),
+        messageProvider,
+      );
     }).dispose,
     effect(() => {
       renderSummaryList(
@@ -686,6 +699,8 @@ export function renderPortalHomeRoute(
         estimates(),
         'estimates',
         'No estimates yet.',
+        rooms(),
+        messageProvider,
       );
     }).dispose,
     effect(() => {
@@ -694,6 +709,8 @@ export function renderPortalHomeRoute(
         invoices(),
         'invoices',
         'No invoices yet.',
+        rooms(),
+        messageProvider,
       );
     }).dispose,
   );
@@ -756,17 +773,34 @@ export function renderPortalHomeRoute(
 
   function startComms(room: PortalRoom, me: PortalIdentity): void {
     engine?.dispose();
-    engine = new CommsSyncEngine({
+    const draft = drafts.get(room.id) ?? {
+      text: '',
+      sending: false,
+      error: null,
+    };
+    drafts.set(room.id, draft);
+    input.value = draft.text;
+    setSending(draft.sending);
+    sendError.set(draft.error);
+    const connection = new CommsSyncEngine({
       apiBaseUrl: apiBase,
       commsApiPrefix: '/api/portal/comms',
       roomId: room.id,
       userId: senderIdentifier(me),
       userName: `${me.firstName} ${me.lastName}`.trim() || me.email,
       wsUrl: portalChatSocketUrl(room.id),
-      onEvents: (events) => mergeCommsEvents(events),
-      onPeerMessage: (msg) => handlePeerMessage(msg),
-      onStatusChange: (st) => status.set(st),
+      onEvents: (events) => {
+        if (engine === connection) mergeCommsEvents(events);
+      },
+      onPeerMessage: (msg) => {
+        if (engine === connection) handlePeerMessage(msg);
+      },
+      onStatusChange: (st) => {
+        if (engine === connection) status.set(st);
+      },
     });
+    engine = connection;
+    status.set(engine.getStatus());
     void engine.start();
   }
 
@@ -864,24 +898,57 @@ export function renderPortalHomeRoute(
     }
   }
 
+  async function sendText(): Promise<void> {
+    const room = activeRoom.peek();
+    const draft = room && drafts.get(room.id);
+    const value = input.value;
+    const text = value.trim();
+    const me = identity.peek();
+    if (!text || !me || !engine || !room || !draft || draft.sending) return;
+    const optimisticId = crypto.randomUUID();
+    draft.sending = true;
+    setSending(true);
+    draft.error = null;
+    sendError.set(null);
+    messages.set([
+      ...messages.peek(),
+      {
+        id: optimisticId,
+        senderId: senderIdentifier(me),
+        senderName: `${me.firstName} ${me.lastName}`.trim(),
+        content: text,
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+    input.value = '';
+    draft.text = '';
+    try {
+      await engine.enqueueMessage(text);
+    } catch {
+      if (!engine) return;
+      draft.error = draft.text
+        ? `Couldn’t confirm that “${text}” was queued. Check the conversation before retrying.`
+        : 'Couldn’t confirm that your message was queued. Check the conversation before retrying.';
+      if (!draft.text) draft.text = value;
+      if (activeRoom.peek()?.id !== room.id) return;
+      messages.set(messages.peek().filter((m) => m.id !== optimisticId));
+      input.value = draft.text;
+      sendError.set(draft.error);
+    } finally {
+      draft.sending = false;
+      if (engine && activeRoom.peek()?.id === room.id) setSending(false);
+    }
+  }
+
   cleanups.push(
+    on(input, 'input', () => {
+      const room = activeRoom.peek();
+      const draft = room && drafts.get(room.id);
+      if (draft) draft.text = input.value;
+    }),
     on(composer, 'submit', (event) => {
       event.preventDefault();
-      const text = input.value.trim();
-      const me = identity();
-      if (!text || !me || !engine) return;
-      messages.set([
-        ...messages.peek(),
-        {
-          id: crypto.randomUUID(),
-          senderId: senderIdentifier(me),
-          senderName: `${me.firstName} ${me.lastName}`.trim(),
-          content: text,
-          createdAt: new Date().toISOString(),
-        },
-      ]);
-      input.value = '';
-      void engine.enqueueMessage(text);
+      void sendText();
     }),
     on(enrollPasskeyBtn, 'click', () => {
       void enrollPasskey();
@@ -936,6 +1003,8 @@ function renderSummaryList(
   rows: PortalList<PortalSummaryRow>,
   kind: SummaryKind,
   emptyText: string,
+  rooms: readonly PortalRoom[],
+  onMessageProvider: (room: PortalRoom) => void,
 ): void {
   clear(target);
   if (typeof rows === 'string' || rows.length === 0) {
@@ -977,6 +1046,30 @@ function renderSummaryList(
       typeof row.total === 'number' && Number.isFinite(row.total)
         ? formatCurrency(row.total, { cents: true })
         : null;
+
+    // Match session-scoped lists by workspace, never by display name or record ID.
+    const providerRooms = row.workspaceId
+      ? rooms.filter((room) => room.workspaceId === row.workspaceId)
+      : [];
+    const room = providerRooms.length === 1 ? providerRooms[0] : undefined;
+    const messageProvider = room
+      ? el(
+          'button',
+          {
+            type: 'button',
+            'data-bn-button': '',
+            'data-bn-variant': 'secondary',
+            'aria-label': `Message provider about ${reference ?? title}`,
+          },
+          'Message provider',
+        )
+      : null;
+    if (messageProvider && room) {
+      messageProvider.addEventListener('click', () => {
+        if (messageProvider.isConnected) onMessageProvider(room);
+      });
+    }
+
     target.append(
       el(
         'li',
@@ -988,7 +1081,7 @@ function renderSummaryList(
           'div',
           { 'data-gp-portal-summary-meta': '' },
           status ? el('span', {}, status) : null,
-          amount ? el('strong', {}, amount) : null,
+          amount ? el('strong', {}, `Total: ${amount}`) : null,
         ),
         ...dates.flatMap(([label, value]) => {
           const formatted = dateLabel(value);
@@ -1003,6 +1096,7 @@ function renderSummaryList(
               ]
             : [];
         }),
+        messageProvider,
       ),
     );
   }

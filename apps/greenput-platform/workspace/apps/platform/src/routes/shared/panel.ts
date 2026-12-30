@@ -13,6 +13,7 @@
 
 import { effect, type Signal } from '@basenative/runtime';
 import { el, on, type Cleanup } from '../../lib/dom.js';
+import { bindPendingButton } from './pending.js';
 
 export interface BuildPanelFormArgs {
   readonly body: HTMLElement[];
@@ -23,6 +24,7 @@ export interface BuildPanelFormArgs {
   /** Called once on mount to seed inputs from signal state. */
   readonly syncForm?: () => void;
   readonly submitLabel?: string;
+  readonly pendingLabel?: string;
   /** `data-testid` for the submit button; defaults to `panel-submit`. */
   readonly submitTestId?: string;
 }
@@ -75,22 +77,39 @@ export function buildPanelForm(args: BuildPanelFormArgs): PanelMount {
     el('footer', { 'data-bn-form-footer': '' }, cancelBtn, submitBtn),
   );
 
+  const pending = bindPendingButton(submitBtn, args.pendingLabel ?? 'Saving…');
+  const status = el('span', { role: 'status', 'data-bn-sr-only': '' });
+  form.append(status);
+  let inFlight = false;
+  function sync() {
+    const busy = args.submitting() || inFlight;
+    pending(busy);
+    cancelBtn.disabled = busy;
+    status.textContent = busy ? (args.pendingLabel ?? 'Saving…') : '';
+  }
+
   cleanups.push(
-    on(form, 'submit', (event) => {
+    on(form, 'submit', async (event) => {
       event.preventDefault();
-      void args.onSubmit();
+      if (inFlight || args.submitting.peek()) return;
+      inFlight = true;
+      args.submitError.set(null);
+      sync();
+      try {
+        await args.onSubmit();
+      } catch (err) {
+        args.submitError.set(
+          err instanceof Error ? err.message : 'Could not save. Try again.',
+        );
+      } finally {
+        inFlight = false;
+        sync();
+      }
     }),
     on(cancelBtn, 'click', () => args.onCancel()),
   );
 
-  cleanups.push(
-    effect(() => {
-      const busy = args.submitting();
-      submitBtn.disabled = busy;
-      submitBtn.setAttribute('aria-busy', busy ? 'true' : 'false');
-      submitBtn.textContent = busy ? 'Saving…' : (args.submitLabel ?? 'Save');
-    }).dispose,
-  );
+  cleanups.push(effect(sync).dispose);
 
   cleanups.push(
     effect(() => {

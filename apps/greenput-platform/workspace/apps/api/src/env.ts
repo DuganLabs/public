@@ -4,6 +4,13 @@ export interface Env {
   CHAT_ROOM: DurableObjectNamespace;
   ENVIRONMENT: string;
 
+  // Opt-in isolated staging proof only. Both Workers must use the same
+  // reviewed workspace and database. Absent from committed deployments.
+  SELF_BOOKING_COLLECTION_WORKSPACE_ID?: string;
+
+  // Explicit isolated test-mode rehearsal only. Never enables communication.
+  POOL_BOOKING_WORKSPACE_ID?: string;
+
   // Optional internal workspace pilot. Absent by default in every environment.
   SERVICE_AUTHORING_WORKSPACE_ID?: string;
 

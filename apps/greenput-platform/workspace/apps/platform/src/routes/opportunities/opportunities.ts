@@ -45,7 +45,7 @@ import {
 } from '../shared/table.js';
 import { formatCurrency, formatRelativeTime } from '../../lib/format.js';
 import { buildPanel } from '../shared/panel.js';
-import { field as formField } from '../shared/field.js';
+import { field as formField, focusField } from '../shared/field.js';
 import {
   mountEntitySelect,
   type EntitySelect,
@@ -352,7 +352,7 @@ export function renderOpportunitiesRoute(deps: PlatformDeps): RouteView {
       if (!f.leadId) {
         submitError.set('Choose a lead.');
         panel.leadSelect.select.setAttribute('aria-invalid', 'true');
-        panel.leadSelect.select.focus();
+        focusField(panel.leadSelect.select);
         return;
       }
       submitting.set(true);

@@ -74,7 +74,10 @@ def prepare(env):
     require(env["GITHUB_REF"] == "refs/heads/main" and env["GITHUB_REPOSITORY"] == REPO,
             "Expected trusted main release")
     automatic = env["GITHUB_EVENT_NAME"] == "workflow_run"
+    public_stage = target == "gp-tenant-site-staging"
+    leads = target == "dl-leads"
     if automatic:
+        require(not leads and not public_stage, "Leads and staging require manual approval")
         event = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())
         event_run = event["workflow_run"]
         require(event["action"] == "completed" and event_run["id"] == int(run)
@@ -83,15 +86,25 @@ def prepare(env):
                 and event_run["head_repository"]["full_name"] == REPO
                 and event["repository"]["full_name"] == REPO and event_run["actor"]["id"] == 23459839
                 and event_run["run_attempt"] == 1 and event_run["status"] == "completed"
-                and event_run["conclusion"] == "success" and target != "t4bs", "Unexpected automatic release event")
+                and event_run["conclusion"] == "success" and target not in ("t4bs", "greenput-marketing"),
+                "Unexpected automatic release event")
     else:
-        require(env["GITHUB_EVENT_NAME"] == "workflow_dispatch" and target != "gp-tenant-site-staging",
-                "Expected manual main dispatch")
+        require(env["GITHUB_EVENT_NAME"] == "workflow_dispatch", "Expected manual main dispatch")
+        if target == "greenput-marketing" or public_stage or leads:
+            require(env.get("GITHUB_ACTOR_ID") == "23459839", "Expected owner dispatch")
+        if public_stage or leads:
+            require(source == env["GITHUB_SHA"] and env.get("GITHUB_RUN_ATTEMPT") == "1",
+                    "Expected current main artifact and first-attempt dispatch")
+            require(re.fullmatch("[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", env.get("PREVIOUS", "")),
+                    "Missing Worker rollback pin")
+        if leads:
+            require(not env.get("TREE") and not env.get("SHARED"), "Unexpected co-selected input")
     require(re.fullmatch("[a-f0-9]{40}", source) and re.fullmatch("[1-9][0-9]*", run)
             and re.fullmatch("[a-f0-9]{64}", digest), "Invalid build identity")
-    name = {"t4bs": "dist-" + source, "gp-tenant-site": "dist-" + source,
-            "gp-tenant-site-staging": "public-stage-" + source, "greenput-app": "platform-dist", "greenput-api": "worker-bundle"}[target]
-    workflow = "ci" if target in ("t4bs", "gp-tenant-site", "gp-tenant-site-staging") else "greenput"
+    name = {"t4bs": "dist-" + source, "gp-tenant-site": "dist-" + source, "dl-leads": "dist-" + source,
+            "gp-tenant-site-staging": "public-stage-" + source, "greenput-app": "platform-dist",
+            "greenput-api": "worker-bundle", "greenput-marketing": "marketing-worker-bundle"}[target]
+    workflow = "ci" if target in ("t4bs", "gp-tenant-site", "gp-tenant-site-staging", "dl-leads") else "greenput"
     path = "runs/" + run
     record = api(path)
     require(record["id"] == int(run) and record["run_attempt"] == 1
@@ -99,6 +112,9 @@ def prepare(env):
             and record["head_sha"] == source and record["conclusion"] == "success"
             and record["status"] == "completed" and record["head_repository"]["full_name"] == REPO
             and record["path"] == f".github/workflows/{workflow}.yml", "Expected successful main build")
+    if public_stage or leads:
+        require((record.get("actor") or {}).get("id") == 23459839,
+                "Expected owner Worker build")
     pool = api(path + "/artifacts?per_page=100")
     require(len(pool["artifacts"]) == pool["total_count"], "Incomplete artifact list")
     root = Path(env["RUNNER_TEMP"]) / "promotion"
@@ -108,6 +124,10 @@ def prepare(env):
         require(len(matches) == 1 and not matches[0]["expired"], "Missing or ambiguous artifact")
         a = matches[0]
         require(0 < a["size_in_bytes"] < 100 * 1024**2, "Invalid artifact size")
+        if target == "greenput-marketing" or public_stage or leads:
+            build = a.get("workflow_run") or {}
+            require(build.get("id") == int(run) and build.get("head_sha") == source
+                    and build.get("head_branch") == "main", "Selected Worker artifact source mismatch")
         data = api(f"artifacts/{int(a['id'])}/zip", True)
         sha = hashlib.sha256(data).hexdigest()
         require((pin is None or pin == sha) and a["digest"] == "sha256:" + sha, "Archive digest mismatch")
@@ -133,8 +153,32 @@ def prepare(env):
         extract(root / "build.zip", root / "dist")
         require((root / "dist/index.html").is_file() and not (root / "dist/_worker.js").exists(),
                 "Expected a static Pages build")
+    elif public_stage:
+        with zipfile.ZipFile(root / "build.zip") as bundle:
+            require(bundle.namelist() == ["index.js"], "Expected one public staging module")
+        extract(root / "build.zip", root / "dist", single="index.js")
+        require((root / "dist/index.js").stat().st_size > 0, "Missing public staging module")
+    elif leads or target == "greenput-marketing":
+        # The root dist archive can contain unrelated projects. Never extract
+        # another project's module or any auxiliary files alongside this one.
+        prefix = "leads/" if leads else ""
+        with zipfile.ZipFile(root / "build.zip") as bundle:
+            members = [n[len(prefix):] for n in bundle.namelist() if n.startswith(prefix)]
+            require(members.count("index.js") == 1
+                    and len(members) == len(set(members))
+                    and set(members) <= {"index.js", "index.js.map", "README.md"},
+                    "Expected one code-only Worker module")
+        extract(root / "build.zip", root / "candidate", prefix, single="index.js")
+        module = (root / "candidate/index.js").read_bytes()
+        require(len(module) > 0, "Missing Worker module")
+        receipt = "leads-module.json" if leads else "marketing-module.json"
+        (root / receipt).write_text(json.dumps({
+            "target": target, "source": source, "run": run, "archive": digest,
+            "sha256": hashlib.sha256(module).hexdigest(),
+        }), encoding="utf-8")
+        (root / "candidate").rename(root / "dist")
     else:
-        extract(root / "build.zip", root / "dist", "tenant-site-worker/" if workflow == "ci" and target != "gp-tenant-site-staging" else "", "index.js")
+        extract(root / "build.zip", root / "dist", "tenant-site-worker/" if workflow == "ci" else "", "index.js")
 
 
 if __name__ == "__main__":

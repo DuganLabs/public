@@ -1,21 +1,25 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { prepare } from '../../apps/t4bs/private/tests/pages-review.mjs';
 import { checkProject, verifyPublic } from './verify-pages.mjs';
 import { verifyTenantSites } from './verify-tenant-sites.mjs';
-import { promoteWorker } from './promote-worker.mjs';
+import { promoteWorker, verifyLeadsBoundary } from './promote-worker.mjs';
 import { publicChecks } from './public-check.mjs';
 import { autoContext } from './auto-release.mjs';
+import { publish, receipt, serving } from './release-receipt.mjs';
 import { stagePublicPreview } from './stage-public-preview.mjs';
+import { marketingAssets, marketingPublicChecks, verifyMarketingModule } from './verify-marketing.mjs';
 
 const sha = value => createHash('sha256').update(value).digest('hex');
 const { TARGET: project, SOURCE: source, PREVIOUS: previous, RUN_ID, ARCHIVE, RUNNER_TEMP,
-  TREE, SHARED, GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_REPOSITORY } = process.env;
+  TREE, SHARED, GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_REPOSITORY, GITHUB_SHA } = process.env;
 const automatic = GITHUB_EVENT_NAME === 'workflow_run';
+const publicStage = project === 'gp-tenant-site-staging';
+const leads = project === 'dl-leads';
 const root = join(RUNNER_TEMP, 'promotion');
 const file = path => readFileSync(join(root, path));
 
@@ -37,11 +41,12 @@ async function checkShared() {
 }
 
 async function beforeActivate() {
-  if (!automatic) return;
+  if (!automatic && project !== 'greenput-marketing' && !publicStage && !leads) return;
   const r = await fetch('https://api.github.com/repos/DuganLabs/public/git/ref/heads/main', {
     headers: { Authorization: 'Bearer ' + process.env.GH_TOKEN, Accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(10000),
   });
-  assert.ok(r.ok && (await r.json()).object?.sha === source, 'Main advanced before activation');
+  const expected = automatic ? source : GITHUB_SHA;
+  assert.ok(r.ok && (await r.json()).object?.sha === expected, 'Main advanced before activation');
 }
 
 async function releasePages() {
@@ -107,30 +112,46 @@ async function verifyApi() {
 
 async function promote() {
   assert.ok(GITHUB_REF === 'refs/heads/main' && GITHUB_REPOSITORY === 'DuganLabs/public', 'Expected trusted main release');
+  const activation = process.env.ENABLE_HIPOWER_RECEIPTS ?? 'false';
+  assert.ok(activation === 'false' || (activation === 'true' && leads && !automatic), 'Invalid HiPower receipt activation');
   if (automatic) {
     const context = autoContext(process.env);
     assert.equal(context.source, source);
     assert.equal(context.run, RUN_ID);
-    assert.ok(context.root ? ['gp-tenant-site','gp-tenant-site-staging'].includes(project) : ['greenput-api','greenput-app'].includes(project), 'Unexpected automatic target');
-  } else assert.ok(GITHUB_EVENT_NAME === 'workflow_dispatch' && project !== 'gp-tenant-site-staging', 'Expected manual main release');
+    assert.ok(context.root ? project === 'gp-tenant-site' : ['greenput-api','greenput-app'].includes(project), 'Unexpected automatic target');
+  } else {
+    assert.equal(GITHUB_EVENT_NAME, 'workflow_dispatch', 'Expected manual main release');
+    if (publicStage || leads) {
+      assert.equal(process.env.GITHUB_ACTOR_ID, '23459839', 'Expected owner dispatch');
+      assert.equal(process.env.GITHUB_RUN_ATTEMPT, '1', 'Expected first-attempt dispatch');
+      assert.equal(source, GITHUB_SHA, 'Expected current retained source');
+    }
+  }
   assert.match(source, /^[0-9a-f]{40}$/);
   assert.match(previous, /^[0-9a-f-]{36}$/);
   assert.equal(sha(file('build.zip')), ARCHIVE);
   console.log({ project, source, previous, archive: ARCHIVE });
   if (['t4bs', 'greenput-app'].includes(project)) return releasePages();
   const bytes = file('dist/index.js');
-  if (project === 'gp-tenant-site-staging') {
-    const result = await stagePublicPreview({ previous, source, bytes,
+  if (leads) {
+    assert.ok(!automatic && !TREE && !SHARED && /^[1-9][0-9]*$/.test(RUN_ID), 'Invalid leads release scope');
+    const sha256 = sha(bytes);
+    assert.deepEqual(JSON.parse(file('leads-module.json')), { target: project, source, run: RUN_ID, archive: ARCHIVE, sha256 });
+    await beforeActivate();
+    return promoteWorker({ project, source, previous, bytes, sha256, beforeActivate, verify: () => verifyLeadsBoundary() });
+  }
+  if (publicStage) {
+    return stagePublicPreview({ previous, source, bytes, requireRestorable: true,
       account: process.env.CLOUDFLARE_ACCOUNT_ID, token: process.env.CLOUDFLARE_API_TOKEN, beforeActivate });
-    const display = await fetch('https://gp-tenant-site-staging.greenput.workers.dev/?host=greenput.com', {
-      method: 'GET', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(10000),
-    });
-    assert.ok(display.ok && display.headers.get('x-greenput-tenant') === 'greenput'
-      && display.headers.get('cache-control')?.includes('no-store')
-      && display.headers.get('content-security-policy')?.includes("form-action 'none'")
-      && !display.headers.has('set-cookie'), 'Public staging display failed');
-    await display.body?.cancel();
-    return result;
+  }
+  if (project === 'greenput-marketing') {
+    assert.equal(process.env.GITHUB_ACTOR_ID, '23459839', 'Expected owner marketing dispatch');
+    const assets = marketingAssets(source, GITHUB_SHA);
+    const receipt = JSON.parse(file('marketing-module.json'));
+    const sha256 = verifyMarketingModule({ receipt, source, run: RUN_ID, archive: ARCHIVE, bytes });
+    console.log('Marketing Worker SHA-256', sha256);
+    await beforeActivate();
+    return promoteWorker({ project, source, previous, bytes, sha256, beforeActivate, verify: marketingPublicChecks(assets) });
   }
   const sha256 = sha(bytes);
   console.log('Worker SHA-256', sha256);
@@ -140,4 +161,18 @@ async function promote() {
       : publicChecks(project, source, phase => verifyTenantSites({ includeLegal: phase === 'post', waitlist: phase === 'post' })) });
 }
 
-if (import.meta.main) console.log(await promote());
+if (import.meta.main) {
+  const message = !automatic && source === GITHUB_SHA ? execFileSync('git', ['log', '-1', '--format=%B'], { encoding: 'utf8' }) : '';
+  const result = await promote();
+  const proof = serving(result);
+  if (result.version) proof.moduleSha256 = sha(file('dist/index.js'));
+  if (result.hipowerReceiptsEnabled) proof.hipowerReceiptsEnabled = true;
+  if (automatic) {
+    writeFileSync(join(RUNNER_TEMP, 'serving.json'), JSON.stringify(proof), { flag: 'wx' });
+  } else {
+    const record = receipt(process.env, { source, run: RUN_ID }, publicStage ? 'staging' : 'production', message);
+    publish({ ...record, status: proof.status, reason: proof.reason,
+      targets: { [project]: { previous, archive: ARCHIVE, ...proof } } });
+  }
+  console.log(result);
+}

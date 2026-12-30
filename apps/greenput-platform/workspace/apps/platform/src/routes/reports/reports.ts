@@ -14,7 +14,7 @@ import type {
   RevenueReport,
   TechnicianReport,
 } from '../../api/reports.js';
-import { adoptSheet, defineSheet } from '../../styles/sheet.js';
+import { adoptSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, type Cleanup } from '../../lib/dom.js';
 import { formatCurrency } from '../../lib/format.js';
@@ -49,80 +49,6 @@ const TABS: ReadonlyArray<{ value: TabName; label: string }> = [
   { value: 'technicians', label: 'Technicians' },
 ];
 
-const REPORTS_SHEET = defineSheet(`
-[data-bn-bar-chart] {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(3rem, 1fr));
-  gap: var(--gp-space-2);
-  align-items: end;
-  height: 14rem;
-  padding: var(--gp-space-3);
-  background: var(--gp-surface);
-  border-radius: var(--gp-radius-lg);
-  box-shadow: var(--gp-shadow-sm);
-}
-[data-bn-bar] {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  gap: var(--gp-space-1);
-  align-items: end;
-  text-align: center;
-}
-[data-bn-bar] [data-bn-bar-fill] {
-  background: var(--gp-primary);
-  border-radius: var(--gp-radius-sm) var(--gp-radius-sm) 0 0;
-  min-height: 2px;
-}
-[data-bn-bar] [data-bn-bar-label] {
-  font-size: var(--gp-text-xs);
-  color: var(--gp-text-muted);
-}
-[data-bn-funnel] { display: grid; gap: var(--gp-space-2); }
-[data-bn-funnel-stage] {
-  display: grid;
-  grid-template-columns: 8rem 1fr 4rem;
-  gap: var(--gp-space-3);
-  align-items: center;
-}
-[data-bn-funnel-bar] {
-  background: var(--gp-primary-tint);
-  border-radius: var(--gp-radius-full);
-  height: 1.25rem;
-  position: relative;
-  overflow: hidden;
-}
-[data-bn-funnel-fill] {
-  background: var(--gp-primary);
-  height: 100%;
-  border-radius: inherit;
-}
-[data-bn-summary] {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: var(--gp-space-3);
-  margin-block-end: var(--gp-space-4);
-}
-[data-bn-summary-card] {
-  background: var(--gp-surface);
-  border-radius: var(--gp-radius-md);
-  padding: var(--gp-space-3) var(--gp-space-4);
-  box-shadow: var(--gp-shadow-sm);
-  display: grid;
-  gap: var(--gp-space-1);
-}
-[data-bn-summary-card] dt {
-  font-size: var(--gp-text-xs);
-  color: var(--gp-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-[data-bn-summary-card] dd {
-  margin: 0;
-  font-family: var(--gp-font-display);
-  font-size: var(--gp-text-2xl);
-}
-`);
-
 function isoDate(d: Date): string {
   const out = d.toISOString().slice(0, 10);
   return out;
@@ -139,7 +65,6 @@ function dateParams(range: DateRange): { from: string; to: string } {
 
 export function renderReportsRoute(deps: PlatformDeps): RouteView {
   adoptSheet(LIST_ROUTE_SHEET);
-  adoptSheet(REPORTS_SHEET);
 
   const tab = signal<TabName>('revenue');
   const range = signal<DateRange>('12m');
@@ -208,7 +133,7 @@ export function renderReportsRoute(deps: PlatformDeps): RouteView {
   );
 
   // ── tabs ───────────────────────────────────────────────────────────────
-  const tabs = el('div', { 'data-bn-segmented': '', role: 'tablist' });
+  const tabs = el('div', { 'data-bn-segmented': 'balanced', role: 'tablist' });
   function renderTabs(active: TabName): void {
     clear(tabs);
     for (const t of TABS) {
@@ -304,7 +229,8 @@ function renderRevenuePanel(
   err: Error | null,
 ): HTMLElement {
   const wrap = el('div', {});
-  if (loading && !data) {
+  // A refresh retains the previous range's data until the request settles.
+  if (loading) {
     wrap.append(
       el('p', { 'data-bn-loading': '', role: 'status' }, 'Loading revenue…'),
     );
@@ -321,14 +247,16 @@ function renderRevenuePanel(
     return wrap;
   }
   if (!data) {
-    wrap.append(el('p', { 'data-bn-empty': '' }, 'No revenue data.'));
+    wrap.append(
+      el('p', { 'data-bn-empty': '', role: 'status' }, 'No revenue data.'),
+    );
     return wrap;
   }
 
   // Summary cards
   const summary = el(
     'dl',
-    { 'data-bn-summary': '' },
+    { 'data-bn-summary': 'metrics' },
     summaryCard(
       'Total revenue',
       formatCurrency(data.summary.totalRevenue / 100),
@@ -339,31 +267,7 @@ function renderRevenuePanel(
       formatCurrency(data.summary.averageJobValue / 100),
     ),
   );
-  wrap.append(summary);
-
-  // Bar chart by period
-  const max = Math.max(1, ...data.byPeriod.map((p) => p.revenue));
-  const chart = el('div', {
-    'data-bn-bar-chart': '',
-    role: 'img',
-    'aria-label': 'Revenue by period',
-  });
-  for (const point of data.byPeriod) {
-    const heightPct = (point.revenue / max) * 100;
-    chart.append(
-      el(
-        'div',
-        { 'data-bn-bar': '' },
-        el('div', {
-          'data-bn-bar-fill': '',
-          style: `height: ${heightPct}%`,
-          title: `${formatCurrency(point.revenue / 100)} (${point.job_count} jobs)`,
-        }),
-        el('span', { 'data-bn-bar-label': '' }, point.period),
-      ),
-    );
-  }
-  wrap.append(chart);
+  wrap.append(summary, renderRevenueChart(data));
 
   // Top customers table
   if (data.topCustomers.length) {
@@ -375,6 +279,47 @@ function renderRevenuePanel(
     wrap.append(host);
   }
   return wrap;
+}
+
+function renderRevenueChart(data: RevenueReport): HTMLElement {
+  // The API groups paid jobs only. An empty series and zero-value jobs
+  // both lack bars to plot, but only the former implies no paid work.
+  if (data.byPeriod.every((point) => point.revenue === 0)) {
+    const message =
+      data.summary.totalRevenue !== 0
+        ? 'No revenue breakdown available for this date range.'
+        : data.summary.jobCount === 0
+          ? 'No paid jobs in this date range. Try a different range to see revenue.'
+          : `Revenue was ${formatCurrency(0)} for this date range.`;
+    return el('p', { 'data-bn-empty': '', role: 'status' }, message);
+  }
+
+  const max = Math.max(1, ...data.byPeriod.map((p) => p.revenue));
+  const chart = el('div', {
+    'data-bn-bar-chart': '',
+    role: 'img',
+    'aria-label': 'Revenue by period',
+    'aria-description': data.byPeriod
+      .map((p) => `${p.period}: ${formatCurrency(p.revenue / 100)}`)
+      .join(', '),
+    tabindex: '0',
+  });
+  for (const point of data.byPeriod) {
+    const heightPct = (point.revenue / max) * 100;
+    chart.append(
+      el(
+        'div',
+        { 'data-bn-bar': '' },
+        el('div', {
+          'data-bn-bar-fill': '',
+          style: `height: ${heightPct}%`,
+          title: `${formatCurrency(point.revenue / 100)} (${point.job_count} ${point.job_count === 1 ? 'job' : 'jobs'})`,
+        }),
+        el('span', { 'data-bn-bar-label': '' }, point.period),
+      ),
+    );
+  }
+  return chart;
 }
 
 // ── Pipeline panel ───────────────────────────────────────────────────────
@@ -407,7 +352,7 @@ function renderPipelinePanel(
 
   const summary = el(
     'dl',
-    { 'data-bn-summary': '' },
+    { 'data-bn-summary': 'metrics' },
     summaryCard('Conversion rate', `${data.conversionRate.toFixed(1)}%`),
     summaryCard(
       'Avg time to convert',

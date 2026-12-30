@@ -46,8 +46,7 @@ export const layoutTemplate = `<!doctype html>
 
     <link rel="alternate" type="text/plain" href="https://greenput.com/llms.txt" title="Plain-language summary for AI assistants" />
     <link rel="alternate" type="text/plain" href="https://greenput.com/llms-full.txt" title="Full homeowner guides for AI assistants" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="mask-icon" href="/favicon.svg" color="#0F0E0C" />
+    {{ faviconLinks }}
     <link rel="preload" href="/fonts/Inter.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="stylesheet" href="/css/gp4.css" />
     <!--__STRUCTURED_DATA__-->

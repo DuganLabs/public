@@ -6,6 +6,7 @@ import {
   type PricingPlan,
 } from './page-data.js';
 import {
+  CANONICAL_ONE_SENTENCE,
   OPERATOR_BODY_NAME,
   operatorBodyByline,
   SUPPORT_EMAIL,
@@ -104,30 +105,18 @@ function planArticle(plan: PricingPlan): string {
 
 const pricingPlans = pricingContext.plans.map(planArticle).join('');
 
-const verticalIcons = ['i-bolt', 'i-wrench', 'i-home'] as const;
-
-const verticalRates = pricingContext.verticalRates
-  .map((band, index) => {
-    const items = band.verticals
-      .map((vertical) => `<li>${esc(vertical)}</li>`)
-      .join('');
-    return `<li><article variant="plain">${icon(verticalIcons[index] ?? 'i-tag')}<h3>${esc(band.category)}</h3><ul>${items}</ul></article></li>`;
-  })
-  .join('');
-
 export const pricingTemplate = `${hero({
   id: 'pricing',
   headingId: 'pricing-heading',
-  title: 'Prepaid SMS. Outcome-tracked lead delivery.',
-  lead: 'No subscription tiers. No "free" trial that converts to a monthly bill. Outbound SMS is paid from a prepaid balance that tops up from your card, and you pay a per-lead rate, set by vertical and service, for leads we deliver into your open schedule slots.',
+  title: 'Know when a booking is billable',
+  lead: pricingContext.description,
   figure: shot('scheduling', 'high', 'scheduling-week.webp'),
 })}
 <section data-density="spacious" aria-labelledby="pricing-plans"><header><h2 id="pricing-plans">Pricing plans</h2></header>${pricingPlans}</section>
-<section data-density="spacious" aria-labelledby="vertical-rates-heading"><header><h2 id="vertical-rates-heading">Rates by vertical and service</h2><p>Lead pricing is set per vertical and per service, not a flat rate — a solar install lead and a drain-cleaning lead aren’t worth the same to your business. We share the exact rate sheet during onboarding.</p></header><ul>${verticalRates}</ul></section>
 ${prose(
   'pricing-billing-support',
   'Transparent billing, payment methods, and support',
-  `<p>Payments and invoices are processed through Stripe Checkout (supporting major credit/debit cards, Apple Pay, and Google Pay) and Stripe Invoicing. There are no recurring subscription tiers or cancellation penalties. Review our <a href="/terms">Terms of Service</a> for refund and cancellation terms, or email billing support at <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</p>`,
+  `<p>Track a Greenput booking fee separately from the contractor’s invoice to the homeowner. When a supported provider is connected, its processing terms and fees still apply. No live merchant payment or integration is implied by a demo. Review our <a href="/terms">Terms of Service</a> or contact <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</p>`,
 )}
 ${faq('faq-heading', 'Frequently Asked Questions', pricingContext.faqs)}`;
 
@@ -168,6 +157,11 @@ ${prose(
   'privacy-rights',
   'Your rights',
   `<p>You may request access to, correction of, export of, or deletion of your personal information at any time by emailing <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> or submitting the <a href="/contact">contact form</a>.</p>`,
+)}
+${prose(
+  'privacy-controls',
+  'Control over job information',
+  '<p>When a participating contractor offers data permissions, review which details are needed and who receives them. An additional shop needs separate permission. Revoking a grant stops future access through that grant; it does not undo previous authorized use or required recordkeeping. You can ask for a copy of your information using the contacts above.</p>',
 )}
 ${prose(
   'privacy-contact',
@@ -338,7 +332,7 @@ export const aiTemplate = `${hero({
   figure: shot('scheduling', 'high', 'scheduling-week.webp'),
 })}
 <section data-density="spacious" aria-labelledby="ai-grant-heading"><header><h2 id="ai-grant-heading">Sharing is a grant, not a checkbox</h2><p>Booking shares data — and only under an explicit grant, the way a GitHub App install makes you pick the org and the repos before anything is shared. There is no bundled consent and no pre-approved version of it.</p></header><ul><li><article variant="plain">${icon('i-lock')}<h3>Per shop, per field</h3><p>A grant names one shop and the exact fields it may receive: name, phone, email, service address, job details, photos. Fields the customer did not grant are dropped, even if the assistant sends them.</p></article></li><li><article variant="plain">${icon('i-flag')}<h3>One purpose</h3><p>“quote-and-schedule” is the only purpose in v1. A grant cannot be repurposed for marketing or anything else.</p></article></li><li><article variant="plain">${icon('i-loop')}<h3>Rerouting needs its own yes</h3><p>If the picked shop cannot take the job, handing it to another shop is a new share. The grant carries an allow_network_reroute flag; without it, the booking stays with the shop the customer chose.</p></article></li><li><article variant="plain">${icon('i-receipt')}<h3>Every share is receipted</h3><p>The booking returns a sharing receipt: a grant id, who received what, for what purpose, and when. The customer keeps the proof, can revoke the grant, and can cancel, switch shops, and port their data at any time.</p></article></li></ul><p>For the customer, that is control they can point to instead of a privacy policy they have to trust. For the contractor, it is the other half of the same deal: the booking that arrives is consented, qualified, and priced — not a scraped lead sold to five shops at once.</p></section>
-<section data-density="spacious" aria-labelledby="ai-demo-heading"><header><h2 id="ai-demo-heading">One booking, start to finish</h2><p>This is the designed flow, drawn the way the customer experiences it — an illustrated walkthrough, not screenshots and not a protocol log. The shops, the name and the prices are demo data from the prototype’s test fixtures; the real directory opens with the first verified cohort. What is not illustrative is the order: verified results first, a quote before any commitment, the grant before anything is shared, and a receipt after.</p><p>Illustrated walkthrough · Demo data</p></header>
+<section data-density="spacious" aria-labelledby="ai-demo-heading"><header><h2 id="ai-demo-heading">One booking, start to finish</h2><p>This is the designed flow, drawn the way the customer experiences it — an illustrated walkthrough, not screenshots and not a protocol log. The shops, the name and the prices are illustrative examples; the real directory opens with the first verified cohort. What is not illustrative is the order: verified results first, a quote before any commitment, the grant before anything is shared, and a receipt after.</p><p>Illustrated walkthrough · Demo data</p></header>
 <ul data-walkthrough>
 <li><article variant="plain"><p>Step 1 The ask</p><blockquote><p><b>Homeowner</b>I need an electrician near Irvine to install a Tesla Wall Connector this week.</p><p><b>Assistant</b>I’ll search Greenput’s verified contractor directory for electricians near Irvine who install Wall Connectors.</p></blockquote></article></li>
 <li><article variant="plain"><p>Step 2 The answer — verified shops, and a quote before anyone commits</p><blockquote><p><b>Assistant</b>Two verified electricians cover Irvine and install Wall Connectors. No price is shown yet. As you answer the shop’s quote questions (panel photo, charger location), a price takes shape, and you book at one exact number, before anyone has seen the job in person.</p></blockquote>
@@ -378,12 +372,12 @@ export const aiTemplate = `${hero({
 <ul>${aiTools}</ul>
 <p>The two read-only tools learn nothing about the customer. The booking tool is the only one that can share anything — and it refuses to run until the customer grants the share, field by field, as shown above.</p>
 </section>
-<section data-density="spacious" aria-labelledby="ai-status-heading"><header><h2 id="ai-status-heading">Where this stands</h2></header><ul><li>${icon('i-flag')}<p>Plainly: the server above is a working prototype, built and contract-tested against the three tools described on this page. It runs on mock data only. It is not yet listed in the ChatGPT or Claude directories, and it has not been submitted to them.</p></li><li>${icon('i-pin')}<p>The directory opens with Greenput’s first verified contractor cohort in Orange County. We submit to the assistant directories only when a real query — “EV charger installer near Irvine” — returns real shops with real prices. Until then, every response the server gives is sample data, and it labels itself sample in the response — which is why the walkthrough above runs on labeled demo data from the same fixtures. Greenput does not present mock inventory as real, here or anywhere else.</p></li><li>${icon('i-doc')}<p>What an assistant can cite today, with no demo shops in it, is the <a href="/guides">homeowner guides</a>: Wall Connector, panel capacity, Powerwall (which this product does not quote), and why no install price is published on this domain.</p></li></ul></section>
+<section data-density="spacious" aria-labelledby="ai-status-heading"><header><h2 id="ai-status-heading">Where this stands</h2></header><ul><li>${icon('i-flag')}<p>Plainly: the server above is a working prototype, built and contract-tested against the three tools described on this page. It runs on mock data only. It is not yet listed in the ChatGPT or Claude directories, and it has not been submitted to them.</p></li><li>${icon('i-pin')}<p>The directory opens with Greenput’s first verified contractor cohort in Orange County. We submit to the assistant directories only when a real query — “EV charger installer near Irvine” — returns real shops with real prices. Until then, every response the server gives is sample data, and it labels itself sample in the response — which is why the walkthrough above runs on clearly labeled examples. Greenput does not present mock inventory as real, here or anywhere else.</p></li><li>${icon('i-doc')}<p>What an assistant can cite today, with no demo shops in it, is the <a href="/guides">homeowner guides</a>: Wall Connector, panel capacity, Powerwall (which this product does not quote), and why no install price is published on this domain.</p></li></ul></section>
 ${cta(
   'ai-cta-heading',
   'Be the shop the assistant books',
   [
-    'The first verified cohort in Orange County is forming now. Create a Greenput account and complete your verified profile, and when the directory opens your shop is what the assistant searches, prices, and books — in the same pipeline, at the same one price per delivered lead, as your website demand.',
+    'Greenput is evaluating the beta with residential electricians. Contact us about participating. The assistant directory is not open and cannot search, quote or book your shop today.',
   ],
   '<li><a href="https://app.greenput.com/onboarding" variant="accent">Get Started</a></li><li><a href="/pricing" variant="secondary">See pricing</a></li>',
 )}`;
@@ -392,13 +386,15 @@ export const investorsTemplate = `${hero({
   id: 'investors',
   headingId: 'investors-heading',
   title: 'Booked jobs, not bought leads.',
-  lead: 'Greenput is the operating system for trade contractors — a lead-to-payment platform that charges one price per delivered lead, so contractors pay for booked jobs, not bought leads. Greenput is raising $1M on a standard YC post-money SAFE: cap-only, $8M cap, no discount, no MFN.',
+  lead:
+    CANONICAL_ONE_SENTENCE +
+    ' Greenput is raising $1M on a standard YC post-money SAFE: cap-only, $8M cap, no discount, no MFN.',
   figure: `<figure>${shot('leads', 'high')}</figure><figure>${shot('scheduling', 'lazy', 'scheduling-week.webp')}</figure>`,
 })}
 <section data-density="spacious" aria-labelledby="investors-opening-heading"><header><h2 id="investors-opening-heading">The wedge: the directory stops at the phone number</h2><p>Tesla’s certified installer program counts 7,000+ installers in 35+ countries, with 1M+ installations behind it — the largest trained installer network in home electrification. When a customer finds a shop through it, the directory hands them a business name, a phone number, and a website, and stops.</p><p>Everything after that click — the quote, the scheduling, the completion, the payment — is unowned. The shop runs it on phone calls and callbacks; the customer waits. That unowned stretch, from first click to payment, is the business Greenput is. Tesla One handles Tesla product ordering and quoting; Greenput runs all of the shop’s work, Tesla and non-Tesla, from first click to payment.</p></header><figure>${shot('portal', 'lazy')}</figure></section>
 <section data-density="spacious" aria-labelledby="investors-model-heading"><header><h2 id="investors-model-heading">The model</h2><p>Everything a contractor pays Greenput sits in four rules:</p></header>
 <ul>${investorCards}</ul>
-<p>No booking carries a deposit. At booking, the contractor pays the per-lead price — one flat price per booked job, regardless of source. After booking, the shop confirms the details directly with the customer, and both sides can confirm in Greenput: that bilateral confirmation locks the details — the quote’s price, the address, the appointment. It is never the billing gate — the fee billed at booking already stands. Customers can cancel, switch shops, and port their data at any time.</p>
+<p>There is no homeowner booking deposit. At confirmed booking, the contractor pays the disclosed fee for that qualified lead. No charge applies just for receiving or accepting it. The agreed scope and price are locked; changes require affirmative customer approval. The contractor’s invoice and verified payment are separate from the platform fee. A cancellation does not reverse an already-booked lead fee except when the charge is reversed for fraud or platform fault.</p>
 </section>
 <section data-density="spacious" aria-labelledby="investors-compounds-heading"><header><h2 id="investors-compounds-heading">Why it compounds</h2></header><ul>${compoundCards}</ul></section>
 <section data-density="spacious" aria-labelledby="investors-status-heading"><header><h2 id="investors-status-heading">Where it stands, and what happens next</h2><p>Stated plainly, the way our llms.txt states it: Greenput is a built product in beta. It is pre-first-user and pre-revenue.</p><p>Shipped in October 2026: a persisted consent record that stands ahead of every customer text — no record, no send; the network pool mechanism, with cross-shop reassignment under the customer’s grant; and schedule-aware delivery that auto-books a delivered job into a shop’s open slots under the shop’s own rules for time windows, service coverage and team enrollment.</p><p>A pilot is being set now with a Tesla-certified electrician in Orange County at $1 per lead — priced to prove the mechanics, not to make money. It is the first shop of the proof cohort. From here the sequence is short: close the round, the founder goes full-time, a cohort of 5–10 electricians goes live and transacting, and the quote-to-paid dataset starts compounding. That cohort’s record is the evidence the next round prices on.</p></header><figure>${shot('customers', 'lazy')}</figure></section>

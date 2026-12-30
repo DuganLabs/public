@@ -134,6 +134,157 @@ test('addLead end to end: validates, stores consent + sms fields, routes via wai
 // T26 (greenput F24): email-only notification to the pilot operator, and retries never send a duplicate email.
 const events = (db) => db.prepare('SELECT type FROM lead_events ORDER BY id').all().map((e) => e.type);
 
+test('the receiver must belong to the routing rule tenant', async () => {
+  const { db, DB } = d1();
+  activate(db);
+  db.exec("INSERT INTO tenants (id, name, slug) VALUES (2, 'Other', 'other')");
+  db.exec('UPDATE contractors SET tenant_id = 2 WHERE id = 1');
+  let sends = 0;
+  const result = await routeLead({ DB }, lead(seedLead(db)), {
+    email: async () => { sends++; return { success: true }; },
+  });
+  assert.equal(sends, 0);
+  assert.equal(result.reason, 'no-rule');
+  assert.deepEqual(events(db), ['created', 'unrouted']);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 0);
+});
+
+test('a retry cannot retag the stored lead or transfer its failed attempt to a different tenant', async () => {
+  const { db, DB } = d1();
+  activate(db);
+  db.exec("INSERT INTO tenants (id, name, slug, domain) VALUES (2, 'Other', 'other', 'other.example.com')");
+  const id = seedLead(db);
+  await routeLead({ DB }, lead(id), { email: async () => ({ success: false, error: 'rejected' }) });
+  let sends = 0;
+  const result = await routeLead({ DB }, lead(id, { source: 'other', host: 'other.example.com' }), {
+    email: async () => { sends++; return { success: true }; },
+  });
+  assert.equal(db.prepare('SELECT tenant_id FROM leads WHERE id = ?').get(id).tenant_id, 1);
+  assert.equal(result.routed, false);
+  assert.equal(sends, 0);
+  assert.deepEqual(events(db), ['created', 'routed', 'notify_failed']);
+});
+
+for (const phase of ['first route', 'retry', 'duplicate request']) {
+  test(`concurrent ${phase} attempts send only one operator email`, async () => {
+    const { db, DB } = d1();
+    activate(db);
+    if (phase === 'duplicate request') {
+      db.prepare("INSERT INTO leads (email, source, host, consent_version, tenant_id, phone) VALUES ('prior@example.com', 'hipowerinc', 'hipowerinc.com', 'v1', 1, ?)").run(lead(1).phone);
+    }
+    const request = lead(seedLead(db));
+    if (phase === 'retry') {
+      await routeLead({ DB }, request, { email: async () => ({ success: false, error: 'rejected' }) });
+    }
+    const sent = [];
+    const attempt = () => routeLead({ DB }, request, {
+      email: async (_env, message) => { sent.push(message.to); return { success: true }; },
+    });
+    await Promise.all([attempt(), attempt()]);
+    await attempt();
+    assert.deepEqual(sent, ['c@example.com']);
+    const duplicate = phase === 'duplicate request';
+    assert.deepEqual(events(db), ['created', duplicate ? 'duplicate' : 'routed', ...(phase === 'retry' ? ['notify_failed'] : []), 'notified']);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, duplicate ? 0 : 1);
+  });
+}
+
+test('an in-flight or ambiguous email is never retried, even if a different notification fails', async () => {
+  const { db, DB } = d1();
+  activate(db);
+  const request = lead(seedLead(db));
+  const started = Promise.withResolvers();
+  const finish = Promise.withResolvers();
+  let sent = 0;
+  const attempt = () => routeLead({ DB }, request, {
+    email: async () => {
+      if (++sent > 1) return { success: true };
+      started.resolve();
+      return finish.promise;
+    },
+  });
+  const first = attempt();
+  await started.promise;
+  await attempt();
+  finish.reject(new Error('lost acknowledgement'));
+  await first;
+  db.prepare("INSERT INTO lead_events (lead_id, tenant_id, type, meta) VALUES (?, 1, 'notify_failed', ?)")
+    .run(request.id, JSON.stringify({ channel: 'email', to: 'homeowner' }));
+  await attempt();
+  assert.equal(sent, 1);
+  assert.equal(events(db).includes('notified'), false);
+});
+
+test('an ambiguous binding failure leaves the route on hold', async () => {
+  const { db, DB } = d1();
+  activate(db);
+  const request = lead(seedLead(db));
+  let sent = 0;
+  const EMAIL = { async send() { sent++; throw new Error('lost acknowledgement'); } };
+  const env = { DB, EMAIL, EMAIL_FROM: 'sender@example.com' };
+  await routeLead(env, request);
+  await routeLead(env, request);
+  assert.equal(sent, 1);
+  assert.deepEqual(events(db), ['created', 'routed', 'notify_failed']);
+});
+
+test('losing the success event after delivery cannot reopen a failed attempt', async () => {
+  const { db, DB } = d1();
+  activate(db);
+  const request = lead(seedLead(db));
+  await routeLead({ DB }, request, { email: async () => ({ success: false, error: 'rejected' }) });
+  let sent = 0;
+  const attempt = () => routeLead({ DB }, request, {
+    email: async () => { sent++; return { success: true }; },
+  });
+  db.exec("CREATE TEMP TRIGGER unavailable BEFORE INSERT ON lead_events WHEN NEW.type='notified' BEGIN SELECT RAISE(ABORT, 'offline'); END");
+  await attempt();
+  db.exec('DROP TRIGGER unavailable');
+  await attempt();
+  assert.equal(sent, 1);
+  assert.deepEqual(events(db), ['created', 'routed', 'notify_failed']);
+});
+
+test('pre-send booking failures can be retried without routing or notifying twice', async () => {
+  const { db, DB } = d1();
+  activate(db);
+  const request = lead(seedLead(db));
+  let sent = 0;
+  const attempt = () => routeLead({ DB }, request, {
+    email: async () => { sent++; return { success: true }; },
+  });
+  db.exec("CREATE TEMP TRIGGER unavailable BEFORE INSERT ON bookings BEGIN SELECT RAISE(ABORT, 'offline'); END");
+  await attempt();
+  assert.equal(sent, 0);
+  db.exec('DROP TRIGGER unavailable');
+  assert.equal((await attempt()).notified, true);
+  await attempt();
+  assert.equal(sent, 1);
+  assert.equal(events(db).filter((type) => type === 'routed').length, 1);
+});
+
+test('a historical route needs an explicit operator failure and current eligibility before retry', async () => {
+  const { db, DB } = d1();
+  activate(db);
+  const request = lead(seedLead(db));
+  const record = db.prepare('INSERT INTO lead_events (lead_id, tenant_id, type, meta) VALUES (?, 1, ?, ?)');
+  record.run(request.id, 'routed', JSON.stringify({ contractorId: 1, ruleId: 1 }));
+  let sent = 0;
+  const attempt = () => routeLead({ DB }, request, {
+    email: async () => { sent++; return { success: true }; },
+  });
+  await attempt();
+  assert.equal(sent, 0);
+  record.run(request.id, 'notify_failed', JSON.stringify({ channel: 'email', error: 'no notify_email' }));
+  db.exec('UPDATE contractors SET active = 0');
+  await attempt();
+  assert.equal(sent, 0);
+  db.exec('UPDATE contractors SET active = 1');
+  await Promise.all([attempt(), attempt()]);
+  assert.equal(sent, 1);
+  assert.deepEqual(events(db), ['routed', 'notify_failed', 'notified']);
+});
+
 test('retry after a successful email sends no duplicate email and records no second routed event', async () => {
   const { db, DB } = d1();
   activate(db);

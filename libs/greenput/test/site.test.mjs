@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { KeyObject, sign as signEcdsa } from 'node:crypto';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createTenant as createSite } from '../src/tenant.js';
 import { validateContent } from '../src/content.js';
@@ -341,7 +342,8 @@ test('self-hosted WebAuthn Passkey registration, ECDSA-P256 login, /app access, 
   const signedPayload = new Uint8Array(authData.length + clientHash.length);
   signedPayload.set(authData, 0);
   signedPayload.set(clientHash, authData.length);
-  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, kp.privateKey, signedPayload));
+  // WebAuthn authenticators send ASN.1 DER, unlike Web Crypto's raw r||s.
+  const sig = signEcdsa('sha256', signedPayload, { key: KeyObject.from(kp.privateKey), dsaEncoding: 'der' });
 
   const loginVerifyRes = await site.fetch(
     new Request('https://private.demo.com/api/auth/login/verify', {
@@ -533,7 +535,8 @@ test('an existing APP-store passkey signs in on /login with no enrollment (fails
   const signedPayload = new Uint8Array(authData.length + clientHash.length);
   signedPayload.set(authData, 0);
   signedPayload.set(clientHash, authData.length);
-  const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, kp.privateKey, signedPayload));
+  // WebAuthn authenticators send ASN.1 DER, unlike Web Crypto's raw r||s.
+  const sig = signEcdsa('sha256', signedPayload, { key: KeyObject.from(kp.privateKey), dsaEncoding: 'der' });
 
   const loginVerifyRes = await site.fetch(
     new Request('https://private.demo.com/api/auth/login/verify', {

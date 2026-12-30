@@ -214,6 +214,7 @@ export function renderReviewsRoute(deps: PlatformDeps): RouteView {
         submitting,
         submitError,
         submitLabel: 'Post response',
+        pendingLabel: 'Posting…',
         onSubmit: async () => {
           const text = responseText.peek().trim();
           if (!text) return;

@@ -236,7 +236,54 @@ test('privateForm owner host: signed-out is bounced, signed-in gets the form wit
   const plain = await (await createSite(base).fetch(new Request('https://private.demo.com/', { headers: { cookie } }), ownerEnv())).text();
   assert.doesNotMatch(plain, /lead-form/);
   const joined = await (await site.fetch(new Request('https://private.demo.com/lead-form?joined=1', { headers: { cookie } }), ownerEnv())).text();
-  assert.match(joined, /Lead sent\./);
+  assert.match(joined, /Request received\./);
+  assert.doesNotMatch(joined, /Lead sent|same routing and alerts/);
+});
+
+test('an explicit SMS decision cannot be skipped, duplicated or supplied by another field', async () => {
+  const calls = [];
+  const config = requireChoice => ({ ...pilot, leadForm: { ...pilot.leadForm,
+    smsConsent: { ...pilot.leadForm.smsConsent, requireChoice } } });
+  assert.ok(validateContent(config('true')).some(msg => msg.includes('requireChoice')));
+  const site = createSite(config(true));
+  const cookie = await ownerCookie();
+  const origin = 'https://private.demo.com';
+  const send = (body, accept = 'text/html') => site.fetch(new Request(origin + '/api/lead', {
+    method: 'POST', body, headers: { cookie, accept },
+  }), ownerEnv(calls));
+  for (const [key, values] of [
+    ['consent', []], ['consent', ['yes', 'no']], ['consent', ['yes', 'yes']],
+    ['sms_consent', []], ['sms_consent', ['yes', 'no']], ['sms_consent', ['no', 'yes']],
+    ['sms_consent', ['yes', 'yes']], ['sms_consent', ['no', 'no']], ['sms_consent', ['YES']],
+  ]) {
+    const body = leadFd();
+    body.set('sms_consent', 'no');
+    body.set('smsConsent', 'true');
+    body.delete(key);
+    for (const value of values) body.append(key, value);
+    const json = await send(body, 'application/json');
+    assert.equal(json.status, 400);
+    assert.equal((await json.json()).error, key);
+    const fallback = await send(body);
+    assert.equal(fallback.status, 303);
+    assert.equal(fallback.headers.get('location'), origin + '/lead-form?error=' + key + '#lead');
+  }
+  assert.equal(calls.length, 0);
+  const html = await (await site.fetch(new Request(origin + '/lead-form?error=sms_consent', {
+    headers: { cookie },
+  }), ownerEnv())).text();
+  assert.match(html, /role="alert"[^>]*>Choose Yes or No/);
+  assert.equal(html.match(/name="sms_consent"[^>]*aria-invalid="true"/g)?.length, 2);
+  for (const answer of ['no', 'yes']) {
+    const body = leadFd();
+    body.set('sms_consent', answer);
+    const result = await send(body);
+    assert.equal(result.status, 303);
+    assert.equal(result.headers.get('location'), origin + '/lead-form?joined=1');
+    const payload = JSON.parse(calls.at(-1).init.body);
+    assert.equal(payload.smsConsent, answer === 'yes' ? true : undefined);
+    assert.equal(payload.smsConsentVersion, answer === 'yes' ? 'sms-v1' : undefined);
+  }
 });
 
 test('privateForm intake: owner session required, then the same lead pipeline (source and host set server-side)', async () => {

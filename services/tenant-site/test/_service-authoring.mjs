@@ -182,16 +182,17 @@ export async function publishService({ site, width, api, portal, user, definitio
         fullPage,
       });
     const settings = page.locator('#settings-content');
+    const picker = page.getByRole('combobox', { name: 'Settings section' });
+    const section = picker.locator('..').locator('select[data-bn-picker-control]');
     const layout = async (compact) => {
-      const picker = page.getByRole('combobox', { name: 'Settings section' });
       const tab = page.getByRole('tab', { name: 'Services', selected: true });
       await page.getByRole(compact ? 'region' : 'tabpanel', { name: 'Services', exact: true }).waitFor();
       if (compact) {
-        assert.equal(await picker.inputValue(), 'services');
+        assert.equal(await section.inputValue(), 'services');
         assert.ok(
           await picker.evaluate(
             (el) =>
-              el.hasAttribute('data-bn-picker-control') &&
+              el.hasAttribute('data-bn-picker-trigger') &&
               el.parentElement.querySelector('svg use')?.getBBox().width > 0,
           ),
         );
@@ -205,7 +206,7 @@ export async function publishService({ site, width, api, portal, user, definitio
     const select = async (id, value) => {
       const input = panel.locator(id + '[data-bn-picker-control]');
       const label = await input.locator('option[value="' + value + '"]').innerText();
-      await activate(input);
+      await activate(input.locator('..').getByRole('combobox'));
       const option = page.getByRole('listbox').getByRole('option', { name: label, exact: true });
       await option.waitFor();
       if (id === '#service-answer-0') await screenshot('answer');
@@ -250,13 +251,12 @@ export async function publishService({ site, width, api, portal, user, definitio
     await settings.locator('#service-name').waitFor();
     await layout(phone);
     if (phone && !withdraw) {
-      const picker = page.getByRole('combobox', { name: 'Settings section' });
       await picker.tap();
       await page.getByRole('listbox').getByRole('option', { name: 'Services', exact: true }).waitFor();
       await screenshot('sections');
       await page.keyboard.press('Escape');
       await page.getByRole('listbox').waitFor({ state: 'hidden' });
-      assert.equal(await picker.inputValue(), 'services');
+      assert.equal(await section.inputValue(), 'services');
     }
     if (withdraw) {
       await activate(button('withdraw'));
@@ -400,11 +400,12 @@ export async function publishService({ site, width, api, portal, user, definitio
       assert.equal(pending.length, 1);
       const member = pending[0].user_id;
       const role = page.getByTestId('settings-team-role-' + member);
-      await role.waitFor();
+      const rolePicker = role.locator('..').getByRole('combobox');
+      await rolePicker.waitFor();
       assert.equal(await role.inputValue(), invite.role);
       assert.equal(await page.getByTestId('settings-team-remove-' + user.id).count(), 0);
       const remove = page.getByTestId('settings-team-remove-' + member);
-      const a = await role.boundingBox();
+      const a = await rolePicker.boundingBox();
       const b = await remove.boundingBox();
       assert.ok(a.height >= 44 && b.height >= 44 && (a.x + a.width <= b.x || a.y + a.height <= b.y),
         'Role picker and Remove must have separate touch targets');

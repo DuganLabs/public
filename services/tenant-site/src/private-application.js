@@ -6,7 +6,7 @@ import { canAccessExperience, resolveExperience, TENANT_EXPERIENCES } from '@dug
 import { tenantSessionRoutes } from '@duganlabs/greenput/handoff';
 import { resolveExperiencePrincipal } from '@duganlabs/greenput/invitations';
 import { fontResponse } from './font-response.js';
-import { faviconSvg } from '@duganlabs/basenative/logo';
+import { faviconSvg, greenputIconPath } from '@duganlabs/basenative/logo';
 import { siteIcon } from './private-hosts.js';
 import { tenantOverview } from './overview.js';
 import { providerGrantsConfigured, providerGrantsPage, providerMapped } from './provider-grants.js';
@@ -19,6 +19,7 @@ import { archiveAdmin } from './archive.js';
 import { activeEntry, registrationContext } from './registration-routes.js';
 import { frameworkConfigured, frameworkReviewPage } from './framework-review.js';
 import { reviewProjectInquiries, inquiriesConfigured } from './project-inquiries.js';
+import { releasePolicy } from './publication-access.js';
 
 const headers = {
   'cache-control': 'private, no-store, no-transform', 'referrer-policy': 'no-referrer',
@@ -77,7 +78,8 @@ function adminTools(tenant, env) {
   }
   if (inquiriesConfigured(env, tenant)) links.push({href:'/inquiries',label:'Project inquiries'});
   if (jobScheduleConfigured(env, tenant)) links.push({href:'/jobs',label:'Job schedule'});
-  if (env.WARRENMD_ARCHIVE_ENABLED === 'true' && tenant === TENANT_EXPERIENCES.warrenmd && env.TENANT_PUBLICATION_SITE === tenant.siteId && env.TENANT_LAUNCH_SITE === tenant.siteId) links.push({href:'/archive',label:'Archive materials'});
+  const release = releasePolicy(env, tenant.siteId);
+  if (env.WARRENMD_ARCHIVE_ENABLED === 'true' && tenant === TENANT_EXPERIENCES.warrenmd && release.configured && release.launch) links.push({href:'/archive',label:'Archive materials'});
   if (env.VISITNORTHWOOD_CLAIMS_ENABLED === 'true' && tenant === TENANT_EXPERIENCES.visitnorthwood && tenant.registration === 'owner-only' && tenant.capabilities.includes('directory')) links.push({href:'/claims',label:'Listing claims'});
   if (estimatesConfigured(env, TENANT_EXPERIENCES, tenant)) {
     links.push({href:'/services',label:'Service estimates'});
@@ -93,7 +95,7 @@ export { adminTools };
 // Supplying an adapter is required in addition to the product's opt-in.
 // The caller provides only handlers shipped in this build. Session APIs
 // and invite redemption continue to use registrationRoute.
-export async function privateApplication(request, env, {store, auth, nonce, adapters = {}}) {
+export async function privateApplication(request, env, {store, auth, nonce, editorFor, adapters = {}}) {
   const url = new URL(request.url);
   const match = resolveExperience(url.hostname);
   if (!match) return null;
@@ -111,8 +113,9 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
   const read = request.method === 'GET' || request.method === 'HEAD';
   const {pathname} = url;
   // T4BS already has its own dedicated, separately gated brand handler.
+  const iconPath = tenant.siteId === 'greenput' ? greenputIconPath(pathname) : pathname;
   const publicAdminIcon = (admin || account) && tenant.siteId !== 't4bs'
-    && read && !url.search && Object.hasOwn(adminIconTypes, pathname);
+    && read && !url.search && Object.hasOwn(adminIconTypes, iconPath);
   const overview = admin && pathname === '/overview' && links.some(link => link.href === pathname);
   const archive = admin && (pathname === '/archive' || pathname.startsWith('/archive/')) && links.some(link=>link.href==='/archive');
   const claims = admin && pathname === '/claims' && links.some(link=>link.href===pathname);
@@ -133,11 +136,11 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
     const brand = withBrand({brand:manifest.brand, name:manifest.siteName, domain:tenant.domain});
     if (publicAdminIcon) {
       if (manifest.brand?.mark !== tenant.siteId) return fail(404, 'not-found');
-      const svg = pathname === '/favicon.svg';
-      const file = svg ? faviconSvg(brand) : siteIcon(tenant.siteId, pathname);
+      const svg = iconPath === '/favicon.svg';
+      const file = svg ? faviconSvg(brand) : siteIcon(tenant.siteId, iconPath);
       if (!file) return fail(404, 'not-found');
       return new Response(request.method === 'HEAD' ? null : file, { headers: {
-        ...baseSecurityHeaders(), ...headers, 'content-type': adminIconTypes[pathname],
+        ...baseSecurityHeaders(), ...headers, 'content-type': adminIconTypes[iconPath],
         ...(svg ? { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" } : {}),
       }});
     }
@@ -225,7 +228,7 @@ export async function privateApplication(request, env, {store, auth, nonce, adap
       });
       if (overview && !url.search) {
         if (!read) return fail(405,'method-not-allowed');
-        return await tenantOverview(tenant,env,{links,brand,nonce,entry,head:request.method === 'HEAD'});
+        return await tenantOverview(tenant,env,{links,brand,nonce,entry,editorFor,head:request.method === 'HEAD'});
       }
       if (!read || url.search) return fail(404,'not-found');
       return page(actionPage(brand,{nonce,title:'Administration',text:'Choose a workspace.',links:[

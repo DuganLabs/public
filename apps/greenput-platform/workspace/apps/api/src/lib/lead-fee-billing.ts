@@ -12,7 +12,13 @@ import {
   type StripePaymentIntent,
 } from './stripe';
 import { retryFailedUsageTopUpForCustomer } from './usage-balance';
-import { isDemoWorkspaceSlug } from '@greenput/shared/models';
+import {
+  isDemoWorkspaceSlug,
+  PROTECTED_SELF_BOOKING_FEE_STATES_SQL,
+  SELF_BOOKING_FEE_CLAIMED,
+  SELF_BOOKING_FEE_QUEUED,
+  SELF_BOOKING_FEE_RECONCILE,
+} from '@greenput/shared/models';
 
 /**
  * Immediate lead-fee charges.
@@ -57,15 +63,17 @@ import { isDemoWorkspaceSlug } from '@greenput/shared/models';
  * (`lead-fee-confirm-${id}-${paymentMethodId}`) instead of creating another.
  * A canceled intent may be replaced with `lead-fee-${id}-${paymentMethodId}`.
  *
- * Race: the row is re-read immediately before the PaymentIntent is created.
- * If the row leaves 'pending' after Stripe has captured, the status
+ * Race: the collector atomically reserves the pending row as processing
+ * before creating or confirming an intent. The refund path compares the
+ * same snapshot, so only one can win. An uncertain capture stays blocked.
+ * If a separate withdrawal waives the row while Stripe captures, the status
  * update is conditional on status = pending, so the row keeps its new
  * status and the capture is not refunded by this path. A
  * payment_intent.succeeded webhook does the same: it marks a pending
  * row paid and does not un-waive. See docs/billing-lead-fees.md.
  *
- * There is no cron. POST /api/billing/lead-fees/collect charges whatever is
- * still pending. payment_method.attached, customer.updated, and
+ * An opt-in isolated staging scheduler owns only new self-booking first
+ * attempts. POST /api/billing/lead-fees/collect handles other pending fees. payment_method.attached, customer.updated, and
  * setup_intent.succeeded call retryLeadFeesForStripeCustomer, which is the
  * same collect for the workspace that owns that Stripe customer, and which
  * also retries a failed SMS usage top-up.
@@ -157,15 +165,75 @@ export async function chargeBookedLeadFee(
   env: Env,
   meterEventId: string,
 ): Promise<LeadFeeChargeResult> {
+  return chargeWithFailureRecord(env, meterEventId, false);
+}
+
+function isProtectedSelfBookingFee(state: string | null): boolean {
+  return (
+    state === SELF_BOOKING_FEE_QUEUED ||
+    state === SELF_BOOKING_FEE_CLAIMED ||
+    state === SELF_BOOKING_FEE_RECONCILE
+  );
+}
+
+// Processing already pauses delivery and blocks pending refunds. During an
+// active retry a delayed failure event for the prior card can name the SAME
+// intent. Keep the original notes behind a transient marker until the
+// synchronous provider outcome (or a verified success) resolves the claim.
+const CLAIM_PREFIX = '[lead-fee-collect-v1]';
+const ACTIVE_CLAIM_SQL = `payment_status IS 'processing'
+  AND substr(notes, 1, ${CLAIM_PREFIX.length}) = '${CLAIM_PREFIX}'`;
+const RESTORE_NOTES_SQL = `CASE WHEN ${ACTIVE_CLAIM_SQL}
+  THEN substr(notes, ${CLAIM_PREFIX.length + 1}) ELSE notes END`;
+
+async function claimCollection(env: Env, row: ChargeRow): Promise<boolean> {
+  const updated = await env.DB.prepare(
+    `UPDATE lead_meter_events
+        SET payment_status = 'processing', notes = ? || notes
+      WHERE id = ? AND workspace_id = ? AND lead_id = ? AND price_usd = ?
+        AND status = 'pending' AND refund_reason IS NULL
+        AND payment_status IS ? AND stripe_payment_intent_id IS ?`,
+  )
+    .bind(
+      CLAIM_PREFIX,
+      row.id,
+      row.workspace_id,
+      row.lead_id,
+      row.price_usd,
+      row.payment_status,
+      row.stripe_payment_intent_id,
+    )
+    .run();
+  return updated.meta?.changes === 1;
+}
+
+async function chargeWithFailureRecord(
+  env: Env,
+  meterEventId: string,
+  claimedSelfBooking: boolean,
+): Promise<LeadFeeChargeResult> {
   try {
-    return await chargeOne(env, meterEventId);
+    return await chargeOne(env, meterEventId, claimedSelfBooking);
   } catch (err) {
     // The booking write has already committed. A Stripe failure records
     // the miss and must not fail that request.
     const paymentIntentId =
       err instanceof StripeError ? err.paymentIntentId : null;
+    const paymentStatus =
+      claimedSelfBooking && !paymentIntentId
+        ? SELF_BOOKING_FEE_RECONCILE
+        : 'failed';
     try {
-      await setPendingPayment(env, meterEventId, 'failed', paymentIntentId);
+      if (paymentStatus === SELF_BOOKING_FEE_RECONCILE) {
+        await recordSelfBookingReconciliation(env, meterEventId);
+      } else {
+        await setPendingPayment(
+          env,
+          meterEventId,
+          paymentStatus,
+          paymentIntentId,
+        );
+      }
     } catch {
       // The row may already be gone or no longer pending.
     }
@@ -176,7 +244,7 @@ export async function chargeBookedLeadFee(
     return {
       meterEventId,
       status: 'pending',
-      paymentStatus: 'failed',
+      paymentStatus: row?.payment_status ?? paymentStatus,
       stripePaymentIntentId: row?.stripe_payment_intent_id ?? paymentIntentId,
       outcome: 'failed',
     };
@@ -193,6 +261,7 @@ export async function chargePendingLeadFees(
       await env.DB.prepare(
         `SELECT id FROM lead_meter_events
           WHERE workspace_id = ? AND status = 'pending' AND price_usd > 0
+            AND COALESCE(payment_status, '') NOT IN ('processing', ${PROTECTED_SELF_BOOKING_FEE_STATES_SQL})
           ORDER BY created_at`,
       )
         .bind(workspaceId)
@@ -217,6 +286,71 @@ export async function chargePendingLeadFees(
     paid,
     stillPending: Number(left?.n ?? 0),
   };
+}
+
+/**
+ * Bounded, staging/test-mode-only drain of the atomic self-booking outbox.
+ * No public route, historical sweep, new Stripe customer, or automatic retry
+ * after a claimed/ambiguous attempt. Stripe's existing event key and verified
+ * webhook correlate settlement; an interrupted claim remains visible and
+ * blocks delivery until reconciled. A claim acquired by this tick alone can
+ * enter the charge path. A missing binding/configuration never charges.
+ */
+export async function drainSelfBookedLeadFees(env: Env): Promise<number> {
+  const workspaceId = env.SELF_BOOKING_COLLECTION_WORKSPACE_ID?.trim();
+  if (
+    env.ENVIRONMENT !== 'staging' ||
+    !workspaceId ||
+    !env.STRIPE_SECRET_KEY?.startsWith('sk_test_')
+  )
+    return 0;
+
+  const candidates =
+    (
+      await env.DB.prepare(
+        `SELECT e.id
+       FROM lead_meter_events e
+       JOIN jobs j ON j.id = e.job_id AND j.workspace_id = e.workspace_id
+       JOIN opportunities o ON o.id = j.opportunity_id
+                           AND o.workspace_id = e.workspace_id AND o.lead_id = e.lead_id
+       JOIN leads l ON l.id = e.lead_id AND l.qualified_at IS NOT NULL
+       JOIN workspaces w ON w.id = e.workspace_id AND w.slug <> 'demo'
+      WHERE e.workspace_id = ? AND e.status = 'pending'
+        AND e.payment_status = ? AND e.delivery_id IS NULL
+        AND e.stripe_payment_intent_id IS NULL AND e.price_usd >= 0.5
+      ORDER BY e.created_at, e.id LIMIT 4`,
+      )
+        .bind(workspaceId, SELF_BOOKING_FEE_QUEUED)
+        .all<{ id: string }>()
+    ).results ?? [];
+
+  let attempted = 0;
+  for (const { id } of candidates) {
+    const claim = await env.DB.prepare(
+      `UPDATE lead_meter_events SET payment_status = ?
+        WHERE id = ? AND workspace_id = ? AND status = 'pending'
+          AND payment_status = ? AND stripe_payment_intent_id IS NULL`,
+    )
+      .bind(SELF_BOOKING_FEE_CLAIMED, id, workspaceId, SELF_BOOKING_FEE_QUEUED)
+      .run();
+    if ((claim.meta?.changes ?? 0) !== 1) continue;
+    attempted++;
+    await chargeWithFailureRecord(env, id, true);
+  }
+  return attempted;
+}
+
+async function recordSelfBookingReconciliation(
+  env: Env,
+  id: string,
+): Promise<void> {
+  await env.DB.prepare(
+    `UPDATE lead_meter_events SET payment_status = ?
+      WHERE id = ? AND status = 'pending' AND payment_status = ?
+        AND stripe_payment_intent_id IS NULL`,
+  )
+    .bind(SELF_BOOKING_FEE_RECONCILE, id, SELF_BOOKING_FEE_CLAIMED)
+    .run();
 }
 
 /**
@@ -248,19 +382,46 @@ export interface LeadFeeRefundResult {
   readonly stripeRefundId: string | null;
 }
 
-/**
- * Refund one lead fee, with its reason recorded on the row
- * (refund_reason + notes). The reason is validated FIRST and loudly:
- * anything other than 'fraud' or 'platform_fault' throws
- * LeadFeeRefundError and nothing is written — there is no third case.
- *
- * An 'invoiced' (collected) row is refunded through Stripe against its
- * PaymentIntent, then marked 'refunded'. A still-'pending' row was
- * never collected, so it is marked 'refunded' with no Stripe call —
- * the fee will never be collected. Any other status (already refunded,
- * waived) is not refundable and throws. A Stripe failure propagates
- * and the row is left exactly as it was, so the refund can be retried.
- */
+// The current ledger has no dedicated refund receipt columns. Keep one
+// versioned receipt on the meter event, retaining the previous notes verbatim.
+interface RefundReceipt {
+  kind: 'lead-fee-refund-v1';
+  fingerprint: string;
+  priorNotes: string;
+  startedAt: number;
+  attempt: string | null;
+  stripeRefundId: string | null;
+}
+
+function readRefundReceipt(notes: string): RefundReceipt | null {
+  try {
+    const value = JSON.parse(notes);
+    return value?.kind === 'lead-fee-refund-v1' &&
+      typeof value.fingerprint === 'string' &&
+      typeof value.priorNotes === 'string' &&
+      Number.isSafeInteger(value.startedAt) &&
+      (value.attempt === null || typeof value.attempt === 'string') &&
+      (value.stripeRefundId === null || validRefundId(value.stripeRefundId))
+      ? value
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function validRefundId(id: unknown): id is string {
+  return typeof id === 'string' && /^re_[a-zA-Z0-9_]+$/.test(id);
+}
+
+function refundUncertain(): LeadFeeRefundError {
+  return new LeadFeeRefundError(
+    'REFUND_RECONCILIATION_REQUIRED',
+    'Verify the original refund with the provider before proceeding.',
+  );
+}
+
+/** Claim the exact fee before issuing a refund. Only an identical retry
+ * may use the original provider key or replay a completed receipt. */
 export async function refundLeadFee(
   env: Env,
   meterEventId: string,
@@ -272,42 +433,195 @@ export async function refundLeadFee(
       `A lead fee can only be refunded for 'fraud' or 'platform_fault' — got "${String(reason)}". Declines, cancels and no-shows leave the fee standing.`,
     );
   }
-  const row = await loadRow(env, meterEventId);
+  const row = await env.DB.prepare(
+    `SELECT id, workspace_id, lead_id, price_usd, status, payment_status,
+            stripe_payment_intent_id, refund_reason, notes
+       FROM lead_meter_events WHERE id = ?`,
+  )
+    .bind(meterEventId)
+    .first<
+      Pick<
+        ChargeRow,
+        | 'id'
+        | 'workspace_id'
+        | 'lead_id'
+        | 'price_usd'
+        | 'status'
+        | 'payment_status'
+        | 'stripe_payment_intent_id'
+      > & { refund_reason: string | null; notes: string }
+    >();
   if (!row) {
     throw new LeadFeeRefundError(
       'METER_EVENT_NOT_FOUND',
       `No lead meter event ${meterEventId} to refund.`,
     );
   }
-  if (row.status !== 'invoiced' && row.status !== 'pending') {
+  const intent = row.stripe_payment_intent_id;
+  const amountCents = row.price_usd * 100;
+  const fingerprint = JSON.stringify([
+    row.id,
+    row.workspace_id,
+    row.lead_id,
+    intent,
+    row.payment_status,
+    amountCents,
+    reason,
+  ]);
+  const prior = readRefundReceipt(row.notes);
+  if (
+    (row.refund_reason !== null && (row.refund_reason !== reason || !prior)) ||
+    (row.status === 'refunded' && !prior) ||
+    !['pending', 'invoiced', 'refunded'].includes(row.status)
+  ) {
     throw new LeadFeeRefundError(
       'NOT_REFUNDABLE',
-      `Lead fee ${meterEventId} is '${row.status}' — only a pending or invoiced fee can be refunded.`,
+      'This fee cannot be refunded.',
     );
   }
-
-  let stripeRefundId: string | null = null;
-  if (row.status === 'invoiced' && row.stripe_payment_intent_id) {
-    const refund = await refundPaymentIntent(env, row.stripe_payment_intent_id);
-    stripeRefundId = refund.id;
+  if (
+    prior &&
+    (prior.fingerprint !== fingerprint || row.refund_reason !== reason)
+  ) {
+    throw refundUncertain();
+  }
+  const result = (stripeRefundId: string | null): LeadFeeRefundResult => ({
+    meterEventId,
+    status: 'refunded',
+    reason,
+    stripeRefundId,
+  });
+  if (row.status === 'refunded' && prior) {
+    if (
+      prior.attempt !== null ||
+      (row.payment_status === 'paid'
+        ? !prior.stripeRefundId
+        : prior.stripeRefundId !== null)
+    ) {
+      throw refundUncertain();
+    }
+    return result(prior.stripeRefundId);
   }
 
-  const now = new Date().toISOString();
-  await env.DB.prepare(
-    `UPDATE lead_meter_events
-        SET status = 'refunded',
-            refund_reason = ?,
-            notes = ?
-      WHERE id = ? AND status IN ('pending', 'invoiced')`,
-  )
-    .bind(
-      reason,
-      `Refunded (${reason}) on ${now}: the only refund cases are proven fraud and platform fault (FR-1.4).`,
-      meterEventId,
+  // Every transition compares the snapshot, including the attempt token.
+  // A delayed writer cannot release or complete a different attempt.
+  const transition = async (
+    fromNotes: string,
+    fromReason: string | null,
+    next: RefundReceipt,
+    status: string,
+  ) => {
+    const updated = await env.DB.prepare(
+      `UPDATE lead_meter_events SET status = ?, refund_reason = ?, notes = ?
+        WHERE id = ? AND workspace_id = ? AND lead_id = ? AND price_usd = ?
+          AND status = ? AND payment_status IS ? AND stripe_payment_intent_id IS ?
+          AND refund_reason IS ? AND notes = ?`,
     )
-    .run();
+      .bind(
+        status,
+        reason,
+        JSON.stringify(next),
+        row.id,
+        row.workspace_id,
+        row.lead_id,
+        row.price_usd,
+        row.status,
+        row.payment_status,
+        intent,
+        fromReason,
+        fromNotes,
+      )
+      .run();
+    if (updated.meta?.changes !== 1) throw refundUncertain();
+  };
+  const receipt: RefundReceipt = prior ?? {
+    kind: 'lead-fee-refund-v1',
+    fingerprint,
+    priorNotes: row.notes,
+    startedAt: Date.now(),
+    attempt: null,
+    stripeRefundId: null,
+  };
+  if (row.status === 'pending') {
+    if (
+      prior ||
+      (intent && row.payment_status !== 'failed') ||
+      ![
+        null,
+        SELF_BOOKING_FEE_QUEUED,
+        'failed',
+        'unconfigured',
+        'preflight_failed',
+        'no_payment_method',
+        'below_minimum',
+      ].includes(row.payment_status)
+    ) {
+      throw reconciliationRequired();
+    }
+    await transition(row.notes, null, receipt, 'refunded');
+    return result(null);
+  }
+  if (
+    !intent ||
+    row.payment_status !== 'paid' ||
+    !Number.isSafeInteger(amountCents) ||
+    amountCents <= 0
+  ) {
+    throw reconciliationRequired();
+  }
+  // Never resend after the original key's 24-hour retention window. An
+  // abandoned in-flight claim also needs manual provider reconciliation.
+  const age = Date.now() - receipt.startedAt;
+  if (
+    receipt.attempt !== null ||
+    receipt.stripeRefundId !== null ||
+    !Number.isSafeInteger(receipt.startedAt) ||
+    age < 0 ||
+    age >= 24 * 60 * 60 * 1000
+  ) {
+    throw refundUncertain();
+  }
+  const claim = { ...receipt, attempt: crypto.randomUUID() };
+  await transition(row.notes, row.refund_reason, claim, 'invoiced');
+  const claimedNotes = JSON.stringify(claim);
+  try {
+    const refund = await refundPaymentIntent(env, intent, {
+      amountCents,
+      idempotencyKey: `lead-fee-refund-${row.id}`,
+    });
+    if (
+      refund.status !== 'succeeded' ||
+      refund.payment_intent !== intent ||
+      refund.amount !== amountCents ||
+      refund.currency !== 'usd' ||
+      !validRefundId(refund.id)
+    ) {
+      throw refundUncertain();
+    }
+    await transition(
+      claimedNotes,
+      reason,
+      { ...receipt, stripeRefundId: refund.id },
+      'refunded',
+    );
+    return result(refund.id);
+  } catch (error) {
+    // Conflicting provider evidence or a changed ledger requires review.
+    if (error instanceof LeadFeeRefundError) throw error;
+    // A lost response may hide success. Keep the immutable key inputs and
+    // first timestamp. Never reopen a completed or externally changed row.
+    await transition(claimedNotes, reason, receipt, 'invoiced').catch(
+      () => undefined,
+    );
+    throw error;
+  }
+}
 
-  return { meterEventId, status: 'refunded', reason, stripeRefundId };
+function reconciliationRequired(): LeadFeeRefundError {
+  return new LeadFeeRefundError(
+    'COLLECTION_RECONCILIATION_REQUIRED',
+    'Verify the current provider outcome before reversing a fee whose collection may have started.',
+  );
 }
 
 /**
@@ -338,7 +652,8 @@ export async function reconcileLeadFeeCharge(
           SET status = 'invoiced',
               payment_status = 'paid',
               stripe_payment_intent_id = ?,
-              invoiced_at = COALESCE(invoiced_at, ?)
+              invoiced_at = COALESCE(invoiced_at, ?),
+              notes = ${RESTORE_NOTES_SQL}
         WHERE status = 'pending'
           AND (
             stripe_payment_intent_id = ?
@@ -358,6 +673,7 @@ export async function reconcileLeadFeeCharge(
         SET payment_status = 'failed',
             stripe_payment_intent_id = COALESCE(stripe_payment_intent_id, ?)
       WHERE status = 'pending'
+        AND NOT (${ACTIVE_CLAIM_SQL})
         AND (
           stripe_payment_intent_id = ?
           OR (
@@ -373,9 +689,17 @@ export async function reconcileLeadFeeCharge(
 async function chargeOne(
   env: Env,
   meterEventId: string,
+  claimedSelfBooking: boolean,
 ): Promise<LeadFeeChargeResult> {
   const row = await loadRow(env, meterEventId);
-  if (!row || row.status !== 'pending') {
+  if (
+    !row ||
+    row.status !== 'pending' ||
+    row.payment_status === 'processing' ||
+    (claimedSelfBooking
+      ? row.payment_status !== SELF_BOOKING_FEE_CLAIMED
+      : isProtectedSelfBookingFee(row.payment_status))
+  ) {
     return resultFrom(row, 'skipped_not_pending', meterEventId);
   }
   // The public demo shop is never charged: no Stripe call, no row change.
@@ -400,7 +724,15 @@ async function chargeOne(
     };
   }
 
-  const customerId = await ensureCustomer(env, row);
+  // Auto-collection does not provision a provider account/customer. If
+  // the reviewed tenant lost its saved billing relationship, pause it.
+  const customerId = claimedSelfBooking
+    ? row.stripe_customer_id
+    : await ensureCustomer(env, row);
+  if (!customerId) {
+    await setPendingPayment(env, row.id, 'failed', null);
+    return { ...resultFrom(row, 'no_payment_method'), paymentStatus: 'failed' };
+  }
   // A withdrawal between the insert and the charge leaves the fee waived.
   // Do not open a PaymentIntent for a row that is no longer pending.
   if (!(await isPending(env, row.id))) {
@@ -410,14 +742,15 @@ async function chargeOne(
 
   const paymentMethodId = await savedCardId(env, customerId);
   if (!paymentMethodId) {
-    await setPendingPayment(env, row.id, 'no_payment_method', null);
-    return {
-      ...resultFrom(row, 'no_payment_method'),
-      paymentStatus: 'no_payment_method',
-    };
+    const paymentStatus = claimedSelfBooking ? 'failed' : 'no_payment_method';
+    await setPendingPayment(env, row.id, paymentStatus, null);
+    return { ...resultFrom(row, 'no_payment_method'), paymentStatus };
   }
 
-  if (!(await isPending(env, row.id))) {
+  const canCharge = claimedSelfBooking
+    ? await isPending(env, row.id)
+    : await claimCollection(env, row);
+  if (!canCharge) {
     const current = await loadRow(env, row.id);
     return resultFrom(current, 'skipped_not_pending', row.id);
   }
@@ -432,8 +765,13 @@ async function chargeOne(
       cents,
     );
   } catch (err) {
-    if (!(err instanceof StripeError)) throw err;
-    await setPendingPayment(env, row.id, 'failed', err.paymentIntentId);
+    if (
+      !(err instanceof StripeError) ||
+      !err.paymentIntentId ||
+      (!claimedSelfBooking && err.status !== 402)
+    )
+      throw err;
+    await setPendingPayment(env, row.id, 'failed', err.paymentIntentId, true);
     const current = await loadRow(env, row.id);
     return {
       meterEventId: row.id,
@@ -448,6 +786,21 @@ async function chargeOne(
     };
   }
 
+  // An unexpected provider state is not a decline. Retain the claim
+  // instead of making the fee eligible for a pending-only refund.
+  if (
+    !claimedSelfBooking &&
+    (!intent.id ||
+      ![
+        'succeeded',
+        'processing',
+        'requires_payment_method',
+        'requires_action',
+        'canceled',
+      ].includes(intent.status))
+  ) {
+    throw new Error('Lead-fee collection requires provider reconciliation.');
+  }
   return applyIntent(env, row.id, intent);
 }
 
@@ -511,7 +864,8 @@ async function applyIntent(
           SET status = 'invoiced',
               payment_status = 'paid',
               stripe_payment_intent_id = ?,
-              invoiced_at = ?
+              invoiced_at = ?,
+              notes = ${RESTORE_NOTES_SQL}
         WHERE id = ? AND status = 'pending'`,
     )
       .bind(intent.id, now, meterEventId)
@@ -521,10 +875,13 @@ async function applyIntent(
       // Record the intent. Do not refund and do not un-waive.
       await env.DB.prepare(
         `UPDATE lead_meter_events
-            SET stripe_payment_intent_id = ?
-          WHERE id = ? AND stripe_payment_intent_id IS NULL`,
+            SET stripe_payment_intent_id = ?,
+                notes = ${RESTORE_NOTES_SQL},
+                payment_status = CASE WHEN payment_status = 'processing' THEN 'paid' ELSE payment_status END
+          WHERE id = ? AND status = 'waived'
+            AND (stripe_payment_intent_id IS NULL OR stripe_payment_intent_id = ?)`,
       )
-        .bind(intent.id, meterEventId)
+        .bind(intent.id, meterEventId, intent.id)
         .run();
       const current = await loadRow(env, meterEventId);
       return resultFrom(current, 'skipped_not_pending', meterEventId);
@@ -539,7 +896,7 @@ async function applyIntent(
   }
 
   if (intent.status === 'processing') {
-    await setPendingPayment(env, meterEventId, 'processing', intent.id);
+    await setPendingPayment(env, meterEventId, 'processing', intent.id, true);
     return {
       meterEventId,
       status: 'pending',
@@ -551,7 +908,7 @@ async function applyIntent(
 
   // requires_action / requires_payment_method: off-session could not
   // finish. Keep the intent so the next attempt confirms it.
-  await setPendingPayment(env, meterEventId, 'failed', intent.id);
+  await setPendingPayment(env, meterEventId, 'failed', intent.id, true);
   return {
     meterEventId,
     status: 'pending',
@@ -623,14 +980,17 @@ async function setPendingPayment(
   id: string,
   paymentStatus: string,
   paymentIntentId: string | null,
+  providerResult = false,
 ): Promise<void> {
   await env.DB.prepare(
     `UPDATE lead_meter_events
         SET payment_status = ?,
-            stripe_payment_intent_id = COALESCE(?, stripe_payment_intent_id)
-      WHERE id = ? AND status = 'pending'`,
+            stripe_payment_intent_id = COALESCE(?, stripe_payment_intent_id),
+            notes = ${RESTORE_NOTES_SQL}
+      WHERE id = ? AND status = 'pending'
+        AND (? = 1 OR payment_status IS NOT 'processing')`,
   )
-    .bind(paymentStatus, paymentIntentId, id)
+    .bind(paymentStatus, paymentIntentId, id, providerResult ? 1 : 0)
     .run();
 }
 

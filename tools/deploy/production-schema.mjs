@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { account, targets, plan, ledgerQuery, schemaQuery } from './schema-rehearsal.mjs';
+
+const rehearsalSource = '6d965b3f190a0843eadc3510f8bf7f8cc8f1bc78';
+const rehearsalRun = '52402247996';
+const approvalPath = 'tools/deploy/reviewed-schema-approval-20261228.json';
+const approvalManifestSha256 = '9c9cb5e00cbd60edc70530ad2dfed51b25834b5475a3697c219e5c71d18cbbd0';
+const rehearsalDigest = 'sha256:cc02986f717724e1c7859d8ee39591ec145663b2d8469d60ea70377f858ae147';
+export const production = Object.freeze([
+  Object.freeze({ id: '18f13f55-ba7d-4323-ac39-0b67e5703d79', name: 'dl-leads', contract: targets[0] }),
+  Object.freeze({ id: 'ec38a8c4-b992-4a92-b809-27554ae806af', name: 'greenput', contract: targets[1] }),
+]);
+const hash = value => createHash('sha256').update(value).digest('hex');
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
+
+export function approve(env, gitRead = git) {
+  assert.equal(env.GITHUB_ACTIONS, 'true');
+  assert(['workflow_dispatch','push'].includes(env.GITHUB_EVENT_NAME));
+  assert.equal(env.GITHUB_REPOSITORY, 'DuganLabs/public');
+  assert.equal(env.GITHUB_REF, 'refs/heads/main');
+  assert.equal(env.GITHUB_ACTOR_ID, '23459839');
+  assert.equal(env.PRODUCTION_SCHEMA_APPROVAL, 'apply-reviewed-15-schema-only');
+  assert.equal(env.CLOUDFLARE_ACCOUNT_ID, account);
+  assert.equal(env.RELEASE_SOURCE, env.GITHUB_SHA);
+  assert.match(env.RELEASE_SOURCE, /^[a-f0-9]{40}$/);
+  assert.equal(env.RELEASE_SOURCE, gitRead('rev-parse', 'HEAD').trim());
+  if (env.GITHUB_EVENT_NAME === 'push') {
+    assert.equal(env.GITHUB_RUN_ATTEMPT, '1');
+    assert.match(env.APPROVAL_BEFORE, /^[a-f0-9]{40}$/);
+    assert.notEqual(env.APPROVAL_BEFORE, '0'.repeat(40));
+    gitRead('merge-base', '--is-ancestor', env.APPROVAL_BEFORE, env.RELEASE_SOURCE);
+    assert.equal(gitRead('diff','--diff-filter=A','--name-only',env.APPROVAL_BEFORE,env.RELEASE_SOURCE,'--',approvalPath).trim(),approvalPath,'Approval manifest must be newly added on this main push');
+    const manifest = JSON.parse(gitRead('show',env.RELEASE_SOURCE+':'+approvalPath));
+    assert.equal(hash(JSON.stringify(manifest)),approvalManifestSha256,'Exact approved manifest differs');
+  }
+  return env.RELEASE_SOURCE;
+}
+
+export async function applyReviewed({ source, request, receipt }) {
+  const plans = production.map(t => ({ t, p: plan(t.contract, source) }));
+  const query = async (t, sql) => {
+    const result = await request(t, 'POST', '/query', { sql });
+    assert(Array.isArray(result) && result.length && result.every(r => r.success === true), 'SQL batch unsuccessful');
+    return result.flatMap(r => r.results ?? []);
+  };
+  const ledger = async t => (await query(t, ledgerQuery(t.contract))).map(r => r.name);
+  const schema = async t => (await query(t, schemaQuery)).map(({name,type,sql}) => ({name,type,ddlSha256:hash(sql ?? '')}));
+  const bookmark = async t => {
+    const r = await request(t, 'GET', '/time_travel/bookmark');
+    assert.match(r.bookmark, /^[a-zA-Z0-9-]+$/);
+    return r.bookmark;
+  };
+  // Before writing either database, validate both actual ledgers, IDs, and rollback bookmarks.
+  for (const { t, p } of plans) {
+    const meta = await request(t, 'GET', '');
+    assert.equal(meta.uuid, t.id);
+    assert.equal(meta.name, t.name);
+    assert.deepEqual(await ledger(t), p.names, 'Unexpected production baseline; stop without applying');
+    receipt.databases[t.name] = { id:t.id, beforeLedger:p.names, beforeSchema:await schema(t), beforeBookmark:await bookmark(t), applied:[] };
+  }
+  for (const { t, p } of plans) {
+    const entry = receipt.databases[t.name];
+    const expected = [...p.names];
+    for (const c of p.candidates) {
+      // No retries, seeds, deletes, or baseline reconstruction. Only explicitly rehearsed SQL.
+      assert.deepEqual(await ledger(t), expected, 'Ledger advanced unexpectedly');
+      await query(t, c.sql);
+      expected.push(c.name);
+      assert.deepEqual(await ledger(t), expected, 'Candidate ledger not recorded');
+      entry.applied.push({ name:c.name, sha256:c.digest });
+    }
+    entry.finalSchema = await schema(t);
+    entry.finalLedger = await ledger(t);
+    entry.finalBookmark = await bookmark(t);
+  }
+}
+async function main() {
+  const source = approve(process.env);
+  const { GH_TOKEN, CLOUDFLARE_API_TOKEN: token } = process.env;
+  assert(GH_TOKEN && token, 'Required existing CI tokens unavailable');
+  const gh = async path => {
+    const response = await fetch('https://api.github.com/repos/DuganLabs/public/actions/runs/' + rehearsalRun + path, {headers:{Authorization:'Bearer '+GH_TOKEN,Accept:'application/vnd.github+json'},redirect:'error'});
+    assert(response.ok, 'Rehearsal receipt metadata unavailable');
+    return response.json();
+  };
+  const run = await gh('');
+  assert.equal(run.conclusion, 'success');
+  assert.equal(run.head_sha, rehearsalSource);
+  assert.equal(run.head_branch, 'main');
+  assert.equal(run.actor.id, 23459839);
+  const { artifacts } = await gh('/artifacts');
+  assert(artifacts.some(a => a.name === 'schema-rehearsal-'+rehearsalSource && a.digest === rehearsalDigest && !a.expired), 'Exact successful rehearsal receipt missing');
+  // The separate one-shot concurrency group avoids pending-run replacement. It
+  // must nevertheless never overlap an existing code promotion. All active
+  // Promote workflow runs (including queued, waiting and pending) hold writes.
+  const promotionRuns = await fetch('https://api.github.com/repos/DuganLabs/public/actions/workflows/promote.yml/runs?per_page=100',{headers:{Authorization:'Bearer '+GH_TOKEN,Accept:'application/vnd.github+json'},redirect:'error'});
+  assert(promotionRuns.ok,'Cannot establish promotion concurrency state');
+  const promotions = (await promotionRuns.json()).workflow_runs;
+  assert(Array.isArray(promotions) && promotions.every(r=>r.status==='completed'),'Another promotion run is active; hold schema without writes');
+  // Do not migrate against an unexpected serving revision or a superseded approval.
+  const readMetadata = async path => {
+    const response = await fetch('https://api.cloudflare.com/client/v4/accounts/'+account+path,{headers:{Authorization:'Bearer '+token},redirect:'error'});
+    const json = await response.json();
+    assert(response.ok && json.success===true, 'Serving metadata unavailable');
+    return json.result;
+  };
+  // These are public Cloudflare deployment-version identifiers, not credentials.
+  const servingWorkers = [
+    { name: 'gp-tenant-site',
+      version: '758c4c7a-a681-4840-91b7-d1da6bd887f7' },
+    { name: 'greenput-api',
+      version: '3d85cde7-39c7-41aa-a750-6ee6c0229d11' },
+  ];
+  for (const { name, version: expected } of servingWorkers) {
+    const current = (await readMetadata('/workers/scripts/'+name+'/deployments')).deployments[0].versions;
+    assert(current.length===1 && current[0].version_id===expected && current[0].percentage===100,'Serving Worker changed: '+name);
+  }
+  const pages = await readMetadata('/pages/projects/greenput-app');
+  assert.equal(pages.canonical_deployment.id,'0dcfb507-ee3c-4582-b0d6-5942cd161b1a','Serving app changed');
+  const currentMain = await fetch('https://api.github.com/repos/DuganLabs/public/git/ref/heads/main',{headers:{Authorization:'Bearer '+GH_TOKEN,Accept:'application/vnd.github+json'},redirect:'error'});
+  assert(currentMain.ok && (await currentMain.json()).object.sha===source,'Main advanced before schema apply');
+  const request = async (t, method, suffix, body) => {
+    assert(production.includes(t));
+    assert(['', '/query', '/time_travel/bookmark'].includes(suffix));
+    assert.equal(method, suffix === '/query' ? 'POST' : 'GET');
+    const response = await fetch('https://api.cloudflare.com/client/v4/accounts/'+account+'/d1/database/'+t.id+suffix, {method,redirect:'error',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+    const json = await response.json();
+    assert(response.ok && json.success === true, 'D1 request failed ('+t.name+suffix+')');
+    return json.result;
+  };
+  const receipt = { source, rehearsalRun, rehearsalDigest, scope:'Reviewed schema only; no automatic restore', databases:{}, complete:false };
+  try {
+    await applyReviewed({source,request,receipt});
+    receipt.complete = true;
+  } finally {
+    writeFileSync('production-schema-receipt.json',JSON.stringify(receipt,null,2)+'\n');
+  }
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

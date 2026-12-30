@@ -1,8 +1,10 @@
-# Shared inputs sit outside the nested Nx workspace. Check its actual platform
-# targets explicitly, without launching the GreenPut release/staging workflow.
+# Compatibility check retains the existing status context during migration.
+# GreenPut CI now builds/tests these inputs exactly once and automatically
+# retains the deployable main artifact. Deep cache rehearsal is manual-only.
 name: GreenPut platform shared inputs
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -76,18 +78,23 @@ jobs:
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        if: github.event_name == 'workflow_dispatch'
         with:
           package_json_file: apps/greenput-platform/workspace/package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-          cache-dependency-path: apps/greenput-platform/workspace/pnpm-lock.yaml
+          package-manager-cache: false
+      - name: Verify the release workflow covers all external build inputs
+        run: node tools/ci/platform-cache-proof.mjs --check-selection
       - name: Install locked public dependencies
+        if: github.event_name == 'workflow_dispatch'
         working-directory: apps/greenput-platform/workspace
         run: pnpm install --frozen-lockfile
       - name: Verify actual platform rebuild and local cache restore
+        if: github.event_name == 'workflow_dispatch'
         run: node tools/ci/platform-cache-proof.mjs --isolated
       - name: Select platform tests explicitly
+        if: github.event_name == 'workflow_dispatch'
         working-directory: apps/greenput-platform/workspace
         run: pnpm exec nx run platform:test --outputStyle=static

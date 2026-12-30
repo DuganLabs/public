@@ -1,6 +1,6 @@
 # DuganLabs monorepo CI/CD. Public repo, so standard runners are free.
-# PRs and pushes verify only. A release requires an explicit main revision,
-# named apps and a stage selection. Staging and production share one build.
+# PRs verify locally built artifacts. Promote verified build consumes eligible
+# main artifacts directly. The legacy deploy matrices below are manual only.
 #
 # Secrets (Doppler duganlabs/repository -> GitHub sync): CLOUDFLARE_API_TOKEN,
 # CLOUDFLARE_ACCOUNT_ID, OWNER_*, DL_LEADS_* (mapped below to TURNSTILE_SECRETS /
@@ -59,8 +59,8 @@ permissions:
   pull-requests: read    # plan.mjs reads PR labels (force-deploy) for the pushed commit
 
 concurrency:
-  group: ci-${{ github.ref }}
-  # PRs: newest push wins. main: never kill a deploy half-way.
+  # Supersede stale PR checks only. Every main push needs its own first attempt.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -159,7 +159,15 @@ jobs:
           retention-days: 7
       # Base = last successful CI on main, so main only re-checks what changed
       # since the last green deploy.
-      - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5
+      - name: Resolve Nx affected SHAs
+        id: nx_shas
+        continue-on-error: true
+        uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5
+      # Retry only the lookup so a transient GitHub API error does not require
+      # a second workflow attempt, which cannot produce a release artifact.
+      - name: Retry Nx affected SHA lookup once
+        if: steps.nx_shas.outcome == 'failure'
+        uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5
       - name: Validate manual release scope before selecting projects
         if: github.event_name == 'workflow_dispatch'
         env:
@@ -225,14 +233,38 @@ jobs:
           DEPLOY_APPS: ${{ steps.affected.outputs.deploy_apps }}
         run: |
           node -e 'const fs=require("node:fs");const m=JSON.parse(process.env.DEPLOY_APPS).filter((a)=>!fs.existsSync("dist/apps/"+a));if(m.length){console.error("::error::deploy_apps has no build output in dist/apps: "+m.join(", "));process.exit(1)}console.log("dist/apps covers: "+process.env.DEPLOY_APPS)'
+      # A changed Worker review pin requests one isolated Pages comparison.
+      # Use the retained production build only on a trusted game-only push.
+      # Do not replace an affected Worker or feed a review copy into public stage.
+      - id: game_companion
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'DuganLabs/public' && github.actor_id == '23459839' && github.run_attempt == 1 && steps.affected.outputs.deploy_apps == '["t4bs-game"]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_APPS: ${{ steps.affected.outputs.deploy_apps }}
+        run: |
+          request=apps/t4bs/private/tests/worker-review.json
+          changed=$(git diff --name-only HEAD^ HEAD -- "$request")
+          if [[ "$changed" == "$request" ]]; then
+            source=$(node -p 'require("./apps/t4bs/private/tests/worker-review.json").source')
+            [[ "$source" =~ ^[0-9a-f]{40}$ ]]
+            git merge-base --is-ancestor "$source" HEAD
+            git diff --exit-code --quiet "$source" HEAD -- services/tenant-site/{deploy.json,wrangler.toml} tools/deploy/deploy.sh
+            python3 -B tools/deploy/stage_pair.py --review-worker
+            echo "retained=true" >> "$GITHUB_OUTPUT"
+          fi
       # Exercise the exact prebuilt Pages tree, including on a targeted
       # dispatch where the separate affected-project e2e job is skipped.
       - name: Check compiled T4BS operations and play
         if: contains(fromJSON(steps.affected.outputs.deploy_apps), 't4bs-game')
         env:
           NX_NO_CLOUD: 'true'
+          BUILD_COMPANION: ${{ steps.affected.outputs.deploy_apps == '["t4bs-game"]' && steps.game_companion.outputs.retained != 'true' && github.event_name != 'workflow_dispatch' }}
         run: |
           pnpm --dir tools/audit exec playwright install --with-deps chromium
+          if [[ "$BUILD_COMPANION" == true ]]; then
+            pnpm exec nx run tenant-site-worker:build --output-style=static
+          fi
+          python3 -I -B tools/deploy/test/stage_pair_test.py
           pnpm exec nx run t4bs-game:verify-pages --output-style=static
           node -e 'const {tree}=require("./dist/audit/t4bs-operator/compiled/check.json");console.log("T4BS Pages tree SHA-256", tree)' >> "$GITHUB_STEP_SUMMARY"
       # Deploy plan: skip an app's staging/production deploy when its built bundle (plus
@@ -263,7 +295,7 @@ jobs:
           # A complete same-digest receipt can be reused; a stale or partial
           # receipt cannot satisfy promotion. Do not rebuild the selected Worker.
           if ! node tools/deploy/tenant-release-proof.mjs; then
-            pnpm --dir tools/audit exec playwright install --with-deps chromium
+            timeout 5m bash tools/ci/prepare-chromium.sh
             pnpm exec nx run pendingbusiness-app:product-build --output-style=static
             node --test services/tenant-site/test/tenant-host-matrix.mjs
             node services/tenant-site/test/verify-journeys.mjs
@@ -290,6 +322,7 @@ jobs:
         if: github.ref == 'refs/heads/main' && steps.plan.outputs.t4bs_review != ''
         env:
           T4BS_REVIEW: ${{ steps.plan.outputs.t4bs_review }}
+          RETAINED_WORKER: ${{ steps.game_companion.outputs.retained }}
           ARCHIVE_DIGEST: ${{ steps.dist.outputs.artifact-digest }}
         run: node apps/t4bs/private/tests/pages-review.mjs capture
       - name: Preserve the Pages review outside the deployable files
@@ -301,26 +334,16 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-      # A release-control-only main merge may have no affected deployable app.
-      # Retain a stage-only module (not a deploy-plan selection), after the
-      # generic archive and T4BS review so it cannot enter their scope.
+      # Keep the manual isolation option only for an already-built Worker.
+      # Do not schedule a second build, deploy a preview or use the game companion.
       - id: public_stage_candidate
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'DuganLabs/public' && github.actor_id == '23459839' && github.run_attempt == 1
-        env:
-          BUILT_APPS: ${{ steps.affected.outputs.deploy_apps }}
-        run: node tools/deploy/public-stage-candidate.mjs
-      - name: Build only the missing public-stage candidate
-        if: steps.public_stage_candidate.outputs.build == 'true'
-        env:
-          NX_CLOUD_ACCESS_TOKEN: ${{ steps.cloud.outputs.use == 'true' && secrets.NX_CLOUD_ACCESS_TOKEN || '' }}
-        run: pnpm exec nx run-many -t check test build --projects=tenant-site-worker --parallel=3
-      - name: Verify exact public-stage module offline
-        if: steps.public_stage_candidate.outputs.retain == 'true'
+        if: steps.game_companion.outputs.retained != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'DuganLabs/public' && github.actor_id == '23459839' && github.run_attempt == 1 && contains(fromJSON(steps.affected.outputs.deploy_apps), 'tenant-site-worker')
+        name: Check already-built public projection offline
         run: |
           test -f dist/apps/tenant-site-worker/index.js
           TENANT_WORKER_SHA256=$(sha256sum dist/apps/tenant-site-worker/index.js | cut -d' ' -f1) node --test services/tenant-site/test/public-preview.test.mjs
       - name: Retain one exact isolated public-stage module
-        if: steps.public_stage_candidate.outputs.retain == 'true'
+        if: steps.public_stage_candidate.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: public-stage-${{ github.sha }}
@@ -348,8 +371,18 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: pnpm --dir tools/audit exec playwright install --with-deps chromium
-      - uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5
+      # The browser cache says nothing about the runner's OS packages.
+      # Check with this lockfile's Playwright before contacting apt mirrors.
+      - name: Prepare Chromium for affected end-to-end tests
+        timeout-minutes: 5
+        run: bash tools/ci/prepare-chromium.sh
+      - name: Resolve Nx affected SHAs
+        id: nx_shas
+        continue-on-error: true
+        uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5
+      - name: Retry Nx affected SHA lookup once
+        if: steps.nx_shas.outcome == 'failure'
+        uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5
       - run: pnpm exec nx affected -t e2e --parallel=1
         env:
           NX_NO_CLOUD: 'true'
@@ -395,6 +428,9 @@ jobs:
           NODE
 
   deploy-staging:
+    concurrency:
+      group: deploy-staging-${{ matrix.app }}
+      queue: max
     needs: [verify, e2e, release-scope]
     if: always() && github.event_name == 'workflow_dispatch' && needs.release-scope.result == 'success' && github.ref == 'refs/heads/main' && needs.verify.result == 'success' && (needs.e2e.result == 'success' || needs.e2e.result == 'skipped') && needs.verify.outputs.staging_apps != '[]' && needs.verify.outputs.staging_apps != ''
     strategy:
@@ -462,6 +498,9 @@ jobs:
   # Runs when staging succeeded, or when no staging deploy was needed (staging_apps empty:
   # unchanged bundles, or production-only legacy sites) and verify/e2e passed.
   deploy-production:
+    concurrency:
+      group: deploy-production-${{ matrix.app == 't4bs-game' && 'tenant-site-worker' || matrix.app }}
+      queue: max
     needs: [verify, e2e, release-scope, deploy-staging]
     if: always() && github.event_name == 'workflow_dispatch' && inputs.release_target == 'staging-and-production' && needs.release-scope.result == 'success' && github.ref == 'refs/heads/main' && needs.verify.result == 'success' && (needs.e2e.result == 'success' || needs.e2e.result == 'skipped') && needs.verify.outputs.production_apps != '[]' && needs.verify.outputs.production_apps != '' && (needs.deploy-staging.result == 'success' || (needs.deploy-staging.result == 'skipped' && (needs.verify.outputs.staging_apps == '[]' || needs.verify.outputs.staging_apps == '')))
     strategy:

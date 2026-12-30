@@ -12,6 +12,7 @@ import {
   memoryTenantConfigStore,
 } from '@duganlabs/greenput';
 import { loadAllDomainConfigs } from '../../../tools/greenput/seed-all-domains.mjs';
+import { OPERATOR_LEGAL_NAME, SUPPORT_EMAIL } from '../../../apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts';
 
 function makeSeededStore(configs) {
   const store = memoryTenantConfigStore();
@@ -436,6 +437,79 @@ describe('services/tenant-site Worker (T920101)', () => {
     const custom = await homePage('custom.example.com');
     assert.match(custom, /Open workspace/);
     assert.doesNotMatch(custom, /Join waitlist|data-bn="photo"/);
+  });
+
+  it('links the public GreenPut operator and business contact on the waitlist and notices', async () => {
+    const config = loadAllDomainConfigs().find(c => c.slug === 'greenput');
+    const draft = structuredClone(config.manifest.pages.find(p => p.path === '/privacy'));
+    draft.path = '/contact';
+    draft.sections[0].props = { title: 'Unpublished draft' };
+    config.manifest.pages.push(draft);
+    config.hostnames.push({ hostname: 'custom.example.com', role: 'public_apex' });
+    const worker = createTenantSiteWorker({ store: makeSeededStore([config]) });
+    const read = (path, method = 'GET') => worker.fetch(new Request('https://greenput.com' + path, { method }));
+    for (const path of ['/', '/contact', '/privacy', '/terms']) {
+      const response = await read(path);
+      assert.equal(response.status, 200);
+      const html = await response.text();
+      const footer = html.match(/<footer class="foot"[\s\S]*?<\/footer>/)?.[0] ?? '';
+      assert.ok(footer.includes('GreenPut is operated by ' + OPERATOR_LEGAL_NAME + ', a sole proprietorship'));
+      for (const link of ['privacy', 'terms', 'contact']) assert.ok(footer.includes('href="/' + link + '"'));
+      const nonce = response.headers.get('content-security-policy')?.match(/style-src 'nonce-([^']+)'/)?.[1];
+      const ld = html.match(/<script type="application\/ld\+json" nonce="([^"]+)">([^<]+)<\/script>/);
+      assert.ok(nonce && ld?.[1] === nonce, 'organization metadata requires the response nonce');
+      const org = JSON.parse(ld[2]);
+      assert.equal(org['@type'], 'Organization');
+      assert.equal(org.name, 'GreenPut');
+      assert.ok(org.legalName === OPERATOR_LEGAL_NAME);
+      assert.equal(org.url, 'https://greenput.com');
+      assert.equal(org.address, undefined);
+      assert.doesNotMatch(html, /GreenPut LLC|Unpublished draft/i);
+      if (path === '/contact') {
+        assert.match(html, /<h1>Contact GreenPut<\/h1>/);
+        assert.ok(html.includes('href="mailto:' + SUPPORT_EMAIL + '">' + SUPPORT_EMAIL + '</a>'));
+        assert.doesNotMatch(html, /<form\b|turnstile\/v0\/api/);
+      }
+    }
+    const head = await read('/contact', 'HEAD');
+    assert.equal(head.status, 200);
+    assert.equal(await head.text(), '');
+    assert.equal((await read('/contact', 'POST')).status, 404);
+    const custom = await (await worker.fetch(new Request('https://custom.example.com/'))).text();
+    assert.ok(!custom.includes(OPERATOR_LEGAL_NAME) && !custom.includes(SUPPORT_EMAIL));
+  });
+
+  it('limits confirmation disclosures to GreenPut and HiPowerInc without changing waitlist signup', async () => {
+    const configs = loadAllDomainConfigs();
+    const worker = createTenantSiteWorker({ store: makeSeededStore(configs) });
+    for (const { domain, slug } of configs) {
+      const read = async path => (await worker.fetch(new Request('https://' + domain + path))).text();
+      const terms = await read('/terms');
+      const privacy = await read('/privacy');
+      if (!['greenput', 'hipowerinc'].includes(slug)) {
+        assert.doesNotMatch(terms + privacy, /SMS Terms|HiPowerInc uses GreenPut|SMS opt-in data/);
+        continue;
+      }
+      assert.match(terms, /<h1>Terms of Service<\/h1>/);
+      assert.match(terms, /<h2>SMS Terms<\/h2>/);
+      assert.doesNotMatch(terms, /has not published separate terms/);
+      assert.match(terms, /up to one confirmation text per request/);
+      assert.match(terms, /Text messages are optional/);
+      assert.match(terms, /Message and data rates may apply\. Reply STOP to opt out or HELP for help/);
+      assert.match(privacy, /<h1>Privacy Policy<\/h1>/);
+      assert.match(privacy, /SMS opt-in data or personal information with third parties for marketing purposes/);
+      for (const html of [terms, privacy]) {
+        assert.match(html, /HiPowerInc/);
+        assert.match(html, /GreenPut/);
+        assert.match(html, /href="(?:https:\/\/greenput\.com)?\/contact"/);
+      }
+      const home = await read('/');
+      assert.doesNotMatch(home, /name="(?:phone|sms_consent)"/);
+      if (slug === 'hipowerinc') {
+        assert.ok(!home.includes(OPERATOR_LEGAL_NAME) && !terms.includes(OPERATOR_LEGAL_NAME));
+        assert.equal((await worker.fetch(new Request('https://' + domain + '/contact'))).status, 404);
+      }
+    }
   });
 
   it('holds published product routes outside the portfolio launch surface', async () => {

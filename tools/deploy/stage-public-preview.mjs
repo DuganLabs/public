@@ -29,31 +29,80 @@ export function assertPreviewVersion(version, id) {
   }
 }
 
-export async function stagePublicPreview({ previous, source, bytes, account, token, beforeActivate = async () => {}, fetcher = fetch }) {
+function serves(deployment, version) {
+  return uuid(deployment?.id) && deployment.strategy === 'percentage'
+    && deployment.versions?.length === 1
+    && deployment.versions[0].version_id === version && deployment.versions[0].percentage === 100;
+}
+
+export function assertPublicStageRollback(deployments, previous, latest, rejectedVersion) {
+  const [restored, rejected, original] = deployments ?? [];
+  const source = rejected?.annotations?.['workers/message'];
+  require(serves(restored, previous) && serves(rejected, latest) && serves(original, previous)
+    && new Set([restored.id, rejected.id, original.id]).size === 3
+    && /^[0-9a-f]{40}$/.test(source ?? '')
+    && restored.annotations?.['workers/message'] === 'Rollback ' + source
+    && rejectedVersion?.annotations?.['workers/message'] === source, 'Unverified public staging rollback history');
+  assertPreviewVersion(rejectedVersion, latest);
+}
+
+export async function assertPublicStageRoutes(account, get) {
+  const zones = await get('/zones?account.id=' + account + '&per_page=50');
+  require(zones.success === true && Array.isArray(zones.result)
+    && zones.result.length === zones.result_info?.total_count, 'Incomplete staging route inventory');
+  for (const zone of zones.result) {
+    require(/^[a-f0-9]{32}$/.test(zone.id), 'Invalid zone metadata');
+    const routes = await get('/zones/' + zone.id + '/workers/routes');
+    require(routes.success === true && Array.isArray(routes.result)
+      && !routes.result.some(route => route.script === worker), 'Public staging has zone routes');
+  }
+}
+
+async function verifyDisplay(fetcher) {
+  try {
+    const response = await fetcher('https://gp-tenant-site-staging.greenput.workers.dev/?host=greenput.com', {
+      method: 'GET', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(10000),
+    });
+    const valid = response.ok && response.headers.get('x-greenput-tenant') === 'greenput'
+      && response.headers.get('cache-control')?.includes('no-store')
+      && response.headers.get('content-security-policy')?.includes("form-action 'none'")
+      && !response.headers.has('set-cookie');
+    await response.body?.cancel();
+    if (valid) return;
+  } catch { /* Keep provider responses and transport errors out of release logs. */ }
+  throw new Error('Public staging display failed');
+}
+
+export async function stagePublicPreview({ previous, source, bytes, account, token, requireRestorable = false,
+  beforeActivate = async () => {}, fetcher = fetch }) {
   require(uuid(previous) && /^[a-f0-9]{40}$/.test(source ?? '')
     && /^[a-f0-9]{32}$/.test(account ?? '') && token?.trim() && bytes instanceof Uint8Array && bytes.length > 0,
   'Missing reviewed public staging pins or artifact');
-  const base = 'https://api.cloudflare.com/client/v4/accounts/' + account;
+  const api = 'https://api.cloudflare.com/client/v4';
+  const base = api + '/accounts/' + account;
   const endpoint = '/workers/scripts/' + worker;
-  async function request(path, body) {
+  async function envelope(url, body) {
     const headers = { Authorization: 'Bearer ' + token, Accept: 'application/json' };
     if (typeof body === 'string') headers['Content-Type'] = 'application/json';
     try {
-      const response = await fetcher(base + path, { method: body === undefined ? 'GET' : 'POST',
+      const response = await fetcher(url, { method: body === undefined ? 'GET' : 'POST',
         headers, body, redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(20000) });
       const data = response.ok && await response.json();
-      if (data?.success === true && data.result && !data.errors?.length) return data.result;
+      if (data?.success === true && data.result && !data.errors?.length) return data;
     } catch { /* Never emit provider errors or credentials. */ }
     throw new Error('Public staging metadata request failed');
   }
-  async function serving(id, deployment, latest = id) {
+  const request = async (path, body) => (await envelope(base + path, body)).result;
+  async function serving(id, deployment, latest = id, recover = false) {
     const { items } = await request(endpoint + '/versions');
     const { deployments } = await request(endpoint + '/deployments');
     const active = deployments?.[0];
-    require(items?.[0]?.id === latest && uuid(active?.id) && (!deployment || active.id === deployment)
-      && active.strategy === 'percentage' && active.versions?.length === 1
-      && active.versions[0].version_id === id && active.versions[0].percentage === 100,
-    'Public staging version or deployment changed');
+    const newest = items?.[0]?.id;
+    require(serves(active, id) && (!deployment || active.id === deployment), 'Public staging deployment changed');
+    if (newest !== latest) {
+      require(recover && uuid(newest), 'Public staging version changed');
+      assertPublicStageRollback(deployments, id, newest, await request(endpoint + '/versions/' + newest));
+    }
     return active.id;
   }
   async function exposure() {
@@ -61,35 +110,68 @@ export async function stagePublicPreview({ previous, source, bytes, account, tok
     require(value.enabled === true && value.previews_enabled === false, 'Unexpected public staging exposure');
     const domains = await request('/workers/domains?service=' + worker);
     require(Array.isArray(domains) && domains.length === 0, 'Public staging has custom domains');
+    if (requireRestorable) {
+      const { schedules } = await request(endpoint + '/schedules');
+      require(Array.isArray(schedules) && schedules.length === 0, 'Public staging has scheduled triggers');
+    }
+  }
+  async function isolation() {
+    await exposure();
+    if (requireRestorable) await assertPublicStageRoutes(account, path => envelope(api + path));
   }
   const identity = await request('/d1/database/' + db);
   require(identity.uuid === db && identity.name === 'dl-leads-staging', 'Unexpected public staging database');
-  await exposure();
-  const original = await serving(previous);
+  await isolation();
   const prior = await request(endpoint + '/versions/' + previous);
   require(prior.id === previous && prior.resources?.bindings?.some(value => value.name === 'DB'
     && value.type === 'd1' && (value.database_id ?? value.id) === db), 'Unexpected previous staging database');
+  let restorable = false;
+  try { assertPreviewVersion(prior, previous); restorable = true; } catch { /* Legacy bootstrap is never restored. */ }
+  require(restorable || !requireRestorable, 'Retained staging requires a verified isolated rollback version');
+  const original = await serving(previous, undefined, previous, restorable);
+  if (restorable) await verifyDisplay(fetcher);
   const code = new Uint8Array(bytes);
   const digest = createHash('sha256').update(code).digest('hex');
   const form = new FormData();
   form.set('metadata', JSON.stringify({ main_module: 'index.js', compatibility_date: date,
     compatibility_flags: [], bindings, keep_bindings: [], annotations: { 'workers/message': source } }));
   form.set('index.js', new Blob([code], { type: 'application/javascript+module' }), 'index.js');
+  if (requireRestorable) await beforeActivate();
   const { id: candidate } = await request(endpoint + '/versions?bindings_inherit=strict', form);
   require(uuid(candidate) && candidate !== previous, 'Invalid staging candidate');
   assertPreviewVersion(await request(endpoint + '/versions/' + candidate), candidate);
-  await exposure();
+  await isolation();
   await serving(previous, original, candidate);
   await beforeActivate();
-  const deployed = await request(endpoint + '/deployments', JSON.stringify({ strategy: 'percentage',
-    versions: [{ version_id: candidate, percentage: 100 }], annotations: { 'workers/message': source } }));
-  require(uuid(deployed.id), 'Invalid public staging deployment');
-  await serving(candidate, deployed.id);
-  assertPreviewVersion(await request(endpoint + '/versions/' + candidate), candidate);
-  await exposure();
-  // No rollback to the old version: it may contain inherited production bindings.
-  // A failed post-check is not a successful release and requires operator reconciliation.
-  return { source, digest, previous, version: candidate, deployment: deployed.id };
+  async function deploy(version, message) {
+    const { id } = await request(endpoint + '/deployments', JSON.stringify({ strategy: 'percentage',
+      versions: [{ version_id: version, percentage: 100 }], annotations: { 'workers/message': message } }));
+    require(uuid(id), 'Invalid public staging deployment');
+    return id;
+  }
+  async function verifyServing(version, deployment) {
+    await serving(version, deployment, candidate);
+    assertPreviewVersion(await request(endpoint + '/versions/' + version), version);
+    await isolation();
+    await verifyDisplay(fetcher);
+    await serving(version, deployment, candidate);
+  }
+  const deployment = await deploy(candidate, source);
+  try {
+    await verifyServing(candidate, deployment);
+  } catch (error) {
+    if (!restorable) throw error;
+    // Confirm ownership of the failed rollout and revalidate the isolated predecessor.
+    await serving(candidate, deployment);
+    assertPreviewVersion(await request(endpoint + '/versions/' + previous), previous);
+    await isolation();
+    await serving(candidate, deployment);
+    const rollback = await deploy(previous, 'Rollback ' + source);
+    await verifyServing(previous, rollback);
+    throw new Error('Public staging postcheck failed. Previous isolated version restored and verified: '
+      + previous + ' in deployment ' + rollback + '.');
+  }
+  return { source, digest, previous, version: candidate, deployment };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -673,8 +673,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_consumers_email ON consumers(email) WHERE 
 
 -- ── Lead pool (offers + transfers) ────────────────────────────────
 -- The network pool mechanism: a lead is OFFERED from one workspace to
--- another (only with the consumer's reroute consent — the grant's
--- allow_network_reroute), and on acceptance it MOVES: leads.workspace_id
+-- another under verified, recipient-specific consent for one lead
+-- revision and wording version. On acceptance it MOVES: leads.workspace_id
 -- is re-pointed, a transfer row records the move, a fresh consent record
 -- grants the receiver the same fields. Pool acceptance bills nothing; the
 -- per-lead fee bills to the RECEIVER when the lead is booked (WS-1).
@@ -688,6 +688,8 @@ CREATE TABLE IF NOT EXISTS lead_offers (
   status            TEXT NOT NULL DEFAULT 'offered' CHECK(status IN ('offered','accepted','declined','expired','withdrawn')),
   offered_at        TEXT NOT NULL,
   responded_at      TEXT,
+  origin_consent_id TEXT REFERENCES consent_records(id),
+  origin_consent_digest TEXT,
   created_at        TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -702,10 +704,23 @@ CREATE TABLE IF NOT EXISTS lead_transfers (
   consumer_id       TEXT NOT NULL REFERENCES consumers(id) ON DELETE CASCADE,
   from_workspace_id TEXT NOT NULL,
   to_workspace_id   TEXT NOT NULL,
+  origin_consent_id TEXT REFERENCES consent_records(id),
+  receiver_consent_id TEXT REFERENCES consent_records(id) DEFERRABLE INITIALLY DEFERRED,
   created_at        TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_lead_transfers_lead ON lead_transfers(lead_id);
+
+CREATE TRIGGER IF NOT EXISTS trg_pool_offer_binding
+BEFORE UPDATE OF origin_consent_id,origin_consent_digest ON lead_offers
+BEGIN
+  SELECT RAISE(ABORT,'immutable pool offer binding');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_pool_transfer_receipt
+BEFORE UPDATE ON lead_transfers
+BEGIN
+  SELECT RAISE(ABORT,'immutable pool transfer receipt');
+END;
 
 -- ── Consent records ─────────────────────────────────────────────
 -- The persisted consent record (gap C2): one row per consumer grant to
@@ -726,6 +741,11 @@ CREATE TABLE IF NOT EXISTS consent_records (
   fields                TEXT NOT NULL, -- JSON array of grant-model field names
   purpose               TEXT NOT NULL DEFAULT 'quote-and-schedule',
   allow_network_reroute INTEGER NOT NULL DEFAULT 0,
+  reroute_to_workspace_id TEXT REFERENCES workspaces(id),
+  reroute_verified_at TEXT,
+  reroute_expires_at TEXT,
+  reroute_lead_version TEXT,
+  reroute_wording_version TEXT,
   source                TEXT NOT NULL, -- intake_quote | tenant_site_form | public_form | manual_entry | mcp_booking | pool_offer
   consent_text          TEXT NOT NULL, -- the exact words the consumer agreed to
   granted_at            TEXT NOT NULL,
@@ -1886,6 +1906,35 @@ CREATE UNIQUE INDEX IF NOT EXISTS tenant_invitation_outstanding
 CREATE INDEX IF NOT EXISTS tenant_invitation_history
   ON tenant_invitations(site_id, created_at DESC);
 
+-- GreenPut operational boards. Engineering project history stays in git.
+CREATE TABLE IF NOT EXISTS business_projects (
+  site_id TEXT NOT NULL,
+  id TEXT NOT NULL,
+  title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 120),
+  created_at INTEGER NOT NULL,
+  created_by TEXT NOT NULL,
+  PRIMARY KEY (site_id, id)
+);
+
+-- Each edit inserts a new revision. The primary key arbitrates concurrent
+-- changes and the composite foreign key scopes every card to a single tenant.
+CREATE TABLE IF NOT EXISTS business_project_cards (
+  site_id TEXT NOT NULL,
+  project_id TEXT NOT NULL,
+  id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version > 0),
+  title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 160),
+  status TEXT NOT NULL CHECK (status IN ('idea','proposed','accepted','in_progress','blocked','review','done','dropped')),
+  priority TEXT NOT NULL CHECK (priority IN ('P0','P1','P2','P3')),
+  assignee TEXT,
+  updated_at INTEGER NOT NULL,
+  updated_by TEXT NOT NULL,
+  PRIMARY KEY (site_id, project_id, id, version),
+  FOREIGN KEY (site_id, project_id) REFERENCES business_projects(site_id, id)
+);
+CREATE INDEX IF NOT EXISTS business_project_assignments
+  ON business_project_cards(site_id, assignee, project_id, id, version);
+
 -- Single-use tenant handoffs, bound to both authorized site and exact host.
 -- No global cookie, one-time proof or local cookie is stored in plaintext.
 CREATE TABLE IF NOT EXISTS tenant_handoffs (
@@ -2053,6 +2102,38 @@ CREATE TABLE IF NOT EXISTS consumer_data_events (
 );
 CREATE INDEX IF NOT EXISTS idx_consumer_events_grant ON consumer_data_events(grant_id, occurred_at DESC);
 CREATE INDEX IF NOT EXISTS idx_consumer_events_rate ON consumer_data_events(workspace_id, occurred_at DESC);
+
+-- F15 remains the verification and deadline authority. The receipt binds an
+-- account-originated request to its verified identity at intake. No codes,
+-- addresses, names, correction payloads or export files are stored here.
+CREATE TABLE IF NOT EXISTS consumer_data_requests (
+  request_uid TEXT PRIMARY KEY,
+  consumer_id TEXT NOT NULL,
+  verified_at TEXT NOT NULL,
+  subject_id TEXT NOT NULL,
+  account_check TEXT NOT NULL,
+  request_type TEXT NOT NULL CHECK (request_type IN ('access','export','correction','erasure')),
+  received_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_consumer_requests
+  ON consumer_data_requests(consumer_id, received_at DESC);
+
+-- Single-use operations. Only an owner review can authorize a download.
+-- Review evidence references are opaque. The underlying case stays private.
+CREATE TABLE IF NOT EXISTS consumer_data_request_events (
+  id TEXT PRIMARY KEY,
+  request_uid TEXT NOT NULL REFERENCES consumer_data_requests(request_uid),
+  action TEXT NOT NULL CHECK (action IN ('link','release','download','correct','erase')),
+  actor_id TEXT NOT NULL,
+  review_id TEXT,
+  occurred_at INTEGER NOT NULL,
+  expires_at INTEGER,
+  UNIQUE (request_uid, action),
+  CHECK ((action = 'download' AND actor_id = 'self' AND review_id IS NULL)
+    OR (action <> 'download' AND review_id IS NOT NULL)),
+  CHECK ((action = 'release' AND expires_at IS NOT NULL AND expires_at > occurred_at)
+    OR (action <> 'release' AND expires_at IS NULL))
+);
 
 -- Restricted operator receipts. The external review reference points to
 -- the approved reason. Keep personal details, case notes and documents out.

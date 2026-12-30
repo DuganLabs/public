@@ -17,6 +17,7 @@ export interface ProposalWorkspace {
   phone: string;
   email: string;
   logo_url: string | null;
+  greenputIcons?: boolean;
 }
 
 /**
@@ -137,6 +138,7 @@ export function renderProposalPage(
     phone: ws.phone,
     email: ws.email,
     logo_url: ws.logo_url ?? null,
+    greenputIcons: ws.greenputIcons,
     street: '',
     city: '',
     state: '',

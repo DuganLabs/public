@@ -116,6 +116,84 @@ const publish = async (id: string) => {
 };
 
 describe('workspace service releases', () => {
+  it('checks the exact current release for campaign planning without writing or returning a draft', async () => {
+    const decision = async (
+      revisionId: string,
+      eligible: boolean,
+      foreign = false,
+    ) => {
+      const changes = () =>
+        sqlite.raw.prepare('SELECT total_changes() AS n').get();
+      const before = changes();
+      const res = await call(
+        { action: 'campaign-eligibility', revisionId },
+        foreign ? { workspace: 'two', id: 'other', role: 'owner' } : {},
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Cache-Control')).toBe('private, no-store');
+      expect(await res.json()).toEqual({
+        data: { revisionId, campaignPlanningEligible: eligible },
+      });
+      expect(changes()).toEqual(before);
+    };
+    const first = await stage();
+    await decision(first, false);
+    await publish(first);
+    await decision(first, true);
+    await decision(first, false, true);
+    const next = await stage(1, {
+      name: 'Draft changes',
+      hourlyRateCents: 12000,
+    });
+    await decision(first, true);
+    await decision(next, false);
+    await publish(next);
+    await decision(first, false);
+    await decision(next, true);
+    // Even a stale current pointer must not resurrect an older release.
+    sqlite.raw.exec('SAVEPOINT stale');
+    sqlite.raw
+      .prepare('UPDATE pricing_fsms SET current_version_id=?,name=?')
+      .run(first, definition.name);
+    await decision(first, false);
+    sqlite.raw.exec('ROLLBACK TO stale; RELEASE stale');
+    expect((await call({ action: 'withdraw', revisionId: next })).status).toBe(
+      200,
+    );
+    await decision(next, false);
+    await decision(first, false);
+  });
+
+  it('denies campaign planning when approval, commercial readiness or a published snapshot changes', async () => {
+    const revisionId = await stage();
+    await publish(revisionId);
+    const command = { action: 'campaign-eligibility', revisionId };
+    expect((await call(command, { apiKey: true })).status).toBe(403);
+    expect((await call({ ...command, workspaceId: 'two' })).status).toBe(422);
+    for (const mutation of [
+      "UPDATE workspaces SET billing_status='past_due'",
+      "UPDATE workspaces SET timezone='Invalid/Zone'",
+      'UPDATE workspace_availability SET is_open=0',
+      'UPDATE workspace_service_revisions SET published_by=NULL',
+      "UPDATE workspace_service_revisions SET published_by='other'",
+      "UPDATE workspace_service_revisions SET published_at=datetime('now','+1 day')",
+      "UPDATE pricing_fsm_versions SET status='draft'",
+      "UPDATE rate_card_versions SET status='archived'",
+      "UPDATE workspace_service_revisions SET definition_json=json_set(definition_json,'$.qualification[0].question','Different question')",
+      "UPDATE rate_cards SET workspace_id='two'",
+      "UPDATE workspace_service_revisions SET definition_json=json_set(definition_json,'$.hourlyRateCents',999)",
+    ]) {
+      sqlite.raw.exec('SAVEPOINT change');
+      sqlite.raw.exec(mutation);
+      const result = await call(command);
+      expect(result.status).toBe(200);
+      expect(await result.json(), mutation).toEqual({
+        data: { revisionId, campaignPlanningEligible: false },
+      });
+      sqlite.raw.exec('ROLLBACK TO change; RELEASE change');
+    }
+  });
+
   it('keeps every managed revision and its rates out of legacy intake, including template fallback', async () => {
     sqlite.raw.exec(`
       INSERT INTO pricing_fsms (id,workspace_id,slug,vertical,name,current_version_id)

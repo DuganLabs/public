@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CommsSyncEngine, type OutboxItem } from '@greenput/shared/comms';
 import { renderPortalLoginRoute } from './portal-login.js';
 import { portalChatSocketUrl, renderPortalHomeRoute } from './portal-home.js';
 import { buildTestDeps, createFakeFetch, tick } from '../../test/helpers.js';
@@ -82,6 +83,116 @@ describe('consumer portal routes', () => {
     ).toContain('owner');
     expect(fetch).not.toHaveBeenCalled();
     expect(browser.authenticate).not.toHaveBeenCalled();
+  });
+
+  async function mountComposer() {
+    vi.spyOn(CommsSyncEngine.prototype, 'start').mockResolvedValue();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const path = new URL(String(input), window.location.origin).pathname;
+      if (path.endsWith('/me'))
+        return reply({
+          consumer: { id: 'test', firstName: 'Test', lastName: 'Customer' },
+        });
+      return reply(
+        path.endsWith('/rooms')
+          ? [
+              { id: 'one', name: 'First' },
+              { id: 'two', name: 'Second' },
+            ]
+          : [],
+      );
+    });
+    const view = renderPortalHomeRoute(
+      buildTestDeps({ fetch: createFakeFetch().fetch }),
+    );
+    dispose = view.dispose;
+    const root = view.element;
+    document.body.append(root);
+    await tick();
+    const input = root.querySelector<HTMLInputElement>(
+      '[data-testid="portal-chat-input"]',
+    );
+    const send = root.querySelector<HTMLButtonElement>(
+      '[data-testid="portal-chat-send"]',
+    );
+    if (!input || !send) throw new Error('Missing portal composer');
+    input.value = 'first draft';
+    input.dispatchEvent(new Event('input'));
+    send.click();
+    return { root, input, send };
+  }
+
+  it('keeps optimistic sends local to the portal conversation until the queue settles', async () => {
+    let finish!: (item: OutboxItem) => void;
+    const enqueue = vi
+      .spyOn(CommsSyncEngine.prototype, 'enqueueMessage')
+      .mockImplementation(
+        () =>
+          new Promise<OutboxItem>((resolve) => {
+            finish = resolve;
+          }),
+      );
+    const { root, input, send } = await mountComposer();
+    expect(send.disabled).toBe(true);
+    expect(send.textContent).toBe('Queuing…');
+    expect(send.getAttribute('aria-busy')).toBe('true');
+    expect(input.value).toBe('');
+    expect(
+      root.querySelector('[data-testid="portal-chat-msg"]')?.textContent,
+    ).toContain('first draft');
+    input.value = 'next draft';
+    input.dispatchEvent(new Event('input'));
+    send.form?.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    finish({
+      roomId: 'one',
+      clientId: 'queued',
+      eventType: 'message',
+      payload: 'first draft',
+      attempts: 0,
+      createdAt: new Date().toISOString(),
+    });
+    await tick();
+    expect(input.value).toBe('next draft');
+    expect(send.disabled).toBe(false);
+    expect(send.textContent).toBe('Send');
+    expect(send.hasAttribute('aria-busy')).toBe(false);
+    expect(
+      root.querySelector('[data-testid="portal-chat-msg"]')?.textContent,
+    ).not.toMatch(/delivered|sent/i);
+  });
+
+  it('restores a failed draft only in the original provider room', async () => {
+    let reject!: (error: Error) => void;
+    vi.spyOn(CommsSyncEngine.prototype, 'enqueueMessage').mockImplementation(
+      () =>
+        new Promise<OutboxItem>((_, fail) => {
+          reject = fail;
+        }),
+    );
+    const { root, input, send } = await mountComposer();
+    root
+      .querySelector<HTMLButtonElement>('[data-testid="portal-room-two"]')
+      ?.click();
+    expect(send.disabled).toBe(false);
+    input.value = 'other provider';
+    input.dispatchEvent(new Event('input'));
+    reject(new Error('internal detail'));
+    await tick();
+    expect(input.value).toBe('other provider');
+    const alert = root.querySelector<HTMLElement>(
+      '[data-testid="portal-error"]',
+    );
+    expect(alert?.hidden).toBe(true);
+    root
+      .querySelector<HTMLButtonElement>('[data-testid="portal-room-one"]')
+      ?.click();
+    await tick();
+    expect(input.value).toBe('first draft');
+    expect(send.disabled).toBe(false);
+    expect(alert?.textContent).toContain('queued');
+    expect(alert?.textContent).not.toContain('internal detail');
+    expect(root.querySelector('[data-testid="portal-chat-msg"]')).toBeNull();
   });
 
   async function enrollCustomer(status: number) {

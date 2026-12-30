@@ -6,6 +6,7 @@ import { inquiryFixture } from './_project-inquiry.mjs';
 import { fingerprint } from './_compiled-worker.mjs';
 import { trackDocument, observeJourney } from './_journeys.mjs';
 import { layouts } from './_portfolio-evidence.mjs';
+import { interceptRenewal } from './_renewal-navigation.mjs';
 const {chromium}=createRequire(new URL('../../../tools/audit/package.json',import.meta.url))('playwright');
 
 test('compiled inquiry and owner review retain native form access in both themes and all target widths', async t => {
@@ -48,4 +49,33 @@ test('compiled inquiry and owner review retain native form access in both themes
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.deepEqual(blocked,[]);
   });
+});
+
+test('inquiry entry and script-free receipt preserve drafted fields while appearance changes',async t=>{
+ const {x,calls}=await inquiryFixture(t),origin='https://'+x.domain;
+ const browser=await launchBrowser(chromium);t.after(()=>browser.close());
+ const context=await browser.newContext({viewport:{width:390,height:844},colorScheme:'light',hasTouch:true,offline:true,serviceWorkers:'block',javaScriptEnabled:false,bypassCSP:false});t.after(()=>context.close());
+ const page=await context.newPage(),failures=[];
+ await interceptRenewal(page,x,{owner:origin,failures},async req=>{
+  // A wholly synthetic bot-check result and network metadata are provided only by this local fixture.
+  if(req.method==='POST'){const headers=new Headers(req.headers);headers.set('cf-connecting-ip','192.0.2.7');return x.worker.fetch(new Request(req,{headers}),x.env);}
+  return x.worker.fetch(req,x.env);
+ });
+ assert.equal((await page.goto(origin+'/articles/sample')).status(),200);
+ const inquiry=page.getByRole('link',{name:/Ask a question about this project/});
+ await inquiry.focus();await Promise.all([page.waitForNavigation(),page.keyboard.press('Enter')]);assert.equal(page.url(),origin+'/inquiries/sample');
+ const email=page.getByLabel('Email address',{exact:true}),question=page.getByLabel('Your question',{exact:true}),consent=page.getByRole('checkbox');
+ await email.fill('theme-fixture@example.org');await question.fill('Only a synthetic question.');await consent.tap();
+ const nextTheme=page.locator('footer input[name="bn-appearance"][value="dark"]');
+ assert.equal(await nextTheme.count(),1);await nextTheme.check();
+ assert.equal(await nextTheme.isChecked(),true);assert.equal(await email.inputValue(),'theme-fixture@example.org');assert.equal(await question.inputValue(),'Only a synthetic question.');assert.equal(await consent.isChecked(),true);
+ // The existing fixture supplies only a mock challenge token; no remote CAPTCHA or provider is used.
+ await page.locator('form[aria-label="Project inquiry"]').evaluate(form=>{const input=document.createElement('input');input.type='hidden';input.name='cf-turnstile-response';input.value='fixture';form.append(input);});
+ const [receipt]=await Promise.all([page.waitForNavigation(),page.getByRole('button',{name:'Submit for review'}).tap()]);
+ assert.equal(receipt.status(),201);assert.equal(calls.length,1);
+ assert.equal(await page.locator('script').count(),0);
+ assert.match(await page.locator('main').innerText(),/Inquiry submitted for review|No email was sent/);
+ const back=page.getByRole('link',{name:'Back to project'});await back.focus();assert.ok(await back.evaluate(el=>el===document.activeElement&&el.getBoundingClientRect().bottom<=innerHeight));
+ await Promise.all([page.waitForNavigation(),page.keyboard.press('Enter')]);assert.equal(page.url(),origin+'/articles/sample');
+ assert.equal(x.db.prepare('SELECT count(*) AS n FROM project_inquiries').get().n,1);assert.equal(x.db.prepare('SELECT count(*) AS n FROM leads').get().n,0);assert.deepEqual(failures,[]);
 });

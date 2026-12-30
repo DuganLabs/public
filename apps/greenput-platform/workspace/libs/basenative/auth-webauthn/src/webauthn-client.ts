@@ -219,10 +219,17 @@ export function createWebAuthnClient<TUser = AuthUser>(
   }
 
   async function signIn(signal?: AbortSignal): Promise<TUser> {
-    const { data: optionsJSON } = await options.api.post<
+    const { data: request } = await options.api.post<
       OptionsEnvelope<PublicKeyCredentialRequestOptionsJSON>
     >('/api/auth/webauthn/login/options', {}, { signal });
     signal?.throwIfAborted();
+    // The login verifier requires device verification. Older options endpoints
+    // return "preferred", which can produce assertions the server must reject.
+    // Use the same requirement for the passkey button and autofill.
+    const optionsJSON: PublicKeyCredentialRequestOptionsJSON = {
+      ...request,
+      userVerification: 'required',
+    };
     const response = signal
       ? await requestAutofill(optionsJSON, signal)
       : await (await loader()).startAuthentication({ optionsJSON });

@@ -4,6 +4,10 @@ export interface Env {
   DB: D1Database;
   ENVIRONMENT: string;
 
+  // Opt-in isolated staging proof only. Both Workers must use the same
+  // reviewed workspace and database. Absent from committed deployments.
+  SELF_BOOKING_COLLECTION_WORKSPACE_ID?: string;
+
   /**
    * Absolute origin of `apps/api` (https://api.greenput.com in
    * production, https://api.greenput.site in staging). Its only reader

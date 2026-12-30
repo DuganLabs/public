@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tenantReleaseReceipt } from '../tenant-release-proof.mjs';
 const source='a'.repeat(40),sha256='b'.repeat(64);
 const artifact={sha256,uncompressedBytes:123};
@@ -20,6 +21,36 @@ test('reuse only complete exact Worker host and product receipts for this truste
     {summary:()=>{throw Error('missing receipt');}},{source:'bad'}, {run:'0'},
   ])assert.throws(()=>tenantReleaseReceipt({...base,...invalid}));
   let calls=0;assert.throws(()=>tenantReleaseReceipt({...base,readFingerprint:()=>++calls<3?artifact:{...artifact,uncompressedBytes:124}}),/changed during product/);
+});
+
+test('Chromium setup installs missing libraries only, and propagates setup failures', () => {
+  const root = new URL('../../../', import.meta.url);
+  const workflow = readFileSync(new URL('.github/workflows/ci.yml', root), 'utf8');
+  assert.ok(workflow.includes('timeout 5m bash tools/ci/prepare-chromium.sh'));
+  assert.ok(workflow.includes('run: bash tools/ci/prepare-chromium.sh'));
+  const fixture = `
+    pnpm() {
+      [[ "$1 $2 $3 $4" == "--dir tools/audit exec playwright" ]] || return 99
+      shift 4
+      echo "$*"
+      case "$*" in
+        "install-deps --dry-run chromium") return "$DRY" ;;
+        "install-deps chromium") return "$DEPS" ;;
+        "install chromium") return "$BROWSER" ;;
+        *) return 98 ;;
+      esac
+    }
+    source tools/ci/prepare-chromium.sh`;
+  const dry = 'install-deps --dry-run chromium', deps = 'install-deps chromium', browser = 'install chromium';
+  for (const [DRY, DEPS, BROWSER, expected, calls] of [
+    [0, 0, 0, 0, [dry, browser]], [1, 0, 0, 0, [dry, deps, browser]],
+    [1, 7, 0, 7, [dry, deps]], [0, 0, 8, 8, [dry, browser]],
+  ]) {
+    const result = spawnSync('bash', ['-c', fixture], { cwd: root, encoding: 'utf8',
+      env: { ...process.env, DRY, DEPS, BROWSER } });
+    assert.equal(result.status, expected, result.stderr);
+    assert.deepEqual(result.stdout.trim().split(/\r?\n/), calls);
+  }
 });
 
 test('production selection gates archive and manual release, leaves public stage and T4BS independent',()=>{

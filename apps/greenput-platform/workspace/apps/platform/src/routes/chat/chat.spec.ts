@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CommsSyncEngine, type OutboxItem } from '@greenput/shared/comms';
 import {
   VIDEO_UNAVAILABLE_MESSAGE,
   chatSocketUrl,
@@ -40,6 +41,10 @@ describe('renderChatRoute', () => {
   let originalWs: typeof WebSocket | undefined;
 
   beforeEach(() => {
+    // Comms sync uses global fetch independently of the injected API client.
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      jsonResponse({ data: { events: [], latestSeq: 0 } }),
+    );
     originalWs = (globalThis as { WebSocket?: typeof WebSocket }).WebSocket;
     (globalThis as { WebSocket: unknown }).WebSocket = MockWebSocket;
     MockWebSocket.instances = [];
@@ -48,6 +53,7 @@ describe('renderChatRoute', () => {
   afterEach(() => {
     dispose?.();
     dispose = null;
+    vi.restoreAllMocks();
     document.body.innerHTML = '';
     if (originalWs)
       (globalThis as { WebSocket: unknown }).WebSocket = originalWs;
@@ -214,6 +220,61 @@ describe('renderChatRoute', () => {
     expect(msgs).toHaveLength(1);
     expect(msgs[0]?.textContent).toMatch(/hello team/);
   });
+
+  it.each(['', 'second draft'])(
+    'guards a pending send and preserves the next draft (%s) on failure',
+    async (next) => {
+      vi.spyOn(CommsSyncEngine.prototype, 'start').mockResolvedValue();
+      let reject!: (error: Error) => void;
+      const enqueue = vi
+        .spyOn(CommsSyncEngine.prototype, 'enqueueMessage')
+        .mockImplementation(
+          () =>
+            new Promise<OutboxItem>((_, fail) => {
+              reject = fail;
+            }),
+        );
+      const view = renderChatRoute(
+        buildTestDeps({ fetch: createFakeFetch().fetch }),
+        { id: 'room-abc' },
+      );
+      dispose = view.dispose;
+      document.body.append(view.element);
+      const input = view.element.querySelector<HTMLInputElement>(
+        '[data-testid="chat-input"]',
+      );
+      const send = view.element.querySelector<HTMLButtonElement>(
+        '[data-testid="chat-send"]',
+      );
+      if (!input || !send) throw new Error('Missing chat composer');
+      input.value = 'first draft';
+      input.dispatchEvent(new Event('input'));
+      send.click();
+      expect(send.disabled).toBe(true);
+      expect(send.textContent).toBe('Queuing…');
+      expect(send.getAttribute('aria-busy')).toBe('true');
+      expect(input.value).toBe('');
+      input.value = next;
+      input.dispatchEvent(new Event('input'));
+      send.form?.dispatchEvent(new Event('submit', { cancelable: true }));
+      expect(enqueue).toHaveBeenCalledTimes(1);
+      await tick();
+      expect(
+        view.element.querySelector('[data-bn-chat-msg]')?.textContent,
+      ).toContain('first draft');
+      reject(new Error('internal detail'));
+      await tick();
+      expect(input.value).toBe(next || 'first draft');
+      expect(send.disabled).toBe(false);
+      expect(send.textContent).toBe('Send');
+      expect(send.hasAttribute('aria-busy')).toBe(false);
+      expect(view.element.querySelector('[data-bn-chat-msg]')).toBeNull();
+      const alert = view.element.querySelector('[data-testid="chat-error"]');
+      expect(alert?.textContent).toContain('queued');
+      expect(alert?.textContent).not.toContain('internal detail');
+      if (next) expect(alert?.textContent).toContain('first draft');
+    },
+  );
 
   it('renders typing indicator when ws sends typing event', async () => {
     const fake = createFakeFetch();

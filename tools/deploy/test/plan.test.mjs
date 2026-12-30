@@ -1,10 +1,11 @@
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fingerprint, normalizeJs } from '../fingerprint.mjs';
-import { plan, automaticPlan, forceReason, keyPrefix, cacheKey, fpFromKey, makeLookup } from '../plan.mjs';
+import { plan, reviewPlan, automaticPlan, forceReason, keyPrefix, cacheKey, fpFromKey, makeLookup } from '../plan.mjs';
 
 function repo() {
   const root = mkdtempSync(join(tmpdir(), 'plan-'));
@@ -189,6 +190,12 @@ test('draft Pages review keeps compiled checks and defers Cloudflare and Nx Clou
   const pages = verify.split('      - name: Check compiled T4BS operations and play\n')[1].split('\n      - ')[0];
   assert.equal(pages.match(/^        if: (.+)$/m)?.[1], "contains(fromJSON(steps.affected.outputs.deploy_apps), 't4bs-game')");
   assert.ok(pages.includes('pnpm exec nx run t4bs-game:verify-pages'));
+  const retained = verify.split('      - id: game_companion\n')[1].split('\n      - ')[0];
+  assert.match(retained, /github\.event_name == 'push'.*github\.run_attempt == 1.*== '\["t4bs-game"\]'/);
+  assert.match(retained, /git diff --name-only HEAD\^ HEAD/);
+  assert.ok(retained.includes('python3 -B tools/deploy/stage_pair.py --review-worker'));
+  assert.match(pages, /BUILD_COMPANION: .*steps\.game_companion\.outputs\.retained != 'true'/);
+  assert.match(verify, /id: public_stage_candidate\s+if: steps\.game_companion\.outputs\.retained != 'true'/);
 });
 
 test('game-only Pages review never enters a generic deployment or masks the real selection', async t => {
@@ -230,6 +237,38 @@ test('game-only Pages review never enters a generic deployment or masks the real
     { lookup: (_, app) => app === game ? FP('a') : FP('c') }]) {
     assert.deepEqual(await select(options), { staging_apps: [worker], production_apps: [worker] });
   }
+});
+
+test('a verified game dependency joins only the held Pages review', async t => {
+  const r = repo();
+  t.after(r.done);
+  const game = 't4bs-game', worker = 'tenant-site-worker';
+  r.app(game, { stages: { staging: { blocked: 'shared database' }, production: {} } });
+  r.app(worker);
+  const options = { root: r.root, apps: [game], lookup: async () => null, fp: () => FP('a') };
+  const select = (overrides = {}, event = 'push') => reviewPlan({ ...options, ...overrides }, event);
+  // No cache or stale module on disk can establish that the joint test ran.
+  await assert.rejects(select(), /check\.json/);
+  const receipt = 'dist/audit/t4bs-operator/compiled/check.json';
+  const tenant = createHash('sha256').update('export default {}').digest('hex');
+  r.w(receipt, JSON.stringify({ status: 'incomplete', tenant }));
+  await assert.rejects(select(), /compiled game/);
+  r.w(receipt, JSON.stringify({ status: 'passed', tenant }));
+  await assert.rejects(select({ fp: app => app === worker ? null : FP('a') }), /fingerprint/);
+  const result = await select();
+  assert.deepEqual(automaticPlan(result, null, 'push'), {
+    staging_apps: [], production_apps: [],
+    review: { staging_apps: [worker], production_apps: [worker, game], scope: 'reconcile' },
+  });
+  for (const keys of Object.values(result.keys)) assert.ok(!(worker in keys));
+  const known = await select({ lookup: (_, app) => app === worker ? FP('a') : FP('b') });
+  assert.equal(automaticPlan(known, null, 'push').review.scope, 'game-only');
+  r.w('dist/apps/' + worker + '/index.js', 'different');
+  await assert.rejects(select(), /compiled game/);
+  for (const raw of [
+    await select({ lookup: () => FP('a') }), await select({ force: 'override' }),
+    await select({}, 'workflow_dispatch'), await select({ apps: [game, 'other'] }),
+  ]) assert.ok(!raw.rows.some(row => row.app === worker));
 });
 
 test('Pages history requires the full main key and run attempt for both projects', async t => {

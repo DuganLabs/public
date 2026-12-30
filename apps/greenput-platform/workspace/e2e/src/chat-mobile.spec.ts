@@ -87,6 +87,10 @@ async function geometry(page: Page) {
     const stream = rect('[data-bn-chat-messages]');
     const field = rect('[data-testid="chat-input"]');
     const send = rect('[data-testid="chat-send"]');
+    const sidebar = rect('[data-bn-chat-side]');
+    const participants = rect('[data-bn-participants]');
+    const callPreview = rect('[data-bn-call-area]');
+    const startCall = rect('[data-testid="chat-start-call"]');
     const channel = (x: number) => {
       x /= 255;
       return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
@@ -121,6 +125,14 @@ async function geometry(page: Page) {
         field.right <= send.left + 1 &&
         send.right <= innerWidth + 1,
       streamFits: stream.height >= 0 && stream.bottom <= composer.top + 1,
+      idleCallFits:
+        callPreview.height === 0 &&
+        (sidebar.height === 0
+          ? startCall.height === 0
+          : startCall.height >= 44 &&
+            startCall.height <= send.height * 2 &&
+            startCall.top >= participants.bottom - 1 &&
+            startCall.bottom <= sidebar.bottom + 1),
       contrast: Math.min(
         contrast('[data-bn-status-pill]'),
         contrast('[data-bn-transport-pill]'),
@@ -161,6 +173,7 @@ for (const width of [320, 390, 768, 1440])
         composerClear: true,
         buttonsFit: true,
         streamFits: true,
+        idleCallFits: true,
       });
       expect(before.contrast).toBeGreaterThanOrEqual(4.5);
       await page.getByTestId('chat-input').fill('Synthetic queued message');
@@ -178,6 +191,7 @@ for (const width of [320, 390, 768, 1440])
         composerClear: true,
         buttonsFit: true,
         streamFits: true,
+        idleCallFits: true,
       });
       expect(after.contrast).toBeGreaterThanOrEqual(4.5);
       expect(Math.abs(after.header - before.header)).toBeLessThanOrEqual(1);
@@ -213,6 +227,7 @@ for (const width of [320, 390, 768, 1440])
         noOverflow: true,
         buttonsFit: true,
         streamFits: true,
+        idleCallFits: true,
       });
       console.log(
         `${width} ${colorScheme}: minimum status contrast ${Math.min(before.contrast, after.contrast).toFixed(2)}:1; stable header ${before.header}px`,

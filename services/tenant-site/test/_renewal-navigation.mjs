@@ -7,7 +7,7 @@ export async function interceptRenewal(page,site,{owner,failures},handle){
   session.on('Fetch.requestPaused',async({requestId,request,resourceType})=>{
     let icon=false;
     try{
-      const url=new URL(request.url);assert.equal(url.origin,owner,'unexpected host');
+      const url=new URL(request.url);assert.ok((Array.isArray(owner)?owner:[owner]).includes(url.origin),'unexpected host');
       const req=new Request(url,{headers:new Headers(request.headers),method:request.method,body:request.postData});
       let response;
       if(req.method==='GET'&&!url.search&&/^\/favicon(?:\.ico|\.svg|-(?:light|dark)\.png)$/.test(url.pathname)){

@@ -61,7 +61,8 @@ import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, delegate, el, on, type Cleanup } from '../../lib/dom.js';
 import { statusBadge } from '../shared/badge.js';
-import { field as formField } from '../shared/field.js';
+import { field as formField, focusField } from '../shared/field.js';
+import { bindPendingButton } from '../shared/pending.js';
 import {
   actionButton,
   fill,
@@ -439,6 +440,10 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
       panelSlot.setAttribute('aria-labelledby', 'settings-tab-' + id);
     }
   }
+  function focusSection() {
+    if (compact.matches) focusField(picker);
+    else buttons.find((button) => button.tabIndex === 0)?.focus();
+  }
   function syncNavigation() {
     const focused =
       pickerHost.contains(document.activeElement) ||
@@ -446,11 +451,7 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
     if (compact.matches) tabList.replaceWith(pickerHost);
     else pickerHost.replaceWith(tabList);
     markActive(tab());
-    if (focused)
-      (compact.matches
-        ? picker
-        : buttons.find((b) => b.tabIndex === 0)
-      )?.focus();
+    if (focused) focusSection();
   }
   syncNavigation();
   cleanups.push(on(compact, 'change', syncNavigation));
@@ -465,7 +466,11 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
     clear(panelSlot);
     const tabFns: Record<TabId, () => { node: Node; dispose?: Cleanup }> = {
       workspace: () => renderWorkspacePanel(deps),
-      services: () => renderServiceProfile(deps),
+      services: () =>
+        renderServiceProfile(deps, () => {
+          tab.set('availability');
+          focusSection();
+        }),
       availability: () => renderAvailabilityPanel(deps),
       notifications: () => renderNotificationsPanel(deps),
       team: () => renderTeamPanel(deps),
@@ -629,12 +634,8 @@ function renderWorkspacePanel(deps: PlatformDeps): {
     },
     'Save changes',
   );
-  cleanups.push(
-    effect(() => {
-      saveBtn.disabled = saving();
-      saveBtn.textContent = saving() ? 'Saving…' : 'Save changes';
-    }).dispose,
-  );
+  const showSaving = bindPendingButton(saveBtn, 'Saving…');
+  cleanups.push(effect(() => showSaving(saving())).dispose);
 
   const savedNode = el(
     'span',
@@ -675,6 +676,7 @@ function renderWorkspacePanel(deps: PlatformDeps): {
   cleanups.push(
     on(formEl, 'submit', async (event) => {
       event.preventDefault();
+      if (saving.peek()) return;
       saving.set(true);
       saved.set(false);
       error.set(null);
@@ -1227,11 +1229,9 @@ function renderAvailabilityPanel(deps: PlatformDeps): {
     role: 'alert',
     hidden: true,
   });
+  const showSaving = bindPendingButton(saveBtn, 'Saving…');
   cleanups.push(
-    effect(() => {
-      saveBtn.disabled = saving();
-      saveBtn.textContent = saving() ? 'Saving…' : 'Save hours';
-    }).dispose,
+    effect(() => showSaving(saving())).dispose,
     effect(() => {
       if (saved()) savedNode.removeAttribute('hidden');
       else savedNode.setAttribute('hidden', '');
@@ -1296,6 +1296,7 @@ function renderAvailabilityPanel(deps: PlatformDeps): {
   cleanups.push(
     on(formEl, 'submit', async (event) => {
       event.preventDefault();
+      if (saving.peek()) return;
       saving.set(true);
       saved.set(false);
       error.set(null);
@@ -1367,6 +1368,12 @@ function renderNotificationsPanel(deps: PlatformDeps): {
   );
 
   const grid = el('div', { 'data-bn-notification-grid': '' });
+  const feedback = el('output', {
+    role: 'status',
+    'data-bn-save-feedback': '',
+  });
+  const errors = el('div', { role: 'alert' });
+  let pending = 0;
   const status = el('p', {
     'data-bn-loading': '',
     role: 'status',
@@ -1392,6 +1399,7 @@ function renderNotificationsPanel(deps: PlatformDeps): {
       status.setAttribute('hidden', '');
 
       clear(grid);
+      clear(errors);
       grid.append(
         el('span', { 'data-bn-header': '' }, 'Event'),
         el('span', { 'data-bn-header': '' }, 'Email'),
@@ -1417,10 +1425,36 @@ function renderNotificationsPanel(deps: PlatformDeps): {
           );
           checkbox.checked = enabled;
           checkbox.setAttribute('aria-checked', enabled ? 'true' : 'false');
-          checkbox.addEventListener('change', () => {
-            void deps.notifications.update([
-              { eventType: event.type, channel, enabled: checkbox.checked },
-            ]);
+          let saved = enabled;
+          const failure = el('p', { 'data-bn-error': '', hidden: true });
+          errors.append(failure);
+          checkbox.addEventListener('change', async () => {
+            if (checkbox.disabled) return;
+            const next = checkbox.checked;
+            checkbox.disabled = true;
+            checkbox.setAttribute('aria-busy', 'true');
+            failure.hidden = true;
+            pending++;
+            feedback.textContent = 'Saving preferences…';
+            try {
+              await deps.notifications.update([
+                { eventType: event.type, channel, enabled: next },
+              ]);
+              saved = next;
+            } catch {
+              failure.textContent = `Could not save ${event.label} via ${channel}. Try again.`;
+              failure.hidden = false;
+            } finally {
+              checkbox.checked = saved;
+              checkbox.setAttribute('aria-checked', String(saved));
+              checkbox.disabled = false;
+              checkbox.removeAttribute('aria-busy');
+              pending--;
+              if (!pending)
+                feedback.textContent = errors.querySelector('p:not([hidden])')
+                  ? ''
+                  : 'Saved';
+            }
           });
           grid.append(
             el(
@@ -1445,7 +1479,9 @@ function renderNotificationsPanel(deps: PlatformDeps): {
       'Choose which events ping you on which channels.',
     ),
     status,
+    feedback,
     grid,
+    errors,
   );
 
   return {

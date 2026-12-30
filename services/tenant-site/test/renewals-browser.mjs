@@ -21,8 +21,11 @@ async function checkFocus(page, suffix, heading, history, field, screenshot) {
   // visible below the desktop header before the next keyboard action.
   const visibleTop = () => heading.evaluate(el => {
     const box = el.getBoundingClientRect();
-    const edge = Math.max(0, document.querySelector('header').getBoundingClientRect().bottom);
-    return box.top >= edge && box.bottom <= innerHeight ? box.top : null;
+    const header = document.querySelector('header');
+    const edge = Math.max(0, header.getBoundingClientRect().bottom);
+    // A focus outline must clear sticky chrome even when font metrics vary.
+    const gap = edge > 0 && innerWidth > 1024 && innerHeight > 480 && getComputedStyle(header).position === 'sticky' ? 8 : 0;
+    return box.top >= edge + gap && box.bottom <= innerHeight ? box.top : null;
   });
   let top = await visibleTop();
   for (let i = 0; i < 80; i++) {
@@ -31,8 +34,16 @@ async function checkFocus(page, suffix, heading, history, field, screenshot) {
     if (next !== null && top === next) break;
     top = next;
   }
-  assert.notEqual(top, null);
+  assert.notEqual(top, null, 'The entire fragment heading must clear the sticky header: ' + suffix);
   assert.equal(await visibleTop(), top);
+  // Measure the rendered target and ring as well as the heading's line box.
+  const clearance = await heading.locator('span:target:focus').evaluate(target => {
+    const style = getComputedStyle(target);
+    const ring = Math.max(0, parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset));
+    const edge = Math.max(0, document.querySelector('header').getBoundingClientRect().bottom);
+    return target.getBoundingClientRect().top - ring - edge;
+  });
+  assert.ok(clearance >= 0, `Renewal focus outline obscured by ${-clearance}px`);
   if (screenshot) await page.screenshot({ path: screenshot });
   await page.keyboard.press('Tab');
   assert.ok(await history.evaluate(el => el.matches(':focus-visible')));

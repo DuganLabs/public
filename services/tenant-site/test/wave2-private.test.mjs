@@ -6,6 +6,9 @@ import { TURNSTILE_WIDGETS } from '@duganlabs/greenput/signup';
 import { memoryTenantConfigStore } from '@duganlabs/greenput';
 import { loadAllDomainConfigs } from '../../../tools/greenput/seed-all-domains.mjs';
 import { signOwnerSession, OWNER_SESSION_COOKIE } from '../../../libs/basenative/src/auth/webauthn.js';
+import leads from '../../leads/src/index.js';
+import { d1 } from '../../leads/test/_d1.mjs';
+import hipower from '../tenants/hipowerinc/content.json' with { type: 'json' };
 
 const WAVE1_KEY = '0x4AAAAAAGUwXUM0-4nsXFna';
 const WAVE2_KEY = '0x4AAAAAAGUwXnIJpHMI3vwL';
@@ -35,7 +38,156 @@ async function ownerCookie(email = OWNER_EMAIL) {
   return `${OWNER_SESSION_COOKIE}=${encodeURIComponent(token)}`;
 }
 
+// Exercise both Workers with the migrated pilot tenant and its inactive contractor.
+// Use example.com without the synthetic+ bypass so routing attempts are observable.
+function hiPowerFixture(t) {
+  const { db, DB } = d1();
+  t.after(() => db.close());
+  const network = t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(String(url), 'https://challenges.cloudflare.com/turnstile/v0/siteverify');
+    return Response.json({ success: init.body.get('secret') === 'stub-only' && init.body.get('response') === 'stub-token' });
+  });
+  const pending = [];
+  const ctx = { waitUntil: p => pending.push(p) };
+  const leadEnv = { DB, TURNSTILE_SECRETS: JSON.stringify({ [WAVE1_KEY]: 'stub-only' }), BOOKING_LINK_SECRET: 'test' };
+  const submitted = [];
+  const env = {
+    OWNER_AUTH_SECRET: OWNER_SECRET, OWNER_EMAILS: OWNER_EMAIL, TURNSTILE_SITE_KEY: WAVE1_KEY,
+    LEADS: { fetch(url, init) {
+      if (String(url) === 'https://leads.internal/lead') submitted.push(JSON.parse(init.body));
+      return leads.fetch(new Request(url, init), leadEnv, ctx);
+    } },
+  };
+  const worker = createTenantSiteWorker({
+    store: makeAllDomainStore(), enablePrivateApps: true, mailer: { send: async () => ({ success: true }) },
+  });
+  const get = (url, cookie) => worker.fetch(new Request(url, { headers: cookie ? { cookie } : {} }), env, ctx);
+  const post = (origin, cookie, fields = {}) => worker.fetch(new Request(origin + '/api/lead', {
+    method: 'POST', headers: { origin, accept: 'application/json', ...(cookie ? { cookie } : {}) },
+    body: new URLSearchParams({
+      email: 'fixture@example.com', name: 'Fixture', phone: '2025550194', service: hipower.leadForm.services[0], zip: '90001',
+      consent: 'yes', 'cf-turnstile-response': 'stub-token', source: 'ignored', host: 'ignored.example.com',
+      page: 'https://ignored.example.com/', consent_version: 'ignored', consentText: 'ignored', ...fields,
+    }),
+  }), env, ctx);
+  async function receipt(form, page) {
+    await Promise.all(pending);
+    assert.equal(network.mock.callCount(), 1);
+    assert.equal(submitted.length, 1);
+    const { hostname } = new URL(page);
+    const text = form.match(/<span class="consent-text">([\s\S]*?)<\/span>/)[1].replace(/<[^>]+>/g, '');
+    const version = form.match(/name="consent_version" value="([^"]+)"/)[1];
+    const rows = db.prepare(`SELECT l.*, e.page_url, e.domain, e.checkbox, e.turnstile AS verified, t.text
+      FROM leads l JOIN consent_events e ON e.lead_id = l.id AND e.event = 'submit'
+        AND e.source = l.source AND e.text_hash = l.consent_text_hash AND e.consent_version = l.consent_version
+      JOIN consent_texts t ON t.text_hash = e.text_hash AND t.version = e.consent_version`).all();
+    assert.equal(rows.length, 1);
+    const row = rows[0];
+    assert.deepEqual([row.host, row.domain, row.source, row.page_url], [hostname, hostname, 'hipowerinc', page]);
+    assert.deepEqual([row.checkbox, row.verified, row.consent_version, row.text], [1, 'pass', version, text]);
+    return row;
+  }
+  return { get, post, receipt, db, submitted, pending };
+}
+
 describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
+  it('HiPower owner form requires sign-in and records the original private page, service and consent', async t => {
+    const { get, post, receipt, db, submitted } = hiPowerFixture(t);
+    const origin = 'https://private.hipowerinc.com';
+    const page = origin + '/lead-form';
+    const cookie = await ownerCookie();
+    assert.equal((await get(page)).status, 302);
+    assert.equal((await post(origin)).status, 401);
+    assert.equal((await get('https://private.boxsized.com/lead-form', cookie)).status, 404);
+    const res = await get(page, cookie);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('cache-control'), /no-store/);
+    const form = (await res.text()).match(/<form id="lead"[^>]*>[\s\S]*?<\/form>/)[0];
+    assert.match(form, /action="\/api\/lead"/);
+    assert.ok(form.includes('data-sitekey="' + WAVE1_KEY + '"'));
+    for (const key of ['name', 'email', 'phone', 'service', 'zip', 'sms_consent', 'consent']) {
+      assert.ok(form.includes('name="' + key + '"'), key);
+    }
+    assert.ok(form.includes(hipower.leadForm.services[0]));
+    assert.match(form, /about my request/);
+    assert.doesNotMatch(form, /novalidate| checked\b/);
+    assert.match(form, /name="consent" value="yes" required/);
+    assert.match(form, /<fieldset[^>]*>\s*<legend>May we text you about this request\? \(Required\)<\/legend>/);
+    assert.ok(form.includes(hipower.leadForm.smsConsent.text));
+    // Private hosts preserve the owner boundary. The public policies must
+    // work independently of that session and outside the choice labels.
+    const group = form.match(/<fieldset[^>]*>[\s\S]*?<\/fieldset>/)[0];
+    assert.ok(group.includes(hipower.name));
+    for (const path of ['terms', 'privacy']) {
+      assert.ok(group.includes('href="https://' + hipower.domain + '/' + path + '" rel="noreferrer"'));
+    }
+    assert.doesNotMatch(form, /href="\/(?:terms|privacy)"/);
+    const radios = form.match(/<input[^>]*name="sms_consent"[^>]*>/g);
+    assert.equal(radios.length, 2);
+    for (const answer of ['yes', 'no']) {
+      assert.ok(radios.some(r => r.includes('id="sms_consent_' + answer + '" type="radio" name="sms_consent" value="' + answer + '" required')));
+      assert.ok(form.includes('<label for="sms_consent_' + answer + '">'));
+    }
+    for (const [fields, error] of [
+      [{ consent: '', sms_consent: 'yes' }, 'consent'], [{ service: 'not-listed', sms_consent: 'no' }, 'service'],
+      [{ zip: 'bad', sms_consent: 'no' }, 'zip'], [{}, 'sms_consent'], [{ sms_consent: '' }, 'sms_consent'],
+      [{ sms_consent: 'on' }, 'sms_consent'], [{ sms_consent: 'no,yes' }, 'sms_consent'],
+    ]) {
+      const result = await post(origin, cookie, fields);
+      assert.equal(result.status, 400);
+      assert.equal((await result.json()).error, error);
+    }
+    assert.equal(submitted.length, 0);
+    for (const table of ['leads', 'lead_events', 'consent_events'])
+      assert.equal(db.prepare('SELECT count(*) AS n FROM ' + table).get().n, 0);
+    assert.equal((await post(origin, cookie, { sms_consent: 'no', sms_consent_version: 'ignored' })).status, 200);
+    const row = await receipt(form, page);
+    assert.equal(row.sms_consent_version, null);
+    assert.equal(row.sms_consent_at, null);
+    assert.equal(submitted[0].smsConsent, undefined);
+    assert.deepEqual([row.phone, row.zip, row.service, row.sms_consent, row.status],
+      ['+12025550194', '90001', hipower.leadForm.services[0], 0, 'confirmed']);
+    assert.deepEqual(db.prepare('SELECT type FROM lead_events WHERE lead_id = ? ORDER BY id').all(row.id).map(e => e.type),
+      ['created', 'unrouted']);
+  });
+
+  it('HiPower affirmative SMS choice uses the displayed version and the same email consent proof', async t => {
+    const { get, post, receipt, submitted } = hiPowerFixture(t);
+    const origin = 'https://private.hipowerinc.com';
+    const page = origin + '/lead-form';
+    const cookie = await ownerCookie();
+    const form = (await (await get(page, cookie)).text()).match(/<form id="lead"[^>]*>[\s\S]*?<\/form>/)[0];
+    const response = await post(origin, cookie, { sms_consent: 'yes', sms_consent_version: 'ignored' });
+    assert.equal(response.status, 200);
+    const row = await receipt(form, page);
+    assert.equal(submitted[0].smsConsent, true);
+    assert.equal(row.sms_consent, 1);
+    assert.equal(row.sms_consent_version, hipower.leadForm.smsConsent.version);
+    assert.ok(row.sms_consent_at);
+  });
+
+  it('HiPower apex ignores posted pilot fields and cannot trigger contractor routing', async t => {
+    const { get, post, receipt, db, submitted, pending } = hiPowerFixture(t);
+    const origin = 'https://hipowerinc.com';
+    assert.equal((await get(origin + '/lead-form')).status, 404);
+    const form = (await (await get(origin + '/')).text()).match(/<form id="lead"[^>]*>[\s\S]*?<\/form>/)[0];
+    assert.doesNotMatch(form, /name="(?:name|phone|service|zip|sms_consent)"/);
+    assert.match(form, /news and updates/);
+    const res = await post(origin, null, {
+      consent: '1', sms_consent: 'yes', host: 'private.hipowerinc.com', page: 'https://private.hipowerinc.com/lead-form',
+    });
+    assert.equal(res.status, 200);
+    const row = await receipt(form, origin + '/');
+    assert.ok(submitted[0].doi);
+    for (const key of ['phone', 'service', 'zip', 'smsConsent']) assert.ok(!(key in submitted[0]), key);
+    assert.deepEqual([row.name, row.phone, row.service, row.zip, row.sms_consent, row.tenant_id, row.status],
+      [null, null, null, null, 0, null, 'pending']);
+    assert.equal(pending.length, 0);
+    for (const table of ['lead_events', 'bookings', 'usage_ledger']) {
+      assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ' + table).get().n, 0, table);
+    }
+  });
+
   it('renders the page theme and late consent and verification controls as one sprite on every apex', async t => {
     const external = t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected network request'));
     const worker = createTenantSiteWorker({ store: makeAllDomainStore(), enablePrivateApps: true });
@@ -66,7 +218,7 @@ describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
     assert.equal(external.mock.callCount(), 0);
   });
 
-  it('limits persistent appearance and local type to owner views at each registered mount', async t => {
+  it('checks lead links, persistent appearance and local type at each owner mount', async t => {
     const external = t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected network request'));
     const worker = createTenantSiteWorker({ store: makeAllDomainStore(), enablePrivateApps: true });
     const cookie = await ownerCookie();
@@ -85,6 +237,10 @@ describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
         const res = await get(suffix, 'GET', { cookie });
         assert.equal(res.status, 200, domain + suffix);
         const html = await res.text();
+        if (!suffix) {
+          assert.ok(html.includes(`href="${mount}/leads"`), domain);
+          assert.equal(html.includes(`href="${mount}/lead-form"`), slug === 'hipowerinc', domain);
+        }
         const nonce = html.match(/<script data-bn="appearance" nonce="([^"]+)">/)[1];
         const csp = res.headers.get('content-security-policy');
         assert.equal(csp.match(/script-src [^;]+/)[0], "script-src 'nonce-" + nonce + "'");
@@ -112,6 +268,31 @@ describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
       assert.doesNotMatch(login.headers.get('content-security-policy') ?? '', /font-src/);
     }
     assert.equal(external.mock.callCount(), 0);
+  });
+
+  it('forwards private GreenPut contact requests only after owner sign-in (F22)', async t => {
+    t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected network request'));
+    const worker = createTenantSiteWorker({ store: makeAllDomainStore(), enablePrivateApps: true });
+    const cookie = await ownerCookie();
+    const forwarded = [];
+    const env = {
+      OWNER_AUTH_SECRET: OWNER_SECRET, OWNER_EMAILS: OWNER_EMAIL,
+      UPSTREAM_GREENPUT: { fetch: async request => {
+        forwarded.push([request.method, new URL(request.url).pathname]);
+        return new Response(null, { status: 204 });
+      } },
+    };
+    const contact = 'https://private.greenput.com/contact';
+    const anonymous = await worker.fetch(new Request(contact), env);
+    assert.equal(anonymous.status, 302);
+    assert.equal(anonymous.headers.get('location'), '/login');
+    assert.equal((await worker.fetch(new Request(contact, { method: 'POST' }), env)).status, 403);
+    assert.deepEqual(forwarded, []);
+    for (const method of ['GET', 'POST']) {
+      const res = await worker.fetch(new Request(contact, { method, headers: { cookie } }), env);
+      assert.equal(res.status, 204);
+    }
+    assert.deepEqual(forwarded, [['GET', '/contact'], ['POST', '/contact']]);
   });
 
   it('resolveTurnstileSiteKey picks the right production widget per domain', () => {
