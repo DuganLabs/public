@@ -891,6 +891,7 @@ export function renderPortalHomeRoute(
       const meRes = await fetch(`${apiBase}/api/portal/me`, {
         credentials: 'include',
       });
+      if (disposed) return;
       if (meRes.status === 401) {
         await deps.router.navigate('/portal/login', { replace: true });
         return;
@@ -906,6 +907,7 @@ export function renderPortalHomeRoute(
         };
       };
 
+      if (disposed) return;
       const me: PortalIdentity = meBody.data.consumer
         ? { ...meBody.data.consumer, isGlobal: true }
         : { ...meBody.data.customer!, isGlobal: false };
@@ -1015,6 +1017,7 @@ export function renderPortalHomeRoute(
   return {
     element: root,
     dispose: () => {
+      disposed = true;
       engine?.dispose();
       engine = null;
       for (const fn of cleanups) fn();

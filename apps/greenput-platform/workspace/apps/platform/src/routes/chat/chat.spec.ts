@@ -98,7 +98,7 @@ describe('renderChatRoute', () => {
     const pc = {
       createDataChannel: () => channel,
       createOffer: async () => ({ sdp: 'fixture-offer' }),
-      setLocalDescription: async () => {},
+      setLocalDescription: async () => undefined,
       close: vi.fn(),
     };
     const provisional = vi.fn();
