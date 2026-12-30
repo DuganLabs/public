@@ -2,7 +2,7 @@
 
 Templates are HTML. State is `signal`, `computed`, and `effect`. Server HTML comes from `render()`. The browser attaches behavior with `hydrate()`. There is no JSX, no build step, and no `eval` or `new Function`.
 
-Read this file before writing UI. The long index is `llms.txt`. The honest scorecard of what BaseNative is bad at is `/ai`.
+For the full API index, see `/llms.txt`. The `/ai` page lists known limitations.
 
 ## Install
 
@@ -12,15 +12,15 @@ Read this file before writing UI. The long index is `llms.txt`. The honest score
 npm install @basenative/runtime @basenative/server
 ```
 
-One HTML file, no install, no bundler. StackBlitz and WebContainers can open this file alone:
+For a single HTML file, import the current 3.x runtime from jsDelivr. Pin an exact patch version for a reproducible build.
 
 ```html
 <script type="module">
-  import { signal, computed, hydrate } from 'https://cdn.jsdelivr.net/npm/@basenative/runtime@2/+esm';
+  import { signal, computed, hydrate } from 'https://cdn.jsdelivr.net/npm/@basenative/runtime@3/+esm';
 </script>
 ```
 
-A full copy-paste page is `examples/cdn/index.html`.
+Try the [complete counter example](https://github.com/DuganLabs/public/blob/main/apps/basenative-framework/workspace/examples/cdn/index.html).
 
 ## Counter
 

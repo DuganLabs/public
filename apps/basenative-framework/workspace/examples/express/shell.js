@@ -7,7 +7,7 @@
  * lower-frequency destinations stay reachable through More.
  */
 import { renderTrinity } from './trinity.js';
-import { getAppNavItems } from './site-data.js';
+import { getAppNavItems, REPO_URL } from './site-data.js';
 
 const GROUPS = [
   { label: 'Start', hrefs: ['/', '/compare', '/components', '/docs'] },
@@ -25,8 +25,7 @@ const toItem = (item) => ({
 });
 
 /** The shell's two chrome pieces; page.js composes them via app-shell. */
-export const REPO_URL =
-  'https://github.com/DuganLabs/public/tree/main/apps/basenative-framework/workspace';
+export { REPO_URL };
 
 const BRAND_MARK =
   '<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false">' +

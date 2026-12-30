@@ -26,7 +26,7 @@ npm install @basenative/runtime @basenative/components
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-brightgreen)](https://nodejs.org)
-[![Tests](https://github.com/DuganLabs/basenative/actions/workflows/ci.yml/badge.svg)](https://github.com/DuganLabs/basenative/actions/workflows/ci.yml)
+[![Tests](https://github.com/DuganLabs/public/actions/workflows/basenative.yml/badge.svg)](https://github.com/DuganLabs/public/actions/workflows/basenative.yml)
 
 ---
 

@@ -469,21 +469,25 @@ export const siteRoutes = [
   },
   {
     path: '/docs',
-    pageSearch: { label: 'Search the docs', placeholder: 'Search the API and tokens', items: 'main [data-bn-nav] > :not(h2, header)' },
+    pageSearch: { label: 'Search the docs', placeholder: 'Search docs', items: 'main [data-bn-nav] > :not(h2, header)' },
     view: 'docs.html',
     title: 'API Docs',
     description:
-      'API reference for the @basenative/runtime primitives (signal, computed, effect, hydrate), the template directives and @basenative/server render(), with links to the generated docs/api reference for router, forms, components and every other package.',
+      'Try form controls, then explore reactive HTML with @basenative/runtime and server rendering with @basenative/server. Includes examples and design tokens.',
     activePage: 'docs',
     // The design system's token reference renders as this page's Design
     // tokens section — same parser (design-system-data.js), same tables.
     ctx: () => ({ ...getDocsPageContext(), ...getDesignSystemContext() }),
     hero: (site, ctx) => ({
-      eyebrow: 'Docs',
+      eyebrow: `Runtime v${ctx.runtimeVersion}`,
       title: 'API reference',
       ledeHtml:
-        '<p>Everything you need to build with BaseNative: the signal runtime, the template directives, server rendering and the design tokens behind every component.</p>' +
-        `<p>Install the current release (<code>${ctx.runtimeVersion}</code>) from npm with <code>npm install @basenative/runtime</code>, or scaffold a project with <code>npx -p @basenative/cli bn create my-app</code>.</p>`,
+        '<p>Try the form controls below, then use signals to keep your HTML in sync.</p>' +
+        '<p><code>npm install @basenative/runtime</code></p>',
+      actions: [
+        { label: 'Open Playground', href: '/playground' },
+        { label: 'Browse components', href: '/components' },
+      ],
     }),
   },
   {

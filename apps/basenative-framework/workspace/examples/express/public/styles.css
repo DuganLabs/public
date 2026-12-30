@@ -4223,12 +4223,14 @@
   }
 
   /* ── The app nav in the site's language ───────────────────────────── */
-  /* The bar's current destination is the tint, at tab-bar weight; the
-   rail's brand is the headline; the rail foot's action is a tinted
-   button like any other secondary action. The More sheet floats over
-   busy content, so it takes the thick glass — the bar keeps the
-   regular material a tab bar uses. The tokens are re-pointed on the
-   sheet element; the component reads its local values. */
+  /* Keep scrolling text from showing through short labels, even in
+     browsers that render the bar without backdrop blur. */
+  body > nav[data-variant='app-bar'] {
+    --material-regular-tint: var(--color-background-2);
+    @supports (color: color-mix(in srgb, black, white)) {
+      --material-regular-tint: color-mix(in srgb, var(--color-background-2) 72%, var(--material-thick-tint));
+    }
+  }
   [data-bn='app-nav-sheet'] {
     --site-material-bg: var(--material-thick-tint);
     --site-material-shadow: var(--material-thick-highlight), var(--material-thick-shadow);

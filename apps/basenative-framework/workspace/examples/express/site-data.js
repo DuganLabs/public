@@ -8,6 +8,9 @@ import { computeCompareStats } from '../../scripts/compare-stats.js';
 import { getCompareTables } from './compare-tables.js';
 import { renderHomeGallery } from './home-gallery.js';
 
+export const REPO_URL =
+  'https://github.com/DuganLabs/public/tree/main/apps/basenative-framework/workspace';
+const sourceUrl = REPO_URL.replace('/tree/', '/blob/');
 const siteDir = dirname(fileURLToPath(import.meta.url));
 
 function pkgVersion(name) {
@@ -118,27 +121,29 @@ export function getDocsPageContext() {
   const apiRefs = [
     {
       label: '@basenative/runtime — signal, computed, effect, batch, hydrate, directives, devtools',
-      href: 'https://github.com/DuganLabs/BaseNative/blob/main/docs/api/runtime.md',
+      href: sourceUrl + '/docs/api/runtime.md',
     },
     {
       label: '@basenative/server — render, renderToStream, renderToReadableStream, @defer',
-      href: 'https://github.com/DuganLabs/BaseNative/blob/main/docs/api/server.md',
+      href: sourceUrl + '/docs/api/server.md',
     },
     {
       label: '@basenative/router — path patterns, resolveRoute, navigation guards',
-      href: 'https://github.com/DuganLabs/BaseNative/blob/main/docs/api/router.md',
+      href: sourceUrl + '/docs/api/router.md',
     },
     {
       label: '@basenative/forms — createForm, createField, validators',
-      href: 'https://github.com/DuganLabs/BaseNative/blob/main/docs/api/forms.md',
+      href: sourceUrl + '/docs/api/forms.md',
     },
     {
       label: '@basenative/components — every render* helper; see them live on /components',
-      href: 'https://github.com/DuganLabs/BaseNative/blob/main/docs/api/components.md',
+      href: sourceUrl + '/docs/api/components.md',
     },
   ];
   return {
     runtimeVersion,
+    sourceUrl,
+    repoUrl: REPO_URL,
     // Assembled from hand-authored data by the catalog's own renderer —
     // the same raw() trust assertion the other assembled contexts make.
     apiRefs: raw(
@@ -279,7 +284,7 @@ export function getHomePageContext() {
       {
         title: 'Open source.',
         detail:
-          'Apache-2.0 and published on npm. Theme it with tokens, fork it, ship it. <a href="https://github.com/DuganLabs/BaseNative">Source on GitHub</a>.',
+          'Published on npm under Apache-2.0. <a href="' + REPO_URL + '">Source on GitHub</a>.',
       },
       {
         title: 'Web standards.',
@@ -472,6 +477,7 @@ export function getComparePageContext() {
   }));
 
   return {
+    sourceUrl,
     stats: stats(),
     ...getCompareTables(stats()),
     counterTabs: raw(
