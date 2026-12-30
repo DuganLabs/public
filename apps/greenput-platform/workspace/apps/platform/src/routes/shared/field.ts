@@ -28,8 +28,10 @@ export function field(
 /** Focus an enhanced BaseNative field's interactive face, or its native fallback. */
 export function focusField(input: HTMLElement | undefined): void {
   if (!input) return;
-  const trigger = input.hasAttribute('data-bn-picker-control') && input.parentElement?.querySelector<HTMLElement>(
-    ':scope > button[data-bn-picker-trigger]',
-  );
+  const trigger =
+    input.hasAttribute('data-bn-picker-control') &&
+    input.parentElement?.querySelector<HTMLElement>(
+      ':scope > button[data-bn-picker-trigger]',
+    );
   (trigger || input).focus();
 }
