@@ -33,7 +33,10 @@ const action = (label: string, run: () => void, name = label) => {
   return button;
 };
 
-export function renderServiceProfile(deps: PlatformDeps) {
+export function renderServiceProfile(
+  deps: PlatformDeps,
+  openAvailability?: () => void,
+) {
   adoptSheet(sheet);
   const root = el('div', {
     'data-bn-editor': '',
@@ -161,6 +164,21 @@ export function renderServiceProfile(deps: PlatformDeps) {
       { href: '/settings?tab=availability' },
       'Review availability',
     );
+    availability.addEventListener('click', (event) => {
+      if (
+        !openAvailability ||
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      openAvailability();
+    });
     const hours = el(
       'p',
       { 'data-bn-secondary': '', role: 'status' },

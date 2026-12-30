@@ -291,6 +291,22 @@ describe('Services in Settings', () => {
     }
   });
 
+  it('opens Availability from Services and focuses the selected tab', async () => {
+    await mount('owner', both);
+    const availability = document.querySelector<HTMLAnchorElement>(
+      'a[href="/settings?tab=availability"]',
+    );
+    if (!availability) throw Error('Missing availability shortcut');
+    availability.click();
+    await tick();
+    const tab = button('settings-tab-availability');
+    expect(tab.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tab);
+    expect(
+      document.querySelector('[data-testid="service-revisions"]'),
+    ).toBeNull();
+  });
+
   it('moves review focus to a safe control without adding a tab stop to the heading', async () => {
     const { replies } = await mount('owner', both);
     const jump = document.querySelector<HTMLButtonElement>(

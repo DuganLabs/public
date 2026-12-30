@@ -465,7 +465,14 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
     clear(panelSlot);
     const tabFns: Record<TabId, () => { node: Node; dispose?: Cleanup }> = {
       workspace: () => renderWorkspacePanel(deps),
-      services: () => renderServiceProfile(deps),
+      services: () =>
+        renderServiceProfile(deps, () => {
+          tab.set('availability');
+          (compact.matches
+            ? picker
+            : buttons.find((button) => button.tabIndex === 0)
+          )?.focus();
+        }),
       availability: () => renderAvailabilityPanel(deps),
       notifications: () => renderNotificationsPanel(deps),
       team: () => renderTeamPanel(deps),
