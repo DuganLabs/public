@@ -12,7 +12,7 @@ import { publicChecks } from './public-check.mjs';
 import { autoContext } from './auto-release.mjs';
 import { publish, receipt, serving } from './release-receipt.mjs';
 import { stagePublicPreview } from './stage-public-preview.mjs';
-import { marketingAssets, marketingPublicChecks, verifyMarketingModule } from './verify-marketing.mjs';
+import { marketingRelease, marketingPublicChecks, verifyMarketingModule } from './verify-marketing.mjs';
 import { assertTenantSource, tenantIconChecks } from './verify-greenput-tenant.mjs';
 
 const sha = value => createHash('sha256').update(value).digest('hex');
@@ -151,12 +151,15 @@ async function promote() {
   }
   if (project === 'greenput-marketing') {
     assert.equal(process.env.GITHUB_ACTOR_ID, '23459839', 'Expected owner marketing dispatch');
-    const assets = marketingAssets(source, GITHUB_SHA);
+    const { before, after, files } = marketingRelease(source, GITHUB_SHA, previous);
     const receipt = JSON.parse(file('marketing-module.json'));
     const sha256 = verifyMarketingModule({ receipt, source, run: RUN_ID, archive: ARCHIVE, bytes });
     console.log('Marketing Worker SHA-256', sha256);
     await beforeActivate();
-    return promoteWorker({ project, source, previous, bytes, sha256, beforeActivate, verify: marketingPublicChecks(assets) });
+    const result = await promoteWorker({ project, source, previous, bytes, sha256, beforeActivate,
+      marketingFiles: files, verify: marketingPublicChecks(after, fetch, before) });
+    if (files) result.assetManifestSha256 = sha(JSON.stringify(after.map(({ path, size, sha256 }) => [path, size, sha256])));
+    return result;
   }
   const sha256 = sha(bytes);
   console.log('Worker SHA-256', sha256);
@@ -179,6 +182,7 @@ async function main() {
   }
   const proof = serving(result);
   if (result.version) proof.moduleSha256 = sha(file('dist/index.js'));
+  if (result.assetManifestSha256) proof.assetManifestSha256 = result.assetManifestSha256;
   if (result.hipowerReceiptsEnabled) proof.hipowerReceiptsEnabled = true;
   if (automatic) {
     writeFileSync(join(RUNNER_TEMP, 'serving.json'), JSON.stringify(proof), { flag: 'wx' });

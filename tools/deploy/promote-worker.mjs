@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import timers from 'node:timers/promises';
 import { tenantFailure } from './verify-tenant-sites.mjs';
+import { uploadMarketingAssets } from './marketing-assets.mjs';
 
 // Code-only by default. The sole binding change is a manual, owner-approved
 // opt-in on the pinned production Leads Worker.
@@ -222,18 +223,20 @@ export async function inspectTenantWorker({ fetcher = fetch } = {}) {
   return { previous, ...(source && { source }) };
 }
 
-export async function promoteWorker({ project, previous, source, bytes, sha256, verify, beforeActivate = async () => {}, fetcher = fetch }) {
+export async function promoteWorker({ project, previous, source, bytes, sha256, verify, marketingFiles, beforeActivate = async () => {}, fetcher = fetch }) {
   const leads = project === 'dl-leads';
   const tenant = project === 'greenput-tenant';
   const activation = process.env.ENABLE_HIPOWER_RECEIPTS ?? 'false';
   check(activation === 'false' || (activation === 'true' && leads), 'Invalid HiPower receipt activation');
-  if (leads || tenant) {
+  const media = marketingFiles !== undefined;
+  if (media) check(project === 'greenput-marketing', 'Unexpected asset target');
+  if (leads || tenant || media) {
     const env = process.env;
     check(env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.GITHUB_ACTOR_ID === '23459839'
       && env.GITHUB_REPOSITORY === 'DuganLabs/public' && env.GITHUB_REF === 'refs/heads/main'
       && env.GITHUB_RUN_ATTEMPT === '1' && (leads ? env.GITHUB_SHA : env.SOURCE) === source
       && env.PREVIOUS === previous && env.TARGET === project,
-    leads ? 'Expected pinned manual owner leads release' : 'Expected pinned manual owner tenant release');
+    leads ? 'Expected pinned manual owner leads release' : media ? 'Expected pinned manual owner marketing release' : 'Expected pinned manual owner tenant release');
   }
   check(typeof project === 'string' && Object.hasOwn(profiles, project) && uuid(previous)
     && typeof source === 'string' && /^[a-f0-9]{40}$/.test(source)
@@ -265,12 +268,23 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
     expected.set(receiptFlag.name, receiptFlag);
     bindings.push(receiptFlag);
   }
+  let assetMetadata = keepAssets ? { keep_assets: true } : {};
+  if (media) {
+    // Cloudflare attaches the entire manifest to this version. The previous
+    // version retains its original files if the common rollback path runs.
+    const jwt = await uploadMarketingAssets(marketingFiles, {
+      account: process.env.CLOUDFLARE_ACCOUNT_ID, token: process.env.CLOUDFLARE_API_TOKEN, fetcher,
+    });
+    assetMetadata = { assets: { jwt } };
+    await beforeActivate();
+    await current(previous, previous, original.id);
+  }
   const form = new FormData();
   // This endpoint inherits from latest. Do not allow an intervening upload to select new resources.
   form.set('metadata', JSON.stringify({
     main_module: 'index.js', compatibility_date: date, compatibility_flags: flags,
     bindings,
-    ...(keepAssets ? { keep_assets: true } : {}),
+    ...assetMetadata,
     annotations: { 'workers/message': source },
   }));
   form.set('index.js', new Blob([code], { type: 'application/javascript+module' }), 'index.js');
@@ -294,7 +308,7 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
     await current(previous, version, original.id, undefined, previous);
   }
   await beforeActivate();
-  if (leads || tenant) await current(previous, version, original.id, undefined, previous);
+  if (leads || tenant || media) await current(previous, version, original.id, undefined, previous);
   const deployment = await deploy(version);
   async function checkDeployment() {
     const active = await current(version, version, deployment);
