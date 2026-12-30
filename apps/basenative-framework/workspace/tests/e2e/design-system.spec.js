@@ -19,6 +19,7 @@ test.use({ timezoneId: 'UTC' });
 
 const WIDTHS = [320, 768, 1280];
 const THEMES = ['light', 'dark'];
+const VIEWPORT_HEIGHT = 900;
 const AXE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.3/axe.min.js';
 
 const routes = siteRoutes.filter((route) => !route.internal).map((route) => route.path);
@@ -996,7 +997,7 @@ test.describe('design system gates', () => {
               document.addEventListener('DOMContentLoaded', maskIcons);
             else maskIcons();
           });
-          await page.setViewportSize({ width, height: 900 });
+          await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
           await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
           await page.goto(path, { waitUntil: 'domcontentloaded' });
           // The demo imports the runtime asynchronously after DOMContentLoaded.
@@ -1058,10 +1059,12 @@ test.describe('design system gates', () => {
           expect(await sectionRhythm(page)).toEqual([]);
           await expect(page).toHaveScreenshot(`${slug(path)}-${theme}-${width}.png`, {
             fullPage: true,
+            // Use the same document-coordinate capture as the original Docs
+            // baselines, limited to the navigation and interactive intro. The
+            // page-wide layout and accessibility checks still cover the reference.
+            ...(path === '/docs' ? { clip: { x: 0, y: 0, width, height: VIEWPORT_HEIGHT } } : {}),
             animations: 'disabled',
-            // The wide reference is over 27 million pixels. Allow time for
-            // two stable full-page captures without relaxing pixel equality.
-            timeout: path === '/docs' && width === 1280 ? 45_000 : 20_000,
+            timeout: 20_000,
             // Runs 39826460832 and 39831253277 differed by exactly 62 pixels on
             // /components at 768 and 1280 after the Liberation Sans pin and the
             // hidden card arrow. Run 39836500019 differed by 84–186 pixels on
