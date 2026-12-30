@@ -999,7 +999,16 @@ test.describe('design system gates', () => {
           await page.setViewportSize({ width, height: 900 });
           await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
           await page.goto(path, { waitUntil: 'domcontentloaded' });
-          await page.evaluate(() => document.fonts.ready);
+          // Resolve all three faces before measuring long pages. Hidden panels
+          // and the editor can first request the monospace face after hydration.
+          await page.evaluate(async () => {
+            await Promise.all(
+              ['Alata', 'Instrument Sans', 'Red Hat Mono'].map((family) =>
+                document.fonts.load(`400 16px "${family}"`),
+              ),
+            );
+            await document.fonts.ready;
+          });
           await expect(page.locator('main')).toBeVisible();
           // page.js stamps a content hash onto every '/basenative.js'
           // in the final HTML — including the import line inside code
