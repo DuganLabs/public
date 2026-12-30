@@ -50,7 +50,9 @@ test('exact snapshot is order independent, rejects stale, altered, incomplete an
 test('a proven control-only main update retains artifacts without selecting products or clearing a hold', async () => {
   const files = ['.github/workflows/promote.yml', 'tools/deploy/auto-release.mjs', 'tools/ci/platform-cache-proof.mjs',
     'tools/deploy/test/release-archive-stage.py', 'standards/ci.md', 'apps/greenput-platform/workspace/README.md',
-    'libs/greenput/test/badge.test.mjs'];
+    'libs/greenput/test/badge.test.mjs', '.codex/environments/environment.toml', 'services/leads/test/_d1.mjs',
+    'services/tenant-site/README.md', 'services/tenant-site/test/local-replica-browser.mjs',
+    ...['cli', 'offline', 'rows', 'server'].map(name => 'services/tenant-site/test/local/' + name + '.mjs')];
   const update = { before: previous, after: source, actor: build.actor, ref: 'refs/heads/main', activity_type: 'pr_merge' };
   const history = names => args => {
     if (args[0] === 'rev-parse') return source + '\n' + previous + '\n';
@@ -76,7 +78,8 @@ test('a proven control-only main update retains artifacts without selecting prod
   }
   assert.throws(() => releasePlan(context, pool(proof), base), /matching archive/);
   assert.throws(() => releasePlan(context, pool(dist, dist), base), /ambiguous/);
-  for (const file of ['apps/t4bs/private/src/index.js', 'libs/basenative/src/picker.js', 'tools/deploy/build-worker.mjs',
+  for (const file of ['services/tenant-site/src/index.js', 'services/tenant-site/test/local/unreviewed.mjs',
+    'services/tenant-site/project.json', 'services/leads/src/index.js', 'apps/t4bs/private/src/index.js', 'libs/basenative/src/picker.js', 'tools/deploy/build-worker.mjs',
     'apps/greenput-platform/workspace/apps/api/src/routes/payments.ts', 'services/leads/migrations/001.sql']) {
     assert.equal(await controlOnlyBase(source, history([...files, file]), async () => [update]), undefined);
   }
