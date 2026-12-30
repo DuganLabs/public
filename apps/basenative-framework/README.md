@@ -8,6 +8,7 @@ this wrapper `project.json`.
 
 - Framework packages and tokens: see the [workspace guide](workspace/README.md)
   and [design contract](workspace/DESIGN.md).
+- `--bn-*` is retired. Use the category-first names in the [token guide](workspace/DESIGN.md#tokens).
 - CI and releases: see the [repository release policy](../../standards/ci.md)
   and the dispatch inputs for [Pages](../../.github/workflows/basenative.yml)
   and [npm](../../.github/workflows/basenative-release.yml).
