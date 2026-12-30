@@ -13,7 +13,10 @@ const fill = target => target.evaluate(el => getComputedStyle(el).backgroundColo
 
 test('compiled product homes retain their own content, theme and interactive controls', async t => {
   const respond = await productHomes(t);
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    args: ['--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND'],
+  });
   t.after(() => browser.close());
   for (const name of ['greenput', 'basenative']) {
     const gp = name === 'greenput';
@@ -44,21 +47,30 @@ test('compiled product homes retain their own content, theme and interactive con
         page.setDefaultTimeout(4000);
         page.on('pageerror', error => errors.push(error.message));
         page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
-        await page.goto(origin + '/site');
+        const home = await page.goto(origin + '/site');
+        assert.equal(home.status(), 200);
+        const policy = home.headers()['content-security-policy'];
+        assert.match(policy, /default-src 'self'/);
+        if (!gp) {
+          assert.match(policy, /script-src 'self' 'sha256-[^']+';/);
+          assert.equal(await page.locator('link[href="/_bn/product-home.css"]').count(), 0);
+        }
         await page.evaluate(() => document.fonts.ready);
         const checkWidth = async () => assert.equal(await page.evaluate(() =>
           document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
         await checkWidth();
-        assert.match(await page.locator('h1').innerText(), gp ? /Trade Contractors/ : /Apple-grade design/);
+        assert.match(await page.getByRole('heading', { level: 1 }).innerText(),
+          gp ? /Run your trade business from one workspace/ : /Apple-grade design/);
         assert.equal(await page.locator('meta[name="color-scheme"]').getAttribute('content'), 'light dark');
         assert.equal(await page.evaluate(() => document.fonts.check('400 36px Alata') &&
           getComputedStyle(document.querySelector('h1')).fontFamily.startsWith('Alata') &&
           getComputedStyle(document.body).fontFamily.includes('Instrument Sans')), true);
-        assert.equal(await fill(page.locator('body')), dark ? 'rgb(19, 19, 19)' : 'rgb(249, 249, 249)');
+        assert.equal(await fill(page.locator('body')), dark ? (gp ? 'rgb(19, 19, 19)' : 'rgb(18, 18, 18)') : 'rgb(249, 249, 249)');
         const cta = page.locator(gp ? 'main section:first-child a[variant="accent"]' : 'main nav a[data-variant="primary"]');
         assert.equal(await cta.getAttribute('href'), gp ? 'https://app.greenput.com/onboarding' : '/docs');
         const normal = await fill(cta);
-        assert.equal(normal, gp ? (dark ? 'rgb(110, 231, 183)' : 'rgb(11, 107, 69)') : 'rgb(245, 197, 24)');
+        assert.equal(normal, gp ? (dark ? 'rgb(110, 231, 183)' : 'rgb(11, 107, 69)')
+          : (dark ? 'rgb(250, 250, 250)' : 'rgb(28, 28, 28)'));
         const box = await cta.boundingBox();
         assert.ok(box.height >= 44 && box.width >= 44 && box.x >= 0 && box.x + box.width <= width);
         if (process.env.SHOTS && [390, 1440].includes(width)) {
@@ -88,8 +100,20 @@ test('compiled product homes retain their own content, theme and interactive con
           assert.ok(await page.locator('html[data-bn-no-results]').count());
           await search.press('Escape');
           assert.equal(await search.inputValue(), '');
-          assert.equal(await counter.evaluate(el => getComputedStyle(el).borderColor),
-            dark ? 'rgba(0, 0, 0, 0)' : 'rgb(178, 141, 0)');
+        }
+        const next = gp ? page.getByRole('link', { name: 'See How It Works' }) : cta;
+        const [destination] = await Promise.all([
+          page.waitForNavigation(),
+          next.press('Enter'),
+        ]);
+        assert.equal(destination.status(), 200);
+        assert.equal(new URL(page.url()).pathname.replace(/\/$/, ''), gp ? '/features' : '/docs');
+        assert.match(await page.getByRole('heading', { level: 1 }).innerText(),
+          gp ? /Manage the work, from first inquiry to invoice/ : /Introduction/);
+        if (!gp) {
+          assert.equal(destination.headers()['content-security-policy'], policy);
+          await page.getByRole('link', { name: 'Next section: Installation' }).press('Enter');
+          assert.equal(new URL(page.url()).hash, '#installation');
         }
         await checkWidth();
         assert.deepEqual(errors, []);
