@@ -602,11 +602,8 @@ p[data-bn="bn-cluster"] > [data-bn="bn-button"] {
   min-inline-size: 0;
   overflow-wrap: break-word;
 }
-[data-bn="bn-inset-row"] > strong,
 [data-bn="bn-inset-row"] > span {
   min-inline-size: 0;
-}
-[data-bn="bn-inset-row"] > span {
   margin-inline-start: auto;
   text-align: end;
 }
