@@ -23,6 +23,21 @@
     trigger.setAttribute('aria-controls', trigger.getAttribute('popovertarget'));
   }
 
+  const appearance = document.getElementById('site-appearance');
+  const menu = document.getElementById('site-tabs-more');
+  if (appearance && menu) {
+    const row = document.createElement('li');
+    row.append(appearance.content);
+    menu.append(row);
+    appearance.remove();
+    const root = document.documentElement;
+    const initial = root.hasAttribute('data-theme-lock') ? root.dataset.theme : 'system';
+    for (const radio of row.querySelectorAll('input')) radio.checked = radio.value === initial;
+    row.addEventListener('change', (event) => {
+      document.dispatchEvent(new CustomEvent('bn:appearance', { detail: event.target.value }));
+    });
+  }
+
   function align(menu) {
     var anchorId = menu.getAttribute('anchor');
     var button = anchorId && document.getElementById(anchorId);

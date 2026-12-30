@@ -159,6 +159,8 @@ test('phone navigation exposes Docs and Playground and restores focus from More'
   await expect(destinations).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(destinations.getByRole('link', { name: 'Compare' })).toBeFocused();
+  await destinations.getByRole('radio', { name: 'Dark' }).check();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.keyboard.press('Escape');
   await expect(destinations).toBeHidden();
   await expect(more).toBeFocused();
@@ -168,6 +170,9 @@ test('phone navigation exposes Docs and Playground and restores focus from More'
   await expect(playground).toHaveAttribute('aria-current', 'page');
   await more.click();
   await expect(destinations).toBeVisible();
+  await expect(destinations.getByRole('radio', { name: 'Dark' })).toBeChecked();
+  await destinations.getByRole('radio', { name: 'System' }).check();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme-lock');
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(destinations).toBeHidden();
   await expect(
