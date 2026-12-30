@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   Subscription,
   Workspace,
@@ -31,6 +31,10 @@ const WORKSPACE: Workspace = {
   serviceRadiusMiles: 30,
   createdAt: '2026-01-01T00:00:00Z',
 };
+
+beforeEach(() => {
+  window.history.replaceState(null, '', '/settings');
+});
 
 function user(partial: Partial<WorkspaceUser>): WorkspaceUser {
   return {
@@ -70,6 +74,44 @@ describe('renderSettingsRoute', () => {
         .querySelector('[data-testid="settings-tab-workspace"]')
         ?.hasAttribute('data-bn-active'),
     ).toBe(true);
+  });
+
+  it('uses the current URL for Team and restores selection and focus on history changes', async () => {
+    const fake = createFakeFetch();
+    fake.respond('/api/workspace', () => jsonResponse({ data: WORKSPACE }));
+    fake.respond('/api/workspace/users', () => jsonResponse({ data: [] }));
+    fake.respond('/api/workspace/users/invitations', () => jsonResponse({ data: [] }));
+    const deps = buildTestDeps({ fetch: fake.fetch });
+    const view = renderSettingsRoute(deps);
+    dispose = view.dispose;
+    document.body.append(view.element);
+
+    const workspace = view.element.querySelector<HTMLButtonElement>('#settings-tab-workspace')!;
+    const team = view.element.querySelector<HTMLButtonElement>('#settings-tab-team')!;
+    workspace.focus();
+    workspace.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(window.location.search).toBe('');
+    expect(workspace.getAttribute('aria-selected')).toBe('true');
+
+    team.focus();
+    team.click();
+    expect(window.location.search).toBe('?tab=team');
+    expect(team.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(team);
+
+    window.history.replaceState(null, '', '/settings');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(workspace.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(workspace);
+
+    window.history.replaceState(null, '', '/settings?tab=team');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(team.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(team);
+
+    const reopened = renderSettingsRoute(buildTestDeps({ fetch: fake.fetch }));
+    expect(reopened.element.querySelector('#settings-tab-team')?.getAttribute('aria-selected')).toBe('true');
+    reopened.dispose();
   });
 
   it('populates the workspace form from /api/workspace', async () => {
@@ -1560,13 +1602,13 @@ describe('Settings → Billing (GP-048)', () => {
 
 describe('readSettingsTab', () => {
   it('opens the tab the URL names', () => {
-    expect(readSettingsTab('?tab=availability')).toBe('availability');
-    expect(readSettingsTab('?tab=security')).toBe('security');
+    expect(readSettingsTab('availability')).toBe('availability');
+    expect(readSettingsTab('security')).toBe('security');
   });
   it('falls back to the first tab for anything else', () => {
     expect(readSettingsTab('')).toBe('workspace');
-    expect(readSettingsTab('?tab=nope')).toBe('workspace');
-    expect(readSettingsTab('?other=1')).toBe('workspace');
+    expect(readSettingsTab('nope')).toBe('workspace');
+    expect(readSettingsTab(undefined)).toBe('workspace');
   });
 });
 
