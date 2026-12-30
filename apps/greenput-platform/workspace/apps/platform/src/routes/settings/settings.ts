@@ -334,12 +334,12 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
   const tab = computed(() => readSettingsTab(deps.router.query()['tab']));
   const cleanups: Cleanup[] = [];
 
-  function selectTab(id: TabId) {
-    if (id === tab()) return;
+  async function selectTab(id: TabId): Promise<boolean> {
+    if (id === tab()) return false;
     const url = new URL(window.location.href);
     if (id === 'workspace') url.searchParams.delete('tab');
     else url.searchParams.set('tab', id);
-    void deps.router.navigate('/settings' + url.search + url.hash);
+    return deps.router.navigate('/settings' + url.search + url.hash);
   }
 
   const header = el(
@@ -375,7 +375,7 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
   const pickerHost = el('div', { 'data-bn-field': '' }, picker);
   picker.addEventListener('change', () => {
     const item = TABS.find((t) => t.id === picker.value);
-    if (item) selectTab(item.id);
+    if (item) void selectTab(item.id);
   });
   const buttons = TABS.map(({ id, label }) => {
     const button = el(
@@ -390,7 +390,7 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
       },
       label,
     );
-    button.addEventListener('click', () => selectTab(id));
+    button.addEventListener('click', () => void selectTab(id));
     tabList.append(button);
     return button;
   });
@@ -466,7 +466,18 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
     clear(panelSlot);
     const tabFns: Record<TabId, () => { node: Node; dispose?: Cleanup }> = {
       workspace: () => renderWorkspacePanel(deps),
-      services: () => renderServiceProfile(deps, () => selectTab('availability')),
+      services: () =>
+        renderServiceProfile(deps, () => {
+          void selectTab('availability').then((navigated) => {
+            if (
+              navigated &&
+              tab() === 'availability' &&
+              panelSlot.isConnected
+            ) {
+              focusSection();
+            }
+          });
+        }),
       availability: () => renderAvailabilityPanel(deps),
       notifications: () => renderNotificationsPanel(deps),
       team: () => renderTeamPanel(deps),

@@ -80,16 +80,23 @@ describe('renderSettingsRoute', () => {
     const fake = createFakeFetch();
     fake.respond('/api/workspace', () => jsonResponse({ data: WORKSPACE }));
     fake.respond('/api/workspace/users', () => jsonResponse({ data: [] }));
-    fake.respond('/api/workspace/users/invitations', () => jsonResponse({ data: [] }));
+    fake.respond('/api/workspace/users/invitations', () =>
+      jsonResponse({ data: [] }),
+    );
     const deps = buildTestDeps({ fetch: fake.fetch });
     const view = renderSettingsRoute(deps);
     dispose = view.dispose;
     document.body.append(view.element);
 
-    const workspace = view.element.querySelector<HTMLButtonElement>('#settings-tab-workspace')!;
-    const team = view.element.querySelector<HTMLButtonElement>('#settings-tab-team')!;
+    const workspace = view.element.querySelector<HTMLButtonElement>(
+      '#settings-tab-workspace',
+    )!;
+    const team =
+      view.element.querySelector<HTMLButtonElement>('#settings-tab-team')!;
     workspace.focus();
-    workspace.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    workspace.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+    );
     expect(window.location.search).toBe('');
     expect(workspace.getAttribute('aria-selected')).toBe('true');
 
@@ -110,7 +117,11 @@ describe('renderSettingsRoute', () => {
     expect(document.activeElement).toBe(team);
 
     const reopened = renderSettingsRoute(buildTestDeps({ fetch: fake.fetch }));
-    expect(reopened.element.querySelector('#settings-tab-team')?.getAttribute('aria-selected')).toBe('true');
+    expect(
+      reopened.element
+        .querySelector('#settings-tab-team')
+        ?.getAttribute('aria-selected'),
+    ).toBe('true');
     reopened.dispose();
   });
 

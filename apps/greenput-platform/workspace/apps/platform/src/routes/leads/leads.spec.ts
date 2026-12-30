@@ -88,24 +88,37 @@ describe('renderLeadsRoute', () => {
     const view = renderLeadsRoute(buildTestDeps({ fetch: fake.fetch }));
     dispose = view.dispose;
     document.body.append(view.element);
-    const search = view.element.querySelector<HTMLInputElement>('[type=search]')!;
+    const search =
+      view.element.querySelector<HTMLInputElement>('[type=search]')!;
     search.value = 'panel upgrade';
     search.dispatchEvent(new Event('input'));
     await tick();
     await tick();
 
     const tabList = view.element.querySelector('[role=tablist]')!;
-    const list = view.element.querySelector<HTMLButtonElement>('[data-testid=leads-view-list]')!;
-    const kanban = view.element.querySelector<HTMLButtonElement>('[data-testid=leads-view-kanban]')!;
+    const list = view.element.querySelector<HTMLButtonElement>(
+      '[data-testid=leads-view-list]',
+    )!;
+    const kanban = view.element.querySelector<HTMLButtonElement>(
+      '[data-testid=leads-view-kanban]',
+    )!;
     const empty = view.element.querySelector('[data-bn-empty]')!;
-    expect(tabList.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-    expect(empty.closest('[role=tabpanel]')?.id).toBe(list.getAttribute('aria-controls'));
+    expect(
+      tabList.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+    expect(empty.closest('[role=tabpanel]')?.id).toBe(
+      list.getAttribute('aria-controls'),
+    );
 
     list.focus();
-    list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    list.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
     expect(document.activeElement).toBe(kanban);
     expect(kanban.getAttribute('aria-selected')).toBe('true');
-    expect(empty.closest('[role=tabpanel]')?.id).toBe(kanban.getAttribute('aria-controls'));
+    expect(empty.closest('[role=tabpanel]')?.id).toBe(
+      kanban.getAttribute('aria-controls'),
+    );
     expect(view.element.querySelectorAll('[data-bn-empty]')).toHaveLength(1);
     expect(search.value).toBe('panel upgrade');
   });
