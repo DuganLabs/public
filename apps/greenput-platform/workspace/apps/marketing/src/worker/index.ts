@@ -126,7 +126,7 @@ function getPageDefinition(routeName: string): {
         context: featuresContext,
         title: 'Features',
         description:
-          'Lead management, job scheduling, and invoicing for trade contractors. The customer portal is not shipped yet.',
+          'Lead management, job scheduling, invoicing, and an invite-only customer portal for trade contractors.',
       };
     case 'pricing':
       return {

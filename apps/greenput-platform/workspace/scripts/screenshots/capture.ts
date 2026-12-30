@@ -1,78 +1,12 @@
 /**
- * Captures the five product screenshots greenput.com/features shows, from
- * the real product.
- *
- * Nothing here draws a mockup. The pixels come out of apps/platform's
- * production build rendering what apps/api's real `fetch` handler returns,
- * and out of apps/tenant-site's real `fetch` handler, both over one real
- * SQLite database built from schema.sql — the same `createSqliteD1` harness
- * the Workers' own end-to-end specs use. The only stubs are KV (a Map;
- * sessions are the one thing D1 does not hold) and the clock's zone.
- *
- * ── STATUS (2026-09-14): writes all five ─────────────────────────────────
- *
- * The 2026-09-11 note that used to sit here recorded that this harness wrote
- * nothing: apps/api's list endpoints returned snake_case D1 rows verbatim
- * while apps/platform read the camelCase models in libs/shared/models, so
- * every list screen rendered "Invalid Date" / "Could not load". That is
- * fixed — the read path now goes through the wire contract
- * (`entity` / `entityArray` over the WIRE_* schemas in
- * libs/shared/models/src/wire.ts), the SPA gets the models it declares, and
- * the guards below pass against the real API. The guards stay: a shot is
- * only written if its screen renders the seeded data and no text on it says
- * Invalid Date / NaN / undefined, and no shot is written unless every shot
- * passes. They are what turned the earlier break into a hard stop instead
- * of a marketing page quietly photographing a bug.
- *
- * ── What each shot shows, and what to look for ───────────────────────────
- *
- *   leads.webp       /leads, kanban view. Five columns — New, Contacted,
- *                    Qualified, Unqualified, Converted — with fifteen cards
- *                    across them, each a name, a service type and a dollar
- *                    figure. Look for: no empty column, no "$0" on a card
- *                    other than the Unqualified one, no "Could not load".
- *   scheduling.webp  /jobs?view=calendar&week=<this week>. The week grid
- *                    with six blocks Mon–Fri, all inside 8 AM–5 PM Chicago
- *                    time (two on Monday), and the "won deals" sidebar with
- *                    two cards to drag on. Look for: the week heading is the
- *                    CURRENT week, blocks sit on business hours (a block at
- *                    2 AM means the zone pin broke), each block is titled.
- *   invoicing.webp   GET /api/jobs/<JOB-1037>/invoice — the invoice
- *                    document libs/shared/documents renders for an invoiced
- *                    job: contractor and customer blocks, three line items,
- *                    Subtotal and Total Due of $290.00. Look for: amounts in
- *                    the hundreds of dollars, not tens of thousands (the
- *                    columns are cents), and an "Invoiced" date.
- *   customers.webp   /customers/<Jordan Lee>. The customer's definition
- *                    list (contact, address, lifetime value "$2,185 · 3
- *                    jobs") and the job-history table with three rows:
- *                    scheduled, invoiced, paid. Look for: three status
- *                    badges, no "Invalid Date" in the Scheduled column.
- *   portal.webp      https://demo.greenput.com/proposal/<EST-1019>, served
- *                    by apps/tenant-site in-process — the homeowner-facing
- *                    proposal: Rivertown Electric's header, SENT badge,
- *                    three typed line items (Materials / Labor), Subtotal
- *                    $1,190.00, Tax (8.25%) and Total $1,288.18. Look for:
- *                    the Type column filled in, the tax line reading a
- *                    percentage and not "0.0825%".
- *
- * It NEVER touches a deployed environment: no Cloudflare credential is in the
- * process, there is no D1 binding, and the only origins it talks to are the
- * two it starts on 127.0.0.1 (plus fonts.googleapis.com, which both apps'
- * HTML asks for — the screenshots have to be in Archivo / DM Sans, not a
- * fallback stack).
- *
- * Run (see capture.mjs for the TZ pin and the alias list):
- *   NODE_OPTIONS=--max-old-space-size=4096 \
- *     pnpm exec vite build --config apps/platform/vite.config.ts
- *   node scripts/screenshots/capture.mjs
- * Chromium comes from Playwright's own download; set CHROMIUM_PATH for a
- * sandbox that ships its own build, and LD_LIBRARY_PATH if libnss3 and
- * friends live outside the system library path.
+ * Local desktop reference captures from the built platform and in-process
+ * API and tenant Workers over synthetic SQLite fixtures. See README.md for
+ * the current marketing capture recipe and the distinction between surfaces.
  */
 import { createServer, type Server } from 'node:http';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { chromium, type Browser, type Page } from 'playwright';
@@ -82,7 +16,6 @@ import tenantWorker from '../../apps/tenant-site/src/index';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const SPA_DIR = join(ROOT, 'dist', 'apps', 'platform');
-const OUT_DIR = join(ROOT, 'apps', 'marketing', 'assets', 'screens');
 
 /** The seed workspace is in Texas; capture.mjs pins the process to match. */
 const TIMEZONE = 'America/Chicago';
@@ -112,7 +45,7 @@ const WEBP_QUALITY = 0.82;
 const SESSION_USER = {
   id: '00000000-0000-4000-8000-000000000002',
   workspaceId: '00000000-0000-4000-8000-000000000001',
-  email: 'demo@greenput.com',
+  email: 'demo@example.com',
   role: 'owner',
   firstName: 'Demo',
   lastName: 'User',
@@ -218,7 +151,9 @@ const SHOTS: readonly Shot[] = [
     // from apps/api, rendered by libs/shared/documents.
     path: `/api/jobs/${SEED.invoicedJobId}/invoice`,
     prepare: async (page) => {
-      await page.getByText('Total Due').waitFor({ state: 'visible' });
+      await page
+        .getByText('Invoice total', { exact: true })
+        .waitFor({ state: 'visible' });
       await page.getByText('$290.00').first().waitFor({ state: 'visible' });
     },
   },
@@ -239,7 +174,7 @@ const SHOTS: readonly Shot[] = [
     },
   },
   {
-    id: 'portal',
+    id: 'proposal-sample',
     origin: 'tenant',
     path: `/proposal/${SEED.estimateId}`,
     prepare: async (page) => {
@@ -486,7 +421,7 @@ async function toWebp(page: Page, png: Buffer): Promise<Buffer> {
 async function main(): Promise<void> {
   if (!existsSync(join(SPA_DIR, 'index.html'))) {
     throw new Error(
-      `No SPA build at ${SPA_DIR} — build apps/platform first (see the header).`,
+      `No SPA build at ${SPA_DIR} — build apps/platform first (see README.md).`,
     );
   }
   if (process.env['TZ'] !== TIMEZONE) {
@@ -529,13 +464,8 @@ async function main(): Promise<void> {
     );
   }
 
-  // CAPTURE_PNG_DIR=<dir> also keeps the lossless capture of every shot,
-  // for looking at a run without decoding WebP.
-  const pngDir = process.env['CAPTURE_PNG_DIR'];
-  if (pngDir) mkdirSync(pngDir, { recursive: true });
-
   let browser: Browser | undefined;
-  const captured: { id: string; webp: Buffer }[] = [];
+  const captured: { id: string; png: Buffer; webp: Buffer }[] = [];
   try {
     browser = await chromium.launch({
       // Playwright's own download in CI; CHROMIUM_PATH for a sandbox that
@@ -551,6 +481,17 @@ async function main(): Promise<void> {
       locale: 'en-US',
       colorScheme: 'light',
       reducedMotion: 'reduce',
+      serviceWorkers: 'block',
+    });
+    await context.route('**/*', (route) => {
+      const url = new URL(route.request().url());
+      const local =
+        url.origin === platform.origin || url.origin === tenant.origin;
+      const publicFont =
+        route.request().method() === 'GET' &&
+        (url.origin === 'https://fonts.googleapis.com' ||
+          url.origin === 'https://fonts.gstatic.com');
+      return local || publicFont ? route.continue() : route.abort();
     });
     // The real session cookie for the real `requireAuth`. No password, no
     // passkey, and nothing that could reach a deployed environment.
@@ -600,8 +541,7 @@ async function main(): Promise<void> {
         type: 'png',
         animations: 'disabled',
       });
-      if (pngDir) writeFileSync(join(pngDir, `${shot.id}.png`), png);
-      captured.push({ id: shot.id, webp: await toWebp(encoder, png) });
+      captured.push({ id: shot.id, png, webp: await toWebp(encoder, png) });
     }
     await context.close();
   } finally {
@@ -609,12 +549,14 @@ async function main(): Promise<void> {
     await closeAll();
   }
 
-  // All or nothing: a features page with half its tiles filled in is worse
-  // than one with none, so nothing is written until every shot has passed.
-  mkdirSync(OUT_DIR, { recursive: true });
+  const output = mkdtempSync(join(tmpdir(), 'greenput-screens-'));
+  console.log(output);
   let total = 0;
-  for (const { id, webp } of captured) {
-    writeFileSync(join(OUT_DIR, `${id}.webp`), webp);
+  for (const { id, png, webp } of captured) {
+    writeFileSync(join(output, `${id}.webp`), webp);
+    if (process.env['CAPTURE_PNG'] === '1') {
+      writeFileSync(join(output, `${id}.png`), png);
+    }
     total += webp.byteLength;
     console.log(
       `${id.padEnd(12)} ${String(webp.byteLength).padStart(7)} bytes`,

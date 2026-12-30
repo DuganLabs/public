@@ -3,6 +3,7 @@ import { CommsSyncEngine, type OutboxItem } from '@greenput/shared/comms';
 import { renderPortalLoginRoute } from './portal-login.js';
 import { portalChatSocketUrl, renderPortalHomeRoute } from './portal-home.js';
 import { buildTestDeps, createFakeFetch, tick } from '../../test/helpers.js';
+import customerPreview from '../shared/customer-preview.webp';
 
 const browser = vi.hoisted(() => ({
   supported: vi.fn(() => true),
@@ -57,7 +58,9 @@ describe('consumer portal routes', () => {
     const { root, button } = mount();
     await tick();
     expect(root.querySelector('h1')?.textContent).toBe('Customer portal');
-    expect(root.querySelector('img[src="/images/doorstep.webp"]')).toBeTruthy();
+    expect(root.querySelector('img')?.getAttribute('src')).toBe(
+      customerPreview,
+    );
     expect(
       root.querySelector<HTMLElement>('#portal-signin-panel')?.hidden,
     ).toBe(false);

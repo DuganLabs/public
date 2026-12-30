@@ -36,7 +36,7 @@ export const BN_ENTRY_CSS = `
   height:100%;
   inset:0;
   object-fit:cover;
-  object-position:50% 18%;
+  object-position:50% 45%;
   z-index:-1;
 }
 [data-bn-entry-photo] figcaption {
@@ -137,8 +137,9 @@ section[data-bn-inbox] {font-family:var(--glass-sans);background:var(--glass-gri
 @media(max-width:52rem) {
   [data-bn-entry] {padding:0;display:block;background:var(--glass-surface);}
   [data-bn-entry-frame] {grid-template-columns:minmax(0,1fr);border:none;border-radius:0;box-shadow:none;}
-  [data-bn-entry-photo] {min-height:clamp(10rem,44vw,16rem);}
-  [data-bn-entry-photo] figcaption {font-size:clamp(1.45rem,5.4vw,2rem);padding:3rem 1.25rem 1rem;}
+  [data-bn-entry-photo] {min-height:clamp(10rem,50vw,17rem);}
+  [data-bn-entry-photo] img {object-position:50% 0%;}
+  [data-bn-entry-photo] figcaption {display:none;}
   [data-bn-entry] [data-bn-auth-card] {max-width:32rem;margin:auto;padding:1.5rem 1.25rem;gap:.875rem;}
   [data-bn-entry] [data-bn-auth-brand] h1 {font-size:1.375rem;}
 }
