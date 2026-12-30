@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { parsePmRefs } from '../../libs/pm/src/merge.js';
 
 export const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
-export const review = 'Review the cumulative diff, reconcile blocked inputs and obtain scoped owner approval. Verify staging before production.';
+export const review = 'Review the cumulative diff, reconcile blocked inputs and obtain scoped owner approval. Use isolated verification when needed.';
 
 export function receipt(env, { source, run }, mode, message = '') {
   return {

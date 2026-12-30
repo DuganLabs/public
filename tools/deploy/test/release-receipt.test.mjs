@@ -30,7 +30,10 @@ test('exact snapshot is order independent, rejects stale, altered, incomplete an
     assert.throws(() => admission(plan(stage, dist, { ...proof, ...change }), 'production', fingerprint));
   }
   assert.throws(() => admission(plan(stage), 'production', fingerprint));
-  assert.throws(() => plan(dist, proof), /stage/);
+  const direct = plan(dist, proof);
+  assert.deepEqual(Object.keys(direct.targets), ['gp-tenant-site']);
+  assert.equal(admission(direct, 'production', admission(direct, 'ready').fingerprint).production, true);
+  assert.throws(() => admission(plan(stage, dist, proof), 'staging', fingerprint), /scope/);
   assert.throws(() => plan(stage, proof), /matching archive/);
   assert.throws(() => plan(stage, dist, proof, proof), /ambiguous/);
   assert.throws(() => plan(entry('worker-bundle', 4)), /scope/);
@@ -39,7 +42,7 @@ test('exact snapshot is order independent, rejects stale, altered, incomplete an
   assert.equal(admission(plan(dist), 'ready').production, false);
   assert.equal(admission(plan(stage, dist, proof, entry('t4bs-review-' + source + '-1', 4)), 'ready').production, false);
   const gp = releasePlan({ ...context, root: false }, pool(entry('worker-bundle', 1), entry('platform-dist', 2), entry('marketing-worker-bundle', 3)));
-  assert.equal(admission(gp, 'ready').staging, false);
+  assert.equal(admission(gp, 'ready').production, true);
   assert.equal(gp.targets['greenput-marketing'].status, 'retained');
   assert.throws(() => autoContext(env, workflow({ ...build, head_branch: 'other' })));
 });
@@ -75,7 +78,7 @@ test('real queue entry point distinguishes no-op, manual hold, pending approval 
   const held = execute(t, [dist]);
   assert.equal(held.code, 1);
   assert.match(held.summary, /HELD/);
-  const ready = execute(t, [stage, dist, proof]);
+  const ready = execute(t, [dist, proof]);
   assert.equal(ready.code, 0);
   assert.equal(ready.receipt.status, 'queued');
   assert.match(ready.summary, /environment approval/);
@@ -83,7 +86,7 @@ test('real queue entry point distinguishes no-op, manual hold, pending approval 
   assert.equal(ready.receipt.artifacts[dist.name].id, 2);
   assert.deepEqual(ready.receipt.cards, [{ app: 'example', id: 'T99' }]);
   assert.match(ready.receipt.closure, /pending/);
-  assert.equal(ready.outputs, execute(t, [dist, proof, stage]).outputs);
+  assert.equal(ready.outputs, execute(t, [proof, dist]).outputs);
   for (const options of [{ main: previous }, { event: { ...build, conclusion: 'failure' } },
     { event: { ...build, head_branch: 'other' } }, { mode: 'production', expected: '0'.repeat(64) }]) {
     const result = execute(t, [stage, dist, proof], options);
