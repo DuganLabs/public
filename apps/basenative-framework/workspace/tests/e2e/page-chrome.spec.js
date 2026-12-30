@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 
 // One page chrome on every page (Warren, 2026-11-01 3:51 PM): the
-// sticky one-row "On this page" subnav, one search/filter, one card
-// surface. Each test runs every page so a page that drifts fails here.
+// sticky "On this page" subnav, one search/filter, one card surface.
+// Docs moves the same subnav beside the reading column at wide sizes.
 
 const PAGES = ['/', '/compare', '/components', '/docs', '/ai', '/playground', '/builder'];
 const SEARCH_PAGES = ['/', '/compare', '/components', '/docs', '/ai'];
@@ -11,9 +11,7 @@ const NAV = "aside[data-variant='subnav'][aria-label='On this page']";
 
 for (const width of WIDTHS) {
   for (const path of PAGES) {
-    test(`${path} @${width}: the page nav stays stuck, one row, after scrolling`, async ({
-      page,
-    }) => {
+    test(`${path} @${width}: the page nav stays pinned after scrolling`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);
       const nav = page.locator(NAV);
@@ -22,14 +20,36 @@ for (const width of WIDTHS) {
       await page.waitForTimeout(150);
       const box = await nav.evaluate((n) => {
         const r = n.getBoundingClientRect();
-        const tops = [...n.querySelectorAll('nav li:not([hidden])')].map((li) =>
-          Math.round(li.getBoundingClientRect().top),
+        const links = [...n.querySelectorAll('nav li:not([hidden]) a')].map((link) =>
+          link.getBoundingClientRect(),
         );
-        return { top: r.top, bottom: r.bottom, rows: new Set(tops).size };
+        const hero = document.querySelector('main > figure');
+        return {
+          top: r.top,
+          left: r.left,
+          right: r.right,
+          rows: new Set(links.map((link) => Math.round(link.top))).size,
+          starts: new Set(links.map((link) => Math.round(link.left))).size,
+          links: links.length,
+          headerBottom:
+            document.querySelector('[data-reference-header]')?.getBoundingClientRect().bottom ?? 0,
+          readingRight: hero?.getBoundingClientRect().right ?? 0,
+        };
       });
-      expect(box.top, 'the bar is pinned near the top of the viewport').toBeGreaterThanOrEqual(0);
-      expect(box.top).toBeLessThanOrEqual(16);
-      expect(box.rows, 'the links sit in one scrolling row').toBe(1);
+      const stickyOrigin = path === '/docs' ? box.headerBottom : 0;
+      expect(box.top, 'the subnav clears the sticky header').toBeGreaterThanOrEqual(
+        stickyOrigin - 1,
+      );
+      expect(box.top).toBeLessThanOrEqual(stickyOrigin + 16);
+      if (path === '/docs' && width >= 1184) {
+        expect(box.left).toBeGreaterThan(box.readingRight);
+        expect(box.right).toBeLessThanOrEqual(width);
+        expect(box.links).toBeGreaterThan(3);
+        expect(box.rows).toBe(box.links);
+        expect(box.starts, 'the links align on a vertical column').toBe(1);
+      } else {
+        expect(box.rows, 'the links sit in one scrolling row').toBe(1);
+      }
       // Every link is a 44px target.
       const short = await nav
         .locator('nav a')
@@ -167,6 +187,33 @@ test('a Playground counter click adds a visible console line', async ({ page }) 
   await expect(lines).toHaveCount(before + 1);
   await expect(lines.last()).toContainText('count = 1');
   await expect(lines.last()).toBeVisible();
+});
+
+test('Docs counter keeps its state through keyboard Preview and Template switches', async ({
+  page,
+}) => {
+  await page.goto('/docs/');
+  const tabs = page.getByRole('tablist', { name: 'Counter example' });
+  const preview = tabs.getByRole('tab', { name: 'Preview' });
+  const template = tabs.getByRole('tab', { name: 'Template' });
+  await expect(preview).toHaveAttribute('aria-selected', 'true');
+  const sample = page.getByRole('tabpanel', { name: 'Preview' });
+  await sample.getByRole('button', { name: 'Play', exact: true }).press('Enter');
+  await expect(sample.locator('[data-demo-announcement]')).toHaveText('Play count: 1');
+
+  await preview.focus();
+  await preview.press('ArrowRight');
+  await expect(template).toBeFocused();
+  await expect(template).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel', { name: 'Template' })).toContainText(
+    "import { effect, signal } from '@basenative/runtime';",
+  );
+  await expect(sample).toBeHidden();
+
+  await template.press('Home');
+  await expect(preview).toBeFocused();
+  await expect(preview).toHaveAttribute('aria-selected', 'true');
+  await expect(sample.locator('[data-demo-count]')).toHaveText('1');
 });
 
 for (const width of [375, 1440]) {

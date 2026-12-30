@@ -306,5 +306,33 @@
   "color-text-inverse": {
     "$value": "var(--palette-gray-900)",
     "$type": "color"
+  },
+  "site-reference-canvas": {
+    "$value": "#121212",
+    "$type": "color"
+  },
+  "site-reference-surface": {
+    "$value": "#1e1e1e",
+    "$type": "color"
+  },
+  "site-reference-panel": {
+    "$value": "#272727",
+    "$type": "color"
+  },
+  "site-reference-ink": {
+    "$value": "#fafafa",
+    "$type": "color"
+  },
+  "site-reference-muted": {
+    "$value": "#c3c3c3",
+    "$type": "color"
+  },
+  "site-reference-line": {
+    "$value": "rgb(255 255 255 / 16%)",
+    "$type": "color"
+  },
+  "site-reference-shadow": {
+    "$value": "0 3px 14px rgb(0 0 0 / 20%)",
+    "$type": "shadow"
   }
 }
