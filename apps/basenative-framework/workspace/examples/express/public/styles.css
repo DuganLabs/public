@@ -18,6 +18,13 @@
     scroll-padding-block-start: calc(var(--size-page-nav-block) + var(--spacing-4));
   }
 
+  /* Browser focus and anchor scrolls stop above the phone's fixed tabs. */
+  @media (max-width: 47.9375rem) {
+    :root {
+      scroll-padding-block-end: calc(var(--size-target-min) + var(--spacing-6) + var(--spacing-safe-bottom));
+    }
+  }
+
   /* Below 64rem a searchable bar stacks the search over the links. */
   @media (max-width: 63.9375rem) {
     :root:has(aside[data-variant='subnav'] > header) {
@@ -4373,6 +4380,42 @@
    @basenative/builder's sheet sits directly in `components`, which
    outranks this site's `components.site` sub-layer. */
 @layer states {
+  /* Keep navigation search readable and the first section within reach. */
+  main > aside[data-variant='subnav'] + * {
+    margin-block-start: var(--spacing-8);
+  }
+
+  main > aside[data-variant='subnav'] > header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  main > aside[data-variant='subnav'] search {
+    inline-size: 100%;
+    justify-self: stretch;
+  }
+
+  main > aside[data-variant='subnav'] search > input {
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: none;
+  }
+
+  main > aside[data-variant='subnav'] input::placeholder {
+    color: var(--color-text-label-2);
+    opacity: 1;
+  }
+
+  main > aside[data-variant='subnav'] nav ul:focus-within {
+    mask-image: none;
+  }
+
+  #site-tabs-more {
+    max-inline-size: calc(100vi - var(--spacing-4));
+    max-block-size: calc(100dvb - var(--inset-app-bar-menu-block-end) - var(--spacing-4));
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
   main section.bn-builder[data-bn='bn-window'] {
     background: var(--color-bkg-card);
     border: var(--size-border-card) var(--border-style-card) var(--color-border-card);
