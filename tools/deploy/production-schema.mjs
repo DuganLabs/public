@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 import { account, targets, plan, ledgerQuery, schemaQuery } from './schema-rehearsal.mjs';
+import { applyPool, greenputProduction } from './pool-schema.mjs';
 
 const poolRehearse = 'rehearse-greenput-060-061';
 const poolApply = 'apply-greenput-060-061';
@@ -11,7 +11,7 @@ const approvalPath = 'tools/deploy/reviewed-schema-approval-20261228.json';
 const approvalManifestSha256 = '9c9cb5e00cbd60edc70530ad2dfed51b25834b5475a3697c219e5c71d18cbbd0';
 export const production = Object.freeze([
   Object.freeze({ id: '18f13f55-ba7d-4323-ac39-0b67e5703d79', name: 'dl-leads', contract: targets[0] }),
-  Object.freeze({ id: 'ec38a8c4-b992-4a92-b809-27554ae806af', name: 'greenput', contract: targets[1] }),
+  greenputProduction,
 ]);
 const hash = value => createHash('sha256').update(value).digest('hex');
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
@@ -169,13 +169,11 @@ async function main() {
   };
   const receipt = { source, rehearsalRun, rehearsalDigest, scope:process.env.PRODUCTION_SCHEMA_APPROVAL, databases:{}, complete:false };
   try {
-    if (pool) {
-      const { applyPool } = await import('./pool-schema.mjs');
-      await applyPool({source,target,request,receipt});
-    } else await applyReviewed({source,request,receipt});
+    if (pool) await applyPool({source,target,request,receipt});
+    else await applyReviewed({source,request,receipt});
     receipt.complete = true;
   } finally {
     writeFileSync('production-schema-receipt.json',JSON.stringify(receipt,null,2)+'\n');
   }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+if (import.meta.main) await main();
