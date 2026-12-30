@@ -1543,7 +1543,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
   const smsReason = el(
     'p',
     { id: 'settings-invite-sms-reason', 'data-bn-secondary': '' },
-    'SMS is unavailable until recipient phone verification, invitation consent and compliant workspace billing are configured. Copy the message if you need to share it yourself.',
+    'Text invitations are unavailable. Each teammate must opt in to GreenPut invitation texts themselves. Use email or copy the link.',
   );
   const sendSmsBtn = el(
     'button',

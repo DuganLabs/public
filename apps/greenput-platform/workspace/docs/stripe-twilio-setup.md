@@ -107,10 +107,37 @@ until the pilot is ready for live charges).
    that allocates `hi-power`, or set `lead_fee_override_usd = 1` on that
    row. Details: `docs/billing-lead-fees.md`.
 
-## Twilio (A2P 10DLC / error 18601)
+## Team invitations
 
-Twilio rejected the business profile with 18601: the association between
-the registered business name and the website could not be verified.
+Email and manual links are independent of SMS. Keep text delivery disabled.
+A business profile alone does not authorize a sender or campaign. The
+[privacy policy](https://greenput.com/privacy) and [terms](https://greenput.com/terms)
+describe a single optional HiPower request receipt. Neither that receipt,
+a waitlist signup nor a verification code grants permission to text a teammate.
+
+Before considering a GreenPut invitation campaign, retain the exact optional
+step shown to the recipient, including GreenPut as sender, invitation purpose,
+frequency, rates, help and opt-out instructions, and links to program-specific
+terms and privacy disclosures. [Twilio 30552](https://www.twilio.com/docs/api/errors/30552)
+requires evidence from that step. A workspace manager cannot opt in for
+someone else. Keep merchant programs and their sender identities separate.
+
+An illustrative one-message sample for review only is “GreenPut: Join
+[workspace] with [single-use link] by [expiry UTC]. Reply STOP to opt out
+or HELP for help. Message and data rates may apply.”
+
+Bind the opt-in to the verified recipient, inviting workspace, sender and
+disclosure version. Check withdrawal and suppression at dispatch. Keep
+the invitation ID, deduplication key, consent reference, provider ID and
+timestamped delivery events in restricted records. Keep tokens, message bodies
+and phone numbers out of logs. Provider acceptance, delivery, link use and
+passkey enrollment are separate events. Unknown delivery must not trigger
+a second send or charge.
+
+## Sender identity
+
+For an identity mismatch (18601), check the association between the registered
+business name and the website.
 
 The public GreenPut waitlist runs on the shared tenant-site Worker.
 Its sole proprietor byline and Organization JSON-LD use the existing
