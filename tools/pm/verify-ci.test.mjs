@@ -4,9 +4,20 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { cardColumn, gateFor } from './verify-ci.mjs';
+import { cardColumn, failedCheckIds, gateFor } from './verify-ci.mjs';
 
 const board = (cols) => '# Board\n\n' + Object.entries(cols).map(([c, ids]) => '## ' + c + '\n\n' + ids.map((i) => '- ' + i + '\n').join('')).join('\n');
+
+test('failed check diagnostics expose only check IDs', () => {
+  const output = [
+    '  [PASS] AC1 checks passed',
+    '  [FAIL] AC2b assertion: hidden detail',
+    '  [SKIPPED] AC3 source unavailable: hidden detail',
+    '  [FAIL] arbitrary message: hidden detail',
+    '  - FAIL: AC2b assertion: hidden detail',
+  ].join('\n');
+  assert.deepEqual(failedCheckIds(output), ['AC2b', 'AC3']);
+});
 
 test('cardColumn finds the column a card sits in', () => {
   const b = board({ Backlog: ['T1 — a'], Ready: ['T2 — b'], Done: ['T3 — c'] });

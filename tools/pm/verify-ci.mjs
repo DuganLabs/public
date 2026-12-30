@@ -42,6 +42,11 @@ function run(args) {
   return { code: p.status ?? 1, out: (p.stdout ?? '') + (p.stderr ?? '') };
 }
 
+// Keep child output private. Surface only the IDs from the verifier's check headers.
+export function failedCheckIds(output) {
+  return [...output.matchAll(/^  \[(?:FAIL|WARNING|SKIPPED|BLANK)\] (AC\d+[a-z]?)\b/gm)].map((match) => match[1]);
+}
+
 export function main(log = console.log) {
   let failed = false;
   const selfTests = [
@@ -71,7 +76,9 @@ export function main(log = console.log) {
     const ok = r.code === 0;
     const verdict = (r.out.match(/: (VERIFIED|FAILED|INCOMPLETE)\b/) ?? [])[1] ?? (ok ? 'exit 0' : 'exit ' + r.code);
     const mode = g.gates ? 'GATES' : 'non-blocking';
-    const line = (ok ? 'PASS' : 'FAIL') + ' ' + s + ': ' + verdict + ' [' + mode + '; ' + g.why + ']';
+    const ids = !ok && g.gates ? failedCheckIds(r.out) : [];
+    const detail = ids.length ? ' (' + ids.join(', ') + ')' : '';
+    const line = (ok ? 'PASS' : 'FAIL') + ' ' + s + ': ' + verdict + detail + ' [' + mode + '; ' + g.why + ']';
     log(line);
     summary.push(line);
     if (!ok && g.gates) failed = true;
