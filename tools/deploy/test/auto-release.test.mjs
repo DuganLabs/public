@@ -93,7 +93,7 @@ test('shared picker assets keep the serving API pinned, and mixed or changing pi
   const payment=base+'api/src/routes/payments.ts';
   const calls=[];
   const opts={context:{source,root:false},mode:'production',current:async()=>true,artifact:async()=>archive,
-    ancestor:async(a,b)=>a===previous&&b===app,
+    ancestor:async(a,b)=>(a===previous&&b===app)||(a===app&&b===source),
     pin:async target=>({previous:target,source:target==='greenput-api'?previous:app}),
     changes:async from=>from===previous?[payment,...views]:views,
     health:async()=>calls.push('health'),release:async p=>calls.push(p.target)};
@@ -106,7 +106,8 @@ test('shared picker assets keep the serving API pinned, and mixed or changing pi
     assert.equal(eligible('greenput-app',[view]),'eligible');
     await runAutomatic({...opts,changes:async from=>[...await opts.changes(from),view]});
   }
-  await runAutomatic({...opts,ancestor:async()=>false});
+  await runAutomatic({...opts,ancestor:async(a,b)=>a===app&&b===source});
+  await assert.rejects(runAutomatic({...opts,ancestor:async()=>false}),/Serving app is newer/);
   let reads=0;
   await assert.rejects(runAutomatic({...opts,pin:async target=>({...await opts.pin(target),previous:++reads})}),/Serving app or API changed/);
   assert.deepEqual(calls,[]);

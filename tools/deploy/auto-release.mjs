@@ -301,6 +301,7 @@ export async function runAutomatic({ context, mode, artifact, pin, changes, curr
     const files = await inputs(active.source, item);
     if (target === 'greenput-api' && ancestor) {
       const app = await pin('greenput-app');
+      check(await ancestor(app.source, context.source), 'Serving app is newer than or unrelated to this build');
       if (app.source !== context.source && await ancestor(active.source, app.source)
           && presentationOnly(await changes(app.source))) {
         client = { app, api: active };
