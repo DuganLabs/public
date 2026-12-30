@@ -23,6 +23,8 @@
 
 import { computed, effect, signal } from '@basenative/runtime';
 import { createResource, resolveGreenPutApiBase } from '@basenative/fetch';
+import { GP_ICON_BACK } from '@greenput/shared/design';
+import { fromHtml } from '../../lib/html.js';
 import type { ChatMessage, ChatRoom } from '@greenput/shared/models';
 import {
   CommsSyncEngine,
@@ -127,6 +129,7 @@ const CHAT_SHEET = defineSheet(`
 [data-bn-chat-header] [data-bn-secondary] { font-size: var(--gp-text-sm); }
 [data-bn-chat-header] [data-bn-chat-back] {
   display: inline-flex;
+  gap: var(--gp-space-1);
   align-items: center;
   min-block-size: var(--gp-tap-min);
   color: var(--gp-text-muted);
@@ -367,7 +370,8 @@ export function renderChatRoute(
   const backLink = el(
     'a',
     { href: '/chat', 'data-bn-chat-back': '', 'data-testid': 'chat-back' },
-    '← Messages',
+    fromHtml(GP_ICON_BACK),
+    'Messages',
   );
   const headerTitle = el(
     'h1',
