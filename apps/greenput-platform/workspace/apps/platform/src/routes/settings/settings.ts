@@ -1,9 +1,10 @@
 /**
- * `/settings` — workspace control panel with 9 tabs.
+ * `/settings` — workspace control panel.
  *
- * Mirrors [SettingsComponent](apps/platform/src/app/features/settings/settings.component.ts).
+ * Each section has a shareable URL and uses browser history.
  *
  *   workspace     — name, trade, contact, address, license number
+ *   services      — service areas, booking rules and published services
  *   availability  — weekly hours, dated exceptions, time zone and the four
  *                   booking numbers (GP-101); the only screen that can make a
  *                   contractor bookable, reachable as `/settings?tab=availability`
@@ -18,7 +19,7 @@
  *                   into an account once every passkey is gone
  */
 
-import { effect, signal } from '@basenative/runtime';
+import { computed, effect, signal } from '@basenative/runtime';
 import { createResource, isApiError } from '@basenative/fetch';
 import {
   createWebAuthnClient,
@@ -100,15 +101,7 @@ const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: 'security', label: 'Security' },
 ];
 
-/**
- * The tab a URL asks for: `/settings?tab=availability`. Read once at render —
- * the route is re-rendered on navigation, so there is nothing to subscribe
- * to. Anything unrecognised opens the first tab, as a bare `/settings` does.
- * Onboarding links here, because the hours are the one thing signup does not
- * collect and the one thing that makes a contractor bookable.
- */
-export function readSettingsTab(search: string): TabId {
-  const wanted = new URLSearchParams(search).get('tab');
+export function readSettingsTab(wanted: string | undefined): TabId {
   const match = TABS.find((t) => t.id === wanted);
   return match ? match.id : 'workspace';
 }
@@ -338,9 +331,16 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
   adoptSheet(SHARE_LINK_SHEET);
   adoptSheet(SETTINGS_SHEET);
 
-  const initialTab = readSettingsTab(window.location.search);
-  const tab = signal<TabId>(initialTab);
+  const tab = computed(() => readSettingsTab(deps.router.query()['tab']));
   const cleanups: Cleanup[] = [];
+
+  async function selectTab(id: TabId): Promise<boolean> {
+    if (id === tab()) return false;
+    const url = new URL(window.location.href);
+    if (id === 'workspace') url.searchParams.delete('tab');
+    else url.searchParams.set('tab', id);
+    return deps.router.navigate('/settings' + url.search + url.hash);
+  }
 
   const header = el(
     'header',
@@ -375,7 +375,7 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
   const pickerHost = el('div', { 'data-bn-field': '' }, picker);
   picker.addEventListener('change', () => {
     const item = TABS.find((t) => t.id === picker.value);
-    if (item) tab.set(item.id);
+    if (item) void selectTab(item.id);
   });
   const buttons = TABS.map(({ id, label }) => {
     const button = el(
@@ -390,7 +390,7 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
       },
       label,
     );
-    button.addEventListener('click', () => tab.set(id));
+    button.addEventListener('click', () => void selectTab(id));
     tabList.append(button);
     return button;
   });
@@ -468,8 +468,15 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
       workspace: () => renderWorkspacePanel(deps),
       services: () =>
         renderServiceProfile(deps, () => {
-          tab.set('availability');
-          focusSection();
+          void selectTab('availability').then((navigated) => {
+            if (
+              navigated &&
+              tab() === 'availability' &&
+              panelSlot.isConnected
+            ) {
+              focusSection();
+            }
+          });
         }),
       availability: () => renderAvailabilityPanel(deps),
       notifications: () => renderNotificationsPanel(deps),
@@ -486,7 +493,13 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
   }
   cleanups.push(
     effect(() => {
+      const focused = document.activeElement;
+      const restoreFocus =
+        tabList.contains(focused) ||
+        pickerHost.contains(focused) ||
+        panelSlot.contains(focused);
       mountTab(tab());
+      if (restoreFocus) focusSection();
     }).dispose,
   );
 
