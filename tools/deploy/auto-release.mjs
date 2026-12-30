@@ -2,7 +2,6 @@ import { readFileSync, mkdirSync, appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { assertPreviewVersion, assertPublicStageRollback, assertPublicStageRoutes } from './stage-public-preview.mjs';
 import { digest, publish, receipt, review } from './release-receipt.mjs';
 
 const repo = 'DuganLabs/public';
@@ -10,7 +9,7 @@ const owner = 23459839;
 const sha = /^[a-f0-9]{40}$/;
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const paths = { 'CI': '.github/workflows/ci.yml', 'GreenPut (apps/greenput-platform)': '.github/workflows/greenput.yml' };
-const workerTargets = new Set(['gp-tenant-site','gp-tenant-site-staging','greenput-api']);
+const workerTargets = new Set(['gp-tenant-site','greenput-api']);
 const rootTargets = new Set(['gp-tenant-site','gp-tenant-site-staging']);
 const apiBase = 'apps/greenput-platform/workspace/';
 function check(ok, message) { if (!ok) throw new Error(message); }
@@ -112,12 +111,11 @@ export function releasePlan(context, pool) {
     artifacts[name] = { id: a.id, sha256: a.digest.slice(7), expires: a.expires_at };
   }
   const targets = {};
-  for (const target of root ? ['gp-tenant-site-staging', 'gp-tenant-site'] : ['greenput-api', 'greenput-app']) {
+  for (const target of root ? ['gp-tenant-site'] : ['greenput-api', 'greenput-app']) {
     const archive = retainedArtifact(context, target, pool.artifacts);
     if (archive) targets[target] = { archive, status: 'queued', reason: 'Awaiting environment gate, serving pin and changed-input checks.' };
   }
   if (artifacts[proof] && !artifacts[dist]) throw new Error('Tenant proof has no matching archive');
-  if (targets['gp-tenant-site'] && !targets['gp-tenant-site-staging']) throw new Error('Missing isolated stage archive for tenant production');
   if (artifacts[game]) targets.t4bs = { status: 'manual', reason: 'Owner dispatch requires the reviewed tree and any co-selected Worker pin.' };
   if (artifacts[dist] && !targets['gp-tenant-site']) targets.dist = { status: 'manual', reason: 'Generic archive only. Reconcile scope and proof before any owner dispatch.' };
   if (artifacts['marketing-worker-bundle']) targets['greenput-marketing'] = { status: 'retained', reason: 'No automatic selection. Owner dispatch only after marketing input and serving checks.' };
@@ -126,20 +124,18 @@ export function releasePlan(context, pool) {
 
 export function admission(plan, mode, expected) {
   const fingerprint = digest(plan);
-  const staging = plan.targets['gp-tenant-site-staging']?.status === 'queued';
   const production = ['gp-tenant-site','greenput-api','greenput-app'].some(t => plan.targets[t]?.status === 'queued');
   if (mode !== 'ready') {
     check(expected === fingerprint, 'Artifact digest, identity or scope changed after queue admission');
-    check(mode === 'staging' ? staging : mode === 'production' && production, 'Target outside the queued scope');
+    check(mode === 'production' && production, 'Target outside the queued scope');
   }
-  return { fingerprint, staging, production };
+  return { fingerprint, production };
 }
 
 export async function runAutomatic({ context, mode, artifact, pin, changes, current, health, release, evidence }) {
-  check(mode === 'production' || mode === 'staging', 'Unknown release mode');
+  check(mode === 'production', 'Unknown release mode');
   const result = [];
-  if (mode === 'staging' && !context.root) return result;
-  const targets = mode === 'staging' ? ['gp-tenant-site-staging'] : context.root ? ['gp-tenant-site'] : ['greenput-api','greenput-app'];
+  const targets = context.root ? ['gp-tenant-site'] : ['greenput-api','greenput-app'];
   for (const target of targets) {
     const item = { status: 'failed', reason: 'Serving or eligibility check failed. Inspect the promotion step.' };
     if (evidence) evidence[target] = item;
@@ -153,21 +149,17 @@ export async function runAutomatic({ context, mode, artifact, pin, changes, curr
     item.previous = active.previous;
     if (sha.test(active.source)) item.from = active.source;
     if (active.source === context.source) { finish('unchanged', 'Source already serving. No new activation.'); continue; }
-    if (target !== 'gp-tenant-site-staging' || active.clean) {
-      const scope = target === 'gp-tenant-site-staging' ? 'gp-tenant-site' : target;
-      const files = await changes(active.source);
-      const status = eligible(scope, files);
-      if (status === 'hold') {
-        item.inputs = files.filter(file => eligible(scope, [file]) === 'hold')
-          .map(file => /^[a-zA-Z0-9._/@-]+$/.test(file) ? file : '(see source diff)');
-        item.categories = [...new Set(item.inputs.map(file => operational.test(file) ? 'operational'
-          : sensitive.test(file) ? 'sensitive' : 'outside code allowlist'))];
-        finish(status, item.categories.join(', ') + '. ' + review + (mode === 'staging'
-          ? ' Reconcile the isolated preview first. Tenant production cannot advance on this hold.' : ''));
-        continue;
-      }
-      if (status === 'unchanged') { finish(status, 'No applicable changes since the serving source.'); continue; }
+    const files = await changes(active.source);
+    const status = eligible(target, files);
+    if (status === 'hold') {
+      item.inputs = files.filter(file => eligible(target, [file]) === 'hold')
+        .map(file => /^[a-zA-Z0-9._/@-]+$/.test(file) ? file : '(see source diff)');
+      item.categories = [...new Set(item.inputs.map(file => operational.test(file) ? 'operational'
+        : sensitive.test(file) ? 'sensitive' : 'outside code allowlist'))];
+      finish(status, item.categories.join(', ') + '. ' + review);
+      continue;
     }
+    if (status === 'unchanged') { finish(status, 'No applicable changes since the serving source.'); continue; }
     const archive = await artifact(target);
     if (!archive) { finish('held: eligible source has no verified artifact', 'Missing exact archive or proof. Obtain a current verified build.'); continue; }
     item.archive = archive;
@@ -217,8 +209,8 @@ async function automatic(mode, env, event, record) {
     check((await gh('git/ref/heads/main')).object?.sha === source, 'Main advanced. Use the current successful main build.');
     for (const [key, value] of Object.entries(queue)) appendFileSync(env.GITHUB_OUTPUT, key + '=' + value + '\n');
     record.targets = plan.targets;
-    record.status = queue.staging || queue.production ? 'queued' : Object.values(plan.targets).some(t => t.status === 'manual') ? 'held' : 'no-op';
-    record.reason = record.status === 'queued' ? 'Awaiting scoped checks and any required environment approval. A failed or held selected stage blocks production. No release yet.'
+    record.status = queue.production ? 'queued' : Object.values(plan.targets).some(t => t.status === 'manual') ? 'held' : 'no-op';
+    record.reason = record.status === 'queued' ? 'Awaiting scoped checks and any required environment approval. No release yet.'
       : record.status === 'held' ? 'Only manual review targets are retained. Obtain scoped approval before promotion.'
       : 'No supported release artifacts. Nothing queued.';
     return;
@@ -233,22 +225,10 @@ async function automatic(mode, env, event, record) {
       check(active?.length === 1 && active[0].percentage === 100 && uuid.test(active[0].version_id), 'Unverified serving Worker');
       const previous = active[0].version_id;
       const latest = (await cf(base + '/versions')).items?.[0]?.id;
-      if (latest !== previous) {
-        check(target === 'gp-tenant-site-staging' && uuid.test(latest ?? ''), 'Worker has an unreviewed version');
-        assertPublicStageRollback(deployments, previous, latest, await cf(base + '/versions/' + latest));
-      }
-      if (target === 'gp-tenant-site-staging') {
-        await assertPublicStageRoutes(account, path => json('https://api.cloudflare.com/client/v4' + path, token));
-      }
+      check(latest === previous, 'Worker has an unreviewed version');
       const detail = await cf(base + '/versions/' + previous);
       const deployedSource = detail.annotations?.['workers/message'];
-      check(detail.id === previous && (sha.test(deployedSource ?? '') || target === 'gp-tenant-site-staging'), 'Unverified serving Worker source');
-      if (target === 'gp-tenant-site-staging') {
-        let clean = false;
-        try { assertPreviewVersion(detail, previous); clean = sha.test(deployedSource ?? ''); } catch { /* Only the reviewed initial predecessor may be unsafe. */ }
-        check(clean || (latest === previous && previous === 'f5513ea8-b95b-4056-bcd2-18823d1a58cc'), 'Unreviewed public staging predecessor');
-        return { previous, source: deployedSource, clean };
-      }
+      check(detail.id === previous && sha.test(deployedSource ?? ''), 'Unverified serving Worker source');
       return { previous, source: deployedSource };
     }
     check(target === 'greenput-app', 'Unexpected Pages project');
@@ -298,7 +278,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     await automatic(mode, env, event, record);
   } catch (error) {
-    if (/^(Source checks|Main advanced|Expected current|Missing release|Missing isolated|Unexpected release|Release metadata|Invalid, ambiguous|Artifact digest|Target outside|Tenant proof|Incomplete artifact)/.test(error.message)) {
+    if (/^(Source checks|Main advanced|Expected current|Missing release|Unexpected release|Release metadata|Invalid, ambiguous|Artifact digest|Target outside|Tenant proof|Incomplete artifact)/.test(error.message)) {
       record.reason = error.message;
     }
     throw error;

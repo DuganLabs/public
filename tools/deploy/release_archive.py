@@ -77,7 +77,7 @@ def prepare(env):
     public_stage = target == "gp-tenant-site-staging"
     leads = target == "dl-leads"
     if automatic:
-        require(not leads, "Leads requires manual approval")
+        require(not leads and not public_stage, "Leads and staging require manual approval")
         event = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())
         event_run = event["workflow_run"]
         require(event["action"] == "completed" and event_run["id"] == int(run)

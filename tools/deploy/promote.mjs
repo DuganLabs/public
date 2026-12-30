@@ -118,7 +118,7 @@ async function promote() {
     const context = autoContext(process.env);
     assert.equal(context.source, source);
     assert.equal(context.run, RUN_ID);
-    assert.ok(context.root ? ['gp-tenant-site','gp-tenant-site-staging'].includes(project) : ['greenput-api','greenput-app'].includes(project), 'Unexpected automatic target');
+    assert.ok(context.root ? project === 'gp-tenant-site' : ['greenput-api','greenput-app'].includes(project), 'Unexpected automatic target');
   } else {
     assert.equal(GITHUB_EVENT_NAME, 'workflow_dispatch', 'Expected manual main release');
     if (publicStage || leads) {
@@ -141,7 +141,7 @@ async function promote() {
     return promoteWorker({ project, source, previous, bytes, sha256, beforeActivate, verify: () => verifyLeadsBoundary() });
   }
   if (publicStage) {
-    return stagePublicPreview({ previous, source, bytes, requireRestorable: !automatic,
+    return stagePublicPreview({ previous, source, bytes, requireRestorable: true,
       account: process.env.CLOUDFLARE_ACCOUNT_ID, token: process.env.CLOUDFLARE_API_TOKEN, beforeActivate });
   }
   if (project === 'greenput-marketing') {

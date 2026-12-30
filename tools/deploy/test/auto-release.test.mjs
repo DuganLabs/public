@@ -45,14 +45,8 @@ test('nested eligible API is verified before compatible Pages; blocked API preve
   assert.deepEqual(await runAutomatic({...base,changes:async()=>[api,app,'apps/greenput-platform/workspace/migrations/060.sql']}),[{target:'greenput-api',status:'hold'},{target:'greenput-app',status:'hold'}]);
   assert.deepEqual(calls,[]);
 });
-test('staging uses only exact public stage target; stale main and missing artifact never release',async()=>{
-  const calls=[];
-  const base={context:{source,root:true},mode:'staging',artifact:async()=>archive,pin:async()=>({previous:'uuid',source:previous}),
-    changes:async()=>assert.fail('staging has no production diff'),current:async()=>true,health:async()=>assert.fail('no API'),release:async p=>calls.push(p)};
-  assert.deepEqual(await runAutomatic(base),[{target:'gp-tenant-site-staging',status:'verified'}]);
-  assert.equal(calls[0].target,'gp-tenant-site-staging');calls.length=0;
-  await runAutomatic({...base,current:async()=>false});await runAutomatic({...base,artifact:async()=>null});
-  assert.deepEqual(calls,[]);
+test('automatic staging is rejected before reading the provider or releasing', async () => {
+  await assert.rejects(runAutomatic({ mode: 'staging', context: { source, root: true } }), /Unknown release mode/);
 });
 
 test('ordinary Messages, customer and read-only Reports UI views are eligible, not route registration or security routes', () => {
