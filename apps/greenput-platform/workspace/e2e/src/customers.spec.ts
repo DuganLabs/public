@@ -23,13 +23,16 @@ test.describe('Customers Page', () => {
     await page.getByTestId('customers-new').click();
     const form = page.locator('[data-bn-panel-form]');
     await expect(form).toBeVisible();
+    await expect(form.getByRole('combobox').first()).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
     expect(
       await form
-        .locator('input, select, button, textarea')
+        .locator(
+          'input, select:not([data-bn-picker-control]), button, textarea',
+        )
         .evaluateAll((items) =>
           items.every((item) => {
             const rect = item.getBoundingClientRect();

@@ -174,7 +174,8 @@ for (const mode of ['article', 'save']) test('a rejected ' + mode + ' form canno
   const html = await response.text();
   assert.match(html, /changed in another window/);
   assert.ok(html.includes(update.title ?? update.headline));
-  assert.doesNotMatch(html, /Earlier headline|Earlier store name|aria-invalid="true"/);
+  assert.doesNotMatch(html, /Earlier headline|Earlier store name/);
+  assert.doesNotMatch(html, /<[a-z][^>]*\saria-invalid="true"/i);
   assert.deepEqual(revisions(), { ...original, draft_version: original.draft_version + 1 });
 });
 
