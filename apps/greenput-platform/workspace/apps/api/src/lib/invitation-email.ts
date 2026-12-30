@@ -58,6 +58,7 @@ export async function teamInvitationStatus(
     }>();
   return (rows.results ?? []).map((row) => ({
     userId: row.user_id,
+    invitationId: row.id,
     // Legacy accepted_at is the token claim, before registration succeeds.
     // The earliest still-present credential at/after the claim is evidence
     // of passkey enrollment, not a durable historical acceptance receipt.
