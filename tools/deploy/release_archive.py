@@ -97,6 +97,24 @@ def verify_tenant_receipt(receipt, module, source, run, attempt):
             "Missing or mismatched tenant production proof")
     print("Verified tenant production proof", source, expected["sha256"])
 
+def verify_main_advance(target, source, control):
+    require(all(re.fullmatch(r"[0-9a-f]{40}", revision) for revision in (source, control)),
+            "Invalid automatic control source")
+    if source == control:
+        return
+    # Reuse the promotion gate's ancestry and target-input proof. The helper
+    # runs from the trusted control checkout, never from the build archive.
+    verifier = Path(__file__).resolve().with_name("auto-release.mjs")
+    try:
+        subprocess.run(
+            ["node", str(verifier), "verify-main", target, source, control],
+            cwd=verifier.parents[2], check=True, timeout=30,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ValueError("Missing automatic main-advance proof") from exc
+
+
 def prepare(env):
     target, source, run, digest = (env[k] for k in ("TARGET", "SOURCE", "RUN_ID", "ARCHIVE"))
     require(env["GITHUB_REF"] == "refs/heads/main" and env["GITHUB_REPOSITORY"] == REPO,
@@ -114,13 +132,15 @@ def prepare(env):
         event = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())
         event_run = event["workflow_run"]
         require(event["action"] == "completed" and event_run["id"] == int(run)
-                and event_run["head_sha"] == source == env["GITHUB_SHA"]
+                and event_run["head_sha"] == source
                 and event_run["event"] == "push" and event_run["head_branch"] == "main"
                 and event_run["head_repository"]["full_name"] == REPO
                 and event["repository"]["full_name"] == REPO and event_run["actor"]["id"] == 23459839
                 and event_run["run_attempt"] == 1 and event_run["status"] == "completed"
-                and event_run["conclusion"] == "success" and target != "t4bs",
+                and event_run["conclusion"] == "success"
+                and target in ("gp-tenant-site", "greenput-api", "greenput-app"),
                 "Unexpected automatic release event")
+        verify_main_advance(target, source, env.get("GITHUB_SHA", ""))
     else:
         require(env["GITHUB_EVENT_NAME"] == "workflow_dispatch", "Expected manual main dispatch")
         if owner_dispatch:
@@ -149,7 +169,7 @@ def prepare(env):
             and record["head_sha"] == source and record["conclusion"] == "success"
             and record["status"] == "completed" and record["head_repository"]["full_name"] == REPO
             and record["path"] == f".github/workflows/{workflow}.yml", "Expected successful main build")
-    if owner_build:
+    if automatic or owner_build:
         require((record.get("actor") or {}).get("id") == 23459839,
                 "Expected owner Worker build")
     pool = api(path + "/artifacts?per_page=100")
