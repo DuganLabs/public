@@ -2184,23 +2184,42 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
       'Each teammate must opt in to GreenPut invitation texts',
     );
     expect(view.element.querySelector('a[href^="sms:"]')).toBeNull();
-    expect(
-      q(view.element, 'settings-team-invitation-u2').textContent,
-    ).toContain('Invite pending');
+    expect(q(view.element, 'settings-team-invitation-u2').textContent).toBe(
+      'Invite pending',
+    );
     invitedState = 'claimed';
     q(view.element, 'settings-invite-refresh').click();
     await tick();
     await tick();
-    expect(
-      q(view.element, 'settings-team-invitation-u2').textContent,
-    ).toContain('Passkey enrollment pending');
+    expect(q(view.element, 'settings-team-invitation-u2').textContent).toBe(
+      'Passkey enrollment pending',
+    );
     invitedState = 'enrolled';
     q(view.element, 'settings-invite-refresh').click();
     await tick();
     await tick();
-    expect(
-      q(view.element, 'settings-team-invitation-u2').textContent,
-    ).toContain('Passkey enrolled');
+    expect(q(view.element, 'settings-team-invitation-u2').textContent).toBe(
+      'Passkey enrolled',
+    );
+    const copy = view.element.querySelector<HTMLButtonElement>(
+      '[aria-label="Copy sign-in link for Bea Reed"]',
+    );
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const clipboard = vi
+      .spyOn(navigator, 'clipboard', 'get')
+      .mockReturnValue({ writeText } as unknown as Clipboard);
+    try {
+      expect(copy).not.toBeNull();
+      copy?.click();
+      await tick();
+      expect(writeText).toHaveBeenCalledWith('https://app.greenput.com/login');
+      expect(q(view.element, 'settings-invite-status-notice').textContent).toBe(
+        'Sign-in link copied.',
+      );
+      expect(emailPosts).toHaveLength(1);
+    } finally {
+      clipboard.mockRestore();
+    }
     expect(posts[0]).toContain('office');
     expect(role.value).toBe('tech');
     const card = q(view.element, 'settings-invite-share');
