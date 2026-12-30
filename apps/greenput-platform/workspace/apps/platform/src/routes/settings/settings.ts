@@ -60,7 +60,7 @@ import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, delegate, el, on, type Cleanup } from '../../lib/dom.js';
 import { statusBadge } from '../shared/badge.js';
-import { field as formField } from '../shared/field.js';
+import { field as formField, focusField } from '../shared/field.js';
 import { bindPendingButton } from '../shared/pending.js';
 import {
   actionButton,
@@ -439,6 +439,10 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
       panelSlot.setAttribute('aria-labelledby', 'settings-tab-' + id);
     }
   }
+  function focusSection() {
+    if (compact.matches) focusField(picker);
+    else buttons.find((button) => button.tabIndex === 0)?.focus();
+  }
   function syncNavigation() {
     const focused =
       pickerHost.contains(document.activeElement) ||
@@ -446,11 +450,7 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
     if (compact.matches) tabList.replaceWith(pickerHost);
     else pickerHost.replaceWith(tabList);
     markActive(tab());
-    if (focused)
-      (compact.matches
-        ? picker
-        : buttons.find((b) => b.tabIndex === 0)
-      )?.focus();
+    if (focused) focusSection();
   }
   syncNavigation();
   cleanups.push(on(compact, 'change', syncNavigation));
@@ -468,10 +468,7 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
       services: () =>
         renderServiceProfile(deps, () => {
           tab.set('availability');
-          (compact.matches
-            ? picker
-            : buttons.find((button) => button.tabIndex === 0)
-          )?.focus();
+          focusSection();
         }),
       availability: () => renderAvailabilityPanel(deps),
       notifications: () => renderNotificationsPanel(deps),
