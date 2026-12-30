@@ -142,7 +142,17 @@ for (const { width, openRequests, filterStock } of [
       await expectIcon(page.locator('[data-bn-vehicle-icon]'), 'truck');
       const status = page.getByRole('combobox', { name: 'Status for Van 1' });
       await expect(status).toBeVisible();
-      await expect(status).toHaveJSProperty('tagName', 'SELECT');
+      const source = page.locator('select[data-bn-picker-control][inert]');
+      await expect(source).toHaveCount(1);
+      const previous = await source.inputValue();
+      await status.focus();
+      await status.press('Enter');
+      await expect(status).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.getByRole('listbox')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(status).toHaveAttribute('aria-expanded', 'false');
+      await expect(status).toBeFocused();
+      await expect(source).toHaveValue(previous);
       await expectPageFits(page);
 
       await page.goto('/inventory');

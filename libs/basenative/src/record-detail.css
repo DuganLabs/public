@@ -116,39 +116,6 @@
   font: 400 1.5rem/1.25 var(--glass-display);
   font-variant-numeric: tabular-nums;
 }
-[data-bn-bar-chart] {
-  /* One definite plot height for percentage fills. Scroll the periods
-     together so all columns keep the same baseline. */
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(max-content, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  overflow-x: auto;
-  gap: var(--spacing-2, .5rem);
-  block-size: 14rem;
-  padding: var(--spacing-3, .75rem);
-  border: 1px solid var(--glass-rim);
-  border-radius: var(--radius-lg, 1rem);
-  background: var(--glass-surface);
-}
-[data-bn-bar] {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: var(--spacing-1, .25rem);
-  align-items: end;
-  text-align: center;
-}
-[data-bn-bar-fill] {
-  background: var(--glass-primary);
-  border-radius: var(--radius-sm, .5rem) var(--radius-sm, .5rem) 0 0;
-  min-block-size: 2px;
-}
-[data-bn-bar-label] {
-  white-space: nowrap;
-  font-size: .8125rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--glass-muted);
-}
 [data-bn-funnel] {
   display: grid;
   gap: var(--spacing-3, .75rem);
@@ -179,7 +146,7 @@
   [data-bn-funnel-bar] { grid-column: auto; grid-row: auto; }
 }
 @media (forced-colors: active) {
-  [data-bn-bar-fill], [data-bn-funnel-fill] { background: CanvasText; }
+  [data-bn-funnel-fill] { background: CanvasText; }
 }
 @media screen {
   /* The adopted record sheet serves both field and office layouts. Bind
@@ -232,7 +199,8 @@
     --color-success-strong: var(--glass-live);
     color: var(--glass-ink);
     font-family: var(--glass-sans);
-    accent-color: var(--glass-primary);
+    --color-accent-600: var(--glass-primary);
+  --color-surface-muted: var(--glass-fill);
   }
   /* Keep the hour grid and event insets valid with either token generation. */
   [data-bn="calendar"] {
@@ -498,20 +466,22 @@
       flex-grow: 1;
     }
     /* Keep short sets of tabs in view without shrinking their tap targets. */
-    [data-bn-shell] [data-bn-segmented="balanced"] {
+    [data-bn-shell] [data-bn="tabs"][data-variant="pills"] [data-bn-tab-layout="balanced"] {
       display: grid;
       container: bn-segments / inline-size;
+      inline-size: 100%;
+      align-self: stretch;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       border-radius: var(--gp-radius-xl);
     }
-    [data-bn-shell] [data-bn-segmented="balanced"] > [role="tab"] {
+    [data-bn-shell] [data-bn="tabs"][data-variant="pills"] [data-bn-tab-layout="balanced"] > [role="tab"] {
       white-space: normal;
       overflow-wrap: break-word;
       padding-inline: var(--spacing-2, .5rem);
     }
   }
   @container bn-segments (max-width: 16rem) {
-    [data-bn-segmented="balanced"] > [role="tab"] { grid-column: 1 / -1; }
+    [data-bn-tab-layout="balanced"] > [role="tab"] { grid-column: 1 / -1; }
   }
   [data-bn-list-route] > header p {
     line-height: 1.45;
@@ -1171,6 +1141,22 @@
 /* A nested table can be narrow on a wide screen. Keep the scoped header
    cells in the accessibility tree when each row becomes a record. */
 [data-bn-table-wrap] { container: record-table / inline-size; }
+/* Comparable bars need equal track widths, including in narrow tables. */
+[data-bn-table-wrap="comparison"],
+[data-bn-table-wrap="comparison"] [data-bn="table-container"] { container-name: none; }
+[data-bn-table-wrap="comparison"] table { table-layout: fixed; overflow-wrap: anywhere; }
+[data-bn-table-wrap="comparison"] caption {
+  padding: var(--spacing-3, .75rem);
+  color: var(--glass-ink);
+  text-align: start;
+  font-weight: 600;
+}
+[data-bn-table-wrap="comparison"] [data-bn="progress"] {
+  display: block;
+  inline-size: 100%;
+  accent-color: var(--glass-primary);
+}
+
 @container record-table (inline-size <= 40rem) {
   [data-bn-table-wrap] [data-bn="table-container"] { overflow-x: visible; }
   [data-bn-table-wrap] :is(table, tbody, tr, td) { display: block; inline-size: 100%; }

@@ -11,7 +11,7 @@ const mockUser = {
   data: {
     user: {
       id: 'test-user-1',
-      email: 'test@greenput.com',
+      email: 'analyst@example.com',
       firstName: 'Test',
       lastName: 'User',
       role: 'owner',
@@ -109,11 +109,13 @@ test.describe('Reports Page', () => {
       await page.goto('/reports');
       await expect(page.getByTestId('reports-range')).toHaveValue('12m');
       await expect(page.getByTestId('reports-period')).toHaveValue('month');
-      const panel = page.locator('[data-bn-report-panel]');
+      const panel = page.getByRole('tabpanel', { name: 'Revenue' });
       const status = panel.getByRole('status');
       await expect(status).toContainText(/no paid jobs/i);
       await expect(status).toBeInViewport({ ratio: 1 });
-      await expect(panel.getByRole('img')).toHaveCount(0);
+      await expect(
+        panel.getByRole('table', { name: 'Revenue by period' }),
+      ).toHaveCount(0);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBe(width);
@@ -188,51 +190,69 @@ test.describe('Reports Page', () => {
     expect(last?.width).toBe(row?.width);
   });
 
-  for (const width of [320, 1440]) {
-    test(`scales revenue on a single baseline at ${width}px`, async ({
+  for (const [width, colorScheme] of [
+    [320, 'dark'],
+    [1440, 'light'],
+  ] as const) {
+    test(`pairs the revenue amounts and job counts with a shared scale at ${width}px`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 852 });
+      await page.emulateMedia({ colorScheme });
       await page.goto('/reports');
-      const chart = page.getByRole('img', { name: 'Revenue by period' });
-      const bars = chart.locator('[data-bn-bar-fill]');
-      await expect(bars).toHaveCount(12);
-      await page.evaluate(() => document.fonts.ready);
-      const boxes = await bars.evaluateAll((nodes) =>
-        nodes.map((bar) => {
-          const { bottom, height } = bar.getBoundingClientRect();
-          return { bottom, height };
+      const table = page.getByRole('table', { name: 'Revenue by period' });
+      const rows = table.locator('tbody tr');
+      await expect(rows).toHaveCount(12);
+      await expect(rows.first()).toContainText('1 job');
+      await expect(rows.first()).toContainText('$100');
+      await expect(rows.last()).toContainText('12 jobs');
+      await expect(rows.last()).toContainText('$1,200');
+      const scales = await table.locator('progress').evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const track = node as HTMLProgressElement;
+          return {
+            max: track.max,
+            value: track.value,
+            width: track.getBoundingClientRect().width,
+          };
         }),
       );
-      const peak = boxes[11]!;
-      expect(peak.height).toBeGreaterThan(100);
-      for (const [i, bar] of boxes.entries()) {
-        expect(Math.abs(bar.bottom - peak.bottom)).toBeLessThan(1);
-        expect(
-          Math.abs(bar.height - (peak.height * (i + 1)) / 12),
-        ).toBeLessThan(1);
+      expect(scales).toHaveLength(12);
+      const first = scales[0]!;
+      expect(first.width).toBeGreaterThan(60);
+      for (const [i, track] of scales.entries()) {
+        expect(track.value).toBe((i + 1) * 10000);
+        expect(track.max).toBe(120000);
+        expect(track.width).toBeCloseTo(first.width, 0);
       }
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBe(width);
+      await rows.last().scrollIntoViewIfNeeded();
+      await expect(rows.last()).toBeInViewport();
     });
   }
 
-  test('the revenue chart scrolls by keyboard on a phone-sized screen', async ({
+  test('moves focus among the persistent Reports tabs with the keyboard', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 852 });
     await page.goto('/reports');
-    const chart = page.getByRole('img', { name: 'Revenue by period' });
-    const last = chart.getByText('2026-12');
-    await expect(last).toBeAttached();
-    await chart.focus();
-    await chart.press('ArrowRight');
-    await expect
-      .poll(() => chart.evaluate((el) => el.scrollLeft))
-      .toBeGreaterThan(0);
-    await last.scrollIntoViewIfNeeded();
-    await expect(last).toBeInViewport({ ratio: 1 });
+    const tabs = page.getByRole('tablist', { name: 'Reports' });
+    const revenue = tabs.getByRole('tab', { name: 'Revenue' });
+    const pipeline = tabs.getByRole('tab', { name: 'Pipeline' });
+    const technicians = tabs.getByRole('tab', { name: 'Technicians' });
+    await revenue.press('ArrowRight');
+    await expect(pipeline).toBeFocused();
+    await expect(
+      page.getByRole('tabpanel', { name: 'Pipeline' }),
+    ).toBeVisible();
+    await pipeline.press('End');
+    await expect(technicians).toBeFocused();
+    await expect(technicians).toHaveAttribute('aria-selected', 'true');
+    await technicians.press('Home');
+    await expect(revenue).toBeFocused();
+    await expect(revenue).toHaveAttribute('aria-selected', 'true');
   });
 
   test('the account action fits while a wider fallback wordmark is in use', async ({

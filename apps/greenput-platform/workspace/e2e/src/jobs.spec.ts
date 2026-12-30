@@ -62,13 +62,34 @@ test.describe('Jobs Page', () => {
     await expect(row).toContainText('$2,652');
   });
 
-  test('the calendar places the job as an event', async ({ page }) => {
-    await page.goto('/jobs', { waitUntil: 'load', timeout: 30000 });
-    await page.locator('[data-testid="jobs-view-calendar"]').click();
-    await expect(page.locator('[data-bn-jobs-calendar]')).toContainText(
-      'HVAC Installation',
-      { timeout: 15000 },
-    );
+  test('the mobile week is a single named scroll region that shows its events', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 852 });
+    await page.goto('/jobs');
+    await page.getByTestId('jobs-view-calendar').press('Enter');
+    const calendar = page.getByRole('region', { name: /\d{4}/ });
+    await expect(calendar).toContainText('HVAC Installation');
+    const frame = await calendar.evaluate((element) => {
+      const host = element.parentElement;
+      const bounds = element.getBoundingClientRect();
+      return {
+        outerBorder: host && getComputedStyle(host).borderWidth,
+        innerBorder: getComputedStyle(element).borderWidth,
+        fits: bounds.left >= 0 && bounds.right <= innerWidth,
+        scrolls: element.scrollWidth > element.clientWidth,
+      };
+    });
+    expect(frame).toEqual({
+      outerBorder: '0px',
+      innerBorder: '1px',
+      fits: true,
+      scrolls: true,
+    });
+    await calendar.press('ArrowRight');
+    await expect
+      .poll(() => calendar.evaluate((element) => element.scrollLeft))
+      .toBeGreaterThan(0);
   });
 
   test.describe('New job from a future week', () => {

@@ -488,7 +488,7 @@ describe('renderJobsRoute', () => {
     ]);
   });
 
-  it('switches to calendar view and renders 7 day cells', async () => {
+  it('names the focusable seven-day calendar even without jobs', async () => {
     const fake = createFakeFetch();
     stubSchedule(fake, []);
     fake.respond('/api/jobs', () =>
@@ -511,10 +511,17 @@ describe('renderJobsRoute', () => {
     ).click();
     await tick();
 
-    const days = view.element.querySelectorAll(
-      '[data-bn="calendar-day-column"]',
+    const frame = view.element.querySelector<HTMLElement>(
+      '#jobs-calendar[role="region"]',
     );
-    expect(days).toHaveLength(7);
+    expect(frame?.getAttribute('aria-labelledby')).toBe('jobs-week-title');
+    expect(
+      view.element.querySelector('#jobs-week-title')?.textContent,
+    ).toBeTruthy();
+    expect(frame?.tabIndex).toBe(0);
+    expect(
+      frame?.querySelectorAll('[data-bn="calendar-day-column"]'),
+    ).toHaveLength(7);
     expect(
       view.element.querySelector('[data-bn="calendar-empty"]')?.textContent,
     ).toMatch(/No jobs this week/);
