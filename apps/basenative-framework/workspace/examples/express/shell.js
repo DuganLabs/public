@@ -29,10 +29,8 @@ export { REPO_URL };
 
 const BRAND_MARK =
   '<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false">' +
-  '<rect width="32" height="32" rx="7" fill="#0C0B09"/>' +
-  '<path d="M16 6 24.5 21H7.5Z" fill="#E8920A"/>' +
-  '<path d="M9.5 23 13 17l3.5 6Z" fill="#F4B547"/>' +
-  '<path d="M15.5 23 19 17l3.5 6Z" fill="#F4B547"/>' +
+  '<rect width="32" height="32" fill="currentColor"/>' +
+  '<path d="m16 8 7 5-7 5-7-5 7-5Zm-7 9 7 5 7-5" fill="none" stroke="var(--color-background)" stroke-width="1.7"/>' +
   '</svg>';
 
 const GITHUB_MARK =

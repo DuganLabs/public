@@ -185,7 +185,10 @@ main .btn[data-variant="ghost"]{color:var(--glass-ink);border:1px solid var(--gl
 .wrap>.signup{max-width:none;margin:0 auto 3rem;padding:clamp(1.25rem,4.5vw,4rem);background:var(--glass-grid);border-radius:1.75rem;border:1px solid var(--glass-rim);text-align:center}
 .wrap>.signup .lede{margin:1rem auto 1.75rem}
 .wrap:has(>.points)+.wrap>.signup{margin-block-start:clamp(2rem,5vw,4rem)}
-.wrap>.signup form{max-width:34rem;margin-inline:auto;text-align:start;scroll-margin-top:8rem}
+/* Signup replaces the form with a status alert and a confirmation form. */
+.wrap>.signup>:is(form,[data-bn="alert"]){max-inline-size:34rem;margin-inline:auto;text-align:start}
+.wrap>.signup>form{scroll-margin-top:8rem}
+.wrap>.signup>form>.status{margin-inline:0}
 .wrap>.signup .consent{align-items:start;padding-inline:.5rem;color:var(--glass-muted);font:400 .9375rem/1.45 var(--glass-sans)}
 .wrap>.signup .field input::placeholder{color:var(--glass-muted);opacity:1}
 .wrap>.signup .consent-text a{color:inherit}

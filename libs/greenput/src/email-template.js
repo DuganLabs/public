@@ -74,13 +74,75 @@ function styles(brand) {
     '.card{background:' + DARK.card + '!important;}' +
     '.tx{color:' + DARK.text + '!important;}' +
     '.mu{color:' + DARK.muted + '!important;}' +
-    '.ln,.ln a{color:' + brand.dark.link + '!important;}' +
-    '.mk{color:' + brand.dark.markColor + '!important;}' +
-    '.btn td{background:' + brand.dark.button + '!important;}' +
-    '.btn-a{color:' + brand.dark.buttonText + '!important;background:' + brand.dark.button + '!important;border-color:' + brand.dark.button + '!important;}' +
+    '.ln,.ln a{color:' + (brand?.dark.link ?? DARK.text) + '!important;}' +
+    (brand
+      ? '.mk{color:' + brand.dark.markColor + '!important;}' +
+        '.btn td{background:' + brand.dark.button + '!important;}' +
+        '.btn-a{color:' + brand.dark.buttonText + '!important;background:' + brand.dark.button + '!important;border-color:' + brand.dark.button + '!important;}'
+      : '') +
     '.rl{border-color:' + DARK.rule + '!important;}' +
     '}' +
     '</style>';
+}
+
+const greenPutWordmark = 'GreenPut';
+const greenPutDomain = 'greenput.com';
+const emailFont = 'Arial,sans-serif';
+
+function greenPutParagraph(text, className = 'tx') {
+  const color = className === 'mu' ? LIGHT.muted : LIGHT.text;
+  return '<p class="' + className + '" style="margin:0 0 16px;color:' + color + ';font-size:16px;line-height:24px;">' + esc(text) + '</p>';
+}
+
+function greenPutEmailHtml({ subject, body, footer = '' }) {
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>' + esc(subject) + '</title>' + styles() + '</head>' +
+    '<body class="bg" style="margin:0;background:' + LIGHT.page + ';"><table role="presentation" class="bg" width="100%" cellspacing="0" cellpadding="0" style="background:' + LIGHT.page + ';"><tr><td align="center" style="padding:24px 8px;">' +
+    '<table role="presentation" class="wrap card" width="100%" cellspacing="0" cellpadding="0" style="width:100%;max-width:' + EMAIL_MAX_WIDTH + 'px;background:' + LIGHT.card + ';border-radius:8px;"><tr><td style="padding:24px;font-family:' + emailFont + ';">' +
+    '<p class="tx" style="margin:0 0 24px;font-size:20px;line-height:28px;font-weight:700;color:' + LIGHT.text + ';">' + greenPutWordmark + '</p>' +
+    body + '<div class="rl" style="border-top:1px solid ' + LIGHT.rule + ';padding-top:16px;">' +
+    greenPutParagraph(greenPutWordmark + ' · ' + greenPutDomain, 'mu') + footer + '</div></td></tr></table></td></tr></table></body></html>';
+}
+
+function greenPutUnsubscribeFooter(postalAddress, unsubscribeUrl) {
+  return greenPutParagraph(postalAddress, 'mu') +
+    '<p class="mu" style="margin:0;color:' + LIGHT.muted + ';font-size:16px;line-height:24px;"><a class="ln" style="color:' + LIGHT.text + ';text-decoration:underline;" href="' + esc(unsubscribeUrl) + '">Unsubscribe</a></p>';
+}
+
+export function greenPutWelcomeEmail({ postalAddress, unsubscribeUrl }) {
+  const postal = usablePostalAddress(postalAddress);
+  if (!postal) throw new Error('email: postal-address-missing');
+  if (!httpsUrl(unsubscribeUrl)) throw new Error('email: unsubscribe url must be https');
+  const subject = 'Welcome to the GreenPut waitlist';
+  const paragraphs = [
+    'Your email is confirmed. Welcome to the GreenPut waitlist.',
+    'GreenPut gives trade contractors one place to manage customer requests, visits, estimates, invoices, and messages.',
+    'We’ll email you when we have launch news or an invitation for you. Early access is by invitation. This signup does not create an account.',
+  ];
+  const html = greenPutEmailHtml({
+    subject,
+    body: paragraphs.map(text => greenPutParagraph(text)).join(''),
+    footer: greenPutUnsubscribeFooter(postal, unsubscribeUrl),
+  });
+  const text = [...paragraphs, greenPutWordmark + ' · ' + greenPutDomain, postal, 'Unsubscribe: ' + unsubscribeUrl].join('\n\n');
+  return { subject, text, html, headers: listUnsubscribeHeaders(unsubscribeUrl) };
+}
+
+export function greenPutVerificationMessage({ subject, code, ttlMinutes, link, postalAddress, unsubscribeUrl }) {
+  const intro = 'Thanks for joining the GreenPut waitlist. Here’s your verification code:';
+  const expires = 'Enter the code on greenput.com. It expires in ' + ttlMinutes + ' minutes.';
+  const unexpected = "If this wasn't you, ignore this email.";
+  const fallback = httpsUrl(link) ? link : null;
+  const body = greenPutParagraph(intro) +
+    '<p class="tx" style="margin:0 0 16px;font-size:32px;line-height:40px;font-weight:700;letter-spacing:6px;font-family:Consolas,Menlo,monospace;color:' + LIGHT.text + ';">' + esc(code) + '</p>' +
+    greenPutParagraph(expires) +
+    (fallback ? '<p class="tx" style="margin:0 0 16px;font-size:16px;line-height:24px;">Or <a class="ln" style="color:' + LIGHT.text + ';text-decoration:underline;" href="' + esc(fallback) + '">Confirm email</a>.</p>' : '') +
+    greenPutParagraph(unexpected, 'mu');
+  const footer = postalAddress ? greenPutUnsubscribeFooter(postalAddress, unsubscribeUrl) : '';
+  const text = [intro, String(code), expires, ...(fallback ? ['Or open this link: ' + fallback] : []), unexpected,
+    greenPutWordmark + ' · ' + greenPutDomain,
+    ...(postalAddress ? [postalAddress, 'Unsubscribe: ' + unsubscribeUrl] : [])].join('\n\n');
+  const html = greenPutEmailHtml({ subject, body, footer });
+  return { subject, text, html, ...(unsubscribeUrl ? { headers: listUnsubscribeHeaders(unsubscribeUrl) } : {}) };
 }
 
 /**
@@ -149,6 +211,14 @@ export function brandedVerificationEmail({ content, code, ttlMinutes, link, unsu
   const domain = oneLine(content?.domain);
   const mins = Number(ttlMinutes);
   const fallback = httpsUrl(link) ? link : null;
+  if (domain === greenPutDomain) {
+    const postal = usablePostalAddress(postalAddress);
+    if (!postal) throw new Error('email: postal-address-missing');
+    if (!httpsUrl(unsubscribeUrl)) throw new Error('email: unsubscribe url must be https');
+    return { fromName: name, ...greenPutVerificationMessage({
+      subject: name + ': Confirm your email', code, ttlMinutes: mins, link: fallback, postalAddress: postal, unsubscribeUrl,
+    }) };
+  }
   return buildBrandedEmail({
     content,
     subject: 'Confirm your email',

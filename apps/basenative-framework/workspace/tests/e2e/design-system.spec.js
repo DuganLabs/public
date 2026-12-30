@@ -545,8 +545,7 @@ async function canvasStage(page) {
     // The pre-trinity stage was a patterned graph paper; the redesigned
     // builder stage is flat. What this gate still guards: the canvas is
     // a neutral stage — never a brand wash, never saturated.
-    if (/linear-gradient\([^)]*rgb\(232,\s*146,\s*10\)/.test(style.backgroundImage))
-      problems.push('canvas is a brand wash');
+    if (style.backgroundImage !== 'none') problems.push('canvas paints an image or gradient');
     const sat = channel(style.backgroundColor);
     if (sat == null || sat > 0.2) problems.push('canvas stage is saturated');
     return problems;
@@ -584,6 +583,7 @@ async function heroPattern(page) {
     if (!lede) problems.push('missing lede');
     if (h1) {
       const size = parseFloat(getComputedStyle(h1).fontSize);
+      const docs = document.body.getAttribute('data-active') === 'docs';
       // The hero title takes the large-title rung (2.125rem = 34px)
       // since the type-hierarchy pass. The home hero is the display
       // headline instead: fluid, never under 36px, 56 to 64px from a
@@ -592,13 +592,20 @@ async function heroPattern(page) {
         const floor = innerWidth >= 1024 ? 56 : 36;
         if (size < floor - 0.6 || size > 64.6)
           problems.push(`title ${size} expected ${floor} to 64`);
-      } else if (Math.abs(size - 34) > 0.6) problems.push(`title ${size} expected 34`);
+      } else {
+        const expected = docs ? Math.min(46, Math.max(34, innerWidth * 0.04)) : 34;
+        if (Math.abs(size - expected) > 0.6)
+          problems.push('title ' + size + ' expected ' + expected);
+      }
       const weight = parseInt(getComputedStyle(h1).fontWeight, 10);
-      if (weight !== 700) problems.push(`title weight ${weight} expected 700`);
+      if (weight !== 400) problems.push('title weight ' + weight + ' expected 400');
+      if (!getComputedStyle(h1).fontFamily.includes('Alata'))
+        problems.push('title does not use Alata');
     }
     if (eyebrow) {
       const size = parseFloat(getComputedStyle(eyebrow).fontSize);
-      if (Math.abs(size - 12) > 0.6) problems.push(`eyebrow ${size}`);
+      const expected = document.body.getAttribute('data-active') === 'docs' ? 13 : 12;
+      if (Math.abs(size - expected) > 0.6) problems.push('eyebrow ' + size);
     }
     if (lede) {
       const size = parseFloat(getComputedStyle(lede).fontSize);
@@ -687,6 +694,7 @@ async function contentMeasure(page) {
   return page.evaluate(() => {
     const main = document.querySelector('main');
     const hero = document.querySelector('main figure[data-variant]');
+    const reference = document.querySelector('body > aside[data-reference-rail]');
     const side = document.querySelector('body > aside[data-variant="sidebar"]');
     // The playground leads with its editor, not a hero (see
     // heroPattern); the measure is hero geometry, so there is
@@ -695,6 +703,22 @@ async function contentMeasure(page) {
     if (!main || !hero) return ['missing measure'];
     const mainBox = main.getBoundingClientRect();
     const heroBox = hero.getBoundingClientRect();
+    if (reference) {
+      const header = document.querySelector('[data-reference-header]').getBoundingClientRect();
+      const rail = reference.getBoundingClientRect();
+      const toc = main.querySelector('aside[data-variant="subnav"]').getBoundingClientRect();
+      const intro = main.querySelector('#interactive-stage').getBoundingClientRect();
+      const problems = [];
+      if (Math.abs(rail.left) > 1 || Math.abs(rail.top - header.bottom) > 2)
+        problems.push('reference rail is not flush beneath the header');
+      if (mainBox.left < rail.right - 1 || heroBox.top < header.bottom - 1)
+        problems.push('header or rail overlaps the reading column');
+      if (Math.abs(heroBox.left - intro.left) > 2 || Math.abs(heroBox.right - intro.right) > 2)
+        problems.push('hero is off the reading column grid');
+      if (toc.left - heroBox.right < 16 || mainBox.right - toc.right > 64)
+        problems.push('reference contents column is not aligned to the reading column');
+      return problems;
+    }
     const frame = hero.parentElement === main ? hero : hero.parentElement;
     const frameBox = frame.getBoundingClientRect();
     const problems = [];
@@ -766,12 +790,44 @@ async function tasksCountInsideCard(page) {
 
 async function contentSplit(page) {
   return page.evaluate(() => {
-    const side = document.querySelector('body > aside[data-variant="sidebar"]');
+    const side =
+      document.querySelector('body > aside[data-reference-rail]') ??
+      document.querySelector('body > aside[data-variant="sidebar"]');
     const main = document.querySelector('main');
     const sideWidth = side ? side.getBoundingClientRect().width : 0;
     const available = window.innerWidth - sideWidth;
     const content = main.getBoundingClientRect().width;
     return { ratio: available > 0 ? content / available : 1 };
+  });
+}
+
+async function sitePalette(page) {
+  return page.evaluate(() => {
+    const body = document.body;
+    function paint(token) {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(' + token + ')';
+      body.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    }
+    const canvas = paint('--site-reference-canvas');
+    const ink = paint('--site-reference-ink');
+    const neutral = (color) => {
+      const rgb = color.match(/\d+/g)?.slice(0, 3);
+      return rgb?.length === 3 && new Set(rgb).size === 1;
+    };
+    const problems = [];
+    if (!neutral(canvas) || !neutral(ink) || canvas === ink)
+      problems.push('site canvas and ink are not distinct neutral colors: ' + canvas + ' / ' + ink);
+    if (getComputedStyle(body).backgroundColor !== canvas || getComputedStyle(body).color !== ink)
+      problems.push('body does not paint the reference canvas and ink');
+    if (paint('--color-tint') !== ink) problems.push('site tint does not match reference ink');
+    const live = body.querySelector('[data-demo-count]');
+    if (live && getComputedStyle(live).backgroundColor !== paint('--site-reference-live'))
+      problems.push('live counter does not use the live-state accent');
+    return problems;
   });
 }
 
@@ -868,6 +924,23 @@ async function sidebarAccent(page) {
       probe.remove();
       return value;
     }
+    const reference = document.querySelector('[data-reference-header]');
+    if (reference?.getBoundingClientRect().height > 0) {
+      const trigger = reference.querySelector('[data-reference-docs]');
+      const legacy = document.querySelector('body > aside[data-variant="sidebar"]');
+      const problems = [];
+      if (legacy?.getBoundingClientRect().width > 0) problems.push('two visible left rails');
+      if (!trigger || trigger.getBoundingClientRect().height < 44)
+        problems.push('missing full-sized Docs navigation control');
+      else if (
+        !same(
+          getComputedStyle(trigger, '::before').backgroundColor,
+          resolve(trigger, 'background-color', '--site-reference-panel'),
+        )
+      )
+        problems.push('the current Docs entry does not use the selected panel surface');
+      return problems;
+    }
     const current = document.querySelector('aside[data-variant="sidebar"] [aria-current="page"]');
     if (!current) return ['missing selected sidebar item'];
     const style = getComputedStyle(current);
@@ -908,28 +981,34 @@ test.describe('design system gates', () => {
             FrozenDate.prototype = NativeDate.prototype;
             window.Date = FrozenDate;
             window.setInterval = () => 0;
-            // GitHub's runner (playwright install --with-deps) resolves system-ui
-            // to a different face than this snapshot host. Run 39810776722 failed
-            // every toHaveScreenshot on that difference. Liberation Sans is on both.
-            // documentElement does not exist yet when this script starts.
-            function pinFont() {
-              if (!document.documentElement || document.querySelector('[data-bn-snapshot-font]'))
+            // The site now serves its own WOFF2 fonts. Exercise the actual
+            // triad while retaining the existing icon mask for Components.
+            function maskIcons() {
+              if (!document.documentElement || document.querySelector('[data-bn-snapshot-mask]'))
                 return;
               const style = document.createElement('style');
-              style.setAttribute('data-bn-snapshot-font', '');
+              style.setAttribute('data-bn-snapshot-mask', '');
               style.textContent =
-                'html, body, body * { font-family: "Liberation Sans", sans-serif !important; }' +
                 'body[data-active="components"] span[aria-hidden="true"] { display: none !important; }';
               document.documentElement.appendChild(style);
             }
             if (document.readyState === 'loading')
-              document.addEventListener('DOMContentLoaded', pinFont);
-            else pinFont();
+              document.addEventListener('DOMContentLoaded', maskIcons);
+            else maskIcons();
           });
           await page.setViewportSize({ width, height: 900 });
           await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
           await page.goto(path, { waitUntil: 'domcontentloaded' });
-          await page.evaluate(() => document.fonts.ready);
+          // Resolve all three faces before measuring long pages. Hidden panels
+          // and the editor can first request the monospace face after hydration.
+          await page.evaluate(async () => {
+            await Promise.all(
+              ['Alata', 'Instrument Sans', 'Red Hat Mono'].map((family) =>
+                document.fonts.load(`400 16px "${family}"`),
+              ),
+            );
+            await document.fonts.ready;
+          });
           await expect(page.locator('main')).toBeVisible();
           // page.js stamps a content hash onto every '/basenative.js'
           // in the final HTML — including the import line inside code
@@ -968,6 +1047,7 @@ test.describe('design system gates', () => {
           if (path === '/docs' && width < 768) expect(await tocChrome(page)).toEqual([]);
           if (width < 768 && TABLE_KEY_ROUTES.has(path)) expect(await tableKeys(page)).toEqual([]);
           expect(await heroPattern(page)).toEqual([]);
+          expect(await sitePalette(page)).toEqual([]);
           expect(await sidebarAccent(page)).toEqual([]);
           expect(await metricTiles(page)).toEqual([]);
           expect(await sectionRhythm(page)).toEqual([]);
@@ -1068,35 +1148,24 @@ test.describe('contents scrollspy', () => {
       .toBe(`#${lastId}`);
   });
 
-  test('the marked TOC link carries the brand current treatment', async ({ page }) => {
+  test('Docs contents marks the active section in both desktop navigations', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/docs', { waitUntil: 'domcontentloaded' });
     await scrollSectionIntoBand(page, 'template-directives');
-    await expect
-      .poll(() => currentTocLink(page, "aside[data-variant='subnav']"), { timeout: 10_000 })
-      .toBe('#template-directives');
-    // The marked link's fill transitions in over 0.15s; poll the
-    // paint itself until it settles instead of reading one frame
-    // of the transition (a first-frame read is rgba(0, 0, 0, 0)).
-    await expect
-      .poll(
-        () =>
-          page.evaluate(() => {
-            const link = document.querySelector("aside[data-variant='subnav'] a[aria-current='true']");
-            if (!link) return '';
-            const style = getComputedStyle(link);
-            return `${style.backgroundColor}|${style.getPropertyValue('--color-tint').trim()}`;
-          }),
-        { timeout: 10_000 },
-      )
-      .toContain('232, 146, 10');
-    const paint = await page.evaluate(() => {
-      const link = document.querySelector("aside[data-variant='subnav'] a[aria-current='true']");
-      const style = getComputedStyle(link);
-      return { bg: style.backgroundColor, brand: style.getPropertyValue('--color-tint') };
+    const tocLink = page.locator("aside[data-variant='subnav'] a[href='#template-directives']");
+    const railLink = page.locator("[data-reference-rail] a[href='#template-directives']");
+    await expect(tocLink).toHaveAttribute('aria-current', 'true');
+    await expect(railLink).toHaveAttribute('aria-current', 'location');
+    await expect(tocLink).toHaveCSS('text-decoration-line', 'underline');
+    const expected = await tocLink.evaluate((link) => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--site-reference-ink)';
+      link.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
     });
-    expect(paint.bg).toContain('232, 146, 10');
-    expect(paint.brand.trim()).toBe('#e8920a');
+    await expect(tocLink).toHaveCSS('color', expected);
   });
 });
 

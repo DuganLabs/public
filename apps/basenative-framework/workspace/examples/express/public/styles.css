@@ -4055,7 +4055,7 @@
   }
 
   /* ── Controls ─────────────────────────────────────────────────────── */
-  /* Buttons are capsules. The filled tint (black ink on the orange —
+  /* Buttons are capsules. The filled tint (paired with text-on-tint —
    the pairing that clears contrast) is reserved for primary actions:
    link-buttons, primary CTAs and the submit-equivalent button beside
    an input in a controls row. Plain content buttons sit in the

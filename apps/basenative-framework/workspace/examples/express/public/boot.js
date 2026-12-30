@@ -36,6 +36,12 @@
     if (theme) theme.setAttribute('content', dark ? '#000000' : '#f2f2f7');
   }
 
+  if (location.hostname === 'private.basenative.com') {
+    // The gateway reserves / for the owner hub and mounts this site's home at /site.
+    document.addEventListener('DOMContentLoaded', () => {
+      for (const link of document.querySelectorAll('a[href="/"]')) link.href = '/site';
+    });
+  }
   apply();
   if (darkQuery.addEventListener) darkQuery.addEventListener('change', apply);
   else if (darkQuery.addListener) darkQuery.addListener(apply);

@@ -3,7 +3,7 @@
 // listLeads, stats, notification and routing only see 'confirmed'. dl-leads sends no email itself: it returns the signed
 // token to the site Worker, whose mailer (libs/greenput) delivers it. A new, repeat, confirmed or suppressed address all
 // get the same { ok: true } to the browser, so nobody can probe which emails are subscribed.
-import { signDoi, signUnsub, verifyDoi } from './links.js';
+import { signDoi, signUnsub, verifyDoi, verifyUnsub } from './links.js';
 import { hashEmail, iso, isSuppressed, json, lastSubmitId, ledger, sha256 } from './ledger.js';
 
 const RATE_WINDOW_MIN = 10;
@@ -136,7 +136,44 @@ export async function doiAction(env, b, ipHash, notify, now = Date.now()) {
   if (!(await confirmRow(env, row, v.nonce, now))) return json({ ok: false, code: 'used' }, 409);
   await ledger(env, row, 'confirm', v.nonce, { ...ctx, method: 'link', refEventId: await lastSubmitId(env, row.id, v.nonce) }, now);
   notify?.(row);
-  return json({ ok: true, state: 'confirmed' });
+  return json(await confirmedWithWelcome(env, row, v.nonce, b, cfg, now));
+}
+
+// This internal handoff is issued only to the first confirmation winner. Replays
+// and later opt-ins after withdrawal cannot trigger another welcome.
+async function confirmedWithWelcome(env, row, nonce, request, cfg, now) {
+  const result = { ok: true, state: 'confirmed' };
+  if (request.welcome !== true || row.source !== 'greenput' || row.host !== 'greenput.com'
+      || row.confirmed_at || !row.consent_text_hash || !row.consent_version) return result;
+  try {
+    const consent = await env.DB.prepare(`
+      SELECT 1 AS allowed FROM consent_events issuance
+      JOIN consent_events submit ON submit.id = issuance.ref_event_id AND submit.lead_id = issuance.lead_id
+      WHERE issuance.lead_id = ? AND issuance.nonce = ? AND issuance.event IN ('request', 'resend')
+        AND submit.source = 'greenput' AND submit.domain = 'greenput.com'
+        AND submit.event = 'submit' AND submit.checkbox = 1 AND submit.turnstile = 'pass'
+        AND submit.consent_version = ? AND submit.text_hash = ?
+      LIMIT 1
+    `).bind(row.id, nonce, row.consent_version, row.consent_text_hash).first();
+    if (!consent?.allowed) return result;
+    const unsub = await signUnsub(env, row.id, cfg.unsubTtlDays, now);
+    return unsub ? { ...result, welcome: { email: row.email, unsub } } : result;
+  } catch {
+    return result;
+  }
+}
+
+/** Recheck withdrawal and suppression before the site Worker calls the mailer. */
+export async function welcomeAllowed(env, { email, token }) {
+  if (typeof email !== 'string') return false;
+  const grant = await verifyUnsub(env, token);
+  if (!grant) return false;
+  const row = await env.DB.prepare(`
+    SELECT 1 AS allowed FROM leads
+    WHERE id = ? AND email = ? AND source = 'greenput' AND host = 'greenput.com'
+      AND status = 'confirmed' AND NOT EXISTS (SELECT 1 FROM suppressions WHERE email_hash = ?)
+  `).bind(grant.leadId, email, await hashEmail(env, email)).first();
+  return row?.allowed === 1;
 }
 
 /** Single use: only the update that still sees this nonce on a pending row wins. The live code dies with the link. */
@@ -177,5 +214,5 @@ export async function confirmCode(env, b, ipHash, notify, now = Date.now()) {
   if (!(await confirmRow(env, row, row.doi_nonce, now))) return json({ ok: false, code: 'invalid' }, 400);
   await ledger(env, row, 'confirm', row.doi_nonce, { ...ctx, method: 'code', refEventId: await lastSubmitId(env, row.id, row.doi_nonce) }, now);
   notify?.(row);
-  return json({ ok: true, state: 'confirmed' });
+  return json(await confirmedWithWelcome(env, row, row.doi_nonce, b, doiConfig(b.doi), now));
 }

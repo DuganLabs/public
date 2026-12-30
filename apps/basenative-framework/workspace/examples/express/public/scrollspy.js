@@ -16,7 +16,7 @@
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
 
   var linkByTarget = new Map();
-  for (var link of nav.querySelectorAll('a[href^="#"]')) {
+  for (var link of nav.querySelectorAll('li a[href^="#"]')) {
     var id = decodeURIComponent(link.getAttribute('href').slice(1));
     var target = id && document.getElementById(id);
     if (target) linkByTarget.set(target, link);
@@ -94,7 +94,7 @@
 
   function pick() {
     if (held || !linkByTarget.size) return;
-    var line = window.innerHeight / 2;
+    var line = window.scrollY === 0 ? 0 : window.innerHeight / 2;
     var doc = document.documentElement;
     var atEnd = window.scrollY + window.innerHeight >= doc.scrollHeight - 2;
     var best = null;

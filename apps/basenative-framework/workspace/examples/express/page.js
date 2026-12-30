@@ -15,6 +15,7 @@ import {
   renderTrinityVm,
   trinityComponentInfo,
 } from './trinity.js';
+import { icon, renderReferenceHeader, renderReferenceRail, renderReferenceSymbols } from './reference-nav.js';
 import { renderSiteChrome, renderSiteFooter } from './shell.js';
 import { highlightCodeBlocks } from './highlight.js';
 import {
@@ -276,7 +277,10 @@ export function renderPage(viewFile, ctx, opts) {
       )
       .replace('<!--APP_SHELL-->', () => {
         const { headerHtml, sidebarHtml, appBarHtml } = renderSiteChrome(activePage);
-        return renderTrinity('app-shell', {
+        const reference = activePage === 'docs'
+          ? renderReferenceSymbols() + renderReferenceHeader(ctx.runtimeVersion) + renderReferenceRail()
+          : '';
+        return reference + renderTrinity('app-shell', {
           headerHtml,
           sidebarHtml,
           appBarHtml,
@@ -478,12 +482,21 @@ export const siteRoutes = [
     // The design system's token reference renders as this page's Design
     // tokens section — same parser (design-system-data.js), same tables.
     ctx: () => ({ ...getDocsPageContext(), ...getDesignSystemContext() }),
+    scripts:
+      '<script type="module" src="/reference-nav.js"></script>' +
+      '<script type="module" src="/docs-demo.js"></script>',
     hero: (site, ctx) => ({
-      eyebrow: `Runtime v${ctx.runtimeVersion}`,
-      title: 'API reference',
-      ledeHtml:
-        '<p>Try the form controls below or <a href="/playground">open Playground</a> to experiment with signals.</p>' +
-        '<p><code>npm install @basenative/runtime</code></p>',
+      eyebrow: 'Get started',
+      title: 'Introduction',
+      lede: 'Liquid Glass for BaseNative. Copy a template, hydrate a node.',
+      after:
+        // Align the download link, copy action and live status as one row.
+        '<div data-intro-actions>' +
+        '<button type="button" data-copy-tokens>' + icon('copy') + 'Copy tokens</button>' +
+        '<a href="' + escapeAttr(ctx.sourceUrl) + '/DESIGN.md">' + icon('file') + 'DESIGN.md</a>' +
+        '<a href="#installation" aria-label="Next section: Installation">' + icon('arrow-right') + '</a>' +
+        '<output aria-live="polite"></output></div>' +
+        '<textarea readonly hidden aria-label="Design tokens"></textarea>',
     }),
   },
   {
@@ -571,7 +584,10 @@ export function renderRoute(route, site = {}) {
     hero ? { ...ctx, hero: raw(renderHero(hero) + PAGE_NAV_MARK) } : ctx,
     effectiveRoute,
   );
-  return html.replace(PAGE_NAV_MARK, () => renderPageNav(route, html));
+  const page = route.activePage === 'docs'
+    ? html.replace('<figure data-variant="stacked"', '<figure id="introduction" data-bn-nav="Introduction" data-variant="stacked"')
+    : html;
+  return page.replace(PAGE_NAV_MARK, () => renderPageNav(route, page));
 }
 
 /* Where the page nav lands: right under the hero, in every view. */
@@ -581,7 +597,8 @@ const PAGE_NAV_MARK = '<!--bn-page-nav-->';
  * The page nav: ONE pattern on every page (Warren, 2026-11-01 — only
  * Components had a sticky bar and a search, the Docs "On this page" did
  * not stick, nothing stuck on a phone). It is the catalog sidebar's
- * subnav variant — sticky at every width, one row that scrolls sideways
+ * subnav variant — sticky at every width, a rail on wide docs screens
+ * and one row that scrolls sideways elsewhere
  * — with the catalog search field in its header on the pages that have
  * something to filter. Its links are not written per page: they are read
  * from the rendered view, one per element that carries
@@ -626,12 +643,21 @@ function renderPageNav(route, html) {
       }).replaceAll('<', '\\u003c')}</script>` +
       '</header>'
     : '';
-  return renderTrinity('sidebar', {
+  const reference = route.activePage === 'docs';
+  const sidebar = renderTrinity('sidebar', {
     variant: 'subnav',
     label: 'On this page',
     headerHtml,
-    sections: [{ items }],
+    sections: reference
+      ? [{ label: 'On this page', items }]
+      : [{ items }],
   });
+  if (!reference) return sidebar;
+  return sidebar.replace('</section>',
+    '<a data-reference-back href="#main-content">' + icon('arrow-up') + 'Back to top</a>' +
+    '<a data-reference-package href="/components/"><strong>Packages</strong>' +
+    icon('arrow-right') + '<code>@basenative/components</code></a></section>');
+
 }
 
 /**

@@ -26,7 +26,7 @@ import { recordLeadSaleShareFlag } from './sale-share.js';
 import { isSyntheticEmail } from './synthetic.js';
 import { viewLink, applyLink } from './booking.js';
 import { handleStripeWebhook } from './billing.js';
-import { requestDoi, doiAction, confirmCode } from './doi.js';
+import { requestDoi, doiAction, confirmCode, welcomeAllowed } from './doi.js';
 import { ledger, recordConsentText } from './ledger.js';
 import { projectInquiries } from './project-inquiries.js';
 import { handleConsentRoute } from './consent-ledger.js';
@@ -419,6 +419,10 @@ export default {
         const ipHash = typeof b.ip === 'string' && b.ip ? await sha256((env.IP_SALT ?? 'dl') + ':' + b.ip) : null;
         const notify = (row) => ctx?.waitUntil?.(notifyNewLead(env, { source: row.source, host: row.host ?? null, email: row.email, name: row.name ?? null, interest: row.interest ?? null, userAgent: row.user_agent ?? null, createdAt: new Date().toISOString() }));
         return await confirmCode(env, b, ipHash, notify);
+      }
+      if (request.method === 'POST' && url.pathname === '/doi/welcome-check') {
+        const b = await request.json().catch(() => null);
+        return json({ allowed: Boolean(b) && await welcomeAllowed(env, b) });
       }
       if (request.method === 'POST' && url.pathname === '/unsubscribe') {
         const b = await request.json().catch(() => null);

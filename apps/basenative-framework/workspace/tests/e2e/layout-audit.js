@@ -8,7 +8,8 @@
  * The contract:
  *  - overflow: the document never scrolls sideways.
  *  - section: blocks in <main> (and in a page-level article) are set off
- *    by at least the section gap.
+ *    by at least the section gap. The docs reference has its own exact
+ *    vertical rhythm and a separate right rail at large widths.
  *  - stack: any two block surfaces stacked one above the other inside a
  *    section are at least the stack gap (16px) apart.
  *  - row: block surfaces laid side by side start on the same line.
@@ -121,12 +122,68 @@ export function layoutAudit(opts = {}) {
     [...p.children].filter(
       (c) => visible(c) && !['absolute', 'fixed'].includes(getComputedStyle(c).position),
     );
+  // Reference navigation becomes a separate right column at 74rem.
+  const reference = document.body.matches('[data-active="docs"]');
+  const wideReference = reference && matchMedia('(min-width: 74rem)').matches;
+  const referenceNav = reference
+    ? main.querySelector(':scope > aside[data-variant="subnav"][aria-label="On this page"]')
+    : null;
+  const referenceGaps = [];
+  if (reference) {
+    const intro = main.querySelector(':scope > #introduction');
+    const stage = main.querySelector(':scope > #interactive-stage');
+    const tokens = main.querySelector(':scope > #token-architecture');
+    if (![intro, referenceNav, stage, tokens].every((block) => block && visible(block))) {
+      out.push({
+        rule: 'section',
+        at: 'Reference introduction, navigation, stage and token architecture must be visible',
+      });
+    } else {
+      if (wideReference) {
+        const heading = intro.getBoundingClientRect();
+        const rail = referenceNav.getBoundingClientRect();
+        const rightEdge = Math.max(
+          heading.right,
+          stage.getBoundingClientRect().right,
+          tokens.getBoundingClientRect().right,
+        );
+        const separation = rail.left - rightEdge;
+        const overlap = Math.min(heading.bottom, rail.bottom) - Math.max(heading.top, rail.top);
+        if (separation < 31 || overlap <= 0) {
+          out.push({
+            rule: 'section',
+            at: 'Reference right rail',
+            px: Math.round(separation),
+            want: 32,
+            verticalOverlap: Math.round(overlap),
+          });
+        }
+        referenceGaps.push([intro, stage, 20]);
+      } else {
+        referenceGaps.push([intro, referenceNav, 20], [referenceNav, stage, 20]);
+      }
+      referenceGaps.push([stage, tokens, 40]);
+      for (const [from, to, want] of referenceGaps) {
+        const gap = to.getBoundingClientRect().top - from.getBoundingClientRect().bottom;
+        if (Math.abs(gap - want) > 1) {
+          out.push({
+            rule: 'section',
+            at: path(from) + ' → ' + name(to),
+            px: Math.round(gap),
+            want,
+          });
+        }
+      }
+    }
+  }
+
   const sectionParents = [main, ...main.querySelectorAll(':scope > article')];
   for (const p of sectionParents) {
-    const kids = flowKids(p);
+    const kids = flowKids(p).filter((child) => !wideReference || child !== referenceNav);
     for (let i = 1; i < kids.length; i++) {
       const a = kids[i - 1],
         b = kids[i];
+      if (referenceGaps.some(([from, to]) => from === a && to === b)) continue;
       const isSec = (e) => e.matches('section, article, aside, form, nav, search');
       if (
         p === main
@@ -427,7 +484,11 @@ export function layoutAudit(opts = {}) {
       const article = main.querySelector(':scope > article');
       const blocks = [...main.children, ...(article ? article.children : [])].filter(
         (e) =>
-          e !== article && !e.contains(h1) && !e.matches('output, script, template') && visible(e),
+          e !== article &&
+          !(wideReference && e === referenceNav) &&
+          !e.contains(h1) &&
+          !e.matches('output, script, template') &&
+          visible(e),
       );
       for (const b of blocks) {
         const off = b.getBoundingClientRect().left - left;
