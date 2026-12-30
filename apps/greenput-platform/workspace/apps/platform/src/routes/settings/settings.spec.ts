@@ -1461,6 +1461,33 @@ describe('Settings → Billing (GP-048)', () => {
     });
   });
 
+  it.each([
+    [undefined, 'SMS sender configuration status is unavailable.'],
+    [
+      false,
+      'SMS unavailable: the platform sender is not configured for this environment.',
+    ],
+    [
+      true,
+      'SMS sender configured. Confirm carrier approval and delivery separately.',
+    ],
+  ])(
+    'shows the readiness status for sender value %s',
+    async (smsSenderConfigured, message) => {
+      const fake = createFakeFetch();
+      fake.respond('/api/billing/subscription', () =>
+        jsonResponse({ data: null }),
+      );
+      const { element } = await openBilling(fake, {
+        usage: () =>
+          jsonResponse({ data: { ...EMPTY_USAGE, smsSenderConfigured } }),
+      });
+      const status = q(element, 'settings-sms-readiness');
+      expect(status.getAttribute('role')).toBe('status');
+      expect(status.textContent).toBe(message);
+    },
+  );
+
   it('shows the SMS balance, the top-up defaults, and usage history', async () => {
     const fake = createFakeFetch();
     fake.respond('/api/billing/subscription', () =>

@@ -93,7 +93,11 @@ export type ContractorSmsResult =
   | { readonly ok: true; readonly sid: string | null }
   | {
       readonly ok: false;
-      readonly reason: 'USAGE_EXHAUSTED' | 'SEND_FAILED' | 'DELIVERY_DISABLED';
+      readonly reason:
+        | 'USAGE_EXHAUSTED'
+        | 'SEND_FAILED'
+        | 'DELIVERY_DISABLED'
+        | 'DELIVERY_UNCONFIRMED';
       readonly error?: string;
     };
 
@@ -145,7 +149,13 @@ export async function sendContractorSms(
   if (!env.STRIPE_SECRET_KEY) {
     const result = await sendSms(env, { to: params.to, body: params.body });
     if (!result.success) {
-      return { ok: false, reason: 'SEND_FAILED', error: result.error };
+      return {
+        ok: false,
+        reason: result.deliveryUnconfirmed
+          ? 'DELIVERY_UNCONFIRMED'
+          : 'SEND_FAILED',
+        error: result.error,
+      };
     }
     return { ok: true, sid: result.sid ?? null };
   }
@@ -192,6 +202,10 @@ export async function sendContractorSms(
     body: params.body,
     statusCallback: callback ?? undefined,
   });
+  if (sent.deliveryUnconfirmed) {
+    // Keep the original reserve until the provider outcome can be reconciled.
+    return { ok: false, reason: 'DELIVERY_UNCONFIRMED', error: sent.error };
+  }
   if (!sent.success) {
     await reverseEstimate(env, params.workspaceId, cost);
     return { ok: false, reason: 'SEND_FAILED', error: sent.error };

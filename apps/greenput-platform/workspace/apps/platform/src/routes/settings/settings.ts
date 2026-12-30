@@ -2378,7 +2378,7 @@ function renderBillingPanel(deps: PlatformDeps): {
           data.smsSenderConfigured === false
             ? 'SMS unavailable: the platform sender is not configured for this environment.'
             : data.smsSenderConfigured === true
-              ? 'SMS sender configured. Carrier approval and delivery are not verified here.'
+              ? 'SMS sender configured. Confirm carrier approval and delivery separately.'
               : 'SMS sender configuration status is unavailable.',
         ),
         el(

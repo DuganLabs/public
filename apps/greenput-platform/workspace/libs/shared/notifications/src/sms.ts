@@ -29,7 +29,9 @@ export interface SmsPayload {
 export interface SmsResult {
   success: boolean;
   error?: string;
-  /** Twilio MessageSid when the API returned one. */
+  /** The request may have been accepted. Retrying could deliver twice. */
+  deliveryUnconfirmed?: true;
+  /** Twilio MessageSid when the API accepted the message. */
   sid?: string;
 }
 
@@ -37,8 +39,8 @@ export interface SmsResult {
 export function smsSenderConfigured(env: Env): boolean {
   return Boolean(
     env.TWILIO_ACCOUNT_SID?.trim() &&
-      env.TWILIO_AUTH_TOKEN?.trim() &&
-      env.TWILIO_FROM_NUMBER?.trim(),
+    env.TWILIO_AUTH_TOKEN?.trim() &&
+    env.TWILIO_FROM_NUMBER?.trim(),
   );
 }
 
@@ -74,6 +76,7 @@ export async function sendSms(
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body: formBody.toString(),
+      redirect: 'error',
     });
 
     if (!response.ok) {
@@ -82,22 +85,30 @@ export async function sendSms(
       const failure = (await response.json().catch(() => null)) as {
         code?: unknown;
       } | null;
-      const code = typeof failure?.code === 'number' ? failure.code : null;
+      const code = Number.isSafeInteger(failure?.code) ? failure?.code : null;
       const error = `Twilio ${response.status}${code === null ? '' : ` (${code})`}`;
       console.error('Twilio SMS failed:', error);
+      if (response.status === 408 || response.status >= 500)
+        return { success: false, deliveryUnconfirmed: true, error };
       return { success: false, error };
     }
 
-    let sid: string | undefined;
-    try {
-      const data = (await response.json()) as { sid?: unknown };
-      if (typeof data.sid === 'string' && data.sid.length > 0) sid = data.sid;
-    } catch {
-      sid = undefined;
-    }
-    return { success: true, sid };
+    const data = (await response.json().catch(() => null)) as {
+      sid?: unknown;
+    } | null;
+    if (typeof data?.sid === 'string' && data.sid.trim())
+      return { success: true, sid: data.sid.trim() };
+    return {
+      success: false,
+      deliveryUnconfirmed: true,
+      error: 'SMS acceptance could not be confirmed.',
+    };
   } catch {
-    console.error('Twilio SMS request failed');
-    return { success: false, error: 'SMS request failed' };
+    console.error('Twilio SMS request outcome is unconfirmed');
+    return {
+      success: false,
+      deliveryUnconfirmed: true,
+      error: 'SMS acceptance could not be confirmed.',
+    };
   }
 }

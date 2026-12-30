@@ -16,7 +16,9 @@ describe('sendSms', () => {
 
   it('fails without credentials, with no send or recipient logging', async () => {
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected send'));
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValue(new Error('Unexpected send'));
     const result = await sendSms(makeEnv(), {
       to: '+15551234567',
       body: 'Hello',
@@ -107,10 +109,56 @@ describe('sendSms', () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.error).toContain('Twilio 401');
+    expect(result).toEqual({ success: false, error: 'Twilio 401' });
   });
 
-  it('should handle fetch exceptions gracefully', async () => {
+  it('returns the numeric 30552 rejection without exposing the provider body', async () => {
+    const details = 'Private recipient and message from synthetic fixture';
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const send = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(
+        Response.json({ code: 30552, message: details }, { status: 400 }),
+      );
+    const env = makeEnv({
+      TWILIO_ACCOUNT_SID: 'AC_TEST',
+      TWILIO_AUTH_TOKEN: 'token123',
+      TWILIO_FROM_NUMBER: '+15550001111',
+    });
+
+    expect(await sendSms(env, { to: '+15551234567', body: 'Test' })).toEqual({
+      success: false,
+      error: 'Twilio 400 (30552)',
+    });
+    expect(error.mock.calls).toEqual([
+      ['Twilio SMS failed:', 'Twilio 400 (30552)'],
+    ]);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['not JSON', '{}', '{"sid": 1}', '{"sid":" "}'])(
+    'reports unconfirmed acceptance from an incomplete 2xx response: %s',
+    async (body) => {
+      const send = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(new Response(body, { status: 201 }));
+      const env = makeEnv({
+        TWILIO_ACCOUNT_SID: 'AC_TEST',
+        TWILIO_AUTH_TOKEN: 'token123',
+        TWILIO_FROM_NUMBER: '+15550001111',
+      });
+      expect(await sendSms(env, { to: '+15551234567', body: 'Test' })).toEqual({
+        success: false,
+        deliveryUnconfirmed: true,
+        error: 'SMS acceptance could not be confirmed.',
+      });
+      expect(send).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('reports a lost transport response as unconfirmed without retrying', async () => {
     const env = makeEnv({
       TWILIO_ACCOUNT_SID: 'AC_TEST',
       TWILIO_AUTH_TOKEN: 'token123',
@@ -118,15 +166,21 @@ describe('sendSms', () => {
     });
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Timeout'));
+    const send = vi
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValue(new Error('Timeout'));
 
     const result = await sendSms(env, {
       to: '+15551234567',
       body: 'Test',
     });
 
-    expect(result.success).toBe(false);
-    expect(result.error).toBe('SMS request failed');
+    expect(result).toEqual({
+      success: false,
+      deliveryUnconfirmed: true,
+      error: 'SMS acceptance could not be confirmed.',
+    });
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -134,18 +188,26 @@ describe('sendSms', () => {
     { TWILIO_AUTH_TOKEN: undefined },
     { TWILIO_FROM_NUMBER: undefined },
     { TWILIO_FROM_NUMBER: ' ' },
-  ])('fails safely with partial or blank credentials: %j', async (overrides) => {
-    const env = makeEnv({
-      TWILIO_ACCOUNT_SID: 'AC_TEST',
-      TWILIO_AUTH_TOKEN: 'token123',
-      TWILIO_FROM_NUMBER: '+15550001111',
-      ...overrides,
-    });
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected send'));
-    const result = await sendSms(env, { to: '+15559999999', body: 'Hi' });
-    expect(result).toEqual({ success: false, error: 'SMS is not configured.' });
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
+  ])(
+    'fails safely with partial or blank credentials: %j',
+    async (overrides) => {
+      const env = makeEnv({
+        TWILIO_ACCOUNT_SID: 'AC_TEST',
+        TWILIO_AUTH_TOKEN: 'token123',
+        TWILIO_FROM_NUMBER: '+15550001111',
+        ...overrides,
+      });
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockRejectedValue(new Error('Unexpected send'));
+      const result = await sendSms(env, { to: '+15559999999', body: 'Hi' });
+      expect(result).toEqual({
+        success: false,
+        error: 'SMS is not configured.',
+      });
+      expect(fetchSpy).not.toHaveBeenCalled();
+    },
+  );
 
   it('twilio request uses application/x-www-form-urlencoded content type', async () => {
     const env = makeEnv({
@@ -178,6 +240,10 @@ describe('sendSms', () => {
 
     const result = await sendSms(env, { to: '+15551234567', body: 'Hi' });
     expect(result.success).toBe(false);
-    expect(result.error).toBe('SMS request failed');
+    expect(result).toEqual({
+      success: false,
+      deliveryUnconfirmed: true,
+      error: 'SMS acceptance could not be confirmed.',
+    });
   });
 });
