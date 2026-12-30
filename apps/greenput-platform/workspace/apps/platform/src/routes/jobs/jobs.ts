@@ -80,7 +80,7 @@ import {
   buildPanelForm,
   type PanelMount,
 } from '../shared/panel.js';
-import { field as formField } from '../shared/field.js';
+import { field as formField, focusField } from '../shared/field.js';
 import type { InvoiceReview, PaidReview } from '../../api/jobs.js';
 import {
   mountConfirmDialog,
@@ -1331,7 +1331,7 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
       ): void => {
         submitError.set(message);
         control?.setAttribute('aria-invalid', 'true');
-        control?.focus();
+        focusField(control);
       };
       if (!f.title.trim()) {
         reject(panel.inputs.get('title'), 'Title is required.');

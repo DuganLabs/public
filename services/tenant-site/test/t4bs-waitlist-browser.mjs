@@ -19,12 +19,14 @@ test('verified owner uses the shared BaseNative picker and separate review/appro
     await page.route('**/*',async route=>{const req=route.request(),url=new URL(req.url());if(url.origin!==origin){errors.push('external resource '+url.hostname);return route.abort()}const res=await x.call(new Request(url,{headers:await req.allHeaders(),method:req.method(),body:req.postDataBuffer()}));if(res.status>=400)errors.push(url.pathname+' '+res.status);return route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:Buffer.from(await res.arrayBuffer())})});
     const response=await page.goto(origin+path);assert.equal(response.status(),200);assert.match(response.headers()['content-security-policy'],/script-src 'none'/);
     const browse=page.getByRole('button',{name:'Browse waitlist'});if(mode==='keyboard'){await browse.focus();await browse.press('Enter')}else await browse.tap();
-    const chooser=page.getByRole('combobox',{name:'Confirmed signup'});await chooser.waitFor();assert.equal(await chooser.locator('option').count(),7);assert.equal(x.portal.db.prepare('SELECT count(*) n FROM tenant_invitations').get().n,0);
+    const choice=page.locator('select[name="choice"]');
+    const chooser=page.getByRole('combobox',{name:'Confirmed signup'});await chooser.waitFor();assert.equal(await choice.locator('option').count(),7);assert.equal(x.portal.db.prepare('SELECT count(*) n FROM tenant_invitations').get().n,0);
     const list=page.getByRole('listbox',{name:'Confirmed signup'});
     if(mode==='no-script'){
       assert.equal(await chooser.getAttribute('data-bn-picker-control'),null);await chooser.selectOption({index:1});
     }else{
-      assert.equal(await chooser.getAttribute('data-bn-picker-control'),'');
+      assert.equal(await chooser.getAttribute('data-bn-picker-trigger'),'');
+      assert.equal(await choice.getAttribute('data-bn-picker-control'),'');
       const open=async()=>{if(mode==='keyboard'){await chooser.focus();await chooser.press('Alt+ArrowDown')}else await chooser.tap();await list.waitFor()};
       await open();assert.equal(await chooser.getAttribute('aria-expanded'),'true');
       assert.equal(await chooser.getAttribute('aria-controls'),await list.getAttribute('id'));
@@ -35,19 +37,19 @@ test('verified owner uses the shared BaseNative picker and separate review/appro
       if(mode==='keyboard'){
         assert.ok(await chooser.evaluate(el=>el.matches(':focus-visible')));
         await chooser.press('ArrowDown');
-        await chooser.press('Escape');assert.equal(await chooser.inputValue(),'');assert.equal(await list.count(),0);
+        await chooser.press('Escape');assert.equal(await choice.inputValue(),'');assert.equal(await list.count(),0);
         assert.ok(await chooser.evaluate(el=>el===document.activeElement));
         await open();await chooser.press('ArrowDown');await chooser.press('Enter');
       }else{
         await list.getByRole('option').nth(1).tap();
       }
-      assert.equal(await chooser.getAttribute('aria-expanded'),'false');assert.ok(await chooser.inputValue());
-      const chosen=await chooser.inputValue();await open();
+      assert.equal(await chooser.getAttribute('aria-expanded'),'false');assert.ok(await choice.inputValue());
+      const chosen=await choice.inputValue();await open();
       const selected=list.getByRole('option',{selected:true});assert.equal(await selected.count(),1);
       assert.ok(await selected.locator('use').evaluate(el=>el.getAttribute('href')==='#bn-icon-check'&&el.getBBox().width>0));
-      await chooser.press('Escape');assert.equal(await chooser.inputValue(),chosen);assert.equal(await list.count(),0);
+      await chooser.press('Escape');assert.equal(await choice.inputValue(),chosen);assert.equal(await list.count(),0);
     }
-    assert.ok(await chooser.inputValue());assert.equal(x.portal.db.prepare('SELECT count(*) n FROM tenant_invitations').get().n,0);
+    assert.ok(await choice.inputValue());assert.equal(x.portal.db.prepare('SELECT count(*) n FROM tenant_invitations').get().n,0);
     await page.getByRole('button',{name:'Review selected signup'}).click();await page.getByRole('heading',{name:'Check recipients'}).waitFor();
     assert.equal(x.portal.db.prepare("SELECT count(*) n FROM tenant_invitations WHERE status='review'").get().n,1);
     await page.getByLabel('Matching verified email').fill('fixture-player-8@example.com');await page.getByRole('button',{name:'Create invitation code'}).click();await page.getByRole('heading',{name:'Invitation code created'}).waitFor();

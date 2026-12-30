@@ -169,6 +169,27 @@ async function disclosure(summary, open) {
   assert.equal(direction, open ? -1 : 1, "disclosure points up when expanded and down when collapsed");
 }
 
+function pinPicker(scope, day) {
+  return {
+    trigger: scope.getByRole("combobox", { name: "Pin a puzzle to " + day }),
+    control: scope.locator("select#pin-" + day + "[data-bn-picker-control]"),
+  };
+}
+
+async function choosePuzzle({ trigger, control }, id, touch = false) {
+  const page = trigger.page();
+  if (touch) {
+    await trigger.tap();
+    await page.getByRole("listbox").getByRole("option", { name: "#" + id + " ·" }).tap();
+  } else {
+    await trigger.press("Alt+ArrowDown");
+    await page.keyboard.type("#" + id);
+    assert.equal(await control.inputValue(), "", "typeahead does not commit");
+    await page.keyboard.press("Enter");
+  }
+  assert.equal(await control.inputValue(), String(id));
+}
+
 async function adminTabs({ page, main, touch, capture }) {
   const tabs = main.getByRole("tab");
   assert.deepEqual(await tabs.allTextContents(), ["Catalogue", "Daily", "Queue", "People", "Stats"]);
@@ -187,8 +208,8 @@ async function adminTabs({ page, main, touch, capture }) {
     await panel.getByText(expected, { exact: false }).first().waitFor();
     if (name === "Daily") {
       assert.equal(await panel.getByRole("combobox").count(), 30, "past days cannot be pinned");
-      const first = panel.getByRole("combobox", { name: "Pin a puzzle to 2026-09-15" });
-      assert.equal(await first.inputValue(), "");
+      const { trigger: first, control } = pinPicker(panel, "2026-09-15");
+      assert.equal(await control.inputValue(), "");
       assert.ok(await first.isEnabled());
       {
         const writes = [];
@@ -223,14 +244,14 @@ async function adminTabs({ page, main, touch, capture }) {
           if (!touch) {
             await page.keyboard.type("Fresh apple");
             assert.equal(await first.getAttribute("aria-activedescendant"), await pie.getAttribute("id"));
-            assert.equal(await first.inputValue(), "");
+            assert.equal(await control.inputValue(), "");
           }
           await capture("daily-picker");
           await page.keyboard.press("ArrowDown");
           await page.keyboard.press("Escape");
           await menu.waitFor({ state: "hidden" });
           assert.equal(await first.getAttribute("aria-expanded"), "false");
-          assert.equal(await first.inputValue(), "");
+          assert.equal(await control.inputValue(), "");
           assert.ok(await first.evaluate(el => el === document.activeElement));
           assert.deepEqual(writes, [], "dismissing the picker cannot pin a puzzle");
         } finally {
@@ -601,8 +622,9 @@ describe("private T4BS operator screens", { concurrency: 3 }, () => {
     await main.getByRole("alert").filter({ hasText: /could not load the catalogue/i }).waitFor();
     assert.equal(await main.getByRole("combobox").count(), 0);
     await activate(retry);
-    await main.getByRole("combobox").first().waitFor();
-    assert.equal(await main.getByRole("combobox").first().locator('option[value="102"]').count(), 1);
+    const first = pinPicker(main, "2026-09-15");
+    await first.trigger.waitFor();
+    assert.equal(await first.control.locator('option[value="102"]').count(), 1);
     assert.deepEqual(site.requests, [primary.admin, "/api/admin/schedule", primary.admin]);
   });
   it("People retries the failed search with the current handle only", async t => {
@@ -658,22 +680,11 @@ describe("private T4BS operator screens", { concurrency: 3 }, () => {
         },
       });
       await activate(main.getByRole("tab", { name: "Daily" }));
-      const choice = date => main.getByRole("combobox", { name: "Pin a puzzle to " + date });
-      const select = choice(day);
-      const other = choice("2026-09-17");
+      const choice = pinPicker(main, day);
+      const other = pinPicker(main, "2026-09-17");
       const row = main.locator('[data-bn-region="day-row"]').filter({ hasText: day });
       const pin = row.getByRole("button", { name: "Pin puzzle for " + day });
-      await select.focus();
-      if (touch) {
-        await select.tap();
-        await page.getByRole("listbox").getByRole("option", { name: /FRESH APPLE PIE/ }).tap();
-      } else {
-        await select.press("Alt+ArrowDown");
-        await page.keyboard.type("#102");
-        assert.equal(await select.inputValue(), "");
-        await page.keyboard.press("Enter");
-      }
-      assert.equal(await select.inputValue(), "102");
+      await choosePuzzle(choice, 102, touch);
       assert.deepEqual(writes, [], "moving through puzzle choices never changes the schedule");
       await row.locator('[data-bn-region="selection"]').getByText(/FRESH APPLE PIE/).waitFor();
       if (!touch) {
@@ -682,16 +693,17 @@ describe("private T4BS operator screens", { concurrency: 3 }, () => {
       }
       await activate(pin);
       await row.getByRole("alert").waitFor();
-      assert.equal(await select.inputValue(), "102");
+      assert.equal(await choice.control.inputValue(), "102");
       assert.deepEqual(writes, [expected]);
       assert.ok(await pin.isEnabled());
       await capture("pin-error");
-      await other.selectOption("103");
+      await choosePuzzle(other, 103, touch);
       try {
         const sent = page.waitForRequest(r => r.method() === "PUT");
         await activate(pin);
         await sent;
-        assert.ok(await select.isDisabled());
+        assert.ok(await choice.trigger.isDisabled());
+        assert.ok(await choice.control.isDisabled());
         assert.ok(await pin.isDisabled());
         await page.keyboard.press("Enter");
         assert.deepEqual(writes, [expected, expected]);
@@ -700,10 +712,10 @@ describe("private T4BS operator screens", { concurrency: 3 }, () => {
       }
       await row.getByText("#102 · pinned", { exact: true }).waitFor();
       assert.equal(await row.getByRole("alert").count(), 0);
-      assert.equal(await select.inputValue(), "");
+      assert.equal(await choice.control.inputValue(), "");
       assert.ok(await pin.isDisabled());
-      if (!touch) assert.ok(await select.evaluate(el => el === document.activeElement));
-      assert.equal(await other.inputValue(), "103");
+      if (!touch) assert.ok(await choice.trigger.evaluate(el => el === document.activeElement));
+      assert.equal(await other.control.inputValue(), "103");
       assert.deepEqual(writes, [expected, expected], "only the explicit retry can pin");
       await capture("pinned");
       await layout(page);
@@ -718,17 +730,17 @@ describe("private T4BS operator screens", { concurrency: 3 }, () => {
       },
     });
     await main.getByRole("tab", { name: "Daily" }).press("Enter");
-    const first = main.getByRole("combobox", { name: "Pin a puzzle to 2026-09-16" });
+    const first = pinPicker(main, "2026-09-16");
     const next = main.getByRole("combobox", { name: "Pin a puzzle to 2026-09-17" });
     try {
-      await first.selectOption("103");
+      await choosePuzzle(first, 103);
       await main.getByRole("button", { name: "Pin puzzle for 2026-09-16" }).press("Enter");
       await next.focus();
     } finally {
       held.resolve();
     }
     await main.getByRole("alert").filter({ hasText: "2026-09-16" }).waitFor();
-    assert.equal(await first.inputValue(), "103");
+    assert.equal(await first.control.inputValue(), "103");
     assert.ok(await next.evaluate(el => el === document.activeElement));
     assert.equal(await main.getByText("#103 · pinned", { exact: true }).count(), 0);
   });
