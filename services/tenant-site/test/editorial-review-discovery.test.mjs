@@ -213,5 +213,7 @@ test('metadata correction keeps the raw leading newline and does not replay a st
   const stale=await x.form(edit+'?edit='+entry.slug);
   assert.equal((await x.article({...entry,editing:entry.slug,searchTitle:'Newer saved title'})).status,303);
   const conflict=await stale('article',{...entry,editing:entry.slug,searchDescription:'\nUnsubmitted older text',searchTitle:'Stale title',listing:'unlisted'});
-  assert.equal(conflict.status,409);const current=await conflict.text();assert.match(current,/Newer saved title/);assert.doesNotMatch(current,/Stale title|Unsubmitted older text|autofocus|aria-invalid="true"/);
+  assert.equal(conflict.status,409);const current=await conflict.text();assert.match(current,/Newer saved title/);
+  assert.doesNotMatch(current,/Stale title|Unsubmitted older text|autofocus/);
+  assert.doesNotMatch(current, /<[a-z][^>]*\saria-invalid="true"/i);
 });

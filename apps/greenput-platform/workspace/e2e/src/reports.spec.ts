@@ -129,8 +129,8 @@ test.describe('Reports Page', () => {
       await page.setViewportSize({ width, height: 852 });
       await page.goto('/reports');
       const title = page.getByRole('heading', { name: 'Reports', level: 1 });
-      const range = page.getByTestId('reports-range');
-      const period = page.getByTestId('reports-period');
+      const range = page.getByRole('combobox', { name: 'Date range' });
+      const period = page.getByRole('combobox', { name: 'Aggregation period' });
       await expect(title).toBeVisible();
       await expect(period).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
@@ -167,10 +167,14 @@ test.describe('Reports Page', () => {
       expect(
         await tabs.evaluate((el) => el.scrollWidth <= el.clientWidth),
       ).toBe(true);
-      await range.selectOption('30d');
-      await period.selectOption('quarter');
-      await expect(range).toHaveValue('30d');
-      await expect(period).toHaveValue('quarter');
+      await range.click();
+      await page.getByRole('option', { name: 'Last 30 days' }).click();
+      await period.click();
+      await page.getByRole('option', { name: 'Quarterly' }).click();
+      await expect(range).toHaveText('Last 30 days');
+      await expect(period).toHaveText('Quarterly');
+      await expect(page.getByTestId('reports-range')).toHaveValue('30d');
+      await expect(page.getByTestId('reports-period')).toHaveValue('quarter');
       const technicians = tabs.getByRole('tab', { name: 'Technicians' });
       await technicians.click();
       await expect(technicians).toHaveAttribute('aria-selected', 'true');

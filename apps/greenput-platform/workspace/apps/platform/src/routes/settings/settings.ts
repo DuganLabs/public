@@ -1507,6 +1507,21 @@ function renderNotificationsPanel(deps: PlatformDeps): {
 }
 
 // ── Team panel ───────────────────────────────────────────────────────────
+function teamInvitationLabel(invitation: TeamInvitationStatus): string {
+  if (invitation.state === 'enrolled') return 'Passkey enrolled';
+  if (invitation.state === 'claimed') return 'Passkey enrollment pending';
+  const state =
+    invitation.state === 'expired' ? 'Invite expired' : 'Invite pending';
+  const delivery = {
+    not_requested: '',
+    pending: 'Email request pending',
+    accepted: '',
+    unconfirmed: 'Email unconfirmed',
+    not_sent: 'Email not sent',
+  }[invitation.emailDelivery];
+  return delivery ? `${state} · ${delivery}` : state;
+}
+
 function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
   const cleanups: Cleanup[] = [];
   // A direct Team URL can mount before the session has finished loading.
@@ -1585,8 +1600,10 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     'aria-live': 'polite',
     'data-testid': 'settings-invite-status-notice',
   });
+  const signInNotice = signal('');
   cleanups.push(
     on(refreshStatus, 'click', () => {
+      signInNotice.set('');
       if (manager()) void invitationStatus.reload();
     }),
     effect(() => {
@@ -1599,7 +1616,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
             ? 'Checking invitations…'
             : invitationStatus.error()
               ? 'Could not refresh invitation status.'
-              : ''));
+              : signInNotice()));
     }).dispose,
   );
   async function emailCurrent(): Promise<void> {
@@ -1687,6 +1704,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     submitting.set(true);
     button.disabled = true;
     resendError.set(null);
+    signInNotice.set('');
     clearDelivery();
     const version = generation;
     try {
@@ -1770,6 +1788,29 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
 
         const invitation = invitations.get(user.id);
         const controls = el('div', { 'data-bn-controls': '' });
+        if (invitation?.state === 'enrolled' && viewer?.id !== user.id) {
+          const url = 'https://app.greenput.com/login';
+          const copy = el(
+            'button',
+            {
+              type: 'button',
+              'data-bn-button': '',
+              'data-bn-variant': 'secondary',
+              'aria-label': `Copy sign-in link for ${user.firstName} ${user.lastName}`,
+            },
+            'Copy sign-in link',
+          );
+          copy.addEventListener('click', async () => {
+            resendError.set(null);
+            try {
+              await navigator.clipboard.writeText(url);
+              if (copy.isConnected) signInNotice.set('Sign-in link copied.');
+            } catch {
+              if (copy.isConnected) signInNotice.set(`Sign-in link: ${url}`);
+            }
+          });
+          controls.append(copy);
+        }
         if (
           invitation?.invitationId &&
           viewer?.id !== user.id &&
@@ -1828,28 +1869,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
                           'data-bn-secondary': '',
                           'data-testid': `settings-team-invitation-${user.id}`,
                         },
-                        (() => {
-                          const invite = invitation;
-                          const state =
-                            invite.state === 'enrolled' && invite.enrolledAt
-                              ? `Passkey enrolled ${new Date(invite.enrolledAt).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' })}`
-                              : invite.state === 'claimed' && invite.claimedAt
-                                ? `Link claimed ${new Date(invite.claimedAt).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' })}. Passkey enrollment pending`
-                                : invite.state === 'expired'
-                                  ? 'Invite expired'
-                                  : 'Invite pending';
-                          const mail =
-                            invite.emailDelivery === 'accepted'
-                              ? 'Email accepted by provider'
-                              : invite.emailDelivery === 'unconfirmed'
-                                ? 'Email unconfirmed'
-                                : invite.emailDelivery === 'pending'
-                                  ? 'Email request pending'
-                                  : invite.emailDelivery === 'not_sent'
-                                    ? 'Email not sent'
-                                    : 'Email not requested';
-                          return `${state}. ${mail}.`;
-                        })(),
+                        teamInvitationLabel(invitation),
                       ),
                     ]
                   : []),
