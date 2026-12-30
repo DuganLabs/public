@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { admission, autoContext, releasePlan, runAutomatic } from '../auto-release.mjs';
+import { admission, autoContext, controlOnlyBase, releasePlan, runAutomatic } from '../auto-release.mjs';
 import { serving } from '../release-receipt.mjs';
 
 const source = 'a'.repeat(40), previous = 'b'.repeat(40), run = '123';
@@ -45,6 +45,46 @@ test('exact snapshot is order independent, rejects stale, altered, incomplete an
   assert.equal(admission(gp, 'ready').production, true);
   assert.equal(gp.targets['greenput-marketing'].status, 'retained');
   assert.throws(() => autoContext(env, workflow({ ...build, head_branch: 'other' })));
+});
+
+test('a proven control-only main update retains artifacts without selecting products or clearing a hold', async () => {
+  const files = ['.github/workflows/promote.yml', 'tools/deploy/auto-release.mjs', 'tools/ci/platform-cache-proof.mjs',
+    'tools/deploy/test/release-archive-stage.py', 'standards/ci.md', 'apps/greenput-platform/workspace/README.md',
+    'libs/greenput/test/badge.test.mjs'];
+  const update = { before: previous, after: source, actor: build.actor, ref: 'refs/heads/main', activity_type: 'pr_merge' };
+  const history = names => args => {
+    if (args[0] === 'rev-parse') return source + '\n' + previous + '\n';
+    assert.deepEqual(args, ['diff', '--name-only', '--no-renames', '-z', previous, source]);
+    return names.join('\0') + '\0';
+  };
+  const base = await controlOnlyBase(source, history(files), async () => [update]);
+  assert.equal(base, previous);
+  for (const [ctx, retained] of [
+    [context, pool(dist, entry('t4bs-review-' + source + '-1', 4))],
+    [context, pool(dist, proof)],
+    [{ ...context, root: false }, pool(entry('worker-bundle', 1), entry('platform-dist', 2))],
+  ]) {
+    const plan = releasePlan(ctx, retained, base);
+    const normal = releasePlan(ctx, retained);
+    assert.deepEqual(plan.artifacts, normal.artifacts);
+    assert.deepEqual(plan.targets, {});
+    assert.ok(Object.keys(normal.targets).length);
+    const ready = admission(plan, 'ready');
+    assert.equal(ready.production, false);
+    assert.throws(() => admission(plan, 'production', ready.fingerprint), /scope/);
+    assert.throws(() => admission(normal, 'production', ready.fingerprint), /digest/);
+  }
+  assert.throws(() => releasePlan(context, pool(proof), base), /matching archive/);
+  assert.throws(() => releasePlan(context, pool(dist, dist), base), /ambiguous/);
+  for (const file of ['apps/t4bs/private/src/index.js', 'libs/basenative/src/picker.js', 'tools/deploy/build-worker.mjs',
+    'apps/greenput-platform/workspace/apps/api/src/routes/payments.ts', 'services/leads/migrations/001.sql']) {
+    assert.equal(await controlOnlyBase(source, history([...files, file]), async () => [update]), undefined);
+  }
+  for (const activity of [[], [update, update], [{ ...update, before: 'f'.repeat(40) }], [{ ...update, actor: { id: 1 } }],
+    [{ ...update, activity_type: 'force_push' }], [{ ...update, ref: 'refs/heads/other' }]]) {
+    assert.equal(await controlOnlyBase(source, history(files), async () => activity), undefined);
+  }
+  assert.equal(await controlOnlyBase(source, history(files), async () => { throw Error('unavailable'); }), undefined);
 });
 
 // Exercise the actual job entry point. Only two read-only synthetic GitHub

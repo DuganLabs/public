@@ -90,9 +90,35 @@ export function retainedArtifact(context, target, artifacts) {
   if (matches.length !== 1 || matches[0].expired || !/^sha256:[a-f0-9]{64}$/.test(matches[0].digest)) return null;
   return matches[0].digest.slice(7);
 }
+
+// workflow_run omits the triggering push's before SHA. A first-parent diff
+// alone would miss earlier commits in a batch. Narrow only a confirmed main
+// ref update, never the cumulative serving diff of an affected product.
+function controlFile(file) {
+  return /^\.github\/workflows\/[^/]+\.ya?ml$/.test(file)
+    || file === 'tools/ci/platform-cache-proof.mjs'
+    || /^tools\/deploy\/(?:(?:auto-release|promote|public-stage-candidate|release-receipt)\.mjs|release_archive\.py)$/.test(file)
+    || /^tools\/deploy\/test\/[^/]+\.(?:test\.mjs|py)$/.test(file)
+    || /^(?:(?:docs|standards)\/.*\.md|AGENTS\.md|(?:apps\/[^/]+\/(?:workspace\/)?)?README\.md)$/.test(file)
+    || /^(?:libs\/(?:basenative|greenput|pm)|services\/tenant-site)\/test\/[^/]+\.test\.mjs$/.test(file);
+}
+
+export async function controlOnlyBase(source, git, gh) {
+  try {
+    const [head, before] = git(['rev-parse', 'HEAD', 'HEAD^1']).trim().split('\n');
+    if (head !== source || !sha.test(before) || before === source) return;
+    const files = git(['diff', '--name-only', '--no-renames', '-z', before, source]).split('\0').filter(Boolean);
+    if (!files.length || !files.every(controlFile)) return;
+    const activity = await gh('activity?ref=refs%2Fheads%2Fmain&per_page=100');
+    const updates = activity.filter(a => a.ref === 'refs/heads/main' && a.after === source);
+    if (updates.length === 1 && updates[0].before === before && updates[0].actor?.id === owner
+        && ['pr_merge', 'push'].includes(updates[0].activity_type)) return before;
+  } catch { /* Missing history or activity retains normal scope and holds. */ }
+}
+
 // Pin only supported archives. In particular, a generic dist or a preview
 // alone is never evidence of a tenant production build.
-export function releasePlan(context, pool) {
+export function releasePlan(context, pool, controlBase) {
   const { root, source, run } = context;
   check(Array.isArray(pool.artifacts) && pool.artifacts.length === pool.total_count, 'Incomplete artifact inventory');
   const dist = 'dist-' + source, proof = 'tenant-product-review-' + source + '-1';
@@ -111,12 +137,13 @@ export function releasePlan(context, pool) {
     'Invalid, ambiguous, expired or out-of-scope release artifact');
     artifacts[name] = { id: a.id, sha256: a.digest.slice(7), expires: a.expires_at };
   }
+  if (artifacts[proof] && !artifacts[dist]) throw new Error('Tenant proof has no matching archive');
   const targets = {};
+  if (controlBase) return { source, run, artifacts, targets, controlBase };
   for (const target of root ? ['gp-tenant-site'] : ['greenput-api', 'greenput-app']) {
     const archive = retainedArtifact(context, target, pool.artifacts);
     if (archive) targets[target] = { archive, status: 'queued', reason: 'Awaiting environment gate, serving pin and changed-input checks.' };
   }
-  if (artifacts[proof] && !artifacts[dist]) throw new Error('Tenant proof has no matching archive');
   if (artifacts[game]) targets.t4bs = { status: 'manual', reason: 'Owner dispatch requires the reviewed tree and any co-selected Worker pin.' };
   if (artifacts[dist] && !targets['gp-tenant-site']) targets.dist = { status: 'manual', reason: 'Generic archive only. Reconcile scope and proof before any owner dispatch.' };
   if (artifacts['marketing-worker-bundle']) targets['greenput-marketing'] = { status: 'retained', reason: 'No automatic selection. Owner dispatch only after marketing input and serving checks.' };
@@ -226,9 +253,11 @@ async function automatic(mode, env, event, record) {
     check(r.success === true && r.result && !r.errors?.length, 'Cloudflare metadata unavailable'); return r.result;
   };
   const pool = await gh('actions/runs/' + run + '/artifacts?per_page=100');
-  const plan = releasePlan(context, pool);
+  const git = args => execFileSync('git', args, { encoding: 'utf8', timeout: 30000, stdio: ['ignore','pipe','ignore'] });
+  const plan = releasePlan(context, pool, await controlOnlyBase(source, git, gh));
   const queue = admission(plan, mode, env.RELEASE_FINGERPRINT);
   record.artifacts = plan.artifacts;
+  if (plan.controlBase) record.controlBase = plan.controlBase;
   record.fingerprint = queue.fingerprint;
   if (mode === 'ready') {
     check((await gh('git/ref/heads/main')).object?.sha === source, 'Main advanced. Use the current successful main build.');
@@ -237,6 +266,7 @@ async function automatic(mode, env, event, record) {
     record.status = queue.production ? 'queued' : Object.values(plan.targets).some(t => t.status === 'manual') ? 'held' : 'no-op';
     record.reason = record.status === 'queued' ? 'Awaiting scoped checks and any required environment approval. No release yet.'
       : record.status === 'held' ? 'Only manual review targets are retained. Obtain scoped approval before promotion.'
+      : plan.controlBase ? 'Only release controls, documentation or tests changed. No product target selected.'
       : 'No supported release artifacts. Nothing queued.';
     return;
   }
@@ -264,7 +294,6 @@ async function automatic(mode, env, event, record) {
       && uuid.test(a.id) && sha.test(deployedSource ?? ''), 'Unverified serving Pages source');
     return { previous: a.id, source: deployedSource };
   };
-  const git = args => execFileSync('git', args, { encoding: 'utf8', timeout: 30000, stdio: ['ignore','pipe','ignore'] });
   const ancestor = async (from, to) => {
     try { git(['merge-base','--is-ancestor',from,to]); return true; } catch { return false; }
   };
