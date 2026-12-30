@@ -55,11 +55,15 @@ test('staging uses only exact public stage target; stale main and missing artifa
   assert.deepEqual(calls,[]);
 });
 
-test('ordinary Messages and customer UI views are eligible, not route registration or security routes', () => {
+test('ordinary Messages, customer and read-only Reports UI views are eligible, not route registration or security routes', () => {
   const base='apps/greenput-platform/workspace/apps/';
-  const views=['platform/src/routes/chat/chat.ts','platform/src/routes/chat/chat-list.ts','platform/src/routes/customers/customer-detail.ts'].map(p=>base+p);
+  const views=['platform/src/routes/chat/chat.ts','platform/src/routes/chat/chat-list.ts','platform/src/routes/customers/customer-detail.ts','platform/src/routes/reports/reports.ts'].map(p=>base+p);
   assert.equal(eligible('greenput-app',views),'eligible');
   assert.equal(eligible('greenput-api',views),'unchanged');
+  const external = ['libs/basenative/src/native-controls.js','libs/basenative/src/temporal-picker.js','libs/basenative/src/record-detail.css'];
+  assert.equal(eligible('greenput-app',external),'eligible');
+  assert.equal(eligible('greenput-api',external),'unchanged');
+  assert.equal(eligible('greenput-app',[...external,base+'platform/src/routes/login/login.ts']),'hold');
   assert.equal(eligible('greenput-app',[...views,'services/leads/migrations/0026_project_inquiries.sql']),'eligible');
   for (const path of ['platform/src/routes.ts','platform/src/app/router.ts','platform/src/routes/login/login.ts','platform/src/routes/chat/auth.ts','platform/src/routes/billing/billing.ts','platform/src/routes/accept-invite/accept-invite.ts']) {
     assert.equal(eligible('greenput-app',[...views,base+path]),'hold');

@@ -36,7 +36,7 @@ const sensitive = /(?:^|[\/_.-])(?:auth|passkeys?|sessions?|permissions?|grants?
 const code = /\.(?:[cm]?[jt]sx?|css|html|svg|json|webmanifest)$/i;
 // Existing ordinary browser view modules, not route registration or server
 // handlers. Their enclosing `routes/` directory alone is not a security change.
-const ordinaryPlatformView = /^apps\/platform\/src\/routes\/(?:activity\/activity|chat\/(?:chat|chat-list)|customers\/(?:customers|customer-detail)|dashboard\/dashboard|inventory\/inventory|not-found\/not-found)\.(?:ts|css|html)$/;
+const ordinaryPlatformView = /^apps\/platform\/src\/routes\/(?:activity\/activity|chat\/(?:chat|chat-list)|customers\/(?:customers|customer-detail)|dashboard\/dashboard|inventory\/inventory|reports\/reports|not-found\/not-found)\.(?:ts|css|html)$/;
 const evidence = /(?:^|\/)(?:test|tests|docs|pm)(?:\/|$)|\.(?:spec|test)\.[cm]?[jt]sx?$/i;
 export function eligible(target, files) {
   check(['gp-tenant-site','greenput-api','greenput-app'].includes(target) && Array.isArray(files), 'Unknown release target');
