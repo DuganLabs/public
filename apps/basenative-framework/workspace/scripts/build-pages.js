@@ -128,6 +128,9 @@ writeFileSync(
   minifyStylesheet(readFileSync(join(express, 'public', 'styles.css'), 'utf8')),
 );
 cpSync(join(express, 'public', 'boot.js'), join(dist, 'boot.js'));
+for (const module of ['reference-nav.js', 'docs-demo.js']) {
+  cpSync(join(express, 'public', module), join(dist, module));
+}
 cpSync(join(express, 'public', 'scrollspy.js'), join(dist, 'scrollspy.js'));
 cpSync(join(express, 'public', 'page-filter.js'), join(dist, 'page-filter.js'));
 cpSync(join(express, 'public', 'more-menu.js'), join(dist, 'more-menu.js'));

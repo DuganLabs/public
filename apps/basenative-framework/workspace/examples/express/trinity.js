@@ -136,8 +136,9 @@ export function siteBundleCss() {
   const layers = readFileSync(join(componentsDir, 'layers.css'), 'utf8');
   const reset = readFileSync(join(componentsDir, 'reset.css'), 'utf8');
   const siteStyles = readFileSync(join(__dirname, 'public/styles.css'), 'utf8');
+  const reference = readFileSync(join(__dirname, 'public/reference.css'), 'utf8');
   cachedBundleCss = minifyStylesheet(
-    [layers, reset, rawSiteCss, siteTokensCss(), siteStyles, SKIP_AND_SR_CSS, docsTokenLadderCss()].join('\n'),
+    [layers, reset, rawSiteCss, siteTokensCss(), siteStyles, SKIP_AND_SR_CSS, docsTokenLadderCss(), reference].join('\n'),
   );
   return cachedBundleCss;
 }

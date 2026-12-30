@@ -1314,7 +1314,7 @@
     }
   },
   "site-brand-ink": {
-    "$value": "#0c0b09",
+    "$value": "{color-text-on-tint}",
     "$type": "color",
     "$extensions": {
       "com.basenative": {

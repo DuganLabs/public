@@ -1,5 +1,75 @@
 {{ hero }}
 
+<section id="interactive-stage" data-bn-nav="Interactive stage">
+  <p>BaseNative brings reactive state to native HTML. Press Play to update a signal without reloading the page. Open Template to see the markup and JavaScript behind the counter.</p>
+  <div data-reference-demo aria-label="Interactive stage">
+    <div data-demo-tabs role="tablist" aria-label="Counter example">
+      <button type="button" role="tab" id="counter-preview-tab" aria-controls="counter-preview" aria-selected="true">
+        Preview
+      </button>
+      <button type="button" role="tab" id="counter-template-tab" aria-controls="counter-template" aria-selected="false" tabindex="-1">
+        Template
+      </button>
+    </div>
+    <div id="counter-preview" data-demo-preview role="tabpanel" aria-labelledby="counter-preview-tab">
+      <button type="button" data-demo-play>
+        <svg aria-hidden="true" focusable="false"><use href="#bn-play"></use></svg>
+        Play
+        <span data-demo-count aria-hidden="true">0</span>
+      </button>
+      <output data-demo-announcement data-bn-visually-hidden aria-live="polite"></output>
+      <p data-demo-caption>signal(0) · backdrop blur · pill radius</p>
+    </div>
+    <div id="counter-template" data-demo-template role="tabpanel" aria-labelledby="counter-template-tab" hidden>
+      <div data-demo-source-tools>
+        <button type="button" data-demo-copy>
+          <svg aria-hidden="true" focusable="false"><use href="#bn-copy"></use></svg>
+          Copy example
+        </button>
+        <output data-demo-copy-status aria-live="polite"></output>
+      </div>
+      <pre tabindex="0" aria-label="Counter example code"><code data-demo-source>&lt;button type="button" data-play&gt;Play&lt;/button&gt;
+  &lt;output role="status" aria-label="Play count"&gt;0&lt;/output&gt;
+
+  &lt;script type="module" src="/counter.js"&gt;&lt;/script&gt;
+
+  // counter.js
+  import { effect, signal } from '@basenative/runtime';
+
+  const play = document.querySelector('[data-play]');
+  const output = document.querySelector('output');
+  const count = signal(0);
+
+  play.addEventListener('click', () =&gt; count.set(value =&gt; value + 1));
+  effect(() =&gt; { output.textContent = String(count()); });</code></pre>
+    </div>
+  </div>
+</section>
+
+<section id="token-architecture" data-bn-nav="Token architecture">
+  <h2>Token architecture</h2>
+  <div data-reference-cards>
+    <article>
+      <h3>Monochrome &amp; glass</h3>
+      <code data-canvas-sample></code>
+      <p>Neutral surfaces keep the text in focus. Mint marks live values, like the play count above.</p>
+    </article>
+    <article>
+      <h3>Type triad</h3>
+      <code>Alata · Sans</code>
+      <p>Alata for headings, Instrument Sans for body text and Red Hat Mono for code.</p>
+    </article>
+  </div>
+</section>
+
+<section id="installation" data-bn-nav="Installation">
+  <h2>Installation</h2>
+  <p>Install the runtime in your project, or <a href="/playground">open Playground</a> to experiment with signals in your browser.</p>
+  <pre tabindex="0" aria-label="Install BaseNative"><code>npm install @basenative/runtime</code></pre>
+  <p>The example above uses the runtime alone. To style your controls, install
+    <a href="#full-api-reference">@basenative/components</a> and load its token sheet before your overrides.</p>
+</section>
+
 <section id="form-controls" data-bn-nav="Form controls">
   <h2>Form controls</h2>
   <article>
@@ -206,9 +276,7 @@ hydrate(document.querySelector('[data-app]'), {
       ><code>@basenative/runtime</code> reference</a
     >.
   </p>
-</section>
 
-<section>
   <article>
     <header>
       <h3>@if / @else</h3>

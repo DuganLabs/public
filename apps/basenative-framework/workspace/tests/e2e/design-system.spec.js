@@ -804,11 +804,13 @@ async function contentSplit(page) {
 async function sitePalette(page) {
   return page.evaluate(() => {
     const body = document.body;
-    const probe = document.createElement('span');
-    body.append(probe);
     function paint(token) {
+      const probe = document.createElement('span');
       probe.style.color = 'var(' + token + ')';
-      return getComputedStyle(probe).color;
+      body.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
     }
     const canvas = paint('--reference-canvas');
     const ink = paint('--reference-ink');
@@ -818,14 +820,13 @@ async function sitePalette(page) {
     };
     const problems = [];
     if (!neutral(canvas) || !neutral(ink) || canvas === ink)
-      problems.push('site canvas and ink are not distinct neutral colors');
+      problems.push('site canvas and ink are not distinct neutral colors: ' + canvas + ' / ' + ink);
     if (getComputedStyle(body).backgroundColor !== canvas || getComputedStyle(body).color !== ink)
       problems.push('body does not paint the reference canvas and ink');
     if (paint('--color-tint') !== ink) problems.push('site tint does not match reference ink');
     const live = body.querySelector('[data-demo-count]');
     if (live && getComputedStyle(live).backgroundColor !== paint('--reference-live'))
       problems.push('live counter does not use the live-state accent');
-    probe.remove();
     return problems;
   });
 }
@@ -980,23 +981,20 @@ test.describe('design system gates', () => {
             FrozenDate.prototype = NativeDate.prototype;
             window.Date = FrozenDate;
             window.setInterval = () => 0;
-            // GitHub's runner (playwright install --with-deps) resolves system-ui
-            // to a different face than this snapshot host. Run 39810776722 failed
-            // every toHaveScreenshot on that difference. Liberation Sans is on both.
-            // documentElement does not exist yet when this script starts.
-            function pinFont() {
-              if (!document.documentElement || document.querySelector('[data-bn-snapshot-font]'))
+            // The site now serves its own WOFF2 fonts. Exercise the actual
+            // triad while retaining the existing icon mask for Components.
+            function maskIcons() {
+              if (!document.documentElement || document.querySelector('[data-bn-snapshot-mask]'))
                 return;
               const style = document.createElement('style');
-              style.setAttribute('data-bn-snapshot-font', '');
+              style.setAttribute('data-bn-snapshot-mask', '');
               style.textContent =
-                'html, body, body * { font-family: "Liberation Sans", sans-serif !important; }' +
                 'body[data-active="components"] span[aria-hidden="true"] { display: none !important; }';
               document.documentElement.appendChild(style);
             }
             if (document.readyState === 'loading')
-              document.addEventListener('DOMContentLoaded', pinFont);
-            else pinFont();
+              document.addEventListener('DOMContentLoaded', maskIcons);
+            else maskIcons();
           });
           await page.setViewportSize({ width, height: 900 });
           await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
