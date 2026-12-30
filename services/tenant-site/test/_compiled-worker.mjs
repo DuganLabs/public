@@ -3,22 +3,17 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-const artifacts = {
-  'tenant-site-worker': new URL('../../../dist/apps/tenant-site-worker/index.js', import.meta.url),
-  leads: new URL('../../../dist/apps/leads/index.js', import.meta.url),
-};
-export function fingerprint(project = 'tenant-site-worker') {
-  const artifact = artifacts[project];
-  assert.ok(artifact, 'Unknown compiled Worker');
+const artifact = new URL('../../../dist/apps/tenant-site-worker/index.js', import.meta.url);
+export function fingerprint() {
   const bytes = readFileSync(artifact);
   return { sha256: createHash('sha256').update(bytes).digest('hex'), uncompressedBytes: bytes.length };
 }
 
-export async function compiledWorker(expected, project = 'tenant-site-worker') {
+export async function compiledWorker(expected) {
   assert.match(expected, /^[0-9a-f]{64}$/);
-  assert.equal(fingerprint(project).sha256, expected, 'Unexpected ' + project + ' Worker before import');
-  const { default: worker } = await import(artifacts[project].href);
+  assert.equal(fingerprint().sha256, expected, 'Unexpected tenant Worker before import');
+  const { default: worker } = await import(artifact.href);
   assert.equal(typeof worker.fetch, 'function');
-  assert.equal(fingerprint(project).sha256, expected, project + ' Worker changed during import');
+  assert.equal(fingerprint().sha256, expected, 'Tenant Worker changed during import');
   return worker;
 }

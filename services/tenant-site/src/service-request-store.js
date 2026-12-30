@@ -379,6 +379,10 @@ export async function reserveTime(env, entry, who, row, offer, times, startUtc) 
   const outcome = await bookQuotedJob({
     db, session: times.session, flow, result:times.result, startUtc,
     durationMinutes:times.durationMinutes, existingCustomerId:who.customer_id, newId:id, now:new Date(),
+    // This assertion is private deploy configuration, not request input.
+    // The current Worker configurations leave the synthetic cohort off.
+    enqueueFirstFeeAttempt: env.ENVIRONMENT === 'staging'
+      && env.SELF_BOOKING_COLLECTION_WORKSPACE_ID === who.workspace_id,
     commitGuard: ({ jobId }) => {
       const guard = authority(env,who,offer);
       // The invoice renderer totals the stored lines. Carry the single booked

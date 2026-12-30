@@ -1,6 +1,6 @@
 # P1 product factory and P2 operational validation
 
-**Planning only.** Audited main `aa672fd1`, 2026-12-28; 11 branded tenant public sites and the GreenPut portal/API have been deployed. This does not prove usable customer, invited-member, publishing, provider, payment or production operator journeys. P0 implementation acceptance remains separate from blocked T940103 (release and final operator/device review) and T940205 (hosted identity, delivery and privacy). This plan does not change P0 statuses, entitlement, route bindings, deployment flags, credentials or production records.
+**Planning only.** Audited main `aa672fd1`, 2026-12-28; 11 branded tenant public sites and the GreenPut portal/API have been deployed. This does not prove usable customer, invited-member, publishing, provider, payment or production operator journeys. P0 implementation acceptance remains separate from T940103 (release verification) and T940205 (hosted identity, delivery and privacy). This plan does not change P0 statuses, entitlement, route bindings, deployment flags, credentials or production records.
 
 ## Architecture: one factory, not eleven applications
 
@@ -36,9 +36,25 @@ The prior [ADR 0008](../adr/0008-basenative-greenput-boundary.md), [ADR 0012](..
 
 T971004 must translate each approved policy and nuance into factual homeowner/contractor value propositions, original guide/feature/pricing/privacy/FAQ content, provider capability explanations (only supported use and permissible branding; no imaginary partner status), and comparison of pass-through versus direct billing. Maintain a feature-to-value evidence inventory with live/pilot/planned status, scope and consent requirements. Highlight collective scale, no markup on eligible pass-through, direct business ownership, privacy-first consumer data agency, confirmed bookings, locked price and approved changes, demonstrable ROI and plain language. No seeded machine counts, unsupported availability, or implied payment/ad integration before verified.
 
+## Hosts and environments are CI-managed desired state
+
+Version one reviewed GreenPut desired manifest for tenant identity, exact hostname and route, surface and access policy, environment and opaque binding references. The owner inventory and CI preflight consume the same intent. Start with the [read-only factory inventory](factory-tenant-inventory.md), which compares exact existing host intent with independent, normalized provider observations. Missing exact mapping, wildcard/path-only coverage, stale or incomplete observations and shared production/preview data are separate findings; none implies effective dispatch, DNS/TLS, role checks or readiness.
+
+For any proposed provisioning or change, CI must refresh provider evidence for the selected environment, propose a bounded DNS, Worker route, binding and access-policy diff, validate it against isolated staging and the exact reviewed artifact, then apply only the separately authorized plan. Retain manifest/version, evidence, scope, preflight result, applied changes, post-apply verification and rollback targets. Stop on stale or unknown mappings, unsafe binding reuse, scope drift or unverified permissions. No manual per-tenant browser/DNS setup, bypass, automatic production activation, or inferred provider eligibility.
+
 ## Critical path, independent lanes and demonstration
 
 Start P1 implementation in a new session after P0 is reconciled. Prerequisite cards T971006→T971007/T971009→T971008 are the critical factory path. Parallel synthetic lanes: T971010 policy/correlation design and T971011 provider workspace design (no payment/delivery activation), T971012 reporting and cost baseline, T971013 measured experience loop and existing T971004 plain customer guidance. T971001–003 existing invitation/team review scope is independent; reuse rather than duplicate. Defer path-only T40/T41, legacy npm unpublish T648912 and infrastructure renames T48/49: none proves user value and destructive/provider work requires its own approval.
+
+**Delivery order.** Reconcile P0 staging isolation and hosted identity/role acceptance in parallel without assuming deployment equals go-live. For the factory, land trusted registry and the existing authenticated CMS/BaseNative contracts first; then provision the two unknown tenants through the same UI and CI workflow. In the commercial lane, reconcile canonical v14 fee/consent and provider configuration before the HiPower rehearsal and separately authorized paid validation. Artwork/marketing, owner ops and a synthetic Experience Intelligence loop may proceed independently; gate real advertising, payment and other provider activity as above. Optional maintenance follows customer-facing acceptance.
+
+### Measured orchestration and delivery efficiency (T971012)
+
+Compile each small lane from the canonical PM source into a compact, reusable work packet: exact base revision, dependency DAG, owning files, 3–6 meaningful behavioral assertions, one focused test command, intended release target and concrete stop condition. Keep the instruction/schema prefix stable, retrieve only needed files/symbols via the repository index instead of rescanning the whole tree, and record compact branch/evidence/next-step handoffs. Track cached and uncached model tokens only when the provider actually exposes those counts.
+
+Initial observed hosted CI timings (runner wall time for these jobs, not total delivery time or a guarantee): #728 verify 48s, affected PM test 5.4s, repository index approximately 1s; #727 verify 56s; broader #721 verify 206s and e2e 234s. Package-cache hit was observed; Nx Cloud token was unset. These samples represent different scopes and are not directly comparable throughput measurements. No model cost or cache savings are inferred. Compare equivalent affected scope on clean local and hosted Linux, canonical PM serializer and exact focused tests; track accepted production changes, elapsed time, p50 lead time, first-pass success, reruns, escaped defects and user interruptions. Do not optimize PR count or raw tests.
+
+Consider a later proof that owner-only PM metadata can be released separately from the public artifact: unchanged public artifact exact hash, updated PM proof, isolation/access checks and equivalent user-facing acceptance. Until proven, preserve current build/release gates; do not indiscriminately cache secrets or private data, relax security/tests, change billing, or cancel Nx services.
 
 **Factory acceptance demo** (isolated, synthetic roles first; then one approved hosted owner run):
 1. Sign in through verified Studio/GreenPut owner navigation; select BoxSized and open its actual editor. Change article and registered showcase/brand-safe component, preview, approve, publish and rollback. Keep public coming-soon separate until approved launch; direct owner URL and navigation agree.
@@ -52,3 +68,11 @@ Start P1 implementation in a new session after P0 is reconciled. Prerequisite ca
 ## Evidence policy and no-go conditions
 
 Follow [standards/ci.md](../../standards/ci.md): meaningful focused tests, exact selected artifact and affected journey, one final physical/hosted review, measured setup/runtime/cache rather than arithmetic counts. Record current source and actual production configuration separately; check approved exact host/role/resource/rollback receipt before any release. Stop on unknown tenant mapping, copied credentials, stale revision, absent provider consent, inconsistent billing authority, private data exposure, unresolved rights/retention, unexpected side effects or unauthorized spend. Report unknowns honestly. Do not remove existing identity, provider, privacy, source-rights or publication gates. No live accounts, real records, provider actions, DNS/security changes, money movement, or actual activation are approved by this plan.
+
+### T971007 publishing identity handoff
+
+BaseNative owns reusable authentication, session and WebAuthn primitives and common verification. GreenPut owns tenant identity, membership, permission decisions and enforcement. The tenant worker passes the request and exact tenant mapping to the shared publishing policy. Products supply their domain-specific roles and integration contracts.
+
+The source adapter uses BaseNative's Access token verifier and requires a distinct reviewed application audience for each exact HTTPS origin. GreenPut matches the verified issuer and subject to a current reviewed owner or editor `site:publish` grant for that origin, audience, tenant ID, site ID and canonical hosts. The authority supplies current grant records on every request so revocation and duplicate mappings fail closed. Studio and GreenPut directory origins can discover the editor after their existing host checks. The owner origin handles publication writes.
+
+Hosted wiring requires the approved origin-to-application mappings, a current GreenPut grant source and the publication approval migration. The source candidate verifies synthetic grant records and leaves the adapter unconfigured in the default worker. Review the hosted owner journey with T940103 and T940205.

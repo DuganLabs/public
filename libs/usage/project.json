@@ -9,7 +9,7 @@
       "executor": "nx:run-commands",
       "cache": true,
       "inputs": ["{projectRoot}/**/*"],
-      "options": { "command": "node --test 'libs/usage/test/*.test.mjs'" }
+      "options": { "command": "node --test \"libs/usage/test/*.test.mjs\"" }
     }
   }
 }

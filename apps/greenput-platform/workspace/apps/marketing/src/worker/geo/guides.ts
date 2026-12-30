@@ -67,12 +67,12 @@ export const GUIDES: readonly GuidePage[] = [
       'Plain-language guides for homeowners asking about an electrician, a Tesla Wall Connector, or a Powerwall. No shop list and no prices.',
     h1: 'Guides for homeowners',
     directAnswer:
-      'Greenput is software for trade contractors, not a directory of electricians. These guides explain the jobs its quote engines actually cover, and the jobs they do not. They name no shops, no license numbers, no reviews, and no prices.',
+      'Find out what to ask an electrician about EV chargers, panels and home batteries. Greenput makes quoting and scheduling software for contractors; it does not install equipment, list contractors or publish prices for your home.',
     sections: [
       {
         heading: 'Start here',
         paragraphs: [
-          'Each guide opens with a direct answer, then the checks the quote flow actually runs, then a short FAQ. The same words are in llms-full.txt, so a page and the file an assistant reads cannot drift.',
+          'Choose the guide closest to your project. It explains what affects the work, what to gather before speaking with a contractor and what still needs a professional assessment.',
         ],
         links: [
           {
@@ -136,9 +136,9 @@ export const GUIDES: readonly GuidePage[] = [
           'Not yet. The MCP server described on the AI assistants page is a prototype on mock data. It is not deployed and it is not listed in the ChatGPT or Claude directories. These pages do not accept a booking.',
       },
       {
-        question: 'Which trades do the quote engines cover?',
+        question: 'Which services can a participating contractor quote?',
         answer:
-          'Five electrical machines are seeded: a Level 2 EV charger, a panel or service upgrade, a circuit or outlet addition, a troubleshooting visit, and whole-home surge protection. Plumbing, HVAC, roofing, and a Tesla Powerwall do not have a quote engine in the product yet.',
+          'The beta focuses on residential electrical work. A participating contractor may offer quotes for EV chargers, panel or service upgrades, new circuits or outlets, troubleshooting, or whole-home surge protection. Check what that contractor offers. Battery installation and solar are not supported.',
       },
     ],
   },
@@ -147,7 +147,7 @@ export const GUIDES: readonly GuidePage[] = [
     path: '/guides/orange-county-electricians',
     title: 'Electricians in Orange County',
     description:
-      'Greenput’s first rollout is electricians in Orange County, including Tesla installers. This page lists no shops, licenses, reviews, or prices.',
+      'How to check a license and prepare for an electrical quote in Orange County. No installer directory, reviews or prices.',
     h1: 'Electricians in Orange County',
     directAnswer:
       'Greenput’s first rollout focus is residential electricians in Orange County, California, including contractors who install Tesla equipment. Greenput is not itself an electrician, and this page is not a shop directory. No verified contractor profile is published here.',
@@ -155,7 +155,7 @@ export const GUIDES: readonly GuidePage[] = [
       {
         heading: 'What this page will not tell you',
         paragraphs: [
-          'It will not name a shop in Irvine, Tustin, or any other city. It will not give a star rating, a review count, a license number, a phone number, or a price. Those facts are not in the public site because the directory is not open. The illustrated shops on the AI assistants page are demo fixtures, labeled as demo data, and they are not businesses you can hire.',
+          'Greenput does not publish a local installer directory. The shops in the AI walkthrough are examples, not contractors you can hire. Use the license lookup below, then contact a contractor directly to ask about your project.',
           'Orange County is the focus of the first cohort. It is not a claim that Greenput covers every city in the county, and it is not a claim that the software refuses work outside it. No other service area is published.',
         ],
       },
@@ -175,7 +175,7 @@ export const GUIDES: readonly GuidePage[] = [
       {
         heading: 'What a Greenput shop will eventually do',
         paragraphs: [
-          'When a contractor is live on the product, their own site — not greenput.com — runs the quote. You answer the engine’s questions, including a photo of the panel when the job needs a new breaker. A priced quote can be booked into an open slot only if that shop has set a timezone and open hours. A shop with no hours does not show an empty calendar; the page says someone will be in touch.',
+          'For an eligible service, a participating contractor can ask for job details and, when needed, a panel photo on their own site. If the shop offers online booking and has an open appointment, you can book there. Otherwise, contact the shop to check availability.',
           'Sharing your name, phone, email, address, job details, or photos is a separate grant to that one shop. Connecting an assistant to Greenput is not that grant.',
         ],
         links: [
@@ -223,22 +223,22 @@ export const GUIDES: readonly GuidePage[] = [
     path: '/guides/tesla-wall-connector',
     title: 'Tesla Wall Connector installation',
     description:
-      'What Greenput’s Level 2 charger quote asks: location, speed, hardwired or plug-in, and a panel photo. No dollar price is published.',
+      'What What to gather before asking a participating electrician to quote a Level 2 charger: location, charging needs, connection and a panel photo.',
     h1: 'Tesla Wall Connector installation',
     directAnswer:
-      'A Tesla Wall Connector is a Level 2 charger. Greenput’s quote engine for that job asks where the charger will go, how fast it should charge, whether it is hardwired or plugged into an outlet, and for a photo of the electrical panel. It does not publish a dollar price. Greenput is not affiliated with or endorsed by Tesla, Inc.',
+      'A Tesla Wall Connector is a Level 2 charger. Greenput’s quote workflow for that job asks where the charger will go, how fast it should charge, whether it is hardwired or plugged into an outlet, and for a photo of the electrical panel. It does not publish a dollar price. Greenput is not affiliated with or endorsed by Tesla, Inc.',
     sections: [
       {
         heading: 'What the quote actually asks',
         paragraphs: [
-          'The machine is named “Level 2 EV charger install.” It is not a Tesla-only form. A Wall Connector is one charger that form can price. The typical path is about nine questions, and the longest path the machine defines is fourteen. Permit jurisdiction is derived from the service address. The form does not ask you to guess whether your city requires a permit.',
-          'The form’s own speed choices are a normal overnight circuit, described there as about 25 to 30 miles of range per hour, and a faster circuit for a big battery or two cars, described there as about 40 miles of range per hour. Those are the form’s words, not a Tesla specification. The faster circuit has to be wired in directly. The engine will not price it as a plug-in outlet.',
+          'A Tesla Wall Connector is one kind of Level 2 charger. Share your service address, where you want it installed and how you intend to charge. The contractor uses these details to determine which work is needed, including any local permit requirements.',
+          'The form’s own speed choices are a normal overnight circuit, described there as about 25 to 30 miles of range per hour, and a faster circuit for a big battery or two cars, described there as about 40 miles of range per hour. Those are the form’s words, not a Tesla specification. The faster circuit has to be wired in directly. The quote workflow will not price it as a plug-in outlet.',
         ],
       },
       {
-        heading: 'The panel photo is not a question you can answer yourself',
+        heading: 'Why the electrician needs a panel photo',
         paragraphs: [
-          'You can upload a photo or say you have none. You cannot type the panel’s capacity and have the engine believe you. The reading — spare space, a full panel, a service that is too small, a brand the engine treats as a safety stop — comes from a review record, not from the browser. Until that reading exists, the engine does not pretend to know.',
+          'You can upload a photo or say you have none. You cannot type the panel’s capacity and have the quote workflow believe you. The reading — spare space, a full panel, a service that is too small, a brand the quote workflow treats as a safety stop — comes from a review record, not from the browser. Until that reading exists, the quote workflow does not pretend to know.',
           'While the photo is missing or unread, the quote stays open across both possible jobs: a straightforward install, or the larger job if the panel has no room for another breaker. Once the photo is read, it resolves to one number. Greenput does not promise a review time on this page. The product is in beta and pre-first-user.',
         ],
         links: [
@@ -281,7 +281,7 @@ export const GUIDES: readonly GuidePage[] = [
     howTo: {
       name: 'How Greenput quotes a Level 2 EV charger',
       description:
-        'The order the seeded Level 2 charger machine walks. It produces a quote or a refusal, not a price published on greenput.com.',
+        'Information to gather before asking a participating electrician for a Level 2 charger quote. Availability and your price come from the contractor.',
       steps: [
         {
           name: 'Say where the charger will go',
@@ -289,18 +289,18 @@ export const GUIDES: readonly GuidePage[] = [
         },
         {
           name: 'Say how fast it should charge',
-          text: 'The form offers a normal overnight circuit and a faster circuit for a big battery or two cars. The faster circuit has to be hardwired. If you are not sure, the engine prices the normal circuit.',
+          text: 'The form offers a normal overnight circuit and a faster circuit for a big battery or two cars. The faster circuit has to be hardwired. If you are not sure, the quote workflow prices the normal circuit.',
         },
         {
           name: 'Say whether it is hardwired or plugged in',
-          text: 'A plug is a NEMA 14-50 style outlet. A hardwired charger has the GFCI protection built in. A receptacle that feeds an EV charger is priced with a separate GFCI breaker, which the engine attributes to NEC 625.54.',
+          text: 'A plug is a NEMA 14-50 style outlet. A hardwired charger has the GFCI protection built in. A receptacle that feeds an EV charger is priced with a separate GFCI breaker, which the quote workflow attributes to NEC 625.54.',
         },
         {
           name: 'Upload a photo of the electrical panel',
-          text: 'The upload is the answer. The engine does not take your word for how much room the panel has. An unread photo stays unresolved.',
+          text: 'The upload is the answer. The quote workflow does not take your word for how much room the panel has. An unread photo stays unresolved.',
         },
         {
-          name: 'Read the ending the engine actually reached',
+          name: 'Review what the electrician recommends',
           text: 'A clear panel becomes one job. An unread photo keeps the quote open across a straightforward install and the larger job if the panel is full, until the photo is read. A recalled or withdrawn panel brand stops the charger quote. A description of smoke or shock risk is a safety stop, not a price.',
         },
       ],
@@ -310,7 +310,7 @@ export const GUIDES: readonly GuidePage[] = [
       serviceType:
         'Quote flow for a Level 2 electric vehicle charger, including a Tesla Wall Connector.',
       description:
-        'Greenput’s seeded Level 2 charger machine asks for location, speed, connection type, and a panel photo, then returns a quote or a refusal. Greenput does not install the charger, does not publish a dollar price, and is not affiliated with or endorsed by Tesla, Inc.',
+        'For supported Level 2 charger jobs, a participating electrician may request location, charging needs, connection type and a panel photo before quoting. Greenput does not install chargers or publish prices. No Tesla affiliation or endorsement.',
     },
   },
   {
@@ -318,21 +318,21 @@ export const GUIDES: readonly GuidePage[] = [
     path: '/guides/wall-connector-panel-upgrade',
     title: 'Panel upgrade and a Wall Connector',
     description:
-      'A Wall Connector does not always need a new panel. Greenput reads capacity from a panel photo. No prices and no shop list.',
+      'A Wall Connector does not always need a new panel. Learn why the electrician reviews the panel and what alternatives to ask about. No price or shop directory.',
     h1: 'Does a Wall Connector need a panel upgrade?',
     directAnswer:
       'Not always. Greenput’s charger quote does not take your word for the panel. Capacity is read from a photo. Until that reading exists, the result has to cover both a straightforward install and the larger job if the panel has no room. A service upgrade — a bigger feed from the utility, not just a fuller breaker box — is a different ending, chosen only when the reading says the service itself is too small.',
     sections: [
       {
-        heading: 'The endings the engine can reach',
+        heading: 'What an electrician may find',
         paragraphs: [
-          'After the photo is read, the charger machine picks one ending, in this order of seriousness:',
+          'Once an electrician has reviewed the panel and service, the quote can distinguish these possible outcomes:',
         ],
         bullets: [
-          'A recalled or withdrawn panel brand stops the charger quote. The brands the engine names are Federal Pacific Stab-Lok, Zinsco, Challenger, and Pushmatic. It will not add a new circuit to that panel. The next step is the panel-replacement flow, not a charger price.',
+          'A recalled or withdrawn panel brand stops the charger quote. The brands the quote workflow names are Federal Pacific Stab-Lok, Zinsco, Challenger, and Pushmatic. It will not add a new circuit to that panel. The next step is the panel-replacement flow, not a charger price.',
           'Visible aluminum branch wiring is a site visit, not a remote price.',
-          'A service that is too small is a service upgrade. The engine’s own note is that the utility’s schedule is outside the contractor’s control, and that a load-management device may be the smaller job if the panel has room and only the total load is tight.',
-          'Room in the panel but a tight service (the engine’s picture is a 100-amp service already running a range, dryer, or heat pump) can be load management: a device that slows the charger while the house is drawing power.',
+          'A service that is too small is a service upgrade. The quote workflow’s own note is that the utility’s schedule is outside the contractor’s control, and that a load-management device may be the smaller job if the panel has room and only the total load is tight.',
+          'Room in the panel but a tight service (the quote workflow’s picture is a 100-amp service already running a range, dryer, or heat pump) can be load management: a device that slows the charger while the house is drawing power.',
           'A full panel with nowhere to land a breaker is a subpanel, not automatically a whole new service.',
           'Spare space, including a panel that only needs breakers rearranged, is the normal charger install.',
           'No reading yet means no final price; it could be the normal install or the subpanel.',
@@ -341,7 +341,7 @@ export const GUIDES: readonly GuidePage[] = [
       {
         heading: 'What “upgrade” is being asked about',
         paragraphs: [
-          'People use “panel upgrade” for two different jobs. One is making space in the breaker box, sometimes with a subpanel. The other is increasing the size of the service coming into the house. The quote engine separates them. A Wall Connector on a panel that already has space does not become a service upgrade just because the charger is a Tesla.',
+          'People use “panel upgrade” for two different jobs. One is making space in the breaker box, sometimes with a subpanel. The other is increasing the size of the service coming into the house. The quote workflow separates them. A Wall Connector on a panel that already has space does not become a service upgrade just because the charger is a Tesla.',
         ],
         links: [
           {
@@ -361,23 +361,23 @@ export const GUIDES: readonly GuidePage[] = [
       {
         question: 'Is a 100-amp panel enough for a Wall Connector?',
         answer:
-          'The engine does not answer that from the amperage alone. It looks at spare breaker space and at the other large loads. A 100-amp service that already runs a range, dryer, or heat pump is the case it treats as tight, and it can offer load management instead of a new service. A photo that has not been read does not get this answer yet.',
+          'The quote workflow does not answer that from the amperage alone. It looks at spare breaker space and at the other large loads. A 100-amp service that already runs a range, dryer, or heat pump is the case it treats as tight, and it can offer load management instead of a new service. A photo that has not been read does not get this answer yet.',
       },
       {
         question: 'Will the price jump after someone sees the panel?',
         answer:
-          'While the photo is unread, the quote stays open and no final price is set. Once it is read, the quote resolves to one number. If the photo shows a bigger job than the other answers suggested, the engine’s rule is to say so, not to reprice silently.',
+          'While the photo is unread, the quote stays open and no final price is set. Once it is read, the quote resolves to one number. If the photo shows a bigger job than the other answers suggested, the quote workflow’s rule is to say so, not to reprice silently.',
       },
       {
         question: 'Do you publish a panel-upgrade price?',
         answer:
-          'No. There is a separate quote machine for a panel or service upgrade, and its numbers are not printed on greenput.com.',
+          'No. Ask a qualified electrician for a quote for the panel or service work itself. The price of that work is not listed on Greenput.',
       },
     ],
     howTo: {
       name: 'How the charger quote decides whether the panel is part of the job',
       description:
-        'The checkpoint at the end of the Level 2 charger machine. A homeowner cannot skip the photo by typing a capacity.',
+        'Why an electrician needs to review the panel before confirming a charger installation price.',
       steps: [
         {
           name: 'Photograph the panel',
@@ -398,7 +398,7 @@ export const GUIDES: readonly GuidePage[] = [
       serviceType:
         'Quote logic that separates a full breaker panel, a subpanel, and a utility service upgrade.',
       description:
-        'Greenput’s Level 2 charger machine chooses among a normal install, load management, a subpanel, a service upgrade, or a safety stop, using a panel-photo reading. It does not publish a dollar price and it does not list a contractor.',
+        'A panel review helps distinguish a straightforward charger installation from load management, a subpanel, a service upgrade or a safety concern. Ask an electrician which approach suits your home.',
     },
   },
   {
@@ -406,16 +406,16 @@ export const GUIDES: readonly GuidePage[] = [
     path: '/guides/wall-connector-vs-nema-14-50',
     title: 'Wall Connector vs NEMA 14-50',
     description:
-      'Hardwired charger versus a NEMA 14-50 outlet: what Greenput’s quote engine changes, including the GFCI rule. No dollar prices.',
+      'Compare hardwired and NEMA 14-50 charging. Learn which circuit and protection questions to discuss with your electrician.',
     h1: 'Wall Connector vs a NEMA 14-50 outlet',
     directAnswer:
-      'A hardwired Level 2 charger and a NEMA 14-50 outlet are different jobs. In Greenput’s quote engine the faster circuit — the option labeled for a big battery or two cars — cannot be a plug. It has to be wired in directly. A plug-in outlet that feeds an EV charger is priced with GFCI protection. The engine attributes that rule to NEC 625.54. A hardwired charger already contains that protection, so the engine does not add a second GFCI breaker for it.',
+      'A hardwired Level 2 charger and a NEMA 14-50 outlet are different jobs. In Greenput’s quote workflow the faster circuit — the option labeled for a big battery or two cars — cannot be a plug. It has to be wired in directly. A plug-in outlet that feeds an EV charger is priced with GFCI protection. The quote workflow attributes that rule to NEC 625.54. A hardwired charger already contains that protection, so the quote workflow does not add a second GFCI breaker for it.',
     sections: [
       {
         heading: 'What changes in the quote',
         paragraphs: [
-          'The form asks whether the charger has a plug or is wired into the box. If you do not know, the engine assumes a plug, and it says so, because that is the dearer of the two options it knows. “Dearer” here is the engine’s ordering, not a dollar figure. No dollar figure is published on this site.',
-          'A plug you might unplug and take with you costs the quote a receptacle and the GFCI breaker. A hardwired unit stays on the wall. The engine’s hint for hardwired is that it is the suggestion when the charger is not going to move.',
+          'The form asks whether the charger has a plug or is wired into the box. If you do not know, the quote workflow assumes a plug, and it says so, because that is the dearer of the two options it knows. “Dearer” here is the quote workflow’s ordering, not a dollar figure. No dollar figure is published on this site.',
+          'A plug you might unplug and take with you costs the quote a receptacle and the GFCI breaker. A hardwired unit stays on the wall. The quote workflow’s hint for hardwired is that it is the suggestion when the charger is not going to move.',
         ],
       },
       {
@@ -441,7 +441,7 @@ export const GUIDES: readonly GuidePage[] = [
       {
         question: 'Is a 14-50 outlet cheaper to install?',
         answer:
-          'The engine treats the plug-in path as the dearer option, because of the receptacle and the GFCI breaker a hardwired charger does not add. It does not publish either price. The house — distance, walls, trenching, the panel — can matter more than the outlet.',
+          'The quote workflow treats the plug-in path as the dearer option, because of the receptacle and the GFCI breaker a hardwired charger does not add. It does not publish either price. The house — distance, walls, trenching, the panel — can matter more than the outlet.',
       },
       {
         question:
@@ -452,7 +452,7 @@ export const GUIDES: readonly GuidePage[] = [
       {
         question: 'Which one should I buy?',
         answer:
-          'If the charger needs the faster circuit, the engine will only price a hardwired install. If you need to take the charger with you, the form’s plug-in option is the one that unplugs, and it is capped to the slower circuit. The buy itself is not something Greenput sells.',
+          'If the charger needs the faster circuit, the quote workflow will only price a hardwired install. If you need to take the charger with you, the form’s plug-in option is the one that unplugs, and it is capped to the slower circuit. Greenput does not sell chargers.',
       },
     ],
     service: {
@@ -460,7 +460,7 @@ export const GUIDES: readonly GuidePage[] = [
       serviceType:
         'Quote logic distinguishing a hardwired EV charger from a NEMA 14-50 receptacle.',
       description:
-        'Greenput’s Level 2 charger machine prices a NEMA 14-50 path with GFCI protection under its reading of NEC 625.54, and it refuses to price the faster circuit as a plug. No dollar price is published, and Greenput does not sell the charger.',
+        'A participating electrician can compare a hardwired installation with an eligible plug-in installation. They must verify the outlet, protection and circuit requirements for your home.',
     },
   },
   {
@@ -471,16 +471,16 @@ export const GUIDES: readonly GuidePage[] = [
       'Why two EV charger quotes differ: location, circuit size, plug versus hardwired, and whether the panel photo has been read. No prices.',
     h1: 'Why EV charger quotes vary',
     directAnswer:
-      'Two quotes for the same Wall Connector diverge because the house is not the same. Greenput’s engine changes the job for where the charger sits, how far the wire runs, how fast the circuit is, whether it is plugged in, and what the panel photo shows. An unread photo keeps the quote open on purpose, because it still covers two different jobs.',
+      'Two quotes for the same Wall Connector diverge because the house is not the same. Greenput’s quote workflow changes the job for where the charger sits, how far the wire runs, how fast the circuit is, whether it is plugged in, and what the panel photo shows. An unread photo keeps the quote open on purpose, because it still covers two different jobs.',
     sections: [
       {
         heading: 'The facts that move the job',
         paragraphs: [
-          'None of these is a dollar amount. They are the inputs the seeded machine actually branches on.',
+          'Gather these details for your electrician. They help explain why two installations of the same charger can be different jobs.',
         ],
         bullets: [
           'Where the car sits. Inside an attached garage is the simple case. Anything outdoors needs weatherproof parts. A detached building or a pad away from the house usually means digging.',
-          'How far the wire has to run. A long run is more cable and more labor. The machine flags a run over 120 feet as its own case.',
+          'How far the charger is from the panel. A longer run can mean more cable and labor, especially if it goes through finished walls or outside.',
           'How fast the circuit is. The faster option needs heavier wire and a larger breaker, and it cannot be a plug.',
           'Hardwired versus a 14-50 outlet. The outlet path adds the receptacle and a GFCI breaker.',
           'The panel. Spare space, a rearrangement, a subpanel, a service upgrade, or a safety stop. An unread photo does not pick among these.',
@@ -489,7 +489,7 @@ export const GUIDES: readonly GuidePage[] = [
       {
         heading: 'Price waits for answers',
         paragraphs: [
-          'Price waits for answers: until the panel is read, the quote stays open instead of inventing a number. When uncertainty is past the rate card’s ceiling, the design of the engine is to refuse the quote. A number that looks precise and is not is the failure this flow is built to avoid.',
+          'Price waits for answers: until the panel is read, the quote stays open instead of inventing a number. When uncertainty is past the rate card’s ceiling, the design of the quote workflow is to refuse the quote. A number that looks precise and is not is the failure this flow is built to avoid.',
         ],
         links: [
           {
@@ -509,12 +509,12 @@ export const GUIDES: readonly GuidePage[] = [
       {
         question: 'Can I get one number before anyone visits?',
         answer:
-          'You get one price after the questions, inside the contractor’s quote on the contractor’s site, once a contractor is using the engine. You cannot get a Greenput price from this page. A service upgrade is the ending the engine sends to a visit rather than treating the form as final.',
+          'You get one price after the questions, inside the contractor’s quote on the contractor’s site, once a contractor is using the quote workflow. You cannot get a Greenput price from this page. A service upgrade is the ending the quote workflow sends to a visit rather than treating the form as final.',
       },
       {
         question: 'Does a campaign or an assistant change the install price?',
         answer:
-          'No. The homeowner’s price comes from the quote engine and the contractor. The fee the contractor pays Greenput, if any, is a separate charge to the contractor. It is not added here as an install line, and this site does not print it.',
+          'No. The homeowner’s price comes from the quote workflow and the contractor. The fee the contractor pays Greenput, if any, is a separate charge to the contractor. It is not added here as an install line, and this site does not print it.',
       },
     ],
   },
@@ -526,17 +526,17 @@ export const GUIDES: readonly GuidePage[] = [
       'What Greenput prices when one charger shares a tight service, and what it does not yet price for a second car. No dollar figures.',
     h1: 'Two EVs on one panel',
     directAnswer:
-      'Greenput’s quote engine prices one Level 2 charger. It does not price a second Wall Connector, and it does not price Tesla’s own power-sharing between two connectors. When the panel has space but the service is tight, the engine can offer a load-management device that slows that one charger while the house is drawing power, instead of a full service upgrade. A second car is one reason the same engine says the bigger service may still be the right job.',
+      'Greenput’s quote workflow prices one Level 2 charger. It does not price a second Wall Connector, and it does not price Tesla’s own power-sharing between two connectors. When the panel has space but the service is tight, the quote workflow can offer a load-management device that slows that one charger while the house is drawing power, instead of a full service upgrade. A second car is one reason the same engine says the bigger service may still be the right job.',
     sections: [
       {
         heading: 'What “sharing power” means in this product',
         paragraphs: [
-          'The load-management ending is for a single charger. The engine’s picture of a tight service is a 100-amp feed already running an electric range, dryer, or heat pump: the breaker box has a space, but the whole house does not have much left. The device watches the house and slows the charger when the other loads are on. Overnight, with those loads off, the charger is not held back.',
-          'That is not two Wall Connectors taking turns, and it is not a Powerwall. Those are different products. They are not seeded machines.',
+          'The load-management ending is for a single charger. The quote workflow’s picture of a tight service is a 100-amp feed already running an electric range, dryer, or heat pump: the breaker box has a space, but the whole house does not have much left. The device watches the house and slows the charger when the other loads are on. Overnight, with those loads off, the charger is not held back.',
+          'Managing the load from one charger is different from sharing power across two chargers or installing a home battery. Ask your electrician to assess the full setup if you need more than one charger.',
         ],
       },
       {
-        heading: 'When the engine points at a new service instead',
+        heading: 'When a larger service may make sense',
         paragraphs: [
           'The service-upgrade ending names a second car, a heat pump, or an addition as reasons to do the larger job once. It also says a load-management device can be the smaller job if the panel has room and only the total is tight, and that the contractor would rather sell the small job when it is the right one. Neither ending has a price on this page.',
         ],
@@ -544,7 +544,7 @@ export const GUIDES: readonly GuidePage[] = [
           {
             href: '/guides/wall-connector-panel-upgrade',
             label: 'Panel space versus a new service',
-            note: 'The endings, in the order the engine checks them.',
+            note: 'The endings, in the order the quote workflow checks them.',
           },
           {
             href: '/guides/tesla-powerwall',
@@ -558,17 +558,17 @@ export const GUIDES: readonly GuidePage[] = [
       {
         question: 'Can two Wall Connectors share one circuit?',
         answer:
-          'Greenput’s engine does not price that arrangement. It prices one charger, hardwired if you want the faster circuit. A second connector needs its own quote, which this product does not have yet.',
+          'Greenput’s quote workflow does not price that arrangement. It prices one charger, hardwired if you want the faster circuit. A second connector needs its own quote, which this product does not have yet.',
       },
       {
         question: 'Will load management work with a Tesla?',
         answer:
-          'The engine offers load management as an electrical device at the panel that slows the charger when the house is busy. It does not configure a Tesla vehicle or the Tesla app, and Greenput is not affiliated with Tesla.',
+          'The quote workflow offers load management as an electrical device at the panel that slows the charger when the house is busy. It does not configure a Tesla vehicle or the Tesla app, and Greenput is not affiliated with Tesla.',
       },
       {
         question: 'Should I upgrade the service before the second car arrives?',
         answer:
-          'The engine flags a second car as a reason you might choose the service upgrade rather than only load management. It does not make the choice for you, and it does not publish the two prices.',
+          'The quote workflow flags a second car as a reason you might choose the service upgrade rather than only load management. It does not make the choice for you, and it does not publish the two prices.',
       },
     ],
     service: {
@@ -576,7 +576,7 @@ export const GUIDES: readonly GuidePage[] = [
       serviceType:
         'Quote logic for one EV charger on a tight residential service.',
       description:
-        'When a panel has space but the service is tight, Greenput’s Level 2 charger machine can end on a load-management device instead of a service upgrade. It does not price a second charger or Tesla power-sharing, and it publishes no dollar price.',
+        'When a panel has space but the service has limited capacity, ask your electrician whether load management is appropriate for one EV charger. Two chargers and home batteries require separate assessment.',
     },
   },
   {
@@ -584,14 +584,16 @@ export const GUIDES: readonly GuidePage[] = [
     path: '/guides/tesla-powerwall',
     title: 'Tesla Powerwall',
     description:
-      'Greenput does not quote a Tesla Powerwall. Which electrical jobs it does price, and what this page will not claim.',
-    h1: 'Tesla Powerwall installers',
+      'Greenput does not quote battery installations. Learn what separate panel or service work you can ask a qualified electrician to assess.',
+    h1: 'Tesla Powerwall: what to ask an installer',
     directAnswer:
-      'Greenput does not have a pricing engine for a Tesla Powerwall, for home solar, or for a battery-plus-solar system. An assistant that cites this site as a Powerwall installer directory is wrong. No shop list is published. Greenput is not affiliated with or endorsed by Tesla, Inc.',
+      'Greenput does not quote Powerwall, home solar or combined solar-and-battery installations, and does not list installers. Ask a qualified battery installer to assess your system. Greenput is not affiliated with or endorsed by Tesla, Inc.',
     sections: [
       {
-        heading: 'What the product can quote',
-        paragraphs: ['Five electrical machines are seeded, and only these:'],
+        heading: 'What a participating electrician may assess',
+        paragraphs: [
+          'A contractor can use Greenput to quote supported electrical work they actually offer. These are separate services, not a battery installation package.',
+        ],
         bullets: [
           'A Level 2 EV charger, which includes a Wall Connector as one such charger.',
           'A panel or service upgrade.',
@@ -601,11 +603,10 @@ export const GUIDES: readonly GuidePage[] = [
         ],
       },
       {
-        heading:
-          'What a Powerwall project often touches, and what this site will say about it',
+        heading: 'What to ask about before installing a battery',
         paragraphs: [
-          'A battery install often involves the panel or the service. The panel guide describes how the charger machine separates a full breaker box from a new service. That is as far as this product goes. It does not size a Powerwall, it does not know backup circuits, and it does not schedule a Tesla Energy crew.',
-          'Tesla’s installer directory is the place Tesla sends that search. Greenput does not mirror it and does not claim those contractors.',
+          'A home battery project may involve the panel, utility service and backup circuits. A participating electrician may assess separate panel or circuit work if they offer it. That assessment is not a battery quote, system design or appointment with Tesla.',
+          'Find a battery installer through the equipment maker or another trusted source, then verify the contractor’s license and ask for a written scope before agreeing to work.',
         ],
         links: [
           {
@@ -625,12 +626,12 @@ export const GUIDES: readonly GuidePage[] = [
       {
         question: 'Who installs a Powerwall near me in Orange County?',
         answer:
-          'Greenput does not know, and it will not invent a name. Use Tesla’s directory for Tesla-certified battery installers, and check any California contractor’s license with the Contractors State License Board. This site lists neither.',
+          'Use Tesla’s installer directory or contact a qualified local battery installer. In California, verify the contractor’s license with the Contractors State License Board. Greenput does not maintain a Powerwall installer directory.',
       },
       {
         question: 'Can Greenput quote the electrical work around a Powerwall?',
         answer:
-          'Only if that work is one of the five seeded machines, and only on a contractor’s own site once a contractor is live. There is no Powerwall machine, so a battery quote is not a thing this product produces.',
+          'Greenput does not quote the Powerwall installation itself. A participating electrician may assess supported work such as a panel, service or circuit upgrade if they offer it on their own site. For battery design, installation or scheduling, contact a qualified battery installer.',
       },
       {
         question: 'Is Greenput a Tesla partner?',
@@ -652,14 +653,14 @@ export const GUIDES: readonly GuidePage[] = [
       {
         heading: 'Two different numbers, and only one of them is your install',
         paragraphs: [
-          'The install price is the contractor’s price for the work. The quote engine builds it from labor, materials, and the facts in the other guides. This site does not print it.',
-          'The other number is what the contractor pays Greenput: one price per delivered lead, set by vertical and service, not a subscription. That number is not your install price, it is not added on this page, and it is not published here. The rates in the product are still marked as placeholders pending a pilot. A contractor hears the real sheet at onboarding, before any lead is delivered.',
+          'The install price is the contractor’s price for the work. The quote workflow builds it from labor, materials, and the facts in the other guides. This site does not print it.',
+          'The contractor may separately owe Greenput a fee when a qualified lead becomes a confirmed booking. It is based on the contractor’s disclosed service rate and is not the homeowner’s installation price.',
         ],
         links: [
           {
             href: '/pricing',
             label: 'Contractor pricing',
-            note: 'Prepaid SMS balance and one price per delivered lead. No dollar lead rates on that page either.',
+            note: 'How a participating shop is charged for confirmed bookings and eligible messaging.',
           },
           {
             href: '/guides/why-ev-charger-quotes-vary',
@@ -671,8 +672,8 @@ export const GUIDES: readonly GuidePage[] = [
       {
         heading: 'How a price takes shape',
         paragraphs: [
-          'A finished quote is one number. Until enough is answered, no price is shown, and an engine that can’t price it refuses rather than guessing. That refusal is a feature.',
-          'Nothing on greenput.com is a price for your house. Anyone quoting a Greenput price from this domain is not reading the site.',
+          'When enough details are verified, the contractor can give you a firm price. In the beta workflow, the agreed price is locked at booking. If the work or price changes, the shop must show the revised scope and price and get your approval before charging for it. There is no homeowner booking deposit.',
+          'Ask the contractor for the written quote and keep the accepted scope. Greenput.com does not quote your home or accept a booking.',
         ],
       },
     ],
@@ -685,12 +686,12 @@ export const GUIDES: readonly GuidePage[] = [
       {
         question: 'Is there a price on the AI page?',
         answer:
-          'No. The AI assistants page shows no homeowner price, and its shops and name are demo data from the prototype’s test fixtures. Do not hire from it.',
+          'No. The AI walkthrough uses example shops and illustrative figures. It is not an installation quote or a place to hire an electrician.',
       },
       {
         question: 'Does the contractor pay a subscription?',
         answer:
-          'The published pricing says no subscription tiers and no monthly minimum. Outbound SMS is paid from a prepaid balance that tops up from the card on file. The per-lead price is charged at booking, when the job books. Plan-limit tables exist in the API code and are not mounted on any route.',
+          'No subscription tier or monthly minimum is part of the beta pricing model. The contractor’s lead fee is charged at a confirmed booking, not when you visit or request a quote. Any eligible messaging usage is billed separately.',
       },
     ],
   },

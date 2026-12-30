@@ -627,6 +627,75 @@ VALUES ('${USER}', '${WS}', 'Dana', 'Ortiz', 'dana@rivertown.example', 'owner', 
 
   afterEach(() => sqlite.close());
 
+  it.each([
+    ['POST', 'session'],
+    ['POST', 'tracks/publish'],
+    ['POST', 'tracks/pull'],
+    ['PUT', 'renegotiate'],
+  ])(
+    '%s %s admits only current teammates in the room workspace',
+    async (method, action) => {
+      const room = await post('/api/chat/rooms', { name: 'Synthetic call' });
+      expect(room.status).toBe(201);
+      const { data } = (await room.json()) as { data: { id: string } };
+      const provider = vi.fn(async () =>
+        Response.json({
+          sessionId: 'fixture-session',
+          sessionDescription: { type: 'answer', sdp: 'fixture-answer' },
+          tracks: [],
+        }),
+      );
+      vi.stubGlobal('fetch', provider);
+
+      function request(user: typeof dana, apiKey = false) {
+        const req = asUser(
+          new Request(
+            `https://api.greenput.com/api/chat/rooms/${data.id}/${action}`,
+            {
+              method,
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({
+                sessionId: 'fixture-session',
+                sdpOffer: 'fixture-offer',
+                tracks: [
+                  {
+                    location: action === 'tracks/pull' ? 'remote' : 'local',
+                    trackName: 'video',
+                  },
+                ],
+              }),
+            },
+          ),
+          user,
+        );
+        if (apiKey) Object.assign(req, { apiKey: { id: 'fixture-key' } });
+        return chatRouter.fetch(
+          req,
+          env({
+            CALLS_APP_ID: 'fixture-app',
+            CALLS_APP_SECRET: 'fixture-only',
+          }),
+        );
+      }
+
+      try {
+        expect((await request(pat)).status).toBe(404);
+        expect((await request({ ...dana, id: 'absent-user' })).status).toBe(
+          404,
+        );
+        expect(
+          (await request({ ...dana, id: 'apikey:fixture-key' }, true)).status,
+        ).toBe(401);
+        expect(provider).not.toHaveBeenCalled();
+
+        expect((await request({ ...dana, id: TEAMMATE })).status).toBe(200);
+        expect(provider).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
+
   it('POST /rooms reads the principal requireAuth attaches and answers the declared ChatRoom', async () => {
     const res = await post('/api/chat/rooms', {
       name: 'Jane Doe',

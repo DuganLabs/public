@@ -181,9 +181,13 @@ export function inviteShareLink(
   ctx: InviteShareContext,
 ): ShareLink {
   const url = `${appOrigin}${ACCEPT_INVITE_PATH}${token}`;
+  const workspace = ctx.businessName.trim();
+  const destination = /^greenput$/i.test(workspace)
+    ? 'GreenPut'
+    : `${workspace} on GreenPut`;
   return {
     url,
-    message: `${greeting(ctx.inviteeFirstName)}you have been invited to join ${ctx.businessName} on Greenput. Open this link to create your passkey and sign in: ${url} — it works once and expires on ${expiryDate(ctx.expiresAt)}.`,
+    message: `${greeting(ctx.inviteeFirstName)}you have been invited to join ${destination}. Create your passkey to sign in: ${url}\nThis link works once and expires ${expiryDate(ctx.expiresAt)}.`,
     expiresAt: ctx.expiresAt,
   };
 }
@@ -195,9 +199,14 @@ function greeting(firstName: string | null | undefined): string {
 function expiryDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-US', {
+  return d.toLocaleString('en-US', {
     month: 'long',
     day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
     timeZone: 'UTC',
+    timeZoneName: 'short',
   });
 }

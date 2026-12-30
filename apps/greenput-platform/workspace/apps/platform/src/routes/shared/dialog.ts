@@ -21,6 +21,7 @@
 import { renderDialog } from '@greenput/shared/design';
 import { delegate, el, on, type Cleanup } from '../../lib/dom.js';
 import { elementFromHtml } from '../../lib/html.js';
+import { bindPendingButton } from './pending.js';
 
 export interface MountDialogOptions {
   /** Static identifier (also prefixes the title id); never user data. */
@@ -187,11 +188,11 @@ export function mountConfirmDialog(
 
   let enabled = true;
   let busy = false;
+  const pending = bindPendingButton(confirmButton, 'Working…');
   function sync(): void {
+    pending(busy);
     confirmButton.disabled = !enabled || busy;
     cancelButton.disabled = busy;
-    if (busy) confirmButton.setAttribute('aria-busy', 'true');
-    else confirmButton.removeAttribute('aria-busy');
   }
 
   const dialog = mountDialog({

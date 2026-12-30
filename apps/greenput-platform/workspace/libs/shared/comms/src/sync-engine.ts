@@ -8,7 +8,11 @@
  *  - VAPID Web Push subscription management (Declarative Web Push + SW fallback)
  */
 
-import { createCommsStore, type CommsStore } from './idb-store.js';
+import {
+  confirmsOutboxItem,
+  createCommsStore,
+  type CommsStore,
+} from './idb-store.js';
 import { TabCoordinator, type TabBusMessage } from './tab-coordinator.js';
 import {
   CommsRtcTransport,
@@ -19,6 +23,8 @@ import { generateUuidV7 } from './uuidv7.js';
 import type { CommsEvent, OutboxItem, SyncDeltaResponse } from './types.js';
 
 export const DRAIN_OUTBOX_SYNC_TAG = 'drain-outbox';
+const RECEIPT_TIMEOUT_MS = 4_000;
+const SYNC_INTERVAL_MS = 15_000;
 
 export interface CommsEngineStatus {
   readonly wsConnected: boolean;
@@ -75,7 +81,6 @@ export class CommsSyncEngine {
   private readonly fetchFn: typeof fetch;
   private readonly coordinator: TabCoordinator;
   private transport: CommsRtcTransport | null = null;
-  private onlineListener: (() => void) | null = null;
   private swMessageListener: ((ev: MessageEvent) => void) | null = null;
   private transportStatus: RtcTransportStatus = {
     wsConnected: false,
@@ -83,6 +88,15 @@ export class CommsSyncEngine {
     peerIds: [],
   };
   private outboxCount = 0;
+  private recoveryTimer: ReturnType<typeof setTimeout> | undefined;
+  private recoveryDue = Infinity;
+  private drain: Promise<number> | undefined;
+  private readonly resume = () => {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    this.transport?.connect();
+    void this.catchUp();
+    void this.drainOutbox();
+  };
   private disposed = false;
 
   constructor(options: CommsSyncEngineOptions) {
@@ -94,9 +108,10 @@ export class CommsSyncEngine {
     this.store = options.store ?? createCommsStore();
     this.fetchFn = options.fetchFn ?? ((input, init) => fetch(input, init));
 
+    const sessionKey = `${this.apiPrefix}:${options.roomId}:${options.userId}`;
     this.coordinator = new TabCoordinator({
-      channelName: `greenput-comms:${options.roomId}`,
-      lockName: `greenput-comms-leader:${options.roomId}`,
+      channelName: `greenput-comms:${sessionKey}`,
+      lockName: `greenput-comms-leader:${sessionKey}`,
       onBecomeLeader: () => {
         this.connectTransport();
         this.emitStatus();
@@ -150,20 +165,18 @@ export class CommsSyncEngine {
       this.options.onEvents?.(cached);
     }
 
-    // 2. Start multi-tab leader election & BroadcastChannel bus.
+    if (this.disposed) return;
+    await this.notifyOutboxListeners();
+    if (this.disposed) return;
     this.coordinator.start();
-
-    // 3. Always execute delta catch-up on app load.
-    await this.catchUp();
+    this.scheduleRecovery(SYNC_INTERVAL_MS);
+    void this.catchUp();
 
     // 4. Register `online` fallback for Safari/Firefox where Background Sync
     //    is unavailable — drains outbox and replays missed events on reconnect.
     if (typeof window !== 'undefined') {
-      this.onlineListener = () => {
-        void this.drainOutbox();
-        void this.catchUp();
-      };
-      window.addEventListener('online', this.onlineListener);
+      window.addEventListener('online', this.resume);
+      document.addEventListener('visibilitychange', this.resume);
     }
 
     // 5. Listen for Service Worker wake/sync messages to run delta catch-up.
@@ -178,8 +191,7 @@ export class CommsSyncEngine {
           data?.type === 'COMMS_WAKE_SYNC' ||
           data?.type === 'COMMS_OUTBOX_DRAINED'
         ) {
-          void this.catchUp();
-          void this.notifyOutboxListeners();
+          this.resume();
         }
       };
       navigator.serviceWorker.addEventListener(
@@ -194,11 +206,15 @@ export class CommsSyncEngine {
    * client idempotency key, then attempt live send or register Background Sync
    * (`drain-outbox`) with `window` `online` fallback.
    */
-  async enqueueMessage(payload: string): Promise<OutboxItem> {
+  async enqueueMessage(
+    payload: string,
+    clientId = generateUuidV7(),
+  ): Promise<OutboxItem> {
     const item: OutboxItem = {
-      clientId: generateUuidV7(),
+      clientId,
       roomId: this.options.roomId,
       eventType: 'message',
+      senderId: this.options.userId,
       payload,
       createdAt: new Date().toISOString(),
       attempts: 0,
@@ -211,15 +227,13 @@ export class CommsSyncEngine {
       typeof navigator !== 'undefined' && navigator.onLine === false;
 
     if (isOffline) {
-      await this.registerBackgroundSync();
+      void this.registerBackgroundSync();
       return item;
     }
 
     if (this.coordinator.isLeader) {
-      if (this.transport?.isConnected) {
-        this.transport.sendMessage(item.clientId, item.payload);
-      } else {
-        await this.drainOutbox();
+      if (!this.transport?.sendMessage(item.clientId, item.payload)) {
+        void this.drainOutbox();
       }
     } else {
       // Forward to leader tab; fall back to HTTP drain if leader doesn't ack.
@@ -232,25 +246,66 @@ export class CommsSyncEngine {
       });
     }
 
+    this.scheduleRecovery(RECEIPT_TIMEOUT_MS);
     return item;
+  }
+
+  private scheduleRecovery(delay: number): void {
+    const due = Date.now() + delay;
+    if (this.disposed || this.recoveryDue <= due) return;
+    this.recoveryDue = due;
+    clearTimeout(this.recoveryTimer);
+    this.recoveryTimer = setTimeout(() => {
+      this.recoveryDue = Infinity;
+      this.scheduleRecovery(SYNC_INTERVAL_MS);
+      if (
+        typeof document === 'undefined' ||
+        document.hidden ||
+        navigator.onLine === false
+      )
+        return;
+      void this.drainOutbox();
+      if (this.coordinator.isLeader) void this.catchUp();
+    }, delay);
   }
 
   /**
    * Drain all queued IndexedDB `outbox` items idempotently to `POST /api/comms/events`.
    * On network failure, keeps the item in `outbox` and registers Background Sync.
    */
-  async drainOutbox(): Promise<number> {
+  drainOutbox(): Promise<number> {
+    if (this.disposed) return Promise.resolve(0);
+    this.drain ??= this.flushOutbox().finally(() => {
+      this.drain = undefined;
+    });
+    return this.drain;
+  }
+
+  private async pendingForSession(): Promise<OutboxItem[]> {
     const pending = await this.store.listOutbox(this.options.roomId);
+    return pending.filter((item) => item.senderId === this.options.userId);
+  }
+
+  private async flushOutbox(): Promise<number> {
+    const pending = await this.pendingForSession();
     let sent = 0;
 
     for (const item of pending) {
+      if (
+        this.disposed ||
+        (typeof navigator !== 'undefined' && navigator.onLine === false)
+      )
+        break;
+      if (item.failed) continue;
       try {
         const res = await this.fetchFn(this.endpoint('/events'), {
           method: 'POST',
           credentials: 'include',
+          signal: AbortSignal.timeout(10_000),
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             roomId: item.roomId,
+            senderId: item.senderId,
             clientId: item.clientId,
             eventType: item.eventType,
             payload: item.payload,
@@ -258,27 +313,32 @@ export class CommsSyncEngine {
         });
 
         if (!res.ok) {
-          await this.store.incrementOutboxAttempt(item.clientId);
-          await this.registerBackgroundSync();
+          const rejected =
+            res.status >= 400 &&
+            res.status < 500 &&
+            ![401, 408, 425, 429].includes(res.status);
+          await this.store.incrementOutboxAttempt(item.clientId, rejected);
+          if (!rejected) void this.registerBackgroundSync();
           continue;
         }
 
         const body = (await res.json()) as {
           data?: { event?: CommsEvent };
         };
-        if (body.data?.event) {
-          await this.ingestEvents([body.data.event]);
-        } else {
-          await this.store.removeOutbox(item.clientId);
+        const event = body.data?.event;
+        if (!event || !confirmsOutboxItem(event, item)) {
+          throw new Error('The server did not confirm this message');
         }
+        if (this.disposed) break;
+        await this.ingestEvents([event]);
         sent += 1;
       } catch {
         await this.store.incrementOutboxAttempt(item.clientId);
-        await this.registerBackgroundSync();
+        void this.registerBackgroundSync();
       }
     }
 
-    await this.notifyOutboxListeners();
+    if (!this.disposed) await this.notifyOutboxListeners();
     return sent;
   }
 
@@ -287,7 +347,11 @@ export class CommsSyncEngine {
    * all missed events in monotonic `seq` order and advance the `meta` cursor.
    */
   async catchUp(): Promise<CommsEvent[]> {
-    const lastSeenSeq = await this.store.getLastSeenSeq(this.options.roomId);
+    if (this.disposed) return [];
+    // Only ordered HTTP catch-up advances this cursor. A live event can
+    // arrive before earlier events reached this device.
+    const scope = `sync:${this.apiPrefix}:${this.options.userId}:${this.options.roomId}`;
+    const lastSeenSeq = await this.store.getLastSeenSeq(scope);
     const rawEndpoint = this.endpoint('/sync');
     const url = /^https?:\/\//i.test(rawEndpoint)
       ? new URL(rawEndpoint)
@@ -316,9 +380,11 @@ export class CommsSyncEngine {
         await this.ingestEvents(events);
         const latest = events[events.length - 1];
         if (latest) {
+          await this.store.setLastSeenSeq(scope, latest.seq);
           await this.acknowledge(latest.seq);
         }
       }
+      if (events.length >= 200) this.scheduleRecovery(0);
       return [...events];
     } catch {
       return [];
@@ -328,10 +394,7 @@ export class CommsSyncEngine {
   /** Persist `user.lastAckedSeq` to the server so unread digests stay accurate. */
   async acknowledge(seq: number): Promise<void> {
     if (seq <= 0) return;
-    if (this.transport?.isConnected) {
-      this.transport.sendAck(seq);
-      return;
-    }
+    if (this.transport?.sendAck(seq)) return;
     try {
       await this.fetchFn(this.endpoint('/ack'), {
         method: 'POST',
@@ -422,7 +485,9 @@ export class CommsSyncEngine {
       userId: this.options.userId,
       userName: this.options.userName,
       onEvent: (event) => {
-        void this.ingestEvents([event]);
+        void this.ingestEvents([event])
+          .then(() => this.acknowledge(event.seq))
+          .catch(() => undefined);
       },
       onPeerMessage: (msg) => {
         this.options.onPeerMessage?.(msg);
@@ -437,6 +502,8 @@ export class CommsSyncEngine {
         if (isUp) {
           void this.drainOutbox();
           void this.catchUp();
+        } else {
+          this.scheduleRecovery(RECEIPT_TIMEOUT_MS);
         }
       },
       onTransportChange: (status) => {
@@ -448,7 +515,7 @@ export class CommsSyncEngine {
   }
 
   private async ingestEvents(events: readonly CommsEvent[]): Promise<void> {
-    if (events.length === 0) return;
+    if (this.disposed || events.length === 0) return;
     await this.store.putEvents(events);
     this.coordinator.broadcast({ kind: 'events-received', events });
     const all = await this.store.getAllRoomEvents(this.options.roomId);
@@ -493,8 +560,8 @@ export class CommsSyncEngine {
   }
 
   private async notifyOutboxListeners(): Promise<void> {
-    const pending = await this.store.listOutbox(this.options.roomId);
-    this.outboxCount = pending.length;
+    const pending = await this.pendingForSession();
+    this.outboxCount = pending.filter((item) => !item.failed).length;
     this.emitStatus();
     this.options.onOutboxChange?.(pending);
   }
@@ -518,9 +585,10 @@ export class CommsSyncEngine {
     this.transport?.dispose();
     this.transport = null;
     this.coordinator.dispose();
-    if (this.onlineListener && typeof window !== 'undefined') {
-      window.removeEventListener('online', this.onlineListener);
-      this.onlineListener = null;
+    clearTimeout(this.recoveryTimer);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', this.resume);
+      document.removeEventListener('visibilitychange', this.resume);
     }
     if (
       this.swMessageListener &&

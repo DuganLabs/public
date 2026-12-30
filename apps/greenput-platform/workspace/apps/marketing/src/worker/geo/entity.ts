@@ -72,7 +72,7 @@ export function operatorByline(): string {
 export const CANONICAL_URL = 'https://greenput.com';
 
 export const CANONICAL_ONE_SENTENCE =
-  'Greenput is the operating system for trade contractors — a lead-to-payment platform that charges one price per delivered lead, so contractors pay for booked jobs, not bought leads.';
+  'Greenput is the operating system for trade contractors — a lead-to-payment platform designed to charge the receiving contractor for a qualified lead only when the job is booked.';
 
 export const CANONICAL_TAGLINE = 'The Operating System for Trade Contractors';
 
@@ -98,7 +98,7 @@ export const WEBSITE_ID = `${CANONICAL_URL}/#website`;
  * lastmod uses it. It is not "today" on every request — a lastmod that
  * always moves teaches crawlers to ignore it.
  */
-export const GEO_UPDATED = '2026-10-25';
+export const GEO_UPDATED = '2026-12-28';
 
 /**
  * Footer of every homeowner guide, and the block llms-full.txt repeats

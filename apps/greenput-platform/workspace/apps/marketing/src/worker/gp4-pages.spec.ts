@@ -113,8 +113,9 @@ describe('v4 marketing pages', () => {
       const firstEnd = main.indexOf('</section>');
       const hero = main.slice(0, firstEnd);
       expect(hero, route).toContain('fetchpriority="high"');
-      expect(hero, route).toContain('width="1600"');
-      expect(hero, route).toContain('height="1000"');
+      expect(hero, route).toMatch(
+        /(?:width="1280" height="800"|width="1600" height="1000")/,
+      );
       expect(hero, route).toContain('decoding="async"');
       expect(hero, route).not.toMatch(
         /fetchpriority="high"[^>]*loading="lazy"|loading="lazy"[^>]*fetchpriority="high"/,
@@ -128,8 +129,9 @@ describe('v4 marketing pages', () => {
       );
       expect(eager, route).toHaveLength(1);
       for (const img of images) {
-        expect(img, route).toContain('width="1600"');
-        expect(img, route).toContain('height="1000"');
+        expect(img, route).toMatch(
+          /(?:width="1280" height="800"|width="1600" height="1000")/,
+        );
         expect(img, route).toMatch(/alt="[^"]+"/);
         if (!img.includes('fetchpriority="high"')) {
           expect(img, route).toContain('loading="lazy"');
@@ -158,7 +160,7 @@ describe('v4 marketing pages', () => {
     expect(home).toContain(`$${topUp} top-up`);
     expect(home).toContain(`$${threshold}`);
     expect(home).toContain(
-      'At booking, the contractor pays the per-lead price',
+      'At confirmed booking, the contractor pays the disclosed fee for that qualified lead',
     );
   });
 });

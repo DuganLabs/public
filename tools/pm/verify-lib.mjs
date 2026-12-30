@@ -69,12 +69,12 @@ export function runTests(files, { skipPattern } = {}) {
 const PROD_DB = '18f13f55-ba7d-4323-ac39-0b67e5703d79';
 
 /** Read-only D1 SELECT. Returns { rows } or { skipped } when no read credentials are in the environment. */
-export async function d1(sql, params = []) {
+export async function d1(sql, params = [], db = process.env.VERIFY_D1_ID || PROD_DB) {
   if (!/^\s*(SELECT|PRAGMA|WITH)\b/i.test(sql)) throw new Error('read-only: only SELECT is allowed');
   const token = process.env.CLOUDFLARE_API_TOKEN_READONLY || process.env.CLOUDFLARE_API_TOKEN;
   const account = process.env.CLOUDFLARE_ACCOUNT_ID;
   if (!token || !account) return { skipped: 'no Cloudflare read credentials in env (run under: doppler run -p duganlabs -c repository -- ...)' };
-  const db = process.env.VERIFY_D1_ID || PROD_DB;
+  if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(db)) return { error: 'invalid D1 selection' };
   const r = await fetch('https://api.cloudflare.com/client/v4/accounts/' + account + '/d1/database/' + db + '/query', {
     method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify({ sql, params }),
   });
@@ -84,8 +84,8 @@ export async function d1(sql, params = []) {
 }
 
 /** Wrap a D1-backed check: skipped credentials or query errors never count as a pass. */
-export async function d1check(sql, judge, params = []) {
-  const r = await d1(sql, params);
+export async function d1check(sql, judge, params = [], db) {
+  const r = await d1(sql, params, db);
   if (r.skipped) return skip(r.skipped);
   if (r.error) return fail(r.error);
   return judge(r.rows);

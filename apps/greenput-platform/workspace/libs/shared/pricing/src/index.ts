@@ -59,6 +59,8 @@ export {
   listPublishedFlows,
   listEligibleServices,
   loadEligibleService,
+  ELIGIBLE_SERVICES_SQL,
+  validZone,
   SERVICE_READY_SQL,
   SERVICE_SCHEDULE_SQL,
   loadFlow,

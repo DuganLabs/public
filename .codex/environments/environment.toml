@@ -1,0 +1,10 @@
+version = 1
+name = "GreenPut tenant (local)"
+
+[setup]
+script = ""
+
+[[actions]]
+name = "Start local tenant"
+icon = "run"
+command = "node services/tenant-site/test/local/cli.mjs"

@@ -91,6 +91,7 @@ describe('prepaid SMS balance', () => {
 
   function stubFetch(opts?: {
     twilioStatus?: number;
+    twilioBody?: string;
     piStatus?: string;
     decline?: boolean;
   }): void {
@@ -105,9 +106,12 @@ describe('prepaid SMS balance', () => {
             return new Response('no', { status: opts?.twilioStatus ?? 500 });
           }
           smsSid += 1;
-          return new Response(JSON.stringify({ sid: `SM_test_${smsSid}` }), {
-            status: 201,
-          });
+          return new Response(
+            opts?.twilioBody ?? JSON.stringify({ sid: `SM_test_${smsSid}` }),
+            {
+              status: 201,
+            },
+          );
         }
         if (url.includes('/payment_intents') && method === 'POST') {
           if (opts?.decline) {
@@ -160,19 +164,40 @@ describe('prepaid SMS balance', () => {
     expect(smsSegmentCount(`😀${'a'.repeat(69)}`)).toBe(2);
   });
 
-  it('does not debit, top up, or block when Stripe is not configured', async () => {
+  it('refuses missing Twilio before any fetch or debit when Stripe is also absent', async () => {
     const id = seed(0, null);
-    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    const result = await sendContractorSms(env(), {
+    stubFetch();
+    const store = env();
+    const prepare = vi.spyOn(store.DB, 'prepare');
+    const result = await sendContractorSms(store, {
       workspaceId: id,
       to: '+15551110000',
       body: 'Hello',
     });
-    expect(result).toEqual({ ok: true, sid: null });
+    expect(result).toEqual({
+      ok: false,
+      reason: 'SEND_FAILED',
+      error: 'SMS is not configured.',
+    });
+    expect(prepare).not.toHaveBeenCalled();
+    expect(urls).toEqual([]);
     expect(balanceOf(id)).toBe(0);
     expect(ledger(id)).toEqual([]);
-    expect(log).toHaveBeenCalled();
     expect(await assertCanReceiveLeads(env(), id)).toEqual({ ok: true });
+  });
+
+  it('preserves the existing configured send path without Stripe or balance changes', async () => {
+    const id = seed(0, null);
+    stubFetch();
+    const result = await sendContractorSms(env(twilioEnv), {
+      workspaceId: id,
+      to: '+15551110000',
+      body: 'Hello',
+    });
+    expect(result).toEqual({ ok: true, sid: 'SM_test_1' });
+    expect(urls).toEqual([expect.stringContaining('api.twilio.com')]);
+    expect(balanceOf(id)).toBe(0);
+    expect(ledger(id)).toEqual([]);
   });
 
   it.each([
@@ -363,7 +388,7 @@ describe('prepaid SMS balance', () => {
 
   it('credits the reserve back when Twilio rejects the send', async () => {
     const id = seed(5_000_000);
-    stubFetch({ twilioStatus: 500 });
+    stubFetch({ twilioStatus: 400 });
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const result = await sendContractorSms(
       env({ STRIPE_SECRET_KEY: 'sk_test', ...twilioEnv }),
@@ -375,6 +400,36 @@ describe('prepaid SMS balance', () => {
     const kinds = ledger(id).map((row) => row['kind']);
     expect(kinds).toEqual(['sms_estimate', 'sms_reversal']);
   });
+
+  it.each([
+    { twilioStatus: 201, twilioBody: '{"status":"queued"}' },
+    { twilioStatus: 503 },
+  ])(
+    'retains one reserve without retry or top-up after unconfirmed acceptance: %j',
+    async (provider) => {
+      const balance = 2_000_000;
+      const id = seed(balance);
+      stubFetch(provider);
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const result = await sendContractorSms(
+        env({ STRIPE_SECRET_KEY: 'sk_test', ...twilioEnv }),
+        { workspaceId: id, to: '+15551110000', body: 'Hello' },
+      );
+      expect(result).toMatchObject({
+        ok: false,
+        reason: 'DELIVERY_UNCONFIRMED',
+      });
+      expect(urls).toEqual([expect.stringContaining('api.twilio.com')]);
+      expect(balanceOf(id)).toBe(balance - TWILIO_US_SMS_SEGMENT_MICRO_USD);
+      expect(ledger(id)).toEqual([
+        expect.objectContaining({
+          kind: 'sms_estimate',
+          amount_micro_usd: -TWILIO_US_SMS_SEGMENT_MICRO_USD,
+          twilio_message_sid: null,
+        }),
+      ]);
+    },
+  );
 
   it('rejects a bad Twilio signature and reconciles a good one', async () => {
     const id = seed(5_000_000);

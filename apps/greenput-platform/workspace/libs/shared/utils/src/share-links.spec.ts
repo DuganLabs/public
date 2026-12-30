@@ -205,6 +205,18 @@ describe('share links', () => {
       'Hi Bea, you have been invited to join Rivertown Electric',
     );
     expect(link.message).toContain(link.url);
-    expect(link.message).toContain('works once and expires on September 20');
+    expect(link.message).toMatch(
+      /works once and expires September 20, 2026.*12:00:00 PM UTC/,
+    );
+    const own = inviteShareLink('https://app.greenput.com', 'synthetic', {
+      businessName: 'Greenput',
+      inviteeFirstName: 'Bea',
+      expiresAt: '2026-09-20T12:00:00.000Z',
+    });
+    expect(own.message).toContain('join GreenPut.');
+    expect(own.message).not.toMatch(/GreenPut on GreenPut/i);
+    expect(own.message).toContain(
+      'Create your passkey to sign in: https://app.greenput.com/accept-invite/synthetic',
+    );
   });
 });

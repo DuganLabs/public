@@ -37,7 +37,18 @@ async function fixture(page: Page, baseURL: string) {
   const unexpected: string[] = [];
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname.startsWith('/api/')) {
+    if (url.origin === origin && url.pathname.endsWith('/session')) {
+      return route.fulfill({
+        status: 402,
+        json: {
+          error: {
+            code: 'PAYMENT_REQUIRED',
+            message: 'Private provider detail',
+          },
+        },
+      });
+    }
+    if (url.origin === origin && url.pathname.startsWith('/api/')) {
       const data = url.pathname.endsWith('/auth/me')
         ? { user }
         : url.pathname.endsWith('/messages')
@@ -83,10 +94,13 @@ async function geometry(page: Page) {
     const composer = rect('[data-bn-chat-input]');
     const status = rect('[data-bn-status-pill]');
     const transport = rect('[data-bn-transport-pill]');
+    const hasQueue = transport.width > 0;
     const header = rect('[data-bn-chat-header]');
     const stream = rect('[data-bn-chat-messages]');
     const field = rect('[data-testid="chat-input"]');
     const send = rect('[data-testid="chat-send"]');
+    const callPreview = rect('[data-bn-call-area]');
+    const startCall = rect('[data-testid="chat-start-call"]');
     const channel = (x: number) => {
       x /= 255;
       return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
@@ -107,7 +121,7 @@ async function geometry(page: Page) {
     };
     return {
       header: header.height,
-      sameRow: Math.abs(status.top - transport.top) <= 1,
+      sameRow: !hasQueue || Math.abs(status.top - transport.top) <= 1,
       noOverflow:
         document.documentElement.scrollWidth <= innerWidth + 1 &&
         transport.right <= innerWidth + 1 &&
@@ -121,13 +135,69 @@ async function geometry(page: Page) {
         field.right <= send.left + 1 &&
         send.right <= innerWidth + 1,
       streamFits: stream.height >= 0 && stream.bottom <= composer.top + 1,
+      idleCallFits:
+        callPreview.height === 0 &&
+        startCall.height >= 44 &&
+        startCall.height <= send.height * 2 &&
+        startCall.top >= header.top &&
+        startCall.bottom <= header.bottom + 1,
       contrast: Math.min(
         contrast('[data-bn-status-pill]'),
-        contrast('[data-bn-transport-pill]'),
+        hasQueue ? contrast('[data-bn-transport-pill]') : Infinity,
       ),
     };
   });
 }
+
+test('mobile chat keeps the SVG back link and a keyboard-usable video call error', async ({
+  page,
+  baseURL,
+}) => {
+  // eslint-disable-next-line playwright/no-skipped-test
+  test.skip(
+    !baseURL || !['localhost', '127.0.0.1'].includes(new URL(baseURL).hostname),
+    'Offline local app only',
+  );
+  if (!baseURL) throw new Error('Missing local app origin');
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  const unexpected = await fixture(page, baseURL);
+  await page.goto(`/chat/${room.id}`);
+  await expect(page.getByTestId('chat-heading')).toHaveText(room.name);
+  const back = page.getByRole('link', { name: 'Back to messages' });
+  await expect(back.locator('svg[aria-hidden="true"] use')).toHaveAttribute(
+    'href',
+    '#bn-icon-back',
+  );
+  await expect(page.locator('symbol#bn-icon-back')).toHaveCount(1);
+  await page.evaluate(() => {
+    let permissionsRequested = 0;
+    document.body.dataset['mediaRequests'] = '0';
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: {
+        getUserMedia: async () => {
+          document.body.dataset['mediaRequests'] = String(
+            ++permissionsRequested,
+          );
+          throw new Error('Unexpected media request');
+        },
+      },
+    });
+  });
+  const call = page.getByRole('button', { name: 'Start video call' });
+  await call.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('chat-error')).toContainText(
+    'A billing issue is blocking video calls.',
+  );
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-media-requests',
+    '0',
+  );
+  await expect(call).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
+  expect(unexpected).toEqual([]);
+});
 
 for (const width of [320, 390, 768, 1440])
   for (const colorScheme of ['light', 'dark'] as const) {
@@ -148,7 +218,7 @@ for (const width of [320, 390, 768, 1440])
       await page.goto(`/chat/${room.id}`);
       await expect(page.getByTestId('chat-heading')).toHaveText(room.name);
       await expect(page.locator('[data-bn-status-pill]')).toHaveText(
-        'Connected',
+        'Live updates',
       );
       await expect(
         page.getByText('Synthetic message 13:', { exact: false }),
@@ -161,16 +231,26 @@ for (const width of [320, 390, 768, 1440])
         composerClear: true,
         buttonsFit: true,
         streamFits: true,
+        idleCallFits: true,
       });
       expect(before.contrast).toBeGreaterThanOrEqual(4.5);
       await page.getByTestId('chat-input').fill('Synthetic queued message');
       await page.getByTestId('chat-input').press('Enter');
       await expect(page.getByTestId('chat-transport-status')).toContainText(
-        '1 queued',
+        '1 message queued',
       );
       await expect(
         page.getByText('Synthetic queued message', { exact: true }),
       ).toBeVisible();
+      if (width === 390 && colorScheme === 'light') {
+        await page.reload();
+        const queued = page
+          .locator('[data-bn-chat-msg]')
+          .filter({ hasText: 'Synthetic queued message' });
+        await expect(queued).toBeVisible();
+        await expect(queued).toContainText(/Queued|Waiting to retry/);
+        await expect(queued).toHaveCount(1);
+      }
       const after = await geometry(page);
       expect(after).toMatchObject({
         sameRow: true,
@@ -178,6 +258,7 @@ for (const width of [320, 390, 768, 1440])
         composerClear: true,
         buttonsFit: true,
         streamFits: true,
+        idleCallFits: true,
       });
       expect(after.contrast).toBeGreaterThanOrEqual(4.5);
       expect(Math.abs(after.header - before.header)).toBeLessThanOrEqual(1);
@@ -213,6 +294,7 @@ for (const width of [320, 390, 768, 1440])
         noOverflow: true,
         buttonsFit: true,
         streamFits: true,
+        idleCallFits: true,
       });
       console.log(
         `${width} ${colorScheme}: minimum status contrast ${Math.min(before.contrast, after.contrast).toFixed(2)}:1; stable header ${before.header}px`,

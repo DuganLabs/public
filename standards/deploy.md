@@ -10,8 +10,13 @@
 - **Skip unchanged:** CI deploys a stage only when the fingerprint of the built artifact and its
   config differs from the last successful deploy of that stage. Force with `force_deploy`,
   `[force-deploy]` or the `force-deploy` PR label. Details in `standards/ci.md`.
-- **Order on first rollout:** `leads` (D1 migration first) -> each site's staging -> Warren
-  checks -> production.
+- **Order on first rollout:** `leads` (D1 migration first) -> each site's staging ->
+  independent acceptance checks -> authorized production promotion -> independent
+  production smoke. Record the candidate artifact, the observed version and bindings,
+  the rollback version, the scope of synthetic role tests, and the desktop and mobile
+  browser evidence for the affected pages. Owner feedback is optional. Record
+  untested physical device or assistive technology compatibility separately.
+  Obtain owner authorization for production and other actions required by [AGENTS.md](../AGENTS.md).
 - **Cut-over for the six live sites** (greenput, pendingbusiness, basenative, t4bs,
   warrendugan, duganlabs):
   1. Put the existing site behind the coming-soon Worker's `UPSTREAM` binding so

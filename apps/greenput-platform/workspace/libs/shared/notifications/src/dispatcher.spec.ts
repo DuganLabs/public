@@ -315,6 +315,44 @@ describe('dispatchNotification', () => {
     expect(email?.[6]).toBe('sent');
   });
 
+  it('logs unconfirmed SMS acceptance without retrying or emailing', async () => {
+    const sendSmsSpy = vi.spyOn(smsModule, 'sendSms');
+    const sendEmailSpy = vi.spyOn(emailModule, 'sendEmail');
+    const hook: SmsBillingHook = {
+      send: vi.fn().mockResolvedValue({
+        ok: false,
+        reason: 'DELIVERY_UNCONFIRMED',
+        error: 'Twilio 503',
+      }),
+    };
+    const { env, logged } = prefsEnv([
+      {
+        channel: 'sms',
+        enabled: 1,
+        user_id: 'u1',
+        user_email: 'owner@example.com',
+      },
+    ]);
+    await dispatchNotification(
+      env,
+      {
+        type: 'new_lead',
+        workspaceId: 'w1',
+        leadName: 'Ada',
+        source: 'website',
+      },
+      { smsBilling: hook },
+    );
+    expect(hook.send).toHaveBeenCalledTimes(1);
+    expect(sendSmsSpy).not.toHaveBeenCalled();
+    expect(sendEmailSpy).not.toHaveBeenCalled();
+    expect(logged).toHaveLength(1);
+    expect(logged[0]?.slice(6, 8)).toEqual([
+      'failed',
+      'SMS acceptance could not be confirmed.',
+    ]);
+  });
+
   it('does not send a second email when email was already selected', async () => {
     const sendEmailSpy = vi
       .spyOn(emailModule, 'sendEmail')
@@ -362,7 +400,7 @@ describe('dispatchNotification', () => {
       send: vi.fn().mockResolvedValue({
         ok: false,
         reason: 'SEND_FAILED',
-        error: 'Twilio 500',
+        error: 'Twilio 400',
       }),
     };
     const runMock = vi.fn().mockResolvedValue({});

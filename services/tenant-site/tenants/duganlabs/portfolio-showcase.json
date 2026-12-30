@@ -1,0 +1,91 @@
+{
+  "category": "Coming soon",
+  "identityMark": "duganlabs",
+  "portfolio": {
+    "heading": "Our projects",
+    "intro": "Eleven independent identities, each with its own purpose. Availability varies by project.",
+    "groups": [
+      {
+        "title": "The tools we build with",
+        "items": [
+          {
+            "mark": "duganlabs",
+            "name": "DuganLabs",
+            "description": "The independent studio bringing these projects together.",
+            "publicOrigin": "https://duganlabs.com/"
+          },
+          {
+            "mark": "basenative",
+            "name": "BaseNative",
+            "description": "An open-source design system built on native web standards.",
+            "publicOrigin": "https://basenative.com/"
+          },
+          {
+            "mark": "greenput",
+            "name": "GreenPut",
+            "description": "Tools to help trade contractors manage work from the first inquiry to payment.",
+            "publicOrigin": "https://greenput.com/"
+          },
+          {
+            "mark": "boxsized",
+            "name": "BoxSized",
+            "description": "Notes and essays about building software.",
+            "publicOrigin": "https://boxsized.com/"
+          }
+        ]
+      },
+      {
+        "title": "Everyday independence",
+        "items": [
+          {
+            "mark": "pendingbusiness",
+            "name": "PendingBusiness",
+            "description": "A project exploring how households can plan spending, reserves and debt.",
+            "publicOrigin": "https://pendingbusiness.com/"
+          },
+          {
+            "mark": "theduganhouse",
+            "name": "TheDuganHouse",
+            "description": "A personal home and household project.",
+            "publicOrigin": "https://theduganhouse.com/"
+          },
+          {
+            "mark": "hipowerinc",
+            "name": "HiPowerInc",
+            "description": "A separate project with more details coming soon.",
+            "publicOrigin": "https://hipowerinc.com/"
+          }
+        ]
+      },
+      {
+        "title": "People, places and play",
+        "items": [
+          {
+            "mark": "visitnorthwood",
+            "name": "VisitNorthwood",
+            "description": "A local guide to the people, shops and events of Northwood.",
+            "publicOrigin": "https://visitnorthwood.com/"
+          },
+          {
+            "mark": "warrenmd",
+            "name": "WarrenMD",
+            "description": "A personal project named for the old town of Warren, Maryland.",
+            "publicOrigin": "https://warrenmd.com/"
+          },
+          {
+            "mark": "warrendugan",
+            "name": "WarrenDugan",
+            "description": "Personal work in software, music and movement.",
+            "publicOrigin": "https://warrendugan.com/"
+          },
+          {
+            "mark": "t4bs",
+            "name": "T4BS",
+            "description": "A daily phrase puzzle inspired by poker mechanics.",
+            "publicOrigin": "https://t4bs.com/"
+          }
+        ]
+      }
+    ]
+  }
+}

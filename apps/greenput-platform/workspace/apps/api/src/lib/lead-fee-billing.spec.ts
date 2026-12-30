@@ -5,7 +5,18 @@ import { createSqliteD1, type SqliteD1 } from '@greenput/shared/testing';
 import { withdrawLead } from '@greenput/shared/pricing';
 import type { Env } from '../env';
 import { paymentsRouter } from '../routes/payments';
-import { chargeBookedLeadFee, chargePendingLeadFees } from './lead-fee-billing';
+import {
+  chargeBookedLeadFee,
+  chargePendingLeadFees,
+  drainSelfBookedLeadFees,
+  reconcileLeadFeeCharge,
+  refundLeadFee,
+} from './lead-fee-billing';
+import { assertCanReceiveLeads } from './lead-billing-gate';
+import {
+  bookQuotedJob,
+  cancelQuotedJob,
+} from '../../../tenant-site/src/booking';
 import { STRIPE_API_VERSION } from './stripe';
 
 const SCHEMA = resolve(__dirname, '../../../../schema.sql');
@@ -50,8 +61,12 @@ describe('chargeBookedLeadFee', () => {
     card?: string | null;
     decline?: boolean;
     processing?: boolean;
+    unexpectedStatus?: boolean;
+    lostChargeResponse?: boolean;
     confirmSucceeds?: boolean;
     waiveOnCreate?: (eventId: string) => void;
+    beforeCardLookup?: () => Promise<void>;
+    beforeCapture?: () => Promise<void>;
   }): void {
     calls.length = 0;
     vi.stubGlobal(
@@ -70,6 +85,7 @@ describe('chargeBookedLeadFee', () => {
         });
         const card = opts?.card === undefined ? 'pm_card' : opts.card;
         if (method === 'GET' && /\/customers\/cus_test$/.test(url)) {
+          await opts?.beforeCardLookup?.();
           return jsonResponse({
             id: 'cus_test',
             invoice_settings: {
@@ -94,6 +110,7 @@ describe('chargeBookedLeadFee', () => {
           method === 'POST' &&
           url.includes('/payment_intents/pi_fail/confirm')
         ) {
+          await opts?.beforeCapture?.();
           return jsonResponse({
             id: 'pi_fail',
             status:
@@ -103,6 +120,9 @@ describe('chargeBookedLeadFee', () => {
           });
         }
         if (method === 'POST' && url.endsWith('/payment_intents')) {
+          await opts?.beforeCapture?.();
+          if (opts?.lostChargeResponse)
+            throw Error('Synthetic disconnected response');
           const params = new URLSearchParams(body);
           const eventId = params.get('metadata[meter_event_id]');
           if (eventId) opts?.waiveOnCreate?.(eventId);
@@ -128,7 +148,7 @@ describe('chargeBookedLeadFee', () => {
           }
           return jsonResponse({
             id: 'pi_ok',
-            status: 'succeeded',
+            status: opts?.unexpectedStatus ? 'requires_capture' : 'succeeded',
             amount: 100,
             currency: 'usd',
           });
@@ -210,6 +230,211 @@ describe('chargeBookedLeadFee', () => {
       );
     return { workspaceId, eventId, leadId, userId };
   }
+
+  async function seedSelfBooking() {
+    const { workspaceId, leadId, eventId: seedEvent } = seed();
+    sqlite.raw
+      .prepare('DELETE FROM lead_meter_events WHERE id = ?')
+      .run(seedEvent);
+    sqlite.raw
+      .prepare('UPDATE leads SET qualified_at = ? WHERE id = ?')
+      .run('2027-05-31T00:00:00Z', leadId);
+    const session = {
+      id: 'quote-fixture',
+      workspace_id: workspaceId,
+      lead_id: leadId,
+    };
+    const booking = await bookQuotedJob({
+      db: sqlite.db,
+      session,
+      flow: {
+        fsm: {
+          id: 'fsm',
+          workspace_id: null,
+          slug: 'ev-charger-install',
+          vertical: 'ev_charger',
+          name: 'Charger install',
+          description: '',
+          current_version_id: 'fsm-v1',
+        },
+      },
+      result: {
+        terminal: 'T_standard_install',
+        kind: 'quote',
+        path: [],
+        notices: [],
+        answers: { service_zip: '60614' },
+        low: 1000,
+        high: 1275,
+        lines: [],
+      },
+      startUtc: '2027-06-02T14:00:00.000Z',
+      durationMinutes: 120,
+      newId: () => crypto.randomUUID(),
+      now: new Date('2027-06-01T12:00:00.000Z'),
+      enqueueFirstFeeAttempt: true,
+    });
+    if (booking.kind !== 'booked') throw Error(booking.kind);
+    const meter = sqlite.raw
+      .prepare(
+        'SELECT id, job_id, status, payment_status FROM lead_meter_events WHERE workspace_id = ?',
+      )
+      .get(workspaceId) as { id: string };
+    expect(meter).toMatchObject({
+      job_id: booking.jobId,
+      status: 'pending',
+      payment_status: 'self_booking_queued',
+    });
+    const staging: Env = {
+      ...env(),
+      ENVIRONMENT: 'staging',
+      SELF_BOOKING_COLLECTION_WORKSPACE_ID: workspaceId,
+    };
+    return {
+      workspaceId,
+      leadId,
+      eventId: meter.id,
+      staging,
+      booking,
+      session,
+    };
+  }
+
+  it('collects a committed self-booking once, even with concurrent ticks and replay', async () => {
+    installFetch();
+    const { staging, workspaceId, eventId } = await seedSelfBooking();
+    expect(calls).toHaveLength(0);
+    expect(await chargePendingLeadFees(staging, workspaceId)).toEqual({
+      attempted: 0,
+      paid: 0,
+      stillPending: 1,
+    });
+    const counts = await Promise.all([
+      drainSelfBookedLeadFees(staging),
+      drainSelfBookedLeadFees(staging),
+    ]);
+    expect(counts[0] + counts[1]).toBe(1);
+    expect(await drainSelfBookedLeadFees(staging)).toBe(0);
+    const posts = calls.filter((call) => call.method === 'POST');
+    expect(posts).toHaveLength(1);
+    expect(posts[0].idempotencyKey).toBe('lead-fee-' + eventId);
+    expect(new URLSearchParams(posts[0].body).get('amount')).toBe('100');
+    expect(sqlite.rows('lead_meter_events')[0]).toMatchObject({
+      id: eventId,
+      status: 'invoiced',
+      payment_status: 'paid',
+      stripe_payment_intent_id: 'pi_ok',
+    });
+  });
+
+  it('does not sweep legacy fees or execute outside the scoped staging test cohort', async () => {
+    installFetch();
+    const { staging, workspaceId, eventId } = await seedSelfBooking();
+    for (const disabled of [
+      { ...staging, ENVIRONMENT: 'production' },
+      { ...staging, STRIPE_SECRET_KEY: undefined },
+      { ...staging, STRIPE_SECRET_KEY: 'sk_live_fake_fixture' },
+      { ...staging, SELF_BOOKING_COLLECTION_WORKSPACE_ID: undefined },
+      { ...staging, SELF_BOOKING_COLLECTION_WORKSPACE_ID: 'another-workspace' },
+    ]) {
+      expect(await drainSelfBookedLeadFees(disabled)).toBe(0);
+    }
+    sqlite.raw
+      .prepare(
+        'UPDATE lead_meter_events SET payment_status = NULL WHERE id = ?',
+      )
+      .run(eventId);
+    expect(await drainSelfBookedLeadFees(staging)).toBe(0);
+    expect(calls).toHaveLength(0);
+    expect(sqlite.rows('lead_meter_events')[0]).toMatchObject({
+      workspace_id: workspaceId,
+      status: 'pending',
+      payment_status: null,
+    });
+  });
+
+  it('quarantines an ambiguous first attempt and permits only provider reconciliation', async () => {
+    installFetch({ lostChargeResponse: true });
+    const { staging, eventId, workspaceId } = await seedSelfBooking();
+    expect(await drainSelfBookedLeadFees(staging)).toBe(1);
+    expect(sqlite.rows('lead_meter_events')[0]).toMatchObject({
+      status: 'pending',
+      payment_status: 'self_booking_reconcile',
+    });
+    expect(await drainSelfBookedLeadFees(staging)).toBe(0);
+    expect((await chargePendingLeadFees(staging, workspaceId)).attempted).toBe(
+      0,
+    );
+    expect(await assertCanReceiveLeads(staging, workspaceId)).toMatchObject({
+      ok: false,
+      code: 'DELIVERY_PAUSED',
+    });
+    await expect(
+      refundLeadFee(staging, eventId, 'fraud'),
+    ).rejects.toMatchObject({
+      code: 'COLLECTION_RECONCILIATION_REQUIRED',
+    });
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1);
+    await reconcileLeadFeeCharge(
+      staging,
+      'succeeded',
+      {
+        id: 'pi_verified',
+        metadata: { kind: 'lead_fee', meter_event_id: eventId },
+      },
+      '2027-06-01T12:01:00Z',
+    );
+    expect(sqlite.rows('lead_meter_events')[0]).toMatchObject({
+      status: 'invoiced',
+      payment_status: 'paid',
+      stripe_payment_intent_id: 'pi_verified',
+    });
+  });
+
+  it('retains an ordinary cancelled booking fee and pauses delivery on a declined charge', async () => {
+    installFetch({ decline: true });
+    const { staging, session, booking, workspaceId } = await seedSelfBooking();
+    await cancelQuotedJob({
+      db: sqlite.db,
+      session,
+      job: {
+        id: booking.jobId,
+        scheduledStart: booking.scheduledStart,
+        scheduledEnd: booking.scheduledEnd,
+      },
+      reason: 'no_longer_needed',
+      newId: () => crypto.randomUUID(),
+      now: new Date('2027-06-01T12:00:30Z'),
+    });
+    expect(await drainSelfBookedLeadFees(staging)).toBe(1);
+    expect(sqlite.rows('lead_meter_events')[0]).toMatchObject({
+      status: 'pending',
+      payment_status: 'failed',
+      stripe_payment_intent_id: 'pi_fail',
+    });
+    expect(await assertCanReceiveLeads(staging, workspaceId)).toMatchObject({
+      ok: false,
+      code: 'DELIVERY_PAUSED',
+    });
+    expect(await drainSelfBookedLeadFees(staging)).toBe(0);
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1);
+  });
+
+  it('pauses the cohort when a card was removed, without creating an intent', async () => {
+    installFetch({ card: null });
+    const { staging, workspaceId } = await seedSelfBooking();
+    expect(await drainSelfBookedLeadFees(staging)).toBe(1);
+    expect(sqlite.rows('lead_meter_events')[0]).toMatchObject({
+      status: 'pending',
+      payment_status: 'failed',
+      stripe_payment_intent_id: null,
+    });
+    expect(await assertCanReceiveLeads(staging, workspaceId)).toMatchObject({
+      ok: false,
+      code: 'DELIVERY_PAUSED',
+    });
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0);
+  });
 
   it('does not call Stripe when the secret is unset and leaves the fee pending', async () => {
     installFetch();
@@ -343,6 +568,151 @@ describe('chargeBookedLeadFee', () => {
       status: 'pending',
       payment_status: 'below_minimum',
     });
+  });
+
+  it('skips the provider write when a pending refund wins during card lookup', async () => {
+    const { eventId } = seed();
+    installFetch({
+      beforeCardLookup: async () => {
+        await refundLeadFee(env(), eventId, 'platform_fault');
+      },
+    });
+    const result = await chargeBookedLeadFee(env(), eventId);
+    expect(result).toMatchObject({
+      status: 'refunded',
+      outcome: 'skipped_not_pending',
+      stripePaymentIntentId: null,
+    });
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0);
+    expect(sqlite.rows('lead_meter_events')[0]).toMatchObject({
+      status: 'refunded',
+      refund_reason: 'platform_fault',
+    });
+  });
+
+  it.each(['create', 'confirm'])(
+    'reserves the fee before %s and blocks competing refunds or collections',
+    async (operation) => {
+      const { eventId, workspaceId } = seed(
+        operation === 'confirm'
+          ? { paymentIntent: 'pi_fail', paymentStatus: 'failed' }
+          : {},
+      );
+      sqlite.raw.exec("UPDATE lead_meter_events SET notes='prior history'");
+      const started = Promise.withResolvers<void>();
+      const proceed = Promise.withResolvers<void>();
+      installFetch({
+        beforeCapture: async () => {
+          started.resolve();
+          await proceed.promise;
+        },
+      });
+      const collecting = chargeBookedLeadFee(env(), eventId);
+      await started.promise;
+      try {
+        if (operation === 'confirm') {
+          // Reordered webhook from the first decline on this same intent.
+          await reconcileLeadFeeCharge(
+            env(),
+            'failed',
+            {
+              id: 'pi_fail',
+              metadata: { kind: 'lead_fee', meter_event_id: eventId },
+            },
+            new Date().toISOString(),
+          );
+        }
+        await expect(
+          refundLeadFee(env(), eventId, 'fraud'),
+        ).rejects.toMatchObject({
+          code: 'COLLECTION_RECONCILIATION_REQUIRED',
+        });
+        expect(
+          (await chargePendingLeadFees(env(), workspaceId)).attempted,
+        ).toBe(0);
+        expect((await chargeBookedLeadFee(env(), eventId)).outcome).toBe(
+          'skipped_not_pending',
+        );
+        expect(sqlite.rows('lead_meter_events')[0]).toMatchObject({
+          status: 'pending',
+          payment_status: 'processing',
+          refund_reason: null,
+        });
+      } finally {
+        proceed.resolve();
+      }
+      expect((await collecting).outcome).toBe('paid');
+      expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1);
+      expect(sqlite.rows('lead_meter_events')[0]).toMatchObject({
+        status: 'invoiced',
+        payment_status: 'paid',
+        refund_reason: null,
+        notes: 'prior history',
+      });
+    },
+  );
+
+  it('does not let a stale preflight error clear an ambiguous capture', async () => {
+    const { eventId } = seed();
+    const started = Promise.withResolvers<void>();
+    const proceed = Promise.withResolvers<void>();
+    installFetch({
+      beforeCardLookup: async () => {
+        started.resolve();
+        await proceed.promise;
+        throw Error('Delayed card lookup failure');
+      },
+    });
+    const stale = chargeBookedLeadFee(env(), eventId);
+    await started.promise;
+    installFetch({ unexpectedStatus: true });
+    const current = await chargeBookedLeadFee(env(), eventId);
+    proceed.resolve();
+    await stale;
+    expect(current.paymentStatus).toBe('processing');
+    await expect(refundLeadFee(env(), eventId, 'fraud')).rejects.toMatchObject({
+      code: 'COLLECTION_RECONCILIATION_REQUIRED',
+    });
+    expect(sqlite.rows('lead_meter_events')[0]).toMatchObject({
+      status: 'pending',
+      payment_status: 'processing',
+      refund_reason: null,
+    });
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1);
+  });
+
+  it('quarantines lost ordinary charge responses until verified settlement', async () => {
+    const { eventId, workspaceId } = seed();
+    installFetch({ lostChargeResponse: true });
+    const result = await chargeBookedLeadFee(env(), eventId);
+    expect(result.paymentStatus).toBe('processing');
+    expect((await chargePendingLeadFees(env(), workspaceId)).attempted).toBe(0);
+    expect(await assertCanReceiveLeads(env(), workspaceId)).toMatchObject({
+      ok: false,
+      code: 'DELIVERY_PAUSED',
+    });
+    await expect(
+      refundLeadFee(env(), eventId, 'platform_fault'),
+    ).rejects.toMatchObject({
+      code: 'COLLECTION_RECONCILIATION_REQUIRED',
+    });
+    await reconcileLeadFeeCharge(
+      env(),
+      'succeeded',
+      {
+        id: 'pi_verified',
+        metadata: { kind: 'lead_fee', meter_event_id: eventId },
+      },
+      new Date().toISOString(),
+    );
+    expect(sqlite.rows('lead_meter_events')[0]).toMatchObject({
+      status: 'invoiced',
+      payment_status: 'paid',
+      stripe_payment_intent_id: 'pi_verified',
+      notes: '',
+      refund_reason: null,
+    });
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1);
   });
 
   it('does not refund when the row is waived as the charge captures', async () => {

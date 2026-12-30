@@ -1,0 +1,79 @@
+name: Isolated hosted reader proof
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/isolated-hosted-reader-proof.yml'
+      - 'tools/deploy/isolated-reader-*'
+      - 'tools/deploy/test/isolated-reader-proof.test.mjs'
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Exact reviewed main SHA for the private reader proof
+        required: true
+        type: string
+      scope:
+        description: Synthetic withdrawal, reconciliation and audit proof only
+        required: true
+        type: choice
+        options: [hold, reader-withdrawal-proof, reconcile-reader-proof]
+        default: hold
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: isolated-product-staging
+  queue: max
+jobs:
+  package:
+    if: github.event_name == 'pull_request' && github.repository == 'DuganLabs/public' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.id == 23459839
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/deploy/isolated-reader-inputs.py
+      - run: node --test tools/deploy/test/isolated-reader-proof.test.mjs
+      - run: node tools/deploy/isolated-reader-deploy.mjs --prepare
+  rehearsal:
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'DuganLabs/public' && github.ref == 'refs/heads/main' && github.actor_id == '23459839' && github.run_attempt == 1 && inputs.source == github.sha && (inputs.scope == 'reader-withdrawal-proof' || inputs.scope == 'reconcile-reader-proof')
+    runs-on: ubuntu-24.04
+    environment: staging
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/deploy/isolated-reader-inputs.py
+      - run: node --test tools/deploy/test/isolated-reader-proof.test.mjs
+      - run: node tools/deploy/isolated-reader-deploy.mjs --prepare
+      - name: Prepare only dedicated synthetic stores and run the no-ingress proof
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          STAGE_SOURCE: ${{ inputs.source }}
+          STAGE_SCOPE: ${{ inputs.scope }}
+        run: node tools/deploy/isolated-reader-deploy.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: isolated-hosted-reader-proof-${{ github.sha }}-${{ github.run_id }}
+          path: isolated-reader-hosted-receipt.json
+          if-no-files-found: warn
+          retention-days: 7

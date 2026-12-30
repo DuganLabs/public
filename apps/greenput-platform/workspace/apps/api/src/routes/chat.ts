@@ -1,6 +1,6 @@
 import { Router, IRequest } from 'itty-router';
 import type { Env } from '../env';
-import { json, error, notFound, newId } from '../lib/response';
+import { json, error, notFound, newId, unauthorized } from '../lib/response';
 import { entity, entityList, toWireList } from '../lib/serialize';
 import {
   WIRE_CHAT_MESSAGE,
@@ -157,8 +157,7 @@ chatRouter.get('/rooms', async (req: IRequest, env: Env) => {
   });
 });
 
-// ── Create a Calls session ──────────────────────────────────────
-chatRouter.post('/rooms/:id/session', async (req: IRequest, env: Env) => {
+async function requireCallsRoom(req: IRequest, env: Env) {
   if (!env.CALLS_APP_ID || !env.CALLS_APP_SECRET) {
     return error(
       'Video calling is not configured',
@@ -167,41 +166,55 @@ chatRouter.post('/rooms/:id/session', async (req: IRequest, env: Env) => {
     );
   }
 
-  const res = await fetch(
-    `https://rtc.live.cloudflare.com/v1/apps/${env.CALLS_APP_ID}/sessions/new`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.CALLS_APP_SECRET}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({}),
-    },
-  );
-
-  if (!res.ok) {
-    const text = await res.text();
-    console.error('Calls session creation failed:', text);
-    return error('Failed to create video session', 502, 'CALLS_ERROR');
+  const user = req.user as SessionUser | undefined;
+  if (req.apiKey || !user?.id || user.workspaceId !== req.workspaceId) {
+    return unauthorized();
   }
 
-  const data = (await res.json()) as { sessionId: string };
-  return json({ data: { sessionId: data.sessionId } });
-});
+  const room = await env.DB.prepare(
+    `SELECT r.id FROM chat_rooms r
+     JOIN users u ON u.workspace_id = r.workspace_id
+     WHERE r.id = ? AND r.workspace_id = ? AND u.id = ?`,
+  )
+    .bind(req.params.id, user.workspaceId, user.id)
+    .first();
+  if (!room) return notFound('Chat room');
+}
+
+// ── Create a Calls session ──────────────────────────────────────
+chatRouter.post(
+  '/rooms/:id/session',
+  requireCallsRoom,
+  async (_req: IRequest, env: Env) => {
+    const res = await fetch(
+      `https://rtc.live.cloudflare.com/v1/apps/${env.CALLS_APP_ID}/sessions/new`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.CALLS_APP_SECRET}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({}),
+      },
+    );
+
+    if (!res.ok) {
+      const text = await res.text();
+      console.error('Calls session creation failed:', text);
+      return error('Failed to create video session', 502, 'CALLS_ERROR');
+    }
+
+    const data = (await res.json()) as { sessionId: string };
+    return json({ data: { sessionId: data.sessionId } });
+  },
+);
 
 // ── Publish tracks (SDP offer → Calls API → SDP answer) ────────
 chatRouter.post(
   '/rooms/:id/tracks/publish',
   validate(PublishTracksSchema),
+  requireCallsRoom,
   async (req: IRequest, env: Env) => {
-    if (!env.CALLS_APP_ID || !env.CALLS_APP_SECRET) {
-      return error(
-        'Video calling is not configured',
-        503,
-        'CALLS_NOT_CONFIGURED',
-      );
-    }
-
     const body = (
       req as unknown as {
         validatedBody: {
@@ -250,15 +263,8 @@ chatRouter.post(
 chatRouter.post(
   '/rooms/:id/tracks/pull',
   validate(PullTracksSchema),
+  requireCallsRoom,
   async (req: IRequest, env: Env) => {
-    if (!env.CALLS_APP_ID || !env.CALLS_APP_SECRET) {
-      return error(
-        'Video calling is not configured',
-        503,
-        'CALLS_NOT_CONFIGURED',
-      );
-    }
-
     const body = (
       req as unknown as {
         validatedBody: {
@@ -311,15 +317,8 @@ chatRouter.post(
 chatRouter.put(
   '/rooms/:id/renegotiate',
   validate(RenegotiateSchema),
+  requireCallsRoom,
   async (req: IRequest, env: Env) => {
-    if (!env.CALLS_APP_ID || !env.CALLS_APP_SECRET) {
-      return error(
-        'Video calling is not configured',
-        503,
-        'CALLS_NOT_CONFIGURED',
-      );
-    }
-
     const body = (
       req as unknown as {
         validatedBody: { sessionId: string; sdpOffer: string };

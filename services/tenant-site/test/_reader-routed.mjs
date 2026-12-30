@@ -11,9 +11,6 @@ export const origin='https://account.greenput.com';
 export async function routedReader(t, { siteId = 'visitnorthwood', count = 8 } = {}) {
   const x=await setupEnrollment(t,['049-consumer-governance','054-consumer-requests','058-reader-choices']);
   const sha=process.env.TEST_READER_WORKER_SHA256;
-  const leadsSha=process.env.TEST_READER_LEADS_SHA256;
-  const readerLeads=leadsSha ? await compiledWorker(leadsSha,'leads') : leads;
-  if(leadsSha) t.after(()=>assert.equal(fingerprint('leads').sha256,leadsSha));
   if(sha) {
     const worker=await compiledWorker(sha);
     x.run=(host,init)=>worker.fetch(new Request('https://'+host,init),x.env);
@@ -38,10 +35,10 @@ export async function routedReader(t, { siteId = 'visitnorthwood', count = 8 } =
   const first=await publish();x.env.TENANT_LAUNCH_SITE=siteId;assert.equal((await send('launch')).status,303);
   // Separate synthetic Leads store with real migrations, receipt creation and
   // existing internal binding dispatcher. No email sender or remote provider.
-  const mail=setupReaderSubscriptions(t,member.email,readerLeads);
+  const mail=setupReaderSubscriptions(t,member.email);
   mail.env.DSAR_SIGNING_SECRET=crypto.randomUUID();mail.env.CONSENT_ENC_KEY=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
   const reads=[];
-  x.env.LEADS={fetch:(input,init)=>{const req=new Request(input,init);reads.push(new URL(req.url).pathname);return readerLeads.fetch(req,mail.env,{waitUntil(){}});}};
+  x.env.LEADS={fetch:(input,init)=>{const req=new Request(input,init);reads.push(new URL(req.url).pathname);return leads.fetch(req,mail.env,{waitUntil(){}});}};
   const link=async()=>{
     const response=await createDsarRequest(mail.env,{requestType:'access',contact:member.email,source:'greenput',intakeChannel:'web_form'});
     assert.equal(response.status,201);assert.equal(response.body.verification.dispatched,false);

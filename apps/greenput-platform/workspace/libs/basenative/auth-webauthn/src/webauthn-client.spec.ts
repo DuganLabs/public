@@ -12,6 +12,7 @@ import type {
 const sampleAuthOptions: PublicKeyCredentialRequestOptionsJSON = {
   challenge: 'challenge-bytes',
   rpId: 'app.greenput.com',
+  userVerification: 'preferred',
 };
 
 const sampleRegOptions: PublicKeyCredentialCreationOptionsJSON = {
@@ -310,7 +311,7 @@ describe('createWebAuthnClient', () => {
     }
   });
 
-  it('runs the auth options/verify dance', async () => {
+  it('requests the verification required by the server even on older preferred options', async () => {
     const startAuthentication = vi.fn(async () => sampleAuthResponse);
     const startRegistration = vi.fn();
 
@@ -332,7 +333,7 @@ describe('createWebAuthnClient', () => {
 
     expect(result).toEqual(user);
     expect(startAuthentication).toHaveBeenCalledWith({
-      optionsJSON: sampleAuthOptions,
+      optionsJSON: { ...sampleAuthOptions, userVerification: 'required' },
     });
     expect(calls.map((c) => c.url)).toEqual([
       'https://api.test/api/auth/webauthn/login/options',
@@ -363,6 +364,7 @@ describe('createWebAuthnClient', () => {
             mediation: 'conditional',
             publicKey: expect.objectContaining({
               rpId: sampleAuthOptions.rpId,
+              userVerification: 'required',
               allowCredentials: [],
             }),
           }),

@@ -15,6 +15,7 @@ import {
   renderTrinityVm,
   trinityComponentInfo,
 } from './trinity.js';
+import { icon, renderReferenceHeader, renderReferenceRail, renderReferenceSymbols } from './reference-nav.js';
 import { renderSiteChrome, renderSiteFooter } from './shell.js';
 import { highlightCodeBlocks } from './highlight.js';
 import {
@@ -276,7 +277,10 @@ export function renderPage(viewFile, ctx, opts) {
       )
       .replace('<!--APP_SHELL-->', () => {
         const { headerHtml, sidebarHtml, appBarHtml } = renderSiteChrome(activePage);
-        return renderTrinity('app-shell', {
+        const reference = activePage === 'docs'
+          ? renderReferenceSymbols() + renderReferenceHeader(ctx.runtimeVersion) + renderReferenceRail()
+          : '';
+        return reference + renderTrinity('app-shell', {
           headerHtml,
           sidebarHtml,
           appBarHtml,
@@ -410,7 +414,7 @@ const TEST_SIGNAL_ITEMS = [
 export const siteRoutes = [
   {
     path: '/',
-    pageSearch: { label: 'Search this page', placeholder: 'Search components and sections', items: '[data-bn-gallery] > li, main [data-bn-nav] > :not(h2, header, [data-bn-gallery])' },
+    pageSearch: { label: 'Search this page', placeholder: 'Search this page', items: '[data-bn-gallery] > li, main [data-bn-nav] > :not(h2, header, [data-bn-gallery])' },
     view: 'home.html',
     title: 'Apple-grade design system in plain HTML & CSS',
     description: DEFAULT_DESCRIPTION,
@@ -449,7 +453,7 @@ export const siteRoutes = [
   },
   {
     path: '/components',
-    pageSearch: { label: 'Search components', placeholder: 'Search components (e.g. button, dialog, tree…)', items: '[data-bn-component-card-host]', noun: ['component', 'components'] },
+    pageSearch: { label: 'Search components', placeholder: 'Search components', items: '[data-bn-component-card-host]', noun: ['component', 'components'] },
     view: 'components.html',
     title: 'Components',
     description: `${catalogEntries.length} semantic, server-rendered components built on native HTML primitives. No virtual DOM.`,
@@ -469,21 +473,30 @@ export const siteRoutes = [
   },
   {
     path: '/docs',
-    pageSearch: { label: 'Search the docs', placeholder: 'Search the API and tokens', items: 'main [data-bn-nav] > :not(h2, header)' },
+    pageSearch: { label: 'Search the docs', placeholder: 'Search docs', items: 'main [data-bn-nav] > :not(h2, header)' },
     view: 'docs.html',
     title: 'API Docs',
     description:
-      'API reference for the @basenative/runtime primitives (signal, computed, effect, hydrate), the template directives and @basenative/server render(), with links to the generated docs/api reference for router, forms, components and every other package.',
+      'Try form controls, then explore reactive HTML with @basenative/runtime and server rendering with @basenative/server. Includes examples and design tokens.',
     activePage: 'docs',
     // The design system's token reference renders as this page's Design
     // tokens section — same parser (design-system-data.js), same tables.
     ctx: () => ({ ...getDocsPageContext(), ...getDesignSystemContext() }),
+    scripts:
+      '<script type="module" src="/reference-nav.js"></script>' +
+      '<script type="module" src="/docs-demo.js"></script>',
     hero: (site, ctx) => ({
-      eyebrow: 'Docs',
-      title: 'API reference',
-      ledeHtml:
-        '<p>Everything you need to build with BaseNative: the signal runtime, the template directives, server rendering and the design tokens behind every component.</p>' +
-        `<p>Install the current release (<code>${ctx.runtimeVersion}</code>) from npm with <code>npm install @basenative/runtime</code>, or scaffold a project with <code>npx -p @basenative/cli bn create my-app</code>.</p>`,
+      eyebrow: 'Get started',
+      title: 'Introduction',
+      lede: 'Liquid Glass for BaseNative. Copy a template, hydrate a node.',
+      after:
+        // Align the download link, copy action and live status as one row.
+        '<div data-intro-actions>' +
+        '<button type="button" data-copy-tokens>' + icon('copy') + 'Copy tokens</button>' +
+        '<a href="' + escapeAttr(ctx.sourceUrl) + '/DESIGN.md">' + icon('file') + 'DESIGN.md</a>' +
+        '<a href="#installation" aria-label="Next section: Installation">' + icon('arrow-right') + '</a>' +
+        '<output aria-live="polite"></output></div>' +
+        '<textarea readonly hidden aria-label="Design tokens"></textarea>',
     }),
   },
   {
@@ -571,7 +584,10 @@ export function renderRoute(route, site = {}) {
     hero ? { ...ctx, hero: raw(renderHero(hero) + PAGE_NAV_MARK) } : ctx,
     effectiveRoute,
   );
-  return html.replace(PAGE_NAV_MARK, () => renderPageNav(route, html));
+  const page = route.activePage === 'docs'
+    ? html.replace('<figure data-variant="stacked"', '<figure id="introduction" data-bn-nav="Introduction" data-variant="stacked"')
+    : html;
+  return page.replace(PAGE_NAV_MARK, () => renderPageNav(route, page));
 }
 
 /* Where the page nav lands: right under the hero, in every view. */
@@ -581,7 +597,8 @@ const PAGE_NAV_MARK = '<!--bn-page-nav-->';
  * The page nav: ONE pattern on every page (Warren, 2026-11-01 — only
  * Components had a sticky bar and a search, the Docs "On this page" did
  * not stick, nothing stuck on a phone). It is the catalog sidebar's
- * subnav variant — sticky at every width, one row that scrolls sideways
+ * subnav variant — sticky at every width, a rail on wide docs screens
+ * and one row that scrolls sideways elsewhere
  * — with the catalog search field in its header on the pages that have
  * something to filter. Its links are not written per page: they are read
  * from the rendered view, one per element that carries
@@ -626,12 +643,21 @@ function renderPageNav(route, html) {
       }).replaceAll('<', '\\u003c')}</script>` +
       '</header>'
     : '';
-  return renderTrinity('sidebar', {
+  const reference = route.activePage === 'docs';
+  const sidebar = renderTrinity('sidebar', {
     variant: 'subnav',
     label: 'On this page',
     headerHtml,
-    sections: [{ items }],
+    sections: reference
+      ? [{ label: 'On this page', items }]
+      : [{ items }],
   });
+  if (!reference) return sidebar;
+  return sidebar.replace('</section>',
+    '<a data-reference-back href="#main-content">' + icon('arrow-up') + 'Back to top</a>' +
+    '<a data-reference-package href="/components/"><strong>Packages</strong>' +
+    icon('arrow-right') + '<code>@basenative/components</code></a></section>');
+
 }
 
 /**
@@ -678,7 +704,7 @@ function renderHero(spec) {
     ...rest,
     headingLevel: heading === 'h2' ? 'h2' : 'h1',
     actionsHtml,
-    actionsLabel: label ?? 'Primary',
+    actionsLabel: label ?? 'Page actions',
     afterHtml: after ?? '',
   });
 }

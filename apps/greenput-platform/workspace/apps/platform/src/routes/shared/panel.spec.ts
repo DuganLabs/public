@@ -16,6 +16,45 @@ function args(overrides: Partial<Parameters<typeof buildPanelForm>[0]> = {}) {
 }
 
 describe('buildPanelForm', () => {
+  it('guards a delayed post and keeps the draft ready to retry after rejection', async () => {
+    let fail!: (error: Error) => void;
+    const request = new Promise<void>((_, reject) => {
+      fail = reject;
+    });
+    let calls = 0;
+    const form = buildPanelForm(
+      args({
+        submitLabel: 'Post response',
+        pendingLabel: 'Posting…',
+        onSubmit: () => {
+          calls++;
+          return request;
+        },
+      }),
+    );
+    const draft = form.element.querySelector('input')!;
+    const submit = form.element.querySelector<HTMLButtonElement>(
+      'button[type=submit]',
+    )!;
+    draft.value = 'My draft';
+    form.element.dispatchEvent(new Event('submit'));
+    form.element.dispatchEvent(new Event('submit'));
+    expect(calls).toBe(1);
+    expect(submit.disabled).toBe(true);
+    expect(submit.getAttribute('aria-busy')).toBe('true');
+    expect(submit.textContent).toBe('Posting…');
+    fail(new Error('Please retry'));
+    await tick();
+    expect(draft.value).toBe('My draft');
+    expect(form.element.querySelector('[role=alert]')?.textContent).toBe(
+      'Please retry',
+    );
+    expect(submit.textContent).toBe('Post response');
+    expect(submit.disabled).toBe(false);
+    expect(submit.hasAttribute('aria-busy')).toBe(false);
+    form.dispose();
+  });
+
   it('renders the body, a hidden error banner and the footer buttons', () => {
     const form = buildPanelForm(args({ submitLabel: 'Go' }));
     expect(form.element.tagName).toBe('FORM');
@@ -70,6 +109,7 @@ describe('buildPanelForm', () => {
     form.element.dispatchEvent(submitEvent);
     expect(submitEvent.defaultPrevented).toBe(true);
     expect(submitted).toBe(1);
+    await tick();
 
     (
       form.element.querySelector('[data-testid="panel-cancel"]') as HTMLElement

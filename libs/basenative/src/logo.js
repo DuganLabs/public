@@ -5,6 +5,7 @@
 // A mark may also carry `small`: a simplified glyph on a 16 grid for 16-24 px (favicons, tabs).
 // Header marks, lockups and the apple-touch-icon keep the full mark. All text-free, so output never depends on a font.
 import { marks } from './marks/index.js';
+import { deriveTheme, isHex } from './brand.js';
 const GROUP = 'fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"';
 const NS = 'xmlns="http://www.w3.org/2000/svg"';
 
@@ -42,7 +43,26 @@ export function inlineMark(c) {
 export const FAVICON_LIGHT = '#000000';
 export const FAVICON_DARK = '#ffffff';
 
-/** Favicon: mark only, transparent, black in light and white in dark. No brand color. Uses the small glyph when the mark has one. */
+// Use new paths for both candidates. Changing only the query would still
+// hit the legacy wildcard Worker's /favicon.svg and /favicon.ico handlers.
+export const GREENPUT_FAVICON_PATH = '/favicon-gp-v1.svg';
+export const GREENPUT_ICO_PATH = '/favicon-gp-v1.ico';
+export const GREENPUT_ICON_LINKS = `<link rel="icon" href="${GREENPUT_ICO_PATH}" type="image/x-icon">
+<link rel="icon" href="${GREENPUT_FAVICON_PATH}" type="image/svg+xml" sizes="any">`;
+
+export function greenputIconPath(path) {
+  if (path === GREENPUT_FAVICON_PATH) return '/favicon.svg';
+  if (path === GREENPUT_ICO_PATH) return '/favicon.ico';
+  return path;
+}
+
+/** The default is a transparent monochrome glyph. Use the small path at tab scale. */
 export function faviconSvg(c) {
+  if (c.brand?.mark === 'greenput' && isHex(c.brand.primary) && isHex(c.brand.secondary)) {
+    // A custom tab strip can be light even when the document prefers dark.
+    // Keep the mint tile, its dark edge and the GP ink together in either mode.
+    const { accent, accentDark, accentInkDark } = deriveTheme(c.brand.primary, c.brand.secondary);
+    return `<svg ${NS} viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="${accentDark}" stroke="${accent}" stroke-width="4"/><g transform="translate(4 4) scale(.875)" color="${accentInkDark}">${markGroup(c, true)}</g></svg>`;
+  }
   return `<svg ${NS} viewBox="0 0 64 64"><style>.g{color:${FAVICON_LIGHT}}@media(prefers-color-scheme:dark){.g{color:${FAVICON_DARK}}}</style>${markGroup(c, true, { before: 'class="g" ' })}</svg>`;
 }

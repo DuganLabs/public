@@ -102,6 +102,7 @@ test.describe('home shell', () => {
 
     test(`desktop reading column (${theme})`, async ({ page }) => {
       await open(page, 1280, theme);
+      await page.evaluate(() => document.fonts.ready);
       const box = await page.evaluate(() => {
         // Home has no page article since the design tightening: the
         // grouped list is the widest surface in the reading column.
@@ -122,6 +123,10 @@ test.describe('home shell', () => {
           room: m.width - pad,
           h1: parseFloat(h1.fontSize),
           weight: parseInt(h1.fontWeight, 10),
+          family: h1.fontFamily.split(',')[0].trim(),
+          loaded: Array.from(document.fonts).some(
+            (face) => face.family === 'Alata' && face.status === 'loaded',
+          ),
           ledeBottom: ps[ps.length - 1].getBoundingClientRect().bottom,
           navTop: nav.top,
           navLeft: nav.left,
@@ -133,7 +138,10 @@ test.describe('home shell', () => {
       expect(box.width).toBeGreaterThan(box.room - 8);
       expect(box.width).toBeGreaterThan(700);
       expect(box.h1).toBeGreaterThanOrEqual(28);
-      expect(box.weight).toBeGreaterThanOrEqual(700);
+      // Alata ships one real weight. Synthetic bold distorts its shapes.
+      expect(box.family).toBe('Alata');
+      expect(box.weight).toBe(400);
+      expect(box.loaded).toBe(true);
       expect(box.navTop).toBeGreaterThanOrEqual(box.ledeBottom - 4);
       expect(box.navLeft).toBeLessThan(box.heroLeft + 48);
     });
@@ -367,9 +375,9 @@ test.describe('home shell', () => {
         });
         expect(labels.map((label) => label.text)).toEqual([
           'Home',
-          'Compare',
           'Components',
           'Docs',
+          'Playground',
           'More',
         ]);
         for (const label of labels) {

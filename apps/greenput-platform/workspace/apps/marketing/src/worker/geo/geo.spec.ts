@@ -62,6 +62,9 @@ function jsonLd(html: string): Array<Record<string, unknown>> {
 // two phrases are that section's own wording. 'sharpen the next quote'
 // stays forbidden — that phrasing is not the packet's.
 const FORBIDDEN = [
+  'seeded machines',
+  'seeded quote engines',
+  'test fixtures',
   'Google Ads',
   'Dugan Labs LLC',
   'Greenput LLC',
@@ -174,6 +177,20 @@ describe('robots and agent card', () => {
 });
 
 describe('served guides', () => {
+  it('offers a useful next step without implying a Powerwall quote or installer directory', async () => {
+    const path = '/guides/tesla-powerwall';
+    const html = decode(await (await fetchUrl(path)).text());
+    const discovery = await (await fetchUrl('/llms-full.txt')).text();
+    for (const content of [html, discovery]) {
+      expect(content).toContain(
+        'does not quote the Powerwall installation itself',
+      );
+      expect(content).toContain('contact a qualified battery installer');
+      expect(content).not.toMatch(/(?:five )?seeded (?:electrical )?machines/i);
+    }
+    expect(html).toContain('href="/guides/wall-connector-panel-upgrade"');
+    expect(html).not.toMatch(/href="[^"]*\/book(?:\/|")/i);
+  });
   it('renders each guide with schema that matches the visible copy', async () => {
     for (const guide of GUIDES) {
       const res = await fetchUrl(guide.path);

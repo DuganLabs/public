@@ -22,10 +22,18 @@
  */
 
 import { computed, effect, signal } from '@basenative/runtime';
-import { createResource, resolveGreenPutApiBase } from '@basenative/fetch';
+import {
+  createResource,
+  isApiError,
+  resolveGreenPutApiBase,
+} from '@basenative/fetch';
+import { GP_ICON_BACK } from '@greenput/shared/design';
+import { fromHtml } from '../../lib/html.js';
 import type { ChatMessage, ChatRoom } from '@greenput/shared/models';
 import {
   CommsSyncEngine,
+  generateUuidV7,
+  type OutboxItem,
   type CommsEngineStatus,
   type CommsEvent,
   type PeerMessage,
@@ -35,6 +43,7 @@ import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
 import { formatRelativeTime } from '../../lib/format.js';
+import { bindPendingButton } from '../shared/pending.js';
 import type { RouteView } from '../types.js';
 
 interface RemoteParticipant {
@@ -53,14 +62,36 @@ interface ReadReceipt {
 interface DisplayChatMessage extends ChatMessage {
   clientId?: string;
   seq?: number;
-  viaP2p?: boolean;
+  pending?:
+    'Queuing…' | 'Queued' | 'Waiting to retry' | 'Couldn’t send' | 'Syncing…';
 }
 
 const TYPING_CLEAR_MS = 3000;
 
 /** What the route says when the API answers `CALLS_NOT_CONFIGURED`. */
 export const VIDEO_UNAVAILABLE_MESSAGE =
-  'Video calling is not set up for this workspace yet. Messaging still works.';
+  'Video calling is not set up for this workspace yet. You can still send messages.';
+
+function videoCallError(error: unknown): string {
+  if (isApiError(error)) {
+    if (error.code === 'CALLS_NOT_CONFIGURED') return VIDEO_UNAVAILABLE_MESSAGE;
+    if (error.status === 402) {
+      return 'A billing issue is blocking video calls. You can still send messages.';
+    }
+    if (error.status === 401 || error.status === 403) {
+      return 'You do not have access to start a video call in this chat.';
+    }
+  }
+  if (error instanceof DOMException) {
+    if (error.name === 'NotAllowedError') {
+      return 'Allow camera and microphone access in your browser, then try again.';
+    }
+    if (error.name === 'NotFoundError' || error.name === 'NotReadableError') {
+      return 'Check that your camera and microphone are connected and available, then try again.';
+    }
+  }
+  return 'Couldn’t start the video call. Try again or send a message.';
+}
 
 /**
  * The WebSocket address for a room: the same origin every other request
@@ -107,14 +138,21 @@ const CHAT_SHEET = defineSheet(`
   background: var(--gp-surface);
 }
 [data-bn-chat-header] {
-  display: flex;
+  display: grid;
+  grid-template-areas: 'subject actions' 'status actions';
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   padding: var(--gp-space-3) var(--gp-space-5);
   border-bottom: 1px solid var(--gp-rule);
   gap: var(--gp-space-3);
 }
-[data-bn-chat-header] > div:first-child { min-inline-size: 0; overflow-wrap: anywhere; }
+[data-bn-chat-header] > div:first-child {
+  grid-area: subject;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+[data-bn-chat-header] [data-bn-status-group] { grid-area: status; }
+[data-bn-chat-header] [data-bn-call-actions] { grid-area: actions; }
 [data-bn-chat-header] h1 {
   margin: 0;
   font-family: var(--gp-font-display);
@@ -123,6 +161,7 @@ const CHAT_SHEET = defineSheet(`
 [data-bn-chat-header] [data-bn-secondary] { font-size: var(--gp-text-sm); }
 [data-bn-chat-header] [data-bn-chat-back] {
   display: inline-flex;
+  gap: var(--gp-space-1);
   align-items: center;
   min-block-size: var(--gp-tap-min);
   color: var(--gp-text-muted);
@@ -197,7 +236,7 @@ const CHAT_SHEET = defineSheet(`
 }
 [data-bn-chat-side] {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr);
   border-inline-start: 1px solid var(--gp-rule);
   background: var(--gp-bg);
   min-block-size: 0;
@@ -246,14 +285,9 @@ const CHAT_SHEET = defineSheet(`
 [data-bn-call-actions] {
   display: flex;
   gap: var(--gp-space-2);
-  padding: var(--gp-space-3);
-  border-top: 1px solid var(--gp-rule);
+  flex-wrap: wrap;
 }
-[data-bn-call-actions] [data-bn-button] { flex: 1; }
-[data-bn-call-actions] [data-bn-button][data-bn-active] {
-  background: var(--gp-success);
-  color: white;
-}
+[data-bn-call-actions] [data-bn-button] { flex: 1 1 auto; }
 [data-bn-readers] {
   font-size: var(--gp-text-xs);
   color: var(--gp-text-muted);
@@ -281,12 +315,7 @@ const CHAT_SHEET = defineSheet(`
 }
 /* Preserve the complete status at extreme zoom or unusually large queues. */
 [data-bn-transport-pill] { min-inline-size: 0; white-space: normal; overflow-wrap: anywhere; }
-[data-bn-transport-pill][data-bn-p2p] {
-  background: var(--gp-surface-sunk);
-  border: 1px solid var(--gp-success);
-  color: var(--gp-primary-text);
-  font-weight: var(--gp-weight-semibold);
-}
+[data-bn-transport-pill][hidden] { display: none; }
 [data-bn-status-pill][data-bn-online]::before {
   content: '';
   flex: none;
@@ -305,14 +334,24 @@ const CHAT_SHEET = defineSheet(`
 }
 @media (max-width: 720px) {
   [data-bn-chat-header] {
-    display: grid;
+    grid-template-areas: 'subject' 'status' 'actions';
     grid-template-columns: minmax(0, 1fr);
     padding-inline: var(--gp-space-3);
     gap: var(--gp-space-1);
   }
   [data-bn-status-group] { justify-content: space-between; gap: var(--gp-space-1); }
   [data-bn-chat-body] { grid-template-columns: minmax(0, 1fr); }
-  [data-bn-chat-side] { display: none; }
+  [data-bn-chat-body]:has([data-bn-call-area]:not([hidden])) {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  [data-bn-chat-side]:not(:has([data-bn-call-area]:not([hidden]))),
+  [data-bn-chat-side] [data-bn-participants] { display: none; }
+  [data-bn-chat-side] { border-inline-start: 0; }
+  [data-bn-call-area] video {
+    width: auto;
+    max-inline-size: 100%;
+    max-block-size: calc(var(--gp-tap-min) * 2);
+  }
 }
 `);
 
@@ -337,10 +376,12 @@ export function renderChatRoute(
   const videoEnabled = signal(true);
   const errorMsg = signal<string | null>(null);
   const messages = signal<DisplayChatMessage[]>([]);
+  const outbox = signal<readonly OutboxItem[]>([]);
+  const queuing = signal<DisplayChatMessage | null>(null);
   const participants = signal<RemoteParticipant[]>([]);
   const typingUsers = signal<string[]>([]);
   const readReceipts = signal<ReadReceipt[]>([]);
-  const messageInput = signal('');
+  const sendError = signal<string | null>(null);
   const transportStatus = signal<CommsEngineStatus>({
     wsConnected: false,
     p2pPeers: 0,
@@ -365,8 +406,14 @@ export function renderChatRoute(
   // ── DOM scaffolding ────────────────────────────────────────────────────
   const backLink = el(
     'a',
-    { href: '/chat', 'data-bn-chat-back': '', 'data-testid': 'chat-back' },
-    '← Messages',
+    {
+      href: '/chat',
+      'aria-label': 'Back to messages',
+      'data-bn-chat-back': '',
+      'data-testid': 'chat-back',
+    },
+    fromHtml(GP_ICON_BACK),
+    'Messages',
   );
   const headerTitle = el(
     'h1',
@@ -388,15 +435,11 @@ export function renderChatRoute(
     }).dispose,
   );
   const statusPill = el('span', { 'data-bn-status-pill': '', role: 'status' });
-  const transportPill = el(
-    'span',
-    {
-      'data-bn-transport-pill': '',
-      role: 'status',
-      'data-testid': 'chat-transport-status',
-    },
-    'WebSocket',
-  );
+  const transportPill = el('span', {
+    'data-bn-transport-pill': '',
+    role: 'status',
+    'data-testid': 'chat-transport-status',
+  });
 
   const messagesContainer = el('div', { 'data-bn-chat-messages': '' });
   const typingNode = el('p', { 'data-bn-typing': '', hidden: true });
@@ -407,7 +450,6 @@ export function renderChatRoute(
     'data-testid': 'chat-input',
     'aria-label': 'Message',
   }) as HTMLInputElement;
-  on(messageField, 'input', () => messageInput.set(messageField.value));
 
   let typingTimeout: ReturnType<typeof setTimeout> | null = null;
   on(messageField, 'keydown', () => {
@@ -430,16 +472,20 @@ export function renderChatRoute(
     'Send',
   );
 
+  const setSending = bindPendingButton(sendBtn, 'Queuing…');
+  let sending = false;
   const messageForm = el(
     'form',
     { 'data-bn-chat-input': '' },
     messageField,
     sendBtn,
   );
-  on(messageForm, 'submit', (event) => {
-    event.preventDefault();
-    sendText();
-  });
+  cleanups.push(
+    on(messageForm, 'submit', (event) => {
+      event.preventDefault();
+      void sendText();
+    }),
+  );
 
   const localVideo = el('video', {
     autoplay: 'true',
@@ -506,6 +552,8 @@ export function renderChatRoute(
     }).dispose,
   );
 
+  const setStartingCall = bindPendingButton(startCallBtn, 'Starting call…');
+  const callError = signal<string | null>(null);
   const participantsList = el('div', { 'data-bn-participants': '' });
   const callArea = el(
     'div',
@@ -523,9 +571,9 @@ export function renderChatRoute(
   const side = el(
     'aside',
     { 'data-bn-chat-side': '' },
-    callArea,
+    // Keep the preview row in the grid when its content is hidden.
+    el('div', {}, callArea),
     participantsList,
-    callActions,
   );
 
   const readers = el('div', { 'data-bn-readers': '' });
@@ -546,6 +594,7 @@ export function renderChatRoute(
       { 'data-bn-chat-header': '' },
       el('div', {}, backLink, headerTitle, subject),
       el('div', { 'data-bn-status-group': '' }, transportPill, statusPill),
+      callActions,
     ),
     el('div', { 'data-bn-chat-body': '' }, stream, side),
     el('output', {
@@ -565,29 +614,18 @@ export function renderChatRoute(
       statusPill.textContent = connecting()
         ? 'Connecting…'
         : ok
-          ? 'Connected'
-          : 'Disconnected';
+          ? 'Live updates'
+          : 'Live updates unavailable';
     }).dispose,
   );
 
   cleanups.push(
     effect(() => {
-      const st = transportStatus();
-      const parts: string[] = [];
-      if (st.p2pPeers > 0) {
-        parts.push(
-          `P2P (${st.p2pPeers} ${st.p2pPeers === 1 ? 'peer' : 'peers'})`,
-        );
-        transportPill.setAttribute('data-bn-p2p', '');
-      } else {
-        transportPill.removeAttribute('data-bn-p2p');
-        parts.push(st.wsConnected ? 'WebSocket' : 'Offline');
-      }
-      parts.push(st.isLeader ? 'Leader' : 'Follower');
-      if (st.outboxCount > 0) {
-        parts.push(`${st.outboxCount} queued`);
-      }
-      transportPill.textContent = parts.join(' · ');
+      const count = transportStatus().outboxCount;
+      transportPill.textContent = count
+        ? `${count} ${count === 1 ? 'message' : 'messages'} queued`
+        : '';
+      transportPill.toggleAttribute('hidden', count === 0);
     }).dispose,
   );
 
@@ -600,8 +638,31 @@ export function renderChatRoute(
 
   cleanups.push(
     effect(() => {
-      const list = messages();
       const me = currentUser();
+      const byId = new Map<string, DisplayChatMessage>();
+      const newMessage = queuing();
+      if (newMessage) byId.set(newMessage.id, newMessage);
+      for (const item of outbox()) {
+        byId.set(item.clientId, {
+          id: item.clientId,
+          clientId: item.clientId,
+          userId: me.id,
+          userName: me.name,
+          content: item.payload,
+          createdAt: item.createdAt,
+          pending: item.failed
+            ? 'Couldn’t send'
+            : item.attempts
+              ? 'Waiting to retry'
+              : 'Queued',
+        });
+      }
+      for (const msg of messages()) byId.set(msg.clientId ?? msg.id, msg);
+      const list = [...byId.values()].sort((a, b) =>
+        typeof a.seq === 'number' && typeof b.seq === 'number'
+          ? a.seq - b.seq
+          : a.createdAt.localeCompare(b.createdAt),
+      );
       clear(messagesContainer);
       for (const msg of list) {
         const own = msg.userId === me.id;
@@ -619,8 +680,8 @@ export function renderChatRoute(
               { 'data-bn-msg-meta': '' },
               [
                 formatRelativeTime(msg.createdAt),
-                msg.viaP2p ? 'P2P' : null,
-                typeof msg.seq === 'number' ? `#${msg.seq}` : null,
+                msg.pending ??
+                  (own && typeof msg.seq === 'number' ? 'Sent' : null),
               ]
                 .filter(Boolean)
                 .join(' · '),
@@ -677,7 +738,9 @@ export function renderChatRoute(
 
   cleanups.push(
     effect(() => {
-      const message = errorMsg();
+      const message = [sendError(), errorMsg(), callError()]
+        .filter(Boolean)
+        .join(' ');
       const node = root.querySelector(
         '[data-testid="chat-error"]',
       ) as HTMLElement;
@@ -694,7 +757,7 @@ export function renderChatRoute(
   let commsEngine: CommsSyncEngine | null = null;
   let pc: RTCPeerConnection | null = null;
   let localStream: MediaStream | null = null;
-  let sessionId: string | null = null;
+  let callAttempt: AbortController | null = null;
   const typingClearTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   function sendMessage(
@@ -705,62 +768,26 @@ export function renderChatRoute(
   }
 
   function mergeCommsEvents(events: readonly CommsEvent[]): void {
-    const existing = messages.peek();
-    const byClient = new Map<string, DisplayChatMessage>();
-    const p2pClients = new Set<string>();
-    for (const m of existing) {
-      if (m.clientId) {
-        byClient.set(m.clientId, m);
-        if (m.viaP2p) p2pClients.add(m.clientId);
-      }
+    const byId = new Map(
+      messages.peek().map((msg) => [msg.clientId ?? msg.id, msg]),
+    );
+    for (const event of events) {
+      byId.set(event.clientId, {
+        id: event.id,
+        clientId: event.clientId,
+        seq: event.seq,
+        userId: event.senderId,
+        userName: event.senderName,
+        content: event.payload,
+        createdAt: event.createdAt,
+      });
     }
-
-    const legacyMessages = existing.filter(
-      (m) =>
-        !m.clientId &&
-        typeof m.seq !== 'number' &&
-        !events.some(
-          (ev) => ev.senderId === m.userId && ev.payload === m.content,
-        ),
-    );
-
-    const synced: DisplayChatMessage[] = events.map((ev) => ({
-      id: ev.id,
-      clientId: ev.clientId,
-      seq: ev.seq,
-      userId: ev.senderId,
-      userName: ev.senderName,
-      content: ev.payload,
-      createdAt: ev.createdAt,
-      viaP2p: p2pClients.has(ev.clientId) || byClient.get(ev.clientId)?.viaP2p,
-    }));
-
-    const syncedClientIds = new Set(events.map((ev) => ev.clientId));
-    const pendingP2p = existing.filter(
-      (m) => m.clientId && !syncedClientIds.has(m.clientId),
-    );
-
-    const combined = [...legacyMessages, ...synced, ...pendingP2p].sort(
-      (a, b) => {
-        if (typeof a.seq === 'number' && typeof b.seq === 'number') {
-          return a.seq - b.seq;
-        }
-        return a.createdAt.localeCompare(b.createdAt);
-      },
-    );
-    messages.set(combined);
+    messages.set([...byId.values()]);
   }
 
   function handlePeerMessage(msg: PeerMessage): void {
     const current = messages.peek();
-    const existingIdx = current.findIndex((m) => m.clientId === msg.clientId);
-    if (existingIdx >= 0) {
-      const updated = current.map((m, idx) =>
-        idx === existingIdx ? { ...m, viaP2p: true } : m,
-      );
-      messages.set(updated);
-      return;
-    }
+    if (current.some((item) => item.clientId === msg.clientId)) return;
     messages.set([
       ...current,
       {
@@ -770,52 +797,77 @@ export function renderChatRoute(
         userName: msg.senderName,
         content: msg.payload,
         createdAt: msg.createdAt,
-        viaP2p: true,
+        pending: 'Syncing…',
       },
     ]);
   }
 
-  function sendText(): void {
-    const text = messageInput.peek().trim();
-    if (!text) return;
+  async function sendText(): Promise<void> {
+    const draft = messageField.value;
+    const text = draft.trim();
+    if (!text || sending) return;
+    const engine = commsEngine;
+    if (!engine) {
+      sendError.set('Messaging is unavailable. Your draft is still here.');
+      return;
+    }
     const me = currentUser();
-    const optimisticId = crypto.randomUUID();
-    messages.set([
-      ...messages.peek(),
-      {
-        id: optimisticId,
-        userId: me.id,
-        userName: me.name,
-        content: text,
-        createdAt: new Date().toISOString(),
-      },
-    ]);
-    messageInput.set('');
+    const clientId = generateUuidV7();
+    sending = true;
+    setSending(true);
+    sendError.set(null);
+    queuing.set({
+      id: clientId,
+      clientId,
+      userId: me.id,
+      userName: me.name,
+      content: text,
+      createdAt: new Date().toISOString(),
+      pending: 'Queuing…',
+    });
     messageField.value = '';
-    if (commsEngine) {
-      void commsEngine.enqueueMessage(text);
+    try {
+      await engine.enqueueMessage(text, clientId);
+    } catch {
+      if (commsEngine !== engine) return;
+      // Preserve a newer draft and leave the failed text available to copy.
+      const newerDraft = messageField.value;
+      if (!newerDraft) messageField.value = draft;
+      sendError.set(
+        newerDraft
+          ? `Couldn’t confirm that “${text}” was queued. Check the conversation before retrying.`
+          : 'Couldn’t confirm that your message was queued. Check the conversation before retrying.',
+      );
+    } finally {
+      sending = false;
+      if (commsEngine === engine) {
+        queuing.set(null);
+        setSending(false);
+      }
     }
   }
 
-  function joinRoom(): void {
-    if (typeof WebSocket === 'undefined') return;
+  function joinRoom(userId: string, userName: string): void {
     connecting.set(true);
     errorMsg.set(null);
-    const me = currentUser();
     const wsUrl = chatSocketUrl(roomId);
-    commsEngine = new CommsSyncEngine({
+    const engine = new CommsSyncEngine({
       apiBaseUrl: resolveGreenPutApiBase(),
       roomId,
-      userId: me.id,
-      userName: me.name,
-      wsUrl,
+      userId,
+      userName,
+      wsUrl: typeof WebSocket === 'undefined' ? undefined : wsUrl,
+      onOutboxChange: (pending) => {
+        if (commsEngine === engine) outbox.set(pending);
+      },
       onEvents: (events) => {
-        mergeCommsEvents(events);
+        if (commsEngine === engine) mergeCommsEvents(events);
       },
       onPeerMessage: (msg) => {
-        handlePeerMessage(msg);
+        if (commsEngine === engine) handlePeerMessage(msg);
       },
       onPresence: (list) => {
+        if (commsEngine !== engine) return;
         const selfId = currentUser().id;
         participants.set(
           list
@@ -824,17 +876,21 @@ export function renderChatRoute(
         );
       },
       onStatusChange: (status) => {
+        if (commsEngine !== engine) return;
         transportStatus.set(status);
         joined.set(status.wsConnected);
-        if (status.wsConnected) {
-          connecting.set(false);
-        }
+        connecting.set(false);
       },
       onRawWsMessage: (frame) => {
-        handleMessage(frame);
+        if (commsEngine === engine) handleMessage(frame);
       },
     });
-    void commsEngine.start();
+    commsEngine = engine;
+    void engine.start().catch(() => {
+      if (commsEngine !== engine) return;
+      connecting.set(false);
+      errorMsg.set('Couldn’t open local messages. Reload to try again.');
+    });
   }
 
   function handleMessage(msg: Record<string, unknown>): void {
@@ -842,7 +898,11 @@ export function renderChatRoute(
     switch (type) {
       case 'room-state': {
         const history = msg['messages'] as ChatMessage[] | undefined;
-        if (history) messages.set(history);
+        if (history) {
+          const byId = new Map(history.map((msg) => [msg.id, msg]));
+          for (const msg of messages.peek()) byId.set(msg.id, msg);
+          messages.set([...byId.values()]);
+        }
         const existing = msg['participants'] as RemoteParticipant[] | undefined;
         if (existing) {
           participants.set(
@@ -917,43 +977,59 @@ export function renderChatRoute(
   }
 
   async function startCall(): Promise<void> {
-    errorMsg.set(null);
-    if (typeof navigator === 'undefined' || !navigator.mediaDevices) {
-      errorMsg.set('Camera + microphone access requires HTTPS.');
+    if (callAttempt || callActive.peek()) return;
+    callError.set(null);
+    if (typeof navigator.mediaDevices?.getUserMedia !== 'function') {
+      callError.set(
+        'Video calling requires a browser with secure camera and microphone access.',
+      );
       return;
     }
+    const attempt = new AbortController();
+    callAttempt = attempt;
+    const wasFocused = document.activeElement === startCallBtn;
+    setStartingCall(true);
     try {
-      // The Calls session first, the camera second: a workspace whose API
-      // Worker has no CALLS_APP_ID answers 503 CALLS_NOT_CONFIGURED, and
-      // that is said plainly here before anyone is asked for their camera.
+      // Check server readiness before requesting camera or microphone access.
       const sessionRes = await deps.chat.createSession(roomId);
-      sessionId = sessionRes.data.sessionId ?? null;
-      if (!sessionId) throw new Error('No session ID returned.');
+      if (attempt.signal.aborted) return;
+      const nextSessionId = sessionRes.data.sessionId;
+      if (!nextSessionId) throw new Error('No session ID returned.');
 
-      localStream = await navigator.mediaDevices.getUserMedia({
+      const media = await navigator.mediaDevices.getUserMedia({
         audio: true,
         video: true,
       });
-      localVideo.srcObject = localStream;
+      if (attempt.signal.aborted) {
+        media.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      localStream = media;
+      localVideo.srcObject = media;
 
-      pc = new RTCPeerConnection({
+      const connection = new RTCPeerConnection({
         iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }],
       });
+      pc = connection;
       const transceivers: { mid: string; kind: string; trackName: string }[] =
         [];
       const me = currentUser();
       for (const track of localStream.getTracks()) {
-        const transceiver = pc.addTransceiver(track, { direction: 'sendonly' });
+        const transceiver = connection.addTransceiver(track, {
+          direction: 'sendonly',
+        });
         transceivers.push({
-          mid: transceiver.mid ?? '0',
+          mid: transceiver.mid ?? String(transceivers.length),
           kind: track.kind,
           trackName: `${me.name}-${track.kind}`,
         });
       }
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
+      const offer = await connection.createOffer();
+      if (attempt.signal.aborted) return;
+      await connection.setLocalDescription(offer);
+      if (attempt.signal.aborted) return;
       const publishRes = await deps.chat.publishTracks(roomId, {
-        sessionId,
+        sessionId: nextSessionId,
         sdpOffer: offer.sdp ?? '',
         tracks: transceivers.map((t) => ({
           location: 'local',
@@ -961,13 +1037,15 @@ export function renderChatRoute(
           trackName: t.trackName,
         })),
       });
-      if (publishRes.data.sdpAnswer) {
-        await pc.setRemoteDescription({
-          type: 'answer',
-          sdp: publishRes.data.sdpAnswer,
-        });
-      }
-      sendMessage('session-created', { sessionId });
+      if (attempt.signal.aborted) return;
+      if (!publishRes.data.sdpAnswer)
+        throw new Error('No video session answer.');
+      await connection.setRemoteDescription({
+        type: 'answer',
+        sdp: publishRes.data.sdpAnswer,
+      });
+      if (attempt.signal.aborted) return;
+      sendMessage('session-created', { sessionId: nextSessionId });
       sendMessage('tracks-published', {
         tracks: transceivers.map((t) => ({
           trackName: t.trackName,
@@ -976,18 +1054,24 @@ export function renderChatRoute(
         })),
       });
       callActive.set(true);
-    } catch (err) {
-      errorMsg.set(
-        err instanceof Error &&
-          'code' in err &&
-          err.code === 'CALLS_NOT_CONFIGURED'
-          ? VIDEO_UNAVAILABLE_MESSAGE
-          : err instanceof Error
-            ? err.message
-            : 'Could not start call.',
-      );
-      sessionId = null;
-      stopLocalStream();
+      if (wasFocused && document.activeElement === document.body)
+        hangupBtn.focus();
+    } catch (error) {
+      if (attempt.signal.aborted) return;
+      endCall();
+      callError.set(videoCallError(error));
+    } finally {
+      if (callAttempt === attempt) {
+        callAttempt = null;
+        setStartingCall(false);
+        if (
+          !callActive.peek() &&
+          wasFocused &&
+          document.activeElement === document.body
+        ) {
+          startCallBtn.focus();
+        }
+      }
     }
   }
 
@@ -1010,12 +1094,20 @@ export function renderChatRoute(
     localStream = null;
     localVideo.srcObject = null;
   }
-  function hangup(): void {
+  function endCall(): void {
     pc?.close();
     pc = null;
-    sessionId = null;
     stopLocalStream();
+    audioEnabled.set(true);
+    videoEnabled.set(true);
     callActive.set(false);
+  }
+
+  function hangup(): void {
+    callAttempt?.abort();
+    callAttempt = null;
+    setStartingCall(false);
+    endCall();
   }
 
   cleanups.push(
@@ -1024,10 +1116,34 @@ export function renderChatRoute(
     }),
     on(audioToggle, 'click', toggleAudio),
     on(videoToggle, 'click', toggleVideo),
-    on(hangupBtn, 'click', hangup),
+    on(hangupBtn, 'click', () => {
+      hangup();
+      startCallBtn.focus();
+    }),
   );
 
-  joinRoom();
+  let sessionUserId: string | undefined;
+  cleanups.push(
+    effect(() => {
+      const user = deps.auth.user();
+      if (sessionUserId === user?.id) return;
+      sessionUserId = user?.id;
+      hangup();
+      callError.set(null);
+      commsEngine?.dispose();
+      commsEngine = null;
+      joined.set(false);
+      participants.set([]);
+      messages.set([]);
+      outbox.set([]);
+      queuing.set(null);
+      if (user)
+        joinRoom(
+          user.id,
+          `${user.firstName} ${user.lastName}`.trim() || user.email,
+        );
+    }).dispose,
+  );
 
   return {
     element: root,
@@ -1058,7 +1174,7 @@ function participantNode(name: string, self: boolean): HTMLElement {
       'div',
       {},
       el('strong', {}, name),
-      self ? el('span', { 'data-bn-secondary': '' }, 'You') : null,
+      self ? el('span', { 'data-bn-secondary': '' }, ' (you)') : null,
     ),
   );
 }

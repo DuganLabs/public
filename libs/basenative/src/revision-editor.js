@@ -27,7 +27,8 @@ function bnRevisionVisibility({ visibility, version }, published, comingSoon) {
     <p>Comparing revision ${published} with revision ${version} ${comingSoon ? 'as if live now. Visitors still see the coming-soon page.' : 'at the time of this review. Reload before restoring if a release time passes.'} Article text may also change.</p>${groups}`);
 }
 
-export function bnRevisionEditor({ state, limits, previewHref, action, token, launchEnabled }) {
+export function bnRevisionEditor({ state, limits, previewHref, previewPath = path => previewHref + path,
+  action, token, launchEnabled, approvalRequired, pauseEnabled = true }) {
   const { generation, draft, published, comingSoon, history = [], older, newer, cursor, review } = state;
   const fields = html`${hidden('generation', generation)}${hidden('token', token)}`;
   const submit = (command, label, description, version) => html`
@@ -68,7 +69,7 @@ export function bnRevisionEditor({ state, limits, previewHref, action, token, la
       <div class="workspace-actions">
         ${bnButton({ type: 'submit', name: 'action', value: 'save', label: 'Save draft',
           attrs: { 'aria-describedby': 'save-help' } })}
-        ${draft ? bnButton({ href: previewHref, label: 'Preview revision ' + draft, variant: 'ghost' }) : ''}
+        ${draft ? bnButton({ href: previewPath(''), label: 'Preview revision ' + draft, variant: 'ghost' }) : ''}
       </div>
     </form>`);
   const visibility = bnWorkspaceSection('Public site', html`
@@ -76,14 +77,17 @@ export function bnRevisionEditor({ state, limits, previewHref, action, token, la
     ${comingSoon && state.invalidDraft ? '' : comingSoon && !launchEnabled ? html`<p>Launch is disabled for this site.</p>`
       : !published ? html`<p>Publish a revision to enable launch.</p>` : comingSoon
       ? submit('launch', 'Launch revision ' + published, 'visibility-help')
-      : submit('pause', 'Show coming-soon page', 'visibility-help')}`);
+      : pauseEnabled ? submit('pause', 'Show coming-soon page', 'visibility-help') : ''}`);
   const publishing = bnWorkspaceSection('Publishing', html`
     <p id="publish-help">${published ? 'Published revision ' + published + '.' : 'No published revisions yet.'}
     ${state.invalidDraft ? '' : !draft ? 'Save a draft to get started.' : draft === published ? 'The draft matches this revision.' :
       comingSoon ? 'Publishing keeps the coming-soon page visible.' : 'Publishing updates the public site immediately.'}</p>
-    ${!comingSoon && !launchEnabled ? html`<p>Live changes are disabled. You can still pause this site.</p>`
+    ${!comingSoon && !launchEnabled ? html`<p>Live changes are disabled.${pauseEnabled ? ' You can still pause this site.' : ''}</p>`
       : !state.invalidDraft && draft && draft !== published
-        ? submit('publish', 'Publish revision ' + draft, 'publish-help', draft) : ''}`);
+        ? approvalRequired && !state.approved
+          ? html`<p id="approval-help">Review the draft preview before approving this revision.</p>
+            ${submit('approve', 'Approve revision ' + draft, 'approval-help', draft)}`
+          : submit('publish', 'Publish revision ' + draft, 'publish-help', draft) : ''}`);
   const earlier = history.filter(row => row.version !== published);
   const revisions = earlier.length ? bnWorkspaceSection('Other published revisions', html`
     <p>Review the home page and publication date before restoring the whole site.</p>
@@ -98,7 +102,8 @@ export function bnRevisionEditor({ state, limits, previewHref, action, token, la
   return { content: html`${copy}${revisions}`, sidebar: html`${visibility}${publishing}` };
 }
 
-function bnArticleEditor({ state, article, limits, action, previewHref, token, collectionChoices = [], sourceRequired = false, publicOrigin, savedArticle, invalidField, profileKind, profiles = {}, articlesPath, library }) {
+function bnArticleEditor({ state, article, limits, action, previewHref, previewPath = path => previewHref + path,
+  token, collectionChoices = [], sourceRequired = false, publicOrigin, savedArticle, invalidField, profileKind, profiles = {}, articlesPath, library }) {
   const { editing, ...values } = article;
   const back=library?.returnList?bnButton({href:library.current,label:'Back to draft list',variant:'ghost'}):'';
   const returnField=library?.returnList?hidden('returnList',library.returnList):'';
@@ -117,7 +122,7 @@ function bnArticleEditor({ state, article, limits, action, previewHref, token, c
       ${hidden('token',token)}${hidden('generation',state.generation)}${returnField}${editing?html`${hidden('editing',editing)}${hidden('slug',editing)}`:''}
       ${fields.map(([name,maxlength])=>name==='slug'&&editing?'':bnField({id:name,name,label:({slug:'URL ending',title:'Name',summary:'Public summary',biography:'Reviewed biography',source:'Source URL',citation:'Source citation'})[name],maxlength,required:['slug','title','summary'].includes(name),value:values[name]??'',multiline:name==='biography',rows:5,type:name==='source'?'url':'text'}))}
       ${bnButton({type:'submit',name:'action',value:profileKind,label:'Save '+profileKind})}
-      ${editing?bnButton({href:previewHref+'/'+group+'/'+editing,label:'Preview profile',variant:'ghost'}):''}</form>`),
+      ${editing?bnButton({href:previewPath('/'+group+'/'+editing),label:'Preview profile',variant:'ghost'}):''}</form>`),
       sidebar:bnWorkspaceSection('Profiles',html`${bnButton({href:articlesPath,label:'Articles',variant:'ghost'})}${back}${library?bnButton({href:library.home,label:'Browse all '+group+' ('+library.total+')',variant:'ghost'}):''}${(library?.entries??profiles[group]??[]).map(item=>bnButton({href:action+'?edit='+item.slug,label:item.title,variant:'ghost'}))}${bnButton({href:action,label:'New '+profileKind,variant:'ghost'})}`) };
   }
   const labels = { slug: 'URL ending', title: 'Title', author: 'Byline', category: 'Category', summary: 'Summary', body: 'Article text',
@@ -164,7 +169,7 @@ function bnArticleEditor({ state, article, limits, action, previewHref, token, c
         <p>Saving updates the private draft. Publish the whole revision from Site publishing when ready.</p>
         <div class="workspace-actions">
           ${bnButton({ type: 'submit', name: 'action', value: 'article', label: 'Save article' })}
-          ${editing ? bnButton({ href: previewHref + '/articles/' + editing, label: 'Preview saved article', variant: 'ghost' }) : ''}
+          ${editing ? bnButton({ href: previewPath('/articles/' + editing), label: 'Preview saved article', variant: 'ghost' }) : ''}
         </div>
       </form>`),
     sidebar: bnWorkspaceSection('Draft articles', html`${bnButton({href:articlesPath+'/authors',label:'Authors',variant:'ghost'})}${bnButton({href:articlesPath+'/categories',label:'Categories',variant:'ghost'})}
@@ -177,9 +182,9 @@ function bnArticleEditor({ state, article, limits, action, previewHref, token, c
         ${bnButton({ type: 'submit', name: 'action', value: values.held ? 'resume' : 'hold',
           label: values.held ? 'Lift hold' : 'Hold article', variant: 'ghost' })}
       </form>` : ''}
-      ${entries.length ? bnButton({ href: previewHref + '/articles', label: 'Preview articles', variant: 'ghost' }) : ''}
+      ${entries.length ? bnButton({ href: previewPath('/articles'), label: 'Preview articles', variant: 'ghost' }) : ''}
       ${collectionChoices.filter(choice => entries.some(page => page.sections[0].props.collection === choice.value)).map(choice =>
-        bnButton({ href: previewHref + choice.path, label: choice.value === 'event' ? 'Preview calendar' : 'Preview ' + choice.title, variant: 'ghost' }))}`),
+        bnButton({ href: previewPath(choice.path), label: choice.value === 'event' ? 'Preview calendar' : 'Preview ' + choice.title, variant: 'ghost' }))}`),
   };
 }
 export function revisionEditor(c, options) {

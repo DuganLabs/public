@@ -3,16 +3,19 @@
  * all of it rendered by the component catalog (@basenative/components):
  * the sidebar and the app bar are the same destinations in desktop and
  * phone form, and page.js composes them around the content through the
- * app-shell. The phone bar keeps the first four destinations; the rest
- * sit behind its More menu, so every route stays reachable.
+ * app-shell. The phone bar keeps the reference and Playground visible;
+ * lower-frequency destinations stay reachable through More.
  */
 import { renderTrinity } from './trinity.js';
-import { getAppNavItems } from './site-data.js';
+import { getAppNavItems, REPO_URL } from './site-data.js';
 
 const GROUPS = [
   { label: 'Start', hrefs: ['/', '/compare', '/components', '/docs'] },
   { label: 'Build', hrefs: ['/ai', '/playground', '/builder'] },
 ];
+
+// The mobile bar keeps the common learn-and-try destinations in one tap.
+const MOBILE_PRIMARY = ['/', '/components', '/docs', '/playground'];
 
 const toItem = (item) => ({
   label: item.label,
@@ -22,14 +25,12 @@ const toItem = (item) => ({
 });
 
 /** The shell's two chrome pieces; page.js composes them via app-shell. */
-export const REPO_URL = 'https://github.com/DuganLabs/BaseNative';
+export { REPO_URL };
 
 const BRAND_MARK =
   '<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false">' +
-  '<rect width="32" height="32" rx="7" fill="#0C0B09"/>' +
-  '<path d="M16 6 24.5 21H7.5Z" fill="#E8920A"/>' +
-  '<path d="M9.5 23 13 17l3.5 6Z" fill="#F4B547"/>' +
-  '<path d="M15.5 23 19 17l3.5 6Z" fill="#F4B547"/>' +
+  '<rect width="32" height="32" fill="currentColor"/>' +
+  '<path d="m16 8 7 5-7 5-7-5 7-5Zm-7 9 7 5 7-5" fill="none" stroke="var(--color-background)" stroke-width="1.7"/>' +
   '</svg>';
 
 const GITHUB_MARK =
@@ -53,6 +54,10 @@ export function renderMasthead() {
 
 export function renderSiteChrome(activePage = '') {
   const items = getAppNavItems(activePage);
+  const mobileItems = [
+    ...MOBILE_PRIMARY.map((href) => items.find((item) => item.href === href)).filter(Boolean),
+    ...items.filter((item) => !MOBILE_PRIMARY.includes(item.href)),
+  ];
   const sections = GROUPS.map((group) => ({
     label: group.label,
     items: group.hrefs
@@ -69,9 +74,9 @@ export function renderSiteChrome(activePage = '') {
     }),
     appBarHtml: renderTrinity('app-bar', {
       id: 'site-tabs',
-      label: 'Tabs',
-      items: items.map(toItem),
-      barLimit: 4,
+      label: 'Primary',
+      items: mobileItems.map(toItem),
+      barLimit: MOBILE_PRIMARY.length,
     }),
   };
 }
@@ -99,10 +104,7 @@ export function renderSiteFooter() {
       // name the hand-written footer used, so the two never collide
       // (axe landmark-unique) on pages that embed the catalog.
       ariaLabel: 'Project',
-      links: [
-        byHref('/'),
-        { label: 'GitHub', href: 'https://github.com/DuganLabs/BaseNative' },
-      ].filter(Boolean),
+      links: [byHref('/'), { label: 'GitHub', href: REPO_URL }].filter(Boolean),
     },
     ...FOOTER_GROUPS.map((group) => ({
       label: group.label,

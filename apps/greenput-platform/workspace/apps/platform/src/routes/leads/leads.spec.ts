@@ -80,6 +80,49 @@ describe('renderLeadsRoute', () => {
     expect(rows[0]?.textContent).toMatch(/\$2,500/);
   });
 
+  it('keeps the view controls ahead of empty results and preserves the search on switch', async () => {
+    const fake = createFakeFetch();
+    fake.respond('/api/leads', () =>
+      jsonResponse({ data: [], meta: { total: 0, page: 1, perPage: 25 } }),
+    );
+    const view = renderLeadsRoute(buildTestDeps({ fetch: fake.fetch }));
+    dispose = view.dispose;
+    document.body.append(view.element);
+    const search =
+      view.element.querySelector<HTMLInputElement>('[type=search]')!;
+    search.value = 'panel upgrade';
+    search.dispatchEvent(new Event('input'));
+    await tick();
+    await tick();
+
+    const tabList = view.element.querySelector('[role=tablist]')!;
+    const list = view.element.querySelector<HTMLButtonElement>(
+      '[data-testid=leads-view-list]',
+    )!;
+    const kanban = view.element.querySelector<HTMLButtonElement>(
+      '[data-testid=leads-view-kanban]',
+    )!;
+    const empty = view.element.querySelector('[data-bn-empty]')!;
+    expect(
+      tabList.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+    expect(empty.closest('[role=tabpanel]')?.id).toBe(
+      list.getAttribute('aria-controls'),
+    );
+
+    list.focus();
+    list.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
+    expect(document.activeElement).toBe(kanban);
+    expect(kanban.getAttribute('aria-selected')).toBe('true');
+    expect(empty.closest('[role=tabpanel]')?.id).toBe(
+      kanban.getAttribute('aria-controls'),
+    );
+    expect(view.element.querySelectorAll('[data-bn-empty]')).toHaveLength(1);
+    expect(search.value).toBe('panel upgrade');
+  });
+
   it('only shows convert button on qualified leads', async () => {
     const fake = createFakeFetch();
     fake.respond('/api/leads', () =>

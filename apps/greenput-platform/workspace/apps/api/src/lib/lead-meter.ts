@@ -29,8 +29,8 @@ export type { Vertical };
  * lead_deliveries('booked') row atomically and then meters here; and
  * homeowner self-booking (apps/tenant-site/src/booking.ts,
  * bookQuotedJob), which writes the row in the same batch as the job.
- * The tenant site holds no Stripe key, so a self-booked row stays
- * pending until chargePendingLeadFees collects it. A staff
+ * The tenant site holds no Stripe key; the opt-in staged path marks its
+ * pending row for the API Worker to collect. A staff
  * accept click (POST /api/leads/:id/accept) and a pool accept are lead
  * state transitions, NOT bookings — they never meter. Neither does lead
  * creation, a range display, or a quote completion. The Stripe charge
@@ -151,6 +151,18 @@ export async function recordLeadMeter(
   env: Env,
   params: RecordLeadMeterParams,
 ): Promise<LeadMeterEvent> {
+  const { event, statement } = await prepareLeadMeter(env, params);
+  if (!statement) return event;
+  const result = await statement.run();
+  return { ...event, inserted: (result.meta?.changes ?? 0) > 0 };
+}
+
+// Callers booking a slot can commit the pending fee in the same D1 batch.
+// A fresh event id has no matching row if the lead already paid this shop.
+export async function prepareLeadMeter(
+  env: Env,
+  params: RecordLeadMeterParams,
+): Promise<{ event: LeadMeterEvent; statement: D1PreparedStatement | null }> {
   const rate = await quoteLeadFee(env, params.workspaceId, params.serviceType);
   if (!rate) throw new UnmappedLeadServiceError(params.serviceType);
   const { vertical } = rate;
@@ -162,35 +174,7 @@ export async function recordLeadMeter(
   const workspace = await env.DB.prepare(WORKSPACE_SLUG_SQL)
     .bind(params.workspaceId)
     .first<{ slug: string | null }>();
-  if (isDemoWorkspaceSlug(workspace?.slug)) {
-    // The public demo shop is never billed: no fee is recorded.
-    return {
-      id,
-      workspaceId: params.workspaceId,
-      leadId: params.leadId,
-      vertical,
-      priceUsd,
-      status: 'pending',
-      jobId,
-      deliveryId,
-      priority,
-      inserted: false,
-    };
-  }
-  const result = await env.DB.prepare(LEAD_METER_INSERT_SQL)
-    .bind(
-      id,
-      params.workspaceId,
-      params.leadId,
-      vertical,
-      params.serviceType,
-      priceUsd,
-      jobId,
-      deliveryId,
-      priority ? 1 : 0,
-    )
-    .run();
-  return {
+  const event: LeadMeterEvent = {
     id,
     workspaceId: params.workspaceId,
     leadId: params.leadId,
@@ -200,8 +184,24 @@ export async function recordLeadMeter(
     jobId,
     deliveryId,
     priority,
-    inserted: (result.meta?.changes ?? 0) > 0,
+    inserted: false,
   };
+  if (isDemoWorkspaceSlug(workspace?.slug)) {
+    return { event, statement: null };
+  }
+  const statement = env.DB.prepare(LEAD_METER_INSERT_SQL).bind(
+    id,
+    params.workspaceId,
+    params.leadId,
+    vertical,
+    params.serviceType,
+    priceUsd,
+    jobId,
+    deliveryId,
+    priority ? 1 : 0,
+    null,
+  );
+  return { event, statement };
 }
 
 export interface MeterSummary {

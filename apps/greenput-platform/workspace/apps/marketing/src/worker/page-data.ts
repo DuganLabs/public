@@ -11,8 +11,6 @@ const SMS_SEGMENT_USD = (TWILIO_US_SMS_SEGMENT_MICRO_USD / 1_000_000).toFixed(
 const SMS_TOPUP_USD = DEFAULT_USAGE_TOPUP_CENTS / 100;
 const SMS_THRESHOLD_USD = DEFAULT_USAGE_THRESHOLD_CENTS / 100;
 
-const SMS_PASS_THROUGH = `Outbound SMS (a booking text or a chat fallback) is paid from a prepaid balance. Greenput reserves Twilio’s published US list price ($${SMS_SEGMENT_USD} per segment), then adjusts the balance to the price Twilio reports. When the balance drops below $${SMS_THRESHOLD_USD}, the card on file is charged $${SMS_TOPUP_USD}. Both amounts are configurable in Settings → Billing. If the balance cannot cover the message and that charge is not collected, those texts are blocked and lead delivery pauses until the card is updated and the charge is collected. Sign-in and verification codes are paid by Greenput and are not charged to the workspace. Cloudflare request volume is not billed. Stripe’s processing fee is taken by Stripe from each card charge, not as a separate invoice line. The per-lead price for a booked job is charged at booking, one charge per booked job, and is not taken from this balance.`;
-
 export interface StatItem {
   label: string;
   value: string;
@@ -175,7 +173,7 @@ export const homeContext: HomeContext = {
       step: '2',
       title: 'Book',
       description:
-        'The homeowner books at that exact quote, into a real slot on the shop’s schedule. At booking, the contractor pays the per-lead price — one flat price per booked job, regardless of source.',
+        'At confirmed booking, the contractor pays the disclosed fee for that qualified lead. No charge applies just for receiving or accepting it.',
     },
     {
       step: '3',
@@ -215,7 +213,7 @@ export const homeContext: HomeContext = {
     },
     {
       name: 'Outcome-tracked lead delivery',
-      priceLabel: 'Per delivered lead',
+      priceLabel: 'Per qualified booking',
       tagline:
         'Leads priced per vertical and per service — an EV-charger install lead and a drain-cleaning lead are priced differently. Lead delivery pauses when your schedule fills up. Every delivered lead is tracked to its outcome: quoted, scheduled, completed, paid.',
       featured: true,
@@ -233,20 +231,75 @@ export const homeContext: HomeContext = {
   ],
 };
 
+/** Local captures with synthetic records. Match their real intrinsic dimensions. */
+const screens = {
+  today: [
+    1280,
+    800,
+    'Sample Business Portal Today view with the run sheet, jobs needing attention, and recent activity',
+  ],
+  jobs: [
+    1280,
+    800,
+    'Sample Business Portal job list with technicians, scheduled dates, and job statuses',
+  ],
+  leads: [
+    1280,
+    800,
+    'Sample Leads list with inquiry details, estimated values, and statuses',
+  ],
+  'scheduling-week': [
+    1280,
+    800,
+    'Sample Jobs calendar with scheduled service work and unscheduled deals',
+  ],
+  customers: [
+    1280,
+    800,
+    'Sample customer record with contact details and a history of scheduled, invoiced, and marked paid jobs',
+  ],
+  invoicing: [
+    1600,
+    1000,
+    'Sample Northline Electric invoice with two line items, a $1,288.00 total, and a print button',
+  ],
+  'customer-portal': [
+    1600,
+    1000,
+    'Sample invited Customer Portal showing a provider conversation, a scheduled job, an estimate, and an invoice',
+  ],
+  'signup-confirmation': [
+    1600,
+    1000,
+    'Sample Northline Electric signup confirmation email with a verification code and confirm button',
+  ],
+  portal: [
+    1600,
+    1000,
+    'Sample Rivertown Electric proposal with line items, tax, total, and acceptance status',
+  ],
+} as const;
+
+export function shot(id: keyof typeof screens, priority: 'high' | 'lazy') {
+  const [width, height, alt] = screens[id];
+  const loading =
+    priority === 'high' ? 'fetchpriority="high"' : 'loading="lazy"';
+  return `<img src="/screens/${id}.webp" alt="${alt}" width="${width}" height="${height}" ${loading} decoding="async">`;
+}
+
 export interface FeatureDetail {
-  id: string;
+  id: keyof typeof screens;
   tag: string;
   title: string;
   description: string;
-  reverse: boolean;
   /**
    * `<img alt>` for the product screenshot at `/screens/<id>.webp` —
-   * captured from the real app by scripts/screenshots/capture.mjs, never a
-   * mockup. Describe what the picture shows, not the feature.
+   * captured from the actual app or document renderer with synthetic data.
    */
   screenshotAlt: string;
   bullets: string[];
   badge?: string;
+  note?: string;
 }
 
 export interface Integration {
@@ -265,88 +318,74 @@ export const featuresContext: FeaturesContext = {
     {
       id: 'leads',
       tag: 'Lead Management',
-      title: 'Never Lose a Lead Again',
+      title: 'Follow each inquiry',
       description:
-        'Every lead — from your website, a referral, or a campaign — lands in one place. Track their journey from first contact to signed job.',
-      reverse: false,
-      screenshotAlt:
-        'The Leads kanban in Greenput: New, Contacted, Qualified, Unqualified and Converted columns with a card per lead showing the job they asked about',
+        'See which leads are new, contacted, qualified, or converted.',
+      screenshotAlt: screens.leads[2],
       bullets: [
-        'Automatic lead capture from website contact forms',
-        'Visual pipeline with drag-and-drop status updates',
-        'Lead source tracking for marketing ROI',
-        'Activity log from first contact to conversion',
-        'Convert leads to opportunities with one click',
+        'Record inquiries and their source',
+        'Move each lead through the pipeline',
       ],
     },
     {
-      id: 'scheduling',
+      id: 'scheduling-week',
       tag: 'Job Scheduling',
-      title: 'Scheduling That Respects Your Time',
+      title: 'See what’s on the schedule',
       description:
-        'A visual calendar built for service businesses. Assign jobs to crew, manage availability, and eliminate double-booking.',
-      reverse: true,
-      screenshotAlt:
-        'The Jobs calendar in Greenput: a week grid with six scheduled jobs placed across Monday to Friday',
+        'See each visit and who is assigned. Booking depends on the shop enabling the service and having an open slot.',
+      screenshotAlt: screens['scheduling-week'][2],
       bullets: [
-        'Drag-and-drop calendar with weekly and monthly views',
-        'Multi-technician dispatch board',
-        'Automated conflict detection and availability checks',
-        'Customer appointment confirmations via email or SMS (coming soon)',
-        'Mobile app for on-site job management (coming soon)',
+        'Review scheduled jobs on the calendar',
+        'See open work alongside planned visits',
       ],
     },
     {
       id: 'invoicing',
-      tag: 'Invoicing & Payments',
-      title: 'Get Paid Faster',
+      tag: 'Invoicing',
+      title: 'Give customers an itemized invoice',
       description:
-        'Render an invoice from a completed job and share the link. Taking a card in the customer’s browser is not shipped yet.',
-      reverse: false,
-      screenshotAlt:
-        'An invoice Greenput generated from a completed job: three line items, the total due, and the contractor’s details at the top',
+        'Create an invoice from completed work, share its link, or print it as a PDF.',
+      screenshotAlt: screens.invoicing[2],
+      note: 'An agreed booking price is locked. Changes to work or price need the homeowner’s approval first. Payment options depend on the merchant account and setup.',
       bullets: [
-        'Render an invoice when you mark the job invoiced',
-        'Accept credit cards, ACH, and digital wallets (coming soon)',
-        'On-site payment collection via mobile app (coming soon)',
-        'Invoice status on the job: open, invoiced, or paid',
-        'QuickBooks and Xero integration (coming soon)',
+        'Show the contractor, job, line items, and invoice total',
+        'Record invoice status on the job',
       ],
     },
     {
       id: 'customers',
-      tag: 'Customer Management',
-      title: 'Know Your Customers, Build Loyalty',
+      tag: 'Customer Records',
+      title: 'Keep the customer’s work together',
       description:
-        'Complete customer profiles with job history, notes, and lifetime value tracking.',
-      reverse: true,
-      screenshotAlt:
-        'A customer’s page in Greenput: contact details, lifetime value, and a job history table with an invoiced job',
+        'Find contact details and see the jobs already on file before following up.',
+      screenshotAlt: screens.customers[2],
       bullets: [
-        'Full job and payment history per customer',
-        'Notes on the customer, plus the jobs already on file',
-        'Lifetime value and job frequency metrics',
-        'Customer portal for self-service status checking (coming soon)',
-        'Service review collection (coming soon)',
+        'View job history and recorded statuses',
+        'Keep notes and preferred contact details together',
       ],
     },
     {
-      id: 'portal',
+      id: 'customer-portal',
       tag: 'Customer Portal',
-      badge: 'Coming soon',
-      title: 'Impress Customers with a Professional Portal',
+      badge: 'Invite only',
+      title: 'Give invited customers a clear record',
       description:
-        'Give every customer a dedicated portal where they can view job status, approve estimates, and make payments — without calling you.',
-      reverse: false,
-      screenshotAlt:
-        'The proposal page a customer opens from the link their contractor sends: line items, tax, total and the acceptance status',
+        'See the visits, estimates and invoices your contractor shared with you.',
+      screenshotAlt: screens['customer-portal'][2],
+      note: 'Sharing your information with another shop requires a separate grant. See how to <a href="/privacy">review, revoke or export information</a>.',
       bullets: [
-        'Real-time job status tracking (coming soon)',
-        'Online estimate approval and rejection (coming soon)',
-        'Secure payment processing (coming soon)',
-        'Invoice history and receipts (coming soon)',
-        'Direct messaging to your office (coming soon)',
+        'See work and documents shared by the shop',
+        'Review the conversation with your provider',
       ],
+    },
+    {
+      id: 'signup-confirmation',
+      tag: 'Website Signup Email',
+      title: 'Show customers where their signup came from',
+      description:
+        'This sample email shows how a GreenPut site can present a signup confirmation with the shop’s name.',
+      screenshotAlt: screens['signup-confirmation'][2],
+      bullets: ['Show the verification code and confirmation link'],
     },
   ],
   // Only vendors the code actually calls. Stripe, Twilio Verify, and Twilio
@@ -370,7 +409,7 @@ export const featuresContext: FeaturesContext = {
 
 export interface PricingPlan {
   name: string;
-  /** Short label like "At cost" or "Per delivered lead". No subscription tiers. */
+  /** Short label like "At cost" or "Per qualified booking". No subscription tiers. */
   priceLabel: string;
   tagline: string;
   featured: boolean;
@@ -404,100 +443,69 @@ export interface PricingContext {
 
 export const pricingContext: PricingContext = {
   description:
-    'No subscription tiers. Outbound SMS from a prepaid balance, plus a per-lead rate, by vertical and service, for leads delivered into open schedule slots.',
+    'No subscription tiers. A disclosed fee for qualified leads at confirmed booking, plus eligible messaging passed through at cost.',
   plans: [
     {
-      name: 'Prepaid SMS',
-      priceLabel: 'At cost',
+      name: 'Eligible messaging',
+      priceLabel: 'Provider cost, no markup',
       tagline:
-        'Outbound SMS is paid from a prepaid balance that tops up from the card on file. No bundled "infrastructure fee".',
+        'For eligible Greenput-managed messaging, a prepaid balance covers the actual provider cost. Your Greenput booking fee is separate.',
       featured: false,
       cta: 'Talk to us',
       ctaHref: '/contact',
       features: [
-        `Twilio SMS — $${SMS_SEGMENT_USD} per segment, then adjusted to Twilio’s price`,
-        `$${SMS_TOPUP_USD} top-up when the balance falls below $${SMS_THRESHOLD_USD}`,
+        'Provider-reported cost reconciled against the amount reserved at send time',
+        'No bundled infrastructure fee; eligible usage depends on sender approval and setup',
         'Sign-in codes are not charged to the workspace',
-        'Cloudflare request volume is not billed',
-        'Stripe’s processing fee is taken from each card charge',
       ],
     },
     {
-      name: 'Outcome-tracked lead delivery',
-      priceLabel: 'Per delivered lead',
+      name: 'Qualified bookings',
+      priceLabel: 'Charged at confirmed booking',
       tagline:
-        'Leads priced per vertical and per service — an EV-charger install lead and a drain-cleaning lead are priced differently. Lead delivery pauses when your schedule is full, to protect your margins. Every delivered lead is tracked to its outcome: quoted, scheduled, completed, paid.',
+        'Pay when a qualified lead becomes a confirmed booking with your shop, not when a lead arrives or is accepted. Review your rate for each eligible service before enabling paid booking.',
       featured: true,
       cta: 'Talk to us',
       ctaHref: '/contact',
       features: [
-        'Priced per vertical and per service',
-        'Lead delivery auto-pauses when schedule is full',
-        'One contractor per lead, unless the customer grants a reroute',
-        'Every delivered lead’s outcome is recorded: quoted, scheduled, completed, paid. Those records do not recalibrate prices yet',
-        'No subscription tier, no monthly minimum',
-        'No commitment — pause delivery any time',
+        'One fee per lead and receiving shop; same-shop rescheduling does not create another fee',
+        'Lead delivery pauses when your schedule is full where schedule-aware booking is enabled',
+        'Separate from what the homeowner pays the contractor',
+        'No subscription tier or monthly minimum in the beta model',
       ],
     },
   ],
-  verticalRates: [
-    {
-      category: 'Higher value',
-      verticals: [
-        'HVAC (Install/Repair)',
-        'Electrical',
-        'Roofing',
-        'Solar/EV Charger',
-      ],
-    },
-    {
-      category: 'Mid value',
-      verticals: ['Plumbing', 'Painting'],
-    },
-    {
-      category: 'Lower value',
-      verticals: ['Landscaping', 'Pest Control', 'Drain Cleaning', 'Handyman'],
-    },
-  ],
+  verticalRates: [],
   faqs: [
     {
-      question: 'Why no subscription tiers?',
+      question: 'When is the contractor charged for a lead?',
       answer:
-        'Subscription pricing punishes seasonal contractors and rewards us for software you don’t use. We charge for outbound SMS you send, from a prepaid balance, and for the leads we actually deliver. Slow week, small bill.',
+        'At confirmed booking, the contractor pays the disclosed fee for that qualified lead. No charge applies just for receiving or accepting it. The rate varies by service and shop agreement, and is disclosed before paid booking is enabled. This page does not list lead or installation rates.',
     },
     {
-      question: 'How is the rate per delivered lead set?',
+      question: 'What happens if a booking is canceled?',
       answer:
-        'Per vertical and per service. The rate for a solar install lead is different from a drain-cleaning lead because the job value is different. Each rate is computed by a pricing engine modeled per service, per vertical, so the same job details always produce the same rate. We share the rate sheet during onboarding — no surprise pricing.',
+        'A normal cancellation, no-show or withdrawal after booking does not reverse the contractor’s lead fee. A booking that never committed was not charged. Proven fraud and platform error are reviewed separately. Homeowners do not pay a booking deposit.',
     },
     {
-      question: 'What does "pass-through infrastructure" actually mean?',
-      answer: SMS_PASS_THROUGH,
+      question: 'What does at-cost messaging mean?',
+      answer:
+        'For approved Greenput-managed messaging, Greenput passes through the actual eligible provider charge, without markup, separately from its own fees. Rates vary by message and provider terms. A prepaid balance can reserve usage and reconcile it to the provider’s final charge.',
     },
     {
-      question: 'Is my data secure?',
+      question: 'Can I keep an account I already pay for?',
       answer:
-        'Yes. All data is encrypted in transit and at rest. We run on Cloudflare’s SOC 2-compliant infrastructure. You own your data and can export it at any time.',
+        'Where a compatible direct connection is supported and provider terms allow it, the planned option is to keep the account and pay its provider yourself. You keep control of that account and billing, but manage its terms and separate invoice. Greenput-managed billing keeps eligible charges together and can use pooled volume terms where available. Neither model promises savings, a partnership or general availability.',
     },
     {
-      question: 'Do I need to install anything?',
+      question: 'Who pays for the work and for Greenput?',
       answer:
-        'No. Greenput is fully web-based and works on any device with a modern browser. The contractor portal is mobile-optimized for on-site use.',
+        'The homeowner pays the contractor the agreed job price. The contractor pays Greenput the disclosed booking fee and any eligible managed usage separately. Direct-billed accounts and merchant processing fees stay on the provider’s own terms.',
     },
     {
       question: 'How do I get started?',
       answer:
-        'Sign up at app.greenput.com. Onboarding walks through your trade vertical, your service area, and your schedule. Once you’re in, we share the rate sheet for your vertical (priced per delivered lead) before any leads are delivered. Prefer to talk it through first? Contact us.',
-    },
-    {
-      question: 'What counts as a delivered lead?',
-      answer:
-        'A real contact routed into one of your open schedule slots, logged with its source and timestamp. From there the lead lives in your pipeline, and its outcome is recorded in the same system: unqualified, quoted, scheduled, completed, paid. You see what every lead became, and so do we.',
-    },
-    {
-      question: 'What if a lead turns out to be low quality?',
-      answer:
-        'The record settles it. Delivery and outcome are written down in the same system both sides can see — unqualified, quoted, scheduled, completed, paid — not a claim either side has to argue about. If a lead went nowhere, both sides can see where it stopped. Greenput does not run an answering service.',
+        'Start at app.greenput.com or contact us to discuss your services, territory and schedule. Creating an account does not turn on paid lead delivery, payment collection or messaging; review availability, rates and required approvals first.',
     },
   ],
 };
@@ -790,7 +798,7 @@ export const aiContext: AiContext = {
     {
       name: 'start_quote',
       summary:
-        'Defined to open a quote session on the shop’s pricing engine. It returns no price until the questions are answered. The only implementation is mock data and does not reach the seeded pricing engines; its extra inputs are an untyped record.',
+        'Defined to open a quote session on the shop’s pricing engine. It returns no price until the questions are answered. The only implementation is demo data and cannot quote an actual job.',
       access: 'Read-only',
     },
     {
@@ -804,7 +812,7 @@ export const aiContext: AiContext = {
 
 // ─── Investors (/investors) ────────────────────────────────────────────────
 // Copy is drawn from the approved fundraise one-pager and llms.txt — the
-// same settled facts, stated the same way: one price per delivered lead,
+// same settled facts, stated the same way: a disclosed fee at confirmed qualifying booking,
 // no referral fees paid to anyone, and the plainly-stated stage. People
 // appear by role only; no names on this page.
 
@@ -823,9 +831,9 @@ export interface InvestorsContext {
 export const investorsContext: InvestorsContext = {
   modelPoints: [
     {
-      title: 'One price, billed at booking',
+      title: 'Qualified leads, billed at confirmed booking',
       description:
-        'One flat price per booked job, regardless of source. At booking, the contractor pays the per-lead price — for all booked jobs. Enrolling availability and per-service pricing is the shop’s standing acceptance of auto-booked jobs, and the fee bills that agreement.',
+        'At confirmed booking, the contractor pays the disclosed fee for that qualified lead. No charge applies just for receiving or accepting it. The rate varies by service and shop agreement.',
     },
     {
       title: 'Three sources, one schedule',
@@ -840,7 +848,7 @@ export const investorsContext: InvestorsContext = {
     {
       title: 'Tracked to outcome, infrastructure at cost',
       description:
-        'Every delivered lead is tracked to its outcome: quoted → scheduled → completed → paid. Outbound SMS is paid from a prepaid balance that tops up from the card. No subscription tiers, no monthly minimum.',
+        'The pilot is designed to track the outcome: quoted → scheduled → completed → paid. For eligible Greenput-managed messaging, the prepaid balance covers actual provider cost. No subscription tiers, no monthly minimum.',
     },
   ],
   compoundPoints: [
@@ -852,7 +860,7 @@ export const investorsContext: InvestorsContext = {
     {
       title: 'Outcomes are recorded',
       description:
-        'Each delivered lead can be followed to quoted, scheduled, completed, or paid. That is the record a quote-to-paid dataset would be built from. Nothing in the product recalibrates a price from it yet.',
+        'The pilot is designed to connect quotes, bookings and work to independently verified customer payments. The feedback loop does not automatically set new prices.',
     },
     {
       title: 'Each vertical costs less than the last',

@@ -12,6 +12,47 @@ const root = workflow('ci');
 const gp = workflow('greenput');
 const release = workflow('promote');
 
+test('HiPower receipt activation is an explicit manual production Leads option only', () => {
+  const option = release.on.workflow_dispatch.inputs.enable_hipower_receipts;
+  assert.equal(option.type, 'boolean');
+  assert.equal(option.default, false);
+  const { promote, ...automatic } = release.jobs;
+  assert.match(promote.if, /\(!inputs.enable_hipower_receipts \|\| inputs.target == 'dl-leads'\)/);
+  const step = promote.steps.find(step => step.run === 'node tools/deploy/promote.mjs');
+  assert.equal(step.env.ENABLE_HIPOWER_RECEIPTS, "${{ inputs.enable_hipower_receipts && 'true' || 'false' }}");
+  assert.doesNotMatch(JSON.stringify(automatic), /hipower_receipts/i);
+  const config = readFileSync(new URL('../../../services/leads/wrangler.toml', import.meta.url), 'utf8');
+  assert.doesNotMatch(config, /^\s*HIPOWER_RECEIPTS_ENABLED\s*=/m);
+  const deploy = readFileSync(new URL('../deploy.sh', import.meta.url), 'utf8');
+  assert.equal(deploy.match(/--keep-vars/g)?.length, 1);
+  assert.ok(deploy.includes([
+    '  if [[ "$app" == "leads" && "$stage" == "production" && "$config" == "services/leads/wrangler.toml" && -z "$env_name" ]]; then',
+    '    args+=(--keep-vars)',
+    '  fi',
+  ].join('\n')));
+  assert.doesNotMatch(deploy, /HIPOWER_RECEIPTS_ENABLED/);
+});
+
+test('verified main queue admits eligible production directly without deploying staging', () => {
+  const { ready, promote, 'auto-stage': stage, 'auto-promote': production } = release.jobs;
+  assert.deepEqual(release.permissions, { contents: 'read', actions: 'read' });
+  assert.equal(ready.environment, undefined);
+  assert.doesNotMatch(JSON.stringify(ready), /secrets\.|CLOUDFLARE/);
+  assert.equal(ready.steps[0].with.ref, '${{ github.sha }}');
+  assert.equal(stage, undefined);
+  assert.equal(production.needs, 'ready');
+  assert.match(production.if, /needs.ready.outputs.production == 'true'/);
+  assert.doesNotMatch(JSON.stringify([ready, production]), /staging|auto-stage/);
+  assert.match(production.if, /needs.ready.result == 'success' && !cancelled\(\)/);
+  assert.equal(production.steps.find(step => step.run === 'node tools/deploy/auto-release.mjs production').env.RELEASE_FINGERPRINT, '${{ needs.ready.outputs.fingerprint }}');
+  for (const job of [ready, promote, production]) {
+    const upload = job.steps.at(-1);
+    assert.equal(upload.if, 'always()');
+    assert.equal(upload.with.path, '${{ runner.temp }}/release.json');
+    assert.match(upload.with.name, /github.job.*github.run_id.*github.run_attempt/);
+  }
+});
+
 test('a pending main build cannot be displaced by a completion event or by the next push', () => {
   // Regression: CI #718 queued while #721 ran. A completion event, even a
   // skipped one, used to occupy the same workflow-level pending slot.
@@ -30,24 +71,54 @@ test('a pending main build cannot be displaced by a completion event or by the n
   }
 });
 
+test('the required jobs retry only the pinned affected-SHA lookup and fail on a second error', () => {
+  for (const job of [root.jobs.verify, root.jobs.e2e]) {
+    const steps = job.steps;
+    const lookups = steps.filter(step => step.uses?.startsWith('nrwl/nx-set-shas@'));
+    assert.equal(lookups.length, 2);
+    const [first, retry] = lookups;
+    assert.equal(first.id, 'nx_shas');
+    assert.equal(first['continue-on-error'], true);
+    assert.equal(retry.if, "steps.nx_shas.outcome == 'failure'");
+    assert.equal(retry['continue-on-error'], undefined);
+    assert.equal(retry.uses, first.uses);
+    assert.equal(steps.indexOf(retry), steps.indexOf(first) + 1);
+    assert.ok(steps.slice(steps.indexOf(retry) + 1).some(step => step.run?.includes('nx affected')));
+  }
+});
+
 test('manual and automatic releases share the same target locks across workflows', () => {
   const lock = (job, group, environment) => {
     assert.equal(job.environment, environment);
     assert.deepEqual(job.concurrency, { group, queue: 'max' });
   };
   lock(root.jobs['deploy-staging'], 'deploy-staging-${{ matrix.app }}', 'staging');
-  lock(release.jobs['auto-stage'], 'deploy-staging-tenant-site-worker', 'staging');
+  assert.match(root.jobs['deploy-staging'].if, /github.event_name == 'workflow_dispatch'/);
   lock(root.jobs['deploy-production'],
     "deploy-production-${{ matrix.app == 't4bs-game' && 'tenant-site-worker' || matrix.app }}", 'production');
   lock(release.jobs.promote,
-    "deploy-production-${{ (inputs.target == 't4bs' || inputs.target == 'gp-tenant-site') && 'tenant-site-worker' || 'greenput' }}", 'production');
+    "${{ inputs.target == 'dl-leads' && 'deploy-production-leads' || inputs.target == 'gp-tenant-site-staging' && 'deploy-staging-tenant-site-worker' || ((inputs.target == 't4bs' || inputs.target == 'gp-tenant-site') && 'deploy-production-tenant-site-worker' || 'deploy-production-greenput') }}",
+    "${{ inputs.target == 'gp-tenant-site-staging' && 'staging' || 'production' }}");
   lock(release.jobs['auto-promote'],
     "deploy-production-${{ github.event.workflow_run.name == 'CI' && 'tenant-site-worker' || 'greenput' }}", 'production');
-  assert.deepEqual(release.on.workflow_dispatch.inputs.target.options.sort(), ['gp-tenant-site', 'greenput-api', 'greenput-app', 't4bs']);
+  assert.deepEqual(release.on.workflow_dispatch.inputs.target.options.sort(),
+    ['dl-leads', 'gp-tenant-site', 'gp-tenant-site-staging', 'greenput-api', 'greenput-app', 'greenput-marketing', 'greenput-tenant', 't4bs']);
+  assert.match(release.jobs.promote.if, /inputs.target != 'dl-leads' \|\| \(github.run_attempt == 1 && inputs.source == github.sha\)/);
+  assert.doesNotMatch(JSON.stringify(release.jobs['auto-promote']), /dl-leads/);
+  assert.match(release.jobs.promote.if, /github.event_name == 'workflow_dispatch'/);
+  assert.match(release.jobs.promote.if, /github.ref == 'refs\/heads\/main'/);
+  assert.match(release.jobs.promote.if, /github.actor_id == '23459839'/);
+  assert.match(release.jobs.promote.if, /inputs.target != 'gp-tenant-site-staging' \|\| \(github.run_attempt == 1 && inputs.source == github.sha\)/);
+  assert.match(release.jobs.promote.steps[0].with['fetch-depth'], /\(inputs.target == 'greenput-marketing' \|\| inputs.target == 'greenput-tenant'\) && '0'/);
+  assert.match(release.jobs.promote.if, /inputs.target != 'greenput-tenant' \|\| github.run_attempt == 1/);
+  assert.doesNotMatch(JSON.stringify(release.jobs['auto-promote']), /greenput-tenant/);
+  const archive = release.jobs.promote.steps.find(step => step.id === 'archive');
+  assert.match(archive.run, /release_archive.py/);
+  assert.deepEqual(Object.keys(archive.env), ['GH_TOKEN']);
   assert.deepEqual(gp.jobs['deploy-pages'].needs, ['deploy-worker']);
-  for (const job of [release.jobs['auto-stage'], release.jobs['auto-promote']]) {
-    assert.match(job.if, /workflow_run\.conclusion == 'success'/);
-    assert.match(job.if, /workflow_run\.head_sha == github\.sha/);
-    assert.match(job.if, /workflow_run\.run_attempt == 1/);
-  }
+  const job = release.jobs['auto-promote'];
+  assert.match(job.if, /workflow_run\.conclusion == 'success'/);
+  assert.match(job.if, /workflow_run\.head_sha == github\.sha/);
+  assert.match(job.if, /workflow_run\.run_attempt == 1/);
+  assert.match(job.if, /workflow_run\.actor\.id == 23459839/);
 });

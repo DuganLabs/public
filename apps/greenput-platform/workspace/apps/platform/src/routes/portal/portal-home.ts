@@ -18,6 +18,8 @@ import {
 } from './customer-passkey.js';
 import {
   CommsSyncEngine,
+  generateUuidV7,
+  type OutboxItem,
   type CommsEngineStatus,
   type CommsEvent,
   type PeerMessage,
@@ -26,6 +28,7 @@ import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
 import { formatCurrency, formatRelativeTime } from '../../lib/format.js';
+import { bindPendingButton } from '../shared/pending.js';
 import type { RouteView } from '../types.js';
 
 interface PortalIdentity {
@@ -47,6 +50,7 @@ interface PortalRoom {
 interface PortalSummaryRow {
   readonly id: string;
   readonly title?: string;
+  readonly workspaceId?: string;
   readonly status?: string;
   readonly total?: number;
   readonly job_number?: string;
@@ -72,7 +76,8 @@ interface DisplayMessage {
   readonly senderName: string;
   readonly content: string;
   readonly createdAt: string;
-  readonly viaP2p?: boolean;
+  readonly pending?:
+    'Queuing…' | 'Queued' | 'Waiting to retry' | 'Couldn’t send' | 'Syncing…';
 }
 
 export function portalChatSocketUrl(
@@ -178,7 +183,7 @@ const PORTAL_HOME_SHEET = defineSheet(`
   font-size: var(--gp-text-xs);
   color: var(--gp-text-muted);
 }
-[data-gp-portal-pill][data-gp-p2p] {
+[data-gp-portal-pill][data-gp-connected] {
   background: var(--gp-surface-sunk);
   border: 1px solid var(--gp-success);
   color: var(--gp-primary-text);
@@ -313,6 +318,8 @@ export function renderPortalHomeRoute(
   const roomsState = signal<'loading' | 'ready' | 'unavailable'>('loading');
   const activeRoom = signal<PortalRoom | null>(null);
   const messages = signal<DisplayMessage[]>([]);
+  const outbox = signal<readonly OutboxItem[]>([]);
+  const queuing = signal<DisplayMessage | null>(null);
   const jobs = signal<PortalList<PortalSummaryRow>>('loading');
   const estimates = signal<PortalList<PortalSummaryRow>>('loading');
   const invoices = signal<PortalList<PortalSummaryRow>>('loading');
@@ -326,6 +333,7 @@ export function renderPortalHomeRoute(
   const headerNotice = signal<string | null>(null);
   const cleanups: Cleanup[] = [];
   let engine: CommsSyncEngine | null = null;
+  let disposed = false;
 
   const brandMark = el('span', { 'aria-hidden': 'true' });
   brandMark.innerHTML = platformMark(26);
@@ -402,7 +410,7 @@ export function renderPortalHomeRoute(
   // ── Center: Live WebRTC / Offline-First Chat ───────────────────
   const chatHeading = el(
     'h1',
-    { 'data-testid': 'portal-chat-heading' },
+    { tabindex: '-1', 'data-testid': 'portal-chat-heading' },
     'Messages',
   );
   const transportPill = el(
@@ -411,6 +419,7 @@ export function renderPortalHomeRoute(
       'data-gp-portal-pill': '',
       'data-bn-entry-state': '',
       'data-testid': 'portal-transport-status',
+      role: 'status',
     },
     'Select a provider',
   );
@@ -421,7 +430,7 @@ export function renderPortalHomeRoute(
   const input = el('input', {
     type: 'text',
     'data-bn-input': '',
-    placeholder: 'Message your service provider…',
+    placeholder: 'Write a message…',
     'aria-label': 'Message',
     'data-testid': 'portal-chat-input',
   }) as HTMLInputElement;
@@ -435,6 +444,18 @@ export function renderPortalHomeRoute(
     },
     'Send',
   ) as HTMLButtonElement;
+  const setSending = bindPendingButton(sendBtn, 'Queuing…');
+  // A provider switch must never move a draft or a late error into another room.
+  const drafts = new Map<
+    string,
+    {
+      text: string;
+      sending: boolean;
+      error: string | null;
+      queuing?: DisplayMessage;
+    }
+  >();
+  const sendError = signal<string | null>(null);
   const composer = el(
     'form',
     { 'data-gp-portal-composer': '' },
@@ -515,6 +536,19 @@ export function renderPortalHomeRoute(
     ),
   );
 
+  function selectRoom(room: PortalRoom): void {
+    const me = identity.peek();
+    if (!me || !root.isConnected || !rooms.peek().includes(room)) return;
+    if (activeRoom.peek()?.id === room.id) return;
+    activeRoom.set(room);
+    startComms(room, me);
+  }
+
+  function messageProvider(room: PortalRoom): void {
+    selectRoom(room);
+    chatHeading.focus();
+  }
+
   function senderIdentifier(me: PortalIdentity | null): string {
     if (!me) return '';
     return me.isGlobal ? `consumer:${me.id}` : `customer:${me.id}`;
@@ -546,28 +580,24 @@ export function renderPortalHomeRoute(
       }
     }).dispose,
     effect(() => {
-      const st = status();
       const room = activeRoom();
       if (!room) {
-        transportPill.removeAttribute('data-gp-p2p');
+        transportPill.removeAttribute('data-gp-connected');
         transportPill.textContent = 'No provider selected';
         return;
       }
-      const parts: string[] = [];
-      if (st.p2pPeers > 0) {
-        parts.push(
-          `WebRTC P2P (${st.p2pPeers} ${st.p2pPeers === 1 ? 'peer' : 'peers'})`,
-        );
-        transportPill.setAttribute('data-gp-p2p', '');
-      } else {
-        transportPill.removeAttribute('data-gp-p2p');
-        parts.push(st.wsConnected ? 'WebSocket' : 'Offline');
-      }
-      parts.push(st.isLeader ? 'Leader' : 'Follower');
+      const st = status();
+      const connected = st.wsConnected;
+      transportPill.toggleAttribute('data-gp-connected', connected);
+      const parts = [connected ? 'Live updates' : 'Live updates unavailable'];
       if (st.outboxCount > 0) {
-        parts.push(`${st.outboxCount} queued`);
+        const label = st.outboxCount === 1 ? 'message' : 'messages';
+        parts.push(`${st.outboxCount} ${label} queued`);
       }
-      transportPill.textContent = parts.join(' · ');
+      const message = parts.join(' · ');
+      if (transportPill.textContent !== message) {
+        transportPill.textContent = message;
+      }
     }).dispose,
     effect(() => {
       const list = rooms();
@@ -597,15 +627,8 @@ export function renderPortalHomeRoute(
             'data-testid': `portal-room-${room.id}`,
           },
           el('strong', {}, room.providerName ?? room.name),
-          el('small', {}, `Room ${room.id.slice(0, 8)}`),
         );
-        btn.addEventListener('click', () => {
-          const me = identity();
-          if (!me || activeRoom()?.id === room.id) return;
-          messages.set([]);
-          activeRoom.set(room);
-          startComms(room, me);
-        });
+        btn.addEventListener('click', () => selectRoom(room));
         roomsList.append(el('li', {}, btn));
       }
     }).dispose,
@@ -622,7 +645,7 @@ export function renderPortalHomeRoute(
       });
     }).dispose,
     effect(() => {
-      const msg = errorMsg();
+      const msg = [sendError(), errorMsg()].filter(Boolean).join(' ');
       if (msg) {
         errorBanner.textContent = msg;
         errorBanner.removeAttribute('hidden');
@@ -632,8 +655,36 @@ export function renderPortalHomeRoute(
       }
     }).dispose,
     effect(() => {
-      const list = messages();
       const me = identity();
+      const byId = new Map<string, DisplayMessage>();
+      const newMessage = queuing();
+      if (newMessage) byId.set(newMessage.id, newMessage);
+      for (const item of outbox()) {
+        byId.set(item.clientId, {
+          id: item.clientId,
+          clientId: item.clientId,
+          senderId: senderIdentifier(me),
+          senderName: me
+            ? `${me.firstName} ${me.lastName}`.trim() || me.email
+            : '',
+          content: item.payload,
+          createdAt: item.createdAt,
+          pending: item.failed
+            ? 'Couldn’t send'
+            : item.attempts
+              ? 'Waiting to retry'
+              : 'Queued',
+        });
+      }
+      for (const message of messages()) {
+        const key = message.clientId ?? message.id;
+        if (!message.pending || !byId.has(key)) byId.set(key, message);
+      }
+      const list = [...byId.values()].sort((a, b) =>
+        typeof a.seq === 'number' && typeof b.seq === 'number'
+          ? a.seq - b.seq
+          : a.createdAt.localeCompare(b.createdAt),
+      );
       const selfIds = me
         ? new Set([`consumer:${me.id}`, `customer:${me.id}`])
         : new Set<string>();
@@ -644,7 +695,7 @@ export function renderPortalHomeRoute(
             'p',
             { 'data-bn-secondary': '' },
             activeRoom()
-              ? 'No messages yet. Say hello to start a live WebRTC conversation.'
+              ? 'No messages yet. Say hello to your provider.'
               : 'Choose a provider to start a conversation.',
           ),
         );
@@ -652,13 +703,6 @@ export function renderPortalHomeRoute(
       }
       for (const m of list) {
         const own = selfIds.has(m.senderId);
-        const meta = [
-          formatRelativeTime(m.createdAt),
-          m.viaP2p ? 'P2P' : null,
-          typeof m.seq === 'number' ? `#${m.seq}` : null,
-        ]
-          .filter(Boolean)
-          .join(' · ');
         messagesBox.append(
           el(
             'article',
@@ -669,7 +713,16 @@ export function renderPortalHomeRoute(
             },
             own ? null : el('strong', {}, m.senderName),
             el('span', {}, m.content),
-            el('small', {}, meta),
+            el(
+              'small',
+              {},
+              [
+                formatRelativeTime(m.createdAt),
+                m.pending ?? (own && typeof m.seq === 'number' ? 'Sent' : null),
+              ]
+                .filter(Boolean)
+                .join(' · '),
+            ),
           ),
         );
       }
@@ -678,7 +731,14 @@ export function renderPortalHomeRoute(
       });
     }).dispose,
     effect(() => {
-      renderSummaryList(jobsList, jobs(), 'jobs', 'No scheduled jobs yet.');
+      renderSummaryList(
+        jobsList,
+        jobs(),
+        'jobs',
+        'No scheduled jobs yet.',
+        rooms(),
+        messageProvider,
+      );
     }).dispose,
     effect(() => {
       renderSummaryList(
@@ -686,6 +746,8 @@ export function renderPortalHomeRoute(
         estimates(),
         'estimates',
         'No estimates yet.',
+        rooms(),
+        messageProvider,
       );
     }).dispose,
     effect(() => {
@@ -694,52 +756,35 @@ export function renderPortalHomeRoute(
         invoices(),
         'invoices',
         'No invoices yet.',
+        rooms(),
+        messageProvider,
       );
     }).dispose,
   );
 
   function mergeCommsEvents(events: readonly CommsEvent[]): void {
-    const existing = messages.peek();
-    const p2pClients = new Set(
-      existing.filter((m) => m.viaP2p && m.clientId).map((m) => m.clientId!),
+    const byId = new Map(
+      messages
+        .peek()
+        .map((message) => [message.clientId ?? message.id, message]),
     );
-    const synced: DisplayMessage[] = events.map((ev) => ({
-      id: ev.id,
-      clientId: ev.clientId,
-      seq: ev.seq,
-      senderId: ev.senderId,
-      senderName: ev.senderName,
-      content: ev.payload,
-      createdAt: ev.createdAt,
-      viaP2p: p2pClients.has(ev.clientId),
-    }));
-    const syncedClients = new Set(events.map((ev) => ev.clientId));
-    const pending = existing.filter(
-      (m) =>
-        (m.clientId && !syncedClients.has(m.clientId)) ||
-        (!m.clientId &&
-          !events.some(
-            (ev) => ev.senderId === m.senderId && ev.payload === m.content,
-          )),
-    );
-    const merged = [...synced, ...pending].sort((a, b) => {
-      if (typeof a.seq === 'number' && typeof b.seq === 'number') {
-        return a.seq - b.seq;
-      }
-      return a.createdAt.localeCompare(b.createdAt);
-    });
-    messages.set(merged);
+    for (const event of events) {
+      byId.set(event.clientId, {
+        id: event.id,
+        clientId: event.clientId,
+        seq: event.seq,
+        senderId: event.senderId,
+        senderName: event.senderName,
+        content: event.payload,
+        createdAt: event.createdAt,
+      });
+    }
+    messages.set([...byId.values()]);
   }
 
   function handlePeerMessage(msg: PeerMessage): void {
     const current = messages.peek();
-    const idx = current.findIndex((m) => m.clientId === msg.clientId);
-    if (idx >= 0) {
-      messages.set(
-        current.map((m, i) => (i === idx ? { ...m, viaP2p: true } : m)),
-      );
-      return;
-    }
+    if (current.some((item) => item.clientId === msg.clientId)) return;
     messages.set([
       ...current,
       {
@@ -749,25 +794,55 @@ export function renderPortalHomeRoute(
         senderName: msg.senderName,
         content: msg.payload,
         createdAt: msg.createdAt,
-        viaP2p: true,
+        pending: 'Syncing…',
       },
     ]);
   }
 
   function startComms(room: PortalRoom, me: PortalIdentity): void {
     engine?.dispose();
-    engine = new CommsSyncEngine({
+    messages.set([]);
+    outbox.set([]);
+    const draft = drafts.get(room.id) ?? {
+      text: '',
+      sending: false,
+      error: null,
+    };
+    drafts.set(room.id, draft);
+    input.value = draft.text;
+    setSending(draft.sending);
+    queuing.set(draft.queuing ?? null);
+    sendError.set(draft.error);
+    const connection = new CommsSyncEngine({
       apiBaseUrl: apiBase,
       commsApiPrefix: '/api/portal/comms',
       roomId: room.id,
       userId: senderIdentifier(me),
       userName: `${me.firstName} ${me.lastName}`.trim() || me.email,
-      wsUrl: portalChatSocketUrl(room.id),
-      onEvents: (events) => mergeCommsEvents(events),
-      onPeerMessage: (msg) => handlePeerMessage(msg),
-      onStatusChange: (st) => status.set(st),
+      wsUrl:
+        typeof WebSocket === 'undefined'
+          ? undefined
+          : portalChatSocketUrl(room.id),
+      onOutboxChange: (pending) => {
+        if (engine === connection) outbox.set(pending);
+      },
+      onEvents: (events) => {
+        if (engine === connection) mergeCommsEvents(events);
+      },
+      onPeerMessage: (msg) => {
+        if (engine === connection) handlePeerMessage(msg);
+      },
+      onStatusChange: (st) => {
+        if (engine === connection) status.set(st);
+      },
     });
-    void engine.start();
+    engine = connection;
+    status.set(engine.getStatus());
+    void connection.start().catch(() => {
+      if (engine !== connection) return;
+      draft.error = 'Couldn’t open local messages. Reload to try again.';
+      sendError.set(draft.error);
+    });
   }
 
   async function getPortalList<T>(path: string): Promise<T[] | 'unavailable'> {
@@ -790,6 +865,7 @@ export function renderPortalHomeRoute(
       getPortalList<PortalSummaryRow>('estimates'),
       getPortalList<PortalSummaryRow>('invoices'),
     ]);
+    if (disposed) return;
     jobs.set(jobList);
     estimates.set(estimateList);
     invoices.set(invoiceList);
@@ -815,6 +891,7 @@ export function renderPortalHomeRoute(
       const meRes = await fetch(`${apiBase}/api/portal/me`, {
         credentials: 'include',
       });
+      if (disposed) return;
       if (meRes.status === 401) {
         await deps.router.navigate('/portal/login', { replace: true });
         return;
@@ -830,6 +907,7 @@ export function renderPortalHomeRoute(
         };
       };
 
+      if (disposed) return;
       const me: PortalIdentity = meBody.data.consumer
         ? { ...meBody.data.consumer, isGlobal: true }
         : { ...meBody.data.customer!, isGlobal: false };
@@ -864,24 +942,61 @@ export function renderPortalHomeRoute(
     }
   }
 
+  async function sendText(): Promise<void> {
+    const room = activeRoom.peek();
+    const draft = room && drafts.get(room.id);
+    const value = input.value;
+    const text = value.trim();
+    const me = identity.peek();
+    const connection = engine;
+    if (!text || !me || !connection || !room || !draft || draft.sending) return;
+    const clientId = generateUuidV7();
+    draft.sending = true;
+    setSending(true);
+    draft.error = null;
+    sendError.set(null);
+    draft.queuing = {
+      id: clientId,
+      clientId,
+      senderId: senderIdentifier(me),
+      senderName: `${me.firstName} ${me.lastName}`.trim(),
+      content: text,
+      createdAt: new Date().toISOString(),
+      pending: 'Queuing…',
+    };
+    queuing.set(draft.queuing);
+    input.value = '';
+    draft.text = '';
+    try {
+      await connection.enqueueMessage(text, clientId);
+    } catch {
+      if (!engine) return;
+      draft.error = draft.text
+        ? `Couldn’t confirm that “${text}” was queued. Check the conversation before retrying.`
+        : 'Couldn’t confirm that your message was queued. Check the conversation before retrying.';
+      if (!draft.text) draft.text = value;
+      if (activeRoom.peek()?.id !== room.id) return;
+      input.value = draft.text;
+      sendError.set(draft.error);
+    } finally {
+      draft.sending = false;
+      delete draft.queuing;
+      if (engine && activeRoom.peek()?.id === room.id) {
+        queuing.set(null);
+        setSending(false);
+      }
+    }
+  }
+
   cleanups.push(
+    on(input, 'input', () => {
+      const room = activeRoom.peek();
+      const draft = room && drafts.get(room.id);
+      if (draft) draft.text = input.value;
+    }),
     on(composer, 'submit', (event) => {
       event.preventDefault();
-      const text = input.value.trim();
-      const me = identity();
-      if (!text || !me || !engine) return;
-      messages.set([
-        ...messages.peek(),
-        {
-          id: crypto.randomUUID(),
-          senderId: senderIdentifier(me),
-          senderName: `${me.firstName} ${me.lastName}`.trim(),
-          content: text,
-          createdAt: new Date().toISOString(),
-        },
-      ]);
-      input.value = '';
-      void engine.enqueueMessage(text);
+      void sendText();
     }),
     on(enrollPasskeyBtn, 'click', () => {
       void enrollPasskey();
@@ -902,6 +1017,7 @@ export function renderPortalHomeRoute(
   return {
     element: root,
     dispose: () => {
+      disposed = true;
       engine?.dispose();
       engine = null;
       for (const fn of cleanups) fn();
@@ -936,6 +1052,8 @@ function renderSummaryList(
   rows: PortalList<PortalSummaryRow>,
   kind: SummaryKind,
   emptyText: string,
+  rooms: readonly PortalRoom[],
+  onMessageProvider: (room: PortalRoom) => void,
 ): void {
   clear(target);
   if (typeof rows === 'string' || rows.length === 0) {
@@ -977,6 +1095,30 @@ function renderSummaryList(
       typeof row.total === 'number' && Number.isFinite(row.total)
         ? formatCurrency(row.total, { cents: true })
         : null;
+
+    // Match session-scoped lists by workspace, never by display name or record ID.
+    const providerRooms = row.workspaceId
+      ? rooms.filter((room) => room.workspaceId === row.workspaceId)
+      : [];
+    const room = providerRooms.length === 1 ? providerRooms[0] : undefined;
+    const messageProvider = room
+      ? el(
+          'button',
+          {
+            type: 'button',
+            'data-bn-button': '',
+            'data-bn-variant': 'secondary',
+            'aria-label': `Message provider about ${reference ?? title}`,
+          },
+          'Message provider',
+        )
+      : null;
+    if (messageProvider && room) {
+      messageProvider.addEventListener('click', () => {
+        if (messageProvider.isConnected) onMessageProvider(room);
+      });
+    }
+
     target.append(
       el(
         'li',
@@ -988,7 +1130,7 @@ function renderSummaryList(
           'div',
           { 'data-gp-portal-summary-meta': '' },
           status ? el('span', {}, status) : null,
-          amount ? el('strong', {}, amount) : null,
+          amount ? el('strong', {}, `Total: ${amount}`) : null,
         ),
         ...dates.flatMap(([label, value]) => {
           const formatted = dateLabel(value);
@@ -1003,6 +1145,7 @@ function renderSummaryList(
               ]
             : [];
         }),
+        messageProvider,
       ),
     );
   }

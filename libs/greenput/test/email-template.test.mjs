@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { contrast } from '@duganlabs/basenative/brand';
 import { buildBrandedEmail, brandedVerificationEmail, verificationEmail, emailBrand, fromDisplayName, usablePostalAddress, LIGHT, DARK } from '../src/email-template.js';
+import { verificationCodeEmail } from '../src/doi.js';
 import { logMailEvent, mailLogRecord, mailErrorCode } from '../src/mail-log.js';
 import { bindingMailer, envMailer } from '../src/mailer.js';
 import { createTenant } from '../src/tenant.js';
@@ -32,7 +33,7 @@ test('there are exactly 11 DuganLabs site brand blocks', () => {
   for (const { dir, c } of contents) { assert.ok(c.name, dir); assert.match(c.brand?.primary ?? '', /^#[0-9a-f]{6}$/i, dir); assert.ok(c.brand?.mark, dir); }
 });
 
-for (const { dir, c } of contents) {
+for (const { dir, c } of contents.filter(({ c }) => c.domain !== 'greenput.com')) {
   test(c.name + ' (' + dir + '): branded HTML + text, subject, button, raw URL, CAN-SPAM footer, headers', () => {
     const m = build(c);
     const f = fields(c);
@@ -102,6 +103,35 @@ for (const { dir, c } of contents) {
     assert.ok(contrast(DARK.text, DARK.card) >= 4.5 && contrast(LIGHT.text, LIGHT.card) >= 4.5);
   });
 }
+
+test('GreenPut verification keeps the code and signed link as alternatives in both variants', () => {
+  const { c } = contents.find(({ c }) => c.domain === 'greenput.com');
+  const f = fields(c);
+  const plain = verificationCodeEmail({ ...f, siteName: c.name, domain: c.domain });
+  const branded = build(c);
+  assert.equal(plain.subject, 'Your GreenPut verification code');
+  assert.equal(branded.subject, 'GreenPut: Confirm your email');
+  for (const message of [plain, branded]) {
+    assert.match(message.html, /Thanks for joining the GreenPut waitlist/);
+    assert.ok(message.html.includes('>' + CODE + '</p>'));
+    assert.ok(message.html.includes('href="' + f.link + '">Confirm email</a>'));
+    assert.ok(!message.html.includes('>' + f.link));
+    assert.ok(message.text.includes('Or open this link: ' + f.link));
+    assert.ok(message.text.includes('It expires in 15 minutes.'));
+    assert.match(message.html, /GreenPut · greenput\.com/);
+    assert.match(message.html, /@media \(prefers-color-scheme: dark\)/);
+    assert.doesNotMatch(message.html, /<(img|svg|script)\b/);
+    assert.equal(message.headers['List-Unsubscribe'], '<' + f.unsubscribeUrl + '>');
+    assert.equal(message.headers['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click');
+  }
+  assert.ok(branded.text.includes(POSTAL) && branded.html.includes(POSTAL));
+  assert.ok(branded.html.includes('href="' + f.unsubscribeUrl + '">Unsubscribe</a>'));
+  assert.ok(!plain.text.includes(POSTAL) && !plain.html.includes(POSTAL));
+  for (const theme of [LIGHT, DARK]) {
+    assert.ok(contrast(theme.text, theme.card) >= 4.5);
+    assert.ok(contrast(theme.muted, theme.card) >= 4.5);
+  }
+});
 
 test('structural snapshot: the T4BS text part is stable and readable', () => {
   const c = contents.find((x) => x.c.name === 'T4BS').c;

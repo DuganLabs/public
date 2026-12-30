@@ -18,7 +18,7 @@
         "{workspaceRoot}/tools/ci/gtm-snippet-guard.mjs"
       ],
       "options": {
-        "command": "node --test 'libs/gtm/test/*.test.mjs'"
+        "command": "node --test \"libs/gtm/test/*.test.mjs\""
       }
     },
     "check": {

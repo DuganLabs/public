@@ -29,6 +29,13 @@ const REVENUE = {
   ],
 };
 
+const NO_JOBS = {
+  ...REVENUE,
+  byPeriod: [],
+  summary: { totalRevenue: 0, jobCount: 0, averageJobValue: 0 },
+  topCustomers: [],
+};
+
 const PIPELINE = {
   from: '2025-04-01',
   to: '2026-04-01',
@@ -50,9 +57,9 @@ describe('renderReportsRoute', () => {
     dispose = null;
   });
 
-  it('defaults to revenue tab and shows summary cards', async () => {
+  function mount(revenue = () => jsonResponse({ data: REVENUE })) {
     const fake = createFakeFetch();
-    fake.respond('/api/reports/revenue', () => jsonResponse({ data: REVENUE }));
+    fake.respond('/api/reports/revenue', revenue);
     fake.respond('/api/reports/pipeline', () =>
       jsonResponse({ data: PIPELINE }),
     );
@@ -64,49 +71,120 @@ describe('renderReportsRoute', () => {
     );
     const deps = buildTestDeps({ fetch: fake.fetch });
     const view = renderReportsRoute(deps);
-    dispose = view.dispose;
+    dispose = () => {
+      view.dispose();
+      view.element.remove();
+    };
     document.body.append(view.element);
-    await tick();
-    await tick();
+    return view.element;
+  }
+
+  it('defaults to revenue and shows the metrics and keyboard-scrollable chart', async () => {
+    const root = mount();
     await tick();
 
-    expect(view.element.querySelector('[data-bn-summary]')).not.toBeNull();
-    const cards = view.element.querySelectorAll('[data-bn-summary-card] dd');
+    const cards = root.querySelectorAll('[data-bn-summary-card] dd');
     expect(cards[0]?.textContent).toBe('$2,500');
     expect(cards[1]?.textContent).toBe('10');
     expect(cards[2]?.textContent).toBe('$250');
+    const chart = root.querySelector(
+      '[role="img"][aria-label="Revenue by period"]',
+    );
+    expect(chart?.getAttribute('tabindex')).toBe('0');
+    expect(chart?.querySelectorAll('[data-bn-bar]')).toHaveLength(2);
+    expect(root.querySelector('[data-bn-empty]')).toBeNull();
+  });
+
+  it('replaces an empty chart with a paid-job status and keeps the zero metrics', async () => {
+    const root = mount(() => jsonResponse({ data: NO_JOBS }));
+    await tick();
+
+    const values = Array.from(
+      root.querySelectorAll('dd'),
+      (dd) => dd.textContent,
+    );
+    expect(values).toEqual(['$0', '0', '$0']);
+    expect(root.querySelector('[role="status"]')?.textContent).toContain(
+      'No paid jobs in this date range.',
+    );
+    expect(root.querySelector('[data-bn-bar-chart]')).toBeNull();
+  });
+
+  it('distinguishes zero-value paid jobs and keeps their customer breakdown', async () => {
+    const root = mount(() =>
+      jsonResponse({
+        data: {
+          ...NO_JOBS,
+          summary: { ...NO_JOBS.summary, jobCount: 4 },
+          byPeriod: [{ period: '2026-02', revenue: 0, job_count: 4 }],
+          topCustomers: REVENUE.topCustomers.map((c) => ({ ...c, revenue: 0 })),
+        },
+      }),
+    );
+    await tick();
+
+    expect(root.querySelector('[role="status"]')?.textContent).toContain(
+      'Revenue was $0 for this date range.',
+    );
+    expect(root.querySelector('[data-bn-bar-chart]')).toBeNull();
+    expect(root.querySelector('table')?.textContent).toContain('Reed Co');
+  });
+
+  it('does not describe a missing breakdown as zero when the summary has revenue', async () => {
+    const root = mount(() =>
+      jsonResponse({ data: { ...REVENUE, byPeriod: [] } }),
+    );
+    await tick();
+
+    expect(root.querySelector('[role="status"]')?.textContent).toContain(
+      'No revenue breakdown available',
+    );
+    expect(root.querySelector('dd')?.textContent).toBe('$2,500');
+  });
+
+  it('clears the old empty result while loading another range and on error', async () => {
+    let failed = false;
+    const root = mount(() =>
+      failed
+        ? jsonResponse({ error: { message: 'Unavailable' } }, { status: 503 })
+        : jsonResponse({ data: NO_JOBS }),
+    );
+    await tick();
+    expect(root.querySelector('[data-bn-empty]')).not.toBeNull();
+
+    failed = true;
+    const range = root.querySelector<HTMLSelectElement>(
+      '[data-testid="reports-range"]',
+    );
+    if (!range) throw new Error('Missing date range selector');
+    range.value = '30d';
+    range.dispatchEvent(new Event('change'));
+    await Promise.resolve();
+    expect(root.querySelector('[role="status"]')?.textContent).toContain(
+      'Loading revenue',
+    );
+    expect(root.querySelector('[data-bn-empty]')).toBeNull();
+    await tick();
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain(
+      'Could not load revenue',
+    );
+    expect(root.querySelector('[data-bn-empty]')).toBeNull();
   });
 
   it('switches to the pipeline tab and renders the funnel', async () => {
-    const fake = createFakeFetch();
-    fake.respond('/api/reports/revenue', () => jsonResponse({ data: REVENUE }));
-    fake.respond('/api/reports/pipeline', () =>
-      jsonResponse({ data: PIPELINE }),
-    );
-    fake.respond('/api/reports/campaigns', () =>
-      jsonResponse({ data: { from: '', to: '', campaigns: [] } }),
-    );
-    fake.respond('/api/reports/technicians', () =>
-      jsonResponse({ data: { from: '', to: '', technicians: [] } }),
-    );
-    const deps = buildTestDeps({ fetch: fake.fetch });
-    const view = renderReportsRoute(deps);
-    dispose = view.dispose;
-    document.body.append(view.element);
+    const root = mount();
     await tick();
-    await tick();
-
     (
-      view.element.querySelector(
+      root.querySelector(
         '[data-testid="reports-tab-pipeline"]',
       ) as HTMLButtonElement
     ).click();
     await tick();
     await tick();
 
-    const funnel = view.element.querySelector('[data-bn-funnel]');
+    const funnel = root.querySelector('[data-bn-funnel]');
     expect(funnel).not.toBeNull();
-    const stages = view.element.querySelectorAll('[data-bn-funnel-stage]');
+    const stages = root.querySelectorAll('[data-bn-funnel-stage]');
     expect(stages).toHaveLength(4);
   });
 });

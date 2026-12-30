@@ -13,6 +13,39 @@ not carry a contractor's lead fee: a saved card is required before a
 workspace can receive a lead, and a failed charge pauses further
 delivery until that fee is collected.
 
+## Staged self-booking collection proof
+
+Staff delivery still attempts collection at commit. The standalone tenant-site
+and shared HiPower account Workers never hold a provider credential. For the opted-in synthetic staging
+workspace only, its committed qualified booking writes `self_booking_queued`
+in the same ledger row and D1 transaction as the job and slots. The API
+Worker's scheduled handler atomically claims the new positive fee, verifies
+that it is linked to the workspace's committed job and qualified lead, and
+reuses the existing idempotent PaymentIntent path with the saved card. It
+does not sweep historical balances, collect without a card, charge the demo,
+provision a Stripe Customer, or create a homeowner invoice.
+
+The feature is disabled in current deployment configuration. An isolated
+staging rehearsal must prove matching database bindings and set
+`SELF_BOOKING_COLLECTION_WORKSPACE_ID` to the same reviewed synthetic ID in
+the selected booking Worker and the API, configure the API schedule separately
+via CI/CD, and verify it
+uses sandbox credentials and a saved test card. Production is explicitly
+excluded. These changes do not activate a schedule or bind a new resource.
+When eligible, each tick processes at most four newly marked rows. A crash
+after claim or uncertain provider response is not retried blind; the ledger
+remains paused with `self_booking_claimed` or `self_booking_reconcile` until
+provider evidence settles it. Both states exclude ordinary Collect/card-update
+bulk retry and unverified reversal. A known card decline stores its intent,
+pauses the workspace and follows the existing known-intent retry flow.
+A removed card also pauses delivery without creating a PaymentIntent. Existing
+manual unmarked rows and staff behavior remain separate.
+
+No merchant or homeowner end-to-end proof follows from this fixture alone.
+Verify the exact hosted pilot path, operator visibility/reconciliation, and
+ordinary-cancel or verified-refund policy before separate activation. GreenPut
+lead-fee collection and the contractor's customer-paid invoice are separate.
+
 ## Card required, and a pause
 
 `assertCanReceiveLeads` (`apps/api/src/lib/lead-billing-gate.ts`) runs

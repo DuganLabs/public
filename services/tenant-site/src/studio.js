@@ -9,9 +9,9 @@ import { TENANT_EXPERIENCES } from '@duganlabs/greenput/experiences';
 import { checkedBoards, portfolioTaskUrl } from './engineering.js';
 import { OWNER_MOUNTS } from './private-hosts.js';
 
-export function privateWorkspace(tenant, publishing = false) {
+export function privateWorkspace(tenant) {
   const base = 'https://private.' + tenant.domain + (OWNER_MOUNTS[tenant.siteId] ?? '');
-  return base + (publishing ? '/publish' : tenant.siteId === 'duganlabs' ? '/pm/duganlabs' : '/pm');
+  return base + (tenant.siteId === 'duganlabs' ? '/pm/duganlabs' : '/pm');
 }
 
 const revision = value => Number.isSafeInteger(value) && value > 0;
@@ -72,16 +72,17 @@ export async function portfolioSites(db) {
 
 // Link to this build's real editor mount or the protected board, never a
 // hypothetical destination inferred from the requested workspace.
-export function workspaceItems(sites, publishing) {
+export async function workspaceItems(sites, editorFor) {
   if (sites === null) return null;
-  return sites.map(site => {
-    const editing = site.mark === publishing;
-    return { ...site, href: privateWorkspace(TENANT_EXPERIENCES[site.mark], editing),
-      detail: site.detail + (editing ? ' · Open editor' : ' · Open board') };
-  });
+  return Promise.all(sites.map(async site => {
+    const tenant = TENANT_EXPERIENCES[site.mark];
+    const editor = await editorFor?.(tenant);
+    return { ...site, href: editor ?? privateWorkspace(tenant),
+      detail: site.detail + (editor ? ' · Open editor' : ' · Open board') };
+  }));
 }
 
-function publicationGroup(sites, publishing) {
+async function publicationGroup(sites, editorFor) {
   if (sites === null) return { title: 'Publication by domain', items: [
     { title: 'Site catalog unavailable', detail: 'Site links are hidden until the publication records can be checked.' },
     { title: 'Retry site catalog', href: '/operations' },
@@ -96,7 +97,7 @@ function publicationGroup(sites, publishing) {
     title: 'Publication unavailable',
     detail: missing.map(site => site.domain).join(' · ') + '. Check the apex mapping and require one published configuration per site.',
   });
-  return { title: 'Publication by domain', items: [...items, ...workspaceItems(sites, publishing)] };
+  return { title: 'Publication by domain', items: [...items, ...await workspaceItems(sites, editorFor)] };
 }
 
 const day = 24 * 60 * 60 * 1000;
@@ -308,7 +309,7 @@ function decisions(boards, engineering) {
   };
 }
 
-export async function studioView(env, boards) {
+export async function studioView(env, boards, editorFor) {
   const [sites, usage, scorecard, agents, deployments] = await Promise.all([
     portfolioSites(env.DB), usageGroup(env.STUDIO_USAGE), fetchLeadsScorecard(env),
     agentGroup(env.STUDIO_USAGE), deploymentGroup(env.STUDIO_USAGE),
@@ -319,7 +320,7 @@ export async function studioView(env, boards) {
   }
   const { overview, reviews } = decisions(boards, env.GREENPUT_ENGINEERING_ENABLED === 'true');
   const { content, sidebar } = bnProjectBoard({
-    readOnly: true, groups: [withDecisionLink(deployments, 'deployments'), publicationGroup(sites, env.TENANT_PUBLICATION_SITE)],
+    readOnly: true, groups: [withDecisionLink(deployments, 'deployments'), await publicationGroup(sites, editorFor)],
     sidebarGroups: [
       serviceGroup(env, scorecard, sites !== null), agents,
       withDecisionLink(usage, 'costs'),
@@ -332,6 +333,7 @@ export async function studioView(env, boards) {
     links: [
       { href: 'https://private.duganlabs.com/pm', label: 'Portfolio' },
       { href: '#deployments', label: 'Releases' },
+      { href: '/operations/routes', label: 'Domains and environments' },
       { href: '#costs', label: 'Costs' },
     ],
     content: html`${summary}${queue.content}`,

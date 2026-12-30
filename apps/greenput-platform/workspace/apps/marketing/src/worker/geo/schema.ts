@@ -59,17 +59,17 @@ export function pricingServiceLd(): JsonLd {
   return {
     '@context': 'https://schema.org',
     '@type': 'Service',
-    name: 'Greenput — outcome-tracked lead delivery for trade contractors',
+    name: 'Greenput — qualified booking fees for participating contractors',
     serviceType:
       'Quote-to-payment platform for residential trade contractors: quoting, booking, scheduling, invoicing and payment',
     provider: { '@id': ORGANIZATION_ID },
     url: `${CANONICAL_URL}/pricing`,
     description:
-      'Greenput charges one price per delivered lead — a booked job placed into a contractor’s schedule — set by vertical and service. Every delivered lead is tracked to its outcome: quoted, scheduled, completed, paid. No subscription tiers. Outbound SMS is paid from a prepaid balance that tops up from the card on file; sign-in codes are not charged to the workspace; Cloudflare request volume is not billed. The fee is charged at booking: at booking, the contractor pays the per-lead price, one flat price per booked job. Confirmation after booking locks the job details; it is never the billing gate. Dollar rates for leads are not published.',
+      'Greenput helps participating trade contractors quote, schedule and invoice jobs. The beta pricing model charges the receiving shop for a qualified lead at confirmed booking, not at inquiry or lead delivery.',
     audience: {
       '@type': 'BusinessAudience',
       audienceType:
-        'Residential trade contractors — electricians, plumbers, HVAC techs, roofers',
+        'Residential electrical contractors participating in the beta',
     },
     areaServed: 'US',
   };

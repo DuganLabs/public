@@ -49,6 +49,11 @@ if [[ "$kind" == "worker" ]]; then
     node tools/deploy/transfer-routes.mjs "$cfg"
   fi
   args=(deploy --no-bundle -c "$config")
+  # Preserve the owner's live receipt choice on full production deploys.
+  # Never set a value here. New environments and staging stay opt-in.
+  if [[ "$app" == "leads" && "$stage" == "production" && "$config" == "services/leads/wrangler.toml" && -z "$env_name" ]]; then
+    args+=(--keep-vars)
+  fi
   [[ -n "$env_name" ]] && args+=(--env "$env_name")
   "${WR[@]}" "${args[@]}" "$artifact"
 

@@ -38,6 +38,8 @@
     "./cmp": "./src/cmp.js",
     "./loader": "./src/loader.js",
     "./experiences": "./src/experiences.js",
+    "./factory-inventory": "./src/factory-inventory.js",
+    "./factory-provision": "./src/factory-provision.js",
     "./visitnorthwood-events": "./src/visitnorthwood-events.js",
     "./editorial-collections": "./src/editorial-collections.js",
     "./archive-media": "./src/archive-media.js",

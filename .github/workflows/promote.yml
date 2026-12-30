@@ -1,5 +1,5 @@
 name: Promote verified build
-run-name: ${{ github.event_name == 'workflow_run' && format('Promote verified {0} {1}', github.event.workflow_run.name, github.event.workflow_run.head_sha) || format('Promote {0} from {1}', inputs.target, inputs.source) }}
+run-name: ${{ github.event_name == 'workflow_run' && format('Promote verified {0} {1}', github.event.workflow_run.name, github.event.workflow_run.head_sha) || inputs.target == 'greenput-tenant' && inputs.previous == 'inspect' && format('Inspect greenput-tenant for {0}', inputs.source) || format('Promote {0} from {1}{2}', inputs.target, inputs.source, inputs.enable_hipower_receipts && ' and enable HiPower receipts' || '') }}
 on:
   workflow_run:
     workflows: ['CI', 'GreenPut (apps/greenput-platform)']
@@ -10,12 +10,16 @@ on:
       target:
         type: choice
         required: true
-        description: Production application
+        description: Exact artifact release target
         options:
           - t4bs
           - greenput-app
           - greenput-api
+          - greenput-marketing
+          - greenput-tenant
+          - dl-leads
           - gp-tenant-site
+          - gp-tenant-site-staging
       source:
         description: Full main commit of the successful push
         required: true
@@ -26,27 +30,72 @@ on:
         description: SHA-256 of the exact GitHub archive
         required: true
       previous:
-        description: Serving Pages deployment or Worker version UUID
+        description: Serving deployment or version UUID. For greenput-tenant only, enter inspect for a read-only check.
         required: true
       tree:
         description: T4BS compiled browser test tree SHA-256
       shared:
         description: For a co-selected Worker, live version UUID/module SHA-256
+      enable_hipower_receipts:
+        description: Enable email receipts for new private HiPower requests on dl-leads only. Leave unchecked to preserve current settings.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   actions: read
 
 jobs:
-  # Queue only eligible jobs. The game checks the shared Worker during
-  # promotion, and the API and app form one ordered release.
+  # Publish the exact queue before any environment can wait for approval.
+  # Use only the current trusted control checkout and read-only Actions data.
+  ready:
+    if: >-
+      github.event_name == 'workflow_run' && github.repository == 'DuganLabs/public' &&
+      github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      fingerprint: ${{ steps.scope.outputs.fingerprint }}
+      production: ${{ steps.scope.outputs.production }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2 # Verify the source push against its first parent.
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - id: scope
+        run: node tools/deploy/auto-release.mjs ready
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Preserve release decision and serving evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release.json
+          if-no-files-found: error
+          retention-days: 30
+
+  # An owner can select one exact retained public-stage artifact under the
+  # existing staging lock. Automatic releases target production only.
   promote:
     concurrency:
-      group: deploy-production-${{ (inputs.target == 't4bs' || inputs.target == 'gp-tenant-site') && 'tenant-site-worker' || 'greenput' }}
+      group: ${{ inputs.target == 'dl-leads' && 'deploy-production-leads' || inputs.target == 'gp-tenant-site-staging' && 'deploy-staging-tenant-site-worker' || ((inputs.target == 't4bs' || inputs.target == 'gp-tenant-site') && 'deploy-production-tenant-site-worker' || 'deploy-production-greenput') }}
       queue: max
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'DuganLabs/public' && github.actor_id == '23459839'
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.repository == 'DuganLabs/public' && github.actor_id == '23459839' &&
+      (!inputs.enable_hipower_receipts || inputs.target == 'dl-leads') &&
+      (inputs.target != 'greenput-tenant' || github.run_attempt == 1) &&
+      (inputs.target != 'dl-leads' || (github.run_attempt == 1 && inputs.source == github.sha)) &&
+      (inputs.target != 'gp-tenant-site-staging' || (github.run_attempt == 1 && inputs.source == github.sha))
     runs-on: ubuntu-24.04
-    environment: production
+    environment: ${{ inputs.target == 'gp-tenant-site-staging' && 'staging' || 'production' }}
     timeout-minutes: 12
     env:
       TARGET: ${{ inputs.target }}
@@ -59,6 +108,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          fetch-depth: ${{ (inputs.target == 'greenput-marketing' || inputs.target == 'greenput-tenant') && '0' || '1' }}
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         if: inputs.target == 't4bs' || inputs.target == 'greenput-app'
@@ -70,54 +120,40 @@ jobs:
         if: inputs.target == 't4bs' || inputs.target == 'greenput-app'
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Verify source and extract only the selected artifact
+        id: archive
         run: python3 -I -B tools/deploy/release_archive.py
         env:
           GH_TOKEN: ${{ github.token }}
-      - name: Check production identity, promote and verify
+      - name: Check serving identity, promote and verify
         run: node tools/deploy/promote.mjs
         env:
+          ENABLE_HIPOWER_RECEIPTS: ${{ inputs.enable_hipower_receipts && 'true' || 'false' }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
-  # Completion is a separate trusted push event: the original build is never
-  # executed here. Both paths download the exact retained artifact by digest.
-  auto-stage:
-    concurrency:
-      group: deploy-staging-tenant-site-worker
-      queue: max
-    if: >-
-      github.event_name == 'workflow_run' && github.repository == 'DuganLabs/public' &&
-      github.event.workflow_run.name == 'CI' && github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.actor.id == 23459839 && github.event.workflow_run.run_attempt == 1 &&
-      github.event.workflow_run.head_sha == github.sha
-    runs-on: ubuntu-24.04
-    environment: staging
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - name: Isolated public preview from verified main artifact
-        run: node tools/deploy/auto-release.mjs staging
+      - name: Record failed manual gate without provider output
+        if: failure()
         env:
-          GH_TOKEN: ${{ github.token }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ARCHIVE_RESULT: ${{ steps.archive.outcome }}
+        run: node tools/deploy/release-receipt.mjs
+      - name: Preserve release decision and serving evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release.json
+          if-no-files-found: error
+          retention-days: 30
 
+  # Promote the exact retained artifact directly after queue admission.
   auto-promote:
+    needs: ready
     concurrency:
       group: deploy-production-${{ github.event.workflow_run.name == 'CI' && 'tenant-site-worker' || 'greenput' }}
       queue: max
     if: >-
+      needs.ready.result == 'success' && !cancelled() && needs.ready.outputs.production == 'true' &&
+      (github.event.workflow_run.name == 'CI' || github.event.workflow_run.name == 'GreenPut (apps/greenput-platform)') &&
       github.event_name == 'workflow_run' && github.repository == 'DuganLabs/public' &&
       github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository &&
@@ -144,6 +180,15 @@ jobs:
       - name: Promote eligible code-only artifacts from the verified merge
         run: node tools/deploy/auto-release.mjs production
         env:
+          RELEASE_FINGERPRINT: ${{ needs.ready.outputs.fingerprint }}
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Preserve release decision and serving evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release.json
+          if-no-files-found: error
+          retention-days: 30

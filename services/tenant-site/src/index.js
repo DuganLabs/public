@@ -8,25 +8,28 @@ import { pendingBusinessAccess } from './pendingbusiness-access.js';
 import { fontResponse } from './font-response.js';
 import { preparationRoute } from '@duganlabs/greenput/preparation';
 import { registrationRoute, isT4bsRoute, roleReviewRequest, accountStatusRequest, readerRequest } from './registration-routes.js';
+import { ownerPublishingLink } from '@duganlabs/greenput';
 import { privateApplication } from './private-application.js';
 import { projectInquiryPage, projectInquiryLink } from './project-inquiries.js';
 import { householdProjects } from './household-projects.js';
 import { engineeringRoute } from './engineering.js';
 import { studioRoute } from './studio-routes.js';
 import { publicationRoute, preview } from './publication.js';
+import { publicationAuthority, releasePolicy } from './publication-access.js';
 import { articleCollections, collectionManifest, editorialRecord, editorialFeed, isEditorialSite, articleView, publicationChannels } from '@duganlabs/greenput/editorial-collections';
 import { createExperienceRegistry, TENANT_EXPERIENCES } from '@duganlabs/greenput/experiences';
 import { publicArchive } from './archive.js';
 import { householdPublic, householdComingSoon } from './household-public.js';
 import { documentationHost } from './documentation-host.js';
 import { matchShowcase, photoResponse, waitlistManifest } from './showcase.js';
+import { greenputContact, requestNotice } from './public-contact.js';
 import {
   renderPublicPreview,
   renderSitePage,
   validateSiteManifest,
 } from '@duganlabs/basenative';
 import { baseSecurityHeaders, htmlHeaders, json } from '@duganlabs/basenative/headers';
-import { hasMark, faviconSvg } from '@duganlabs/basenative/logo';
+import { hasMark, faviconSvg, greenputIconPath } from '@duganlabs/basenative/logo';
 import { favicon, faviconIco } from '@duganlabs/basenative/site';
 import { withBrand } from '@duganlabs/basenative/brand';
 import { requireOwner } from '@duganlabs/basenative/auth/access';
@@ -221,6 +224,7 @@ function withStyleNonce(renderedHtml, nonce) {
 
 function htmlResponse(rendered, nonce, { status = 200, allowTurnstile = false, allowFonts = false, allowScript = false, cacheControl = 'public, max-age=60', tenantId = '', etag = '', head = false } = {}) {
   const body = withStyleNonce(rendered.html, nonce)
+    .replace('<script type="application/ld+json">', '<script type="application/ld+json" nonce="' + nonce + '">')
     .replace('<script data-bn="signup">', '<script data-bn="signup" nonce="' + nonce + '">')
     .replace('<script data-bn="list-filter" nonce="BN_DIRECTORY_NONCE">', '<script data-bn="list-filter" nonce="' + nonce + '">')
     .replace('<script nonce="BN_DIRECTORY_NONCE" data-bn-picker-runtime>', '<script nonce="' + nonce + '" data-bn-picker-runtime>');
@@ -488,6 +492,7 @@ export function createTenantSiteWorker({
   store: injectedStore = null,
   renderHooks = {},
   eventPolicyInputs, // trusted construction-time override for reviewed calendar policy
+  authorizePublishing, // trusted identity and CMS entitlement adapter
   cmp: cmpOption = { enabled: true },
   mailer,
   enablePrivateApps = !injectedStore,
@@ -545,6 +550,21 @@ export function createTenantSiteWorker({
 
       const hostname = normalizeHostname(url.hostname);
       const store = resolveStore(injectedStore, env);
+      const authorize = entry => publicationAuthority(request, env, entry, {
+        authorizePublishing,
+        legacyHost: portfolioContent,
+      });
+      const editorFor = async tenant => {
+        if (!authorizePublishing && !releasePolicy(env, tenant.siteId).configured) return null;
+        try {
+          const host = 'private.' + tenant.domain;
+          const entry = await store.getActiveByHostname(host);
+          if (entry?.hostname !== host || entry.slug !== tenant.siteId || !(await authorize(entry))) return null;
+          return 'https://' + host + (OWNER_MOUNTS[tenant.siteId] ?? '') + '/publish';
+        } catch {
+          return null;
+        }
+      };
       if (enablePrivateApps && url.hostname === 'app.pendingbusiness.com') {
         return pendingBusinessAccess(request, env, { store, auth, nonce: newNonce() });
       }
@@ -553,7 +573,7 @@ export function createTenantSiteWorker({
         if (registration) return registration;
       }
       if (enablePrivateApps && (hostname?.startsWith('admin.') || hostname === 'app.theduganhouse.com' || hostname === 'account.hipowerinc.com')) {
-        const scoped = {store, auth, nonce:newNonce()};
+        const scoped = {store, auth, nonce:newNonce(), editorFor};
         const response = await privateApplication(request, env, { ...scoped, adapters: { household: householdProjects } });
         if (response) return response;
         if (hostname.startsWith('admin.')) {
@@ -667,8 +687,12 @@ export function createTenantSiteWorker({
         && Boolean(portfolioContent(siteId, tenantDescriptor.domain))
         && ((entry.role === 'public_apex' && hostname === tenantDescriptor.domain) ||
           (entry.role === 'private_owner' && hostname === `private.${tenantDescriptor.domain}`));
-      // Branded favicon SVG/ICO and robots.txt parity.
-      if (isRead && pathname === '/favicon.svg') {
+      // Resolve cache-busting aliases only for GreenPut's own registered hosts.
+      // These public bytes must also win over the private marketing upstream.
+      const iconPath = canonicalIconIdentity && siteId === 'greenput'
+        ? greenputIconPath(pathname) : pathname;
+      if (iconPath !== pathname && (!isRead || url.search)) return json({ ok: false, error: 'not-found' }, 404);
+      if (isRead && iconPath === '/favicon.svg') {
         return new Response(method === 'HEAD' ? null : hasMark(branded) ? faviconSvg(branded) : favicon(branded), {
           headers: {
             'content-type': 'image/svg+xml; charset=utf-8',
@@ -678,11 +702,11 @@ export function createTenantSiteWorker({
           },
         });
       }
-      const icon = isRead && canonicalIconIdentity && !url.search && siteIcon(siteId, pathname);
-      if (icon || (isRead && pathname === '/favicon.ico')) {
+      const icon = isRead && canonicalIconIdentity && !url.search && siteIcon(siteId, iconPath);
+      if (icon || (isRead && iconPath === '/favicon.ico')) {
         return new Response(method === 'HEAD' ? null : icon || faviconIco(branded), {
           headers: {
-            'content-type': pathname.endsWith('.ico') ? 'image/x-icon' : 'image/png',
+            'content-type': iconPath.endsWith('.ico') ? 'image/x-icon' : 'image/png',
             'cache-control': 'public, max-age=86400',
             ...baseSecurityHeaders(),
           },
@@ -702,10 +726,20 @@ export function createTenantSiteWorker({
       }
 
       // Full private-host hubs (/pm, /scorecard, /admin, /owner, GAME_DB, upstreams).
+      let editor;
       if (enablePrivateApps && ownerHost) {
-        const publication = await publicationRoute(request, env, entry, branded, nonce, { registry });
+        const publication = await publicationRoute(request, env, entry, branded, nonce, {
+          registry, authorize, scoped: Boolean(authorizePublishing),
+        });
         if (publication) return publication;
-        const privateRes = await handlePrivateHost(siteId, request, env, ctx);
+        const mount = OWNER_MOUNTS[siteId] ?? '';
+        const hubPath = pathname.replace(/\/+$/, '') || '/';
+        if (isRead && [mount || '/', mount + '/app'].includes(hubPath) &&
+            url.origin === 'https://' + entry.hostname && await authorize(entry)) {
+          editor = { href: mount + '/publish', title: 'Site publishing', text: 'Edit, preview and restore revisions' };
+        }
+        const privateEnv = editor ? { ...env, [ownerPublishingLink]: editor } : env;
+        const privateRes = await handlePrivateHost(siteId, request, privateEnv, ctx);
         if (privateRes) return privateRes;
       }
 
@@ -905,13 +939,16 @@ export function createTenantSiteWorker({
         }
         if (isRead && pathname === '/app') {
           const stats = await hubStats({ c: branded, request, env, url, method, isRead, path: '/app', prefix: '', ownerHost, paths: OWNER_PATHS, nonce, home: '/', page: pageFn });
-          return pageFn(hub(branded, { nonce, email: who.email, total: stats.total, stats, links: [], paths: OWNER_PATHS }), 200, { cache: 'no-store', allowScript: true, allowFonts: true });
+          return pageFn(hub(branded, { nonce, email: who.email, total: stats.total, stats, links: editor ? [editor] : [], paths: OWNER_PATHS }), 200, { cache: 'no-store', allowScript: true, allowFonts: true });
         }
       }
 
       const ownerMount = OWNER_MOUNTS[siteId] ?? '';
       const notice = (pathname === '/privacy' || pathname === '/terms') && portfolio;
       const waitlist = portfolio && pathname === '/' && homePage?.template === 'LandingPage';
+      // portfolioContent already requires both the exact site and its public apex.
+      const operator = siteId === 'greenput' && portfolio?.legalName ? portfolio : null;
+      const contact = operator && isRead && pathname === '/contact';
       const joinedNote = waitlist && turnstileSiteKey && tenantDescriptor.signup.doubleOptIn?.enabled
         ? { title: 'Check your inbox', text: 'If you received a 6-digit code, enter it below to confirm your email.', code: true }
         : null;
@@ -923,7 +960,7 @@ export function createTenantSiteWorker({
         : undefined;
       const hooks = {
         leadFormAction: '/api/lead',
-        turnstileSiteKey,
+        turnstileSiteKey: contact ? '' : turnstileSiteKey,
         consentVersion: CONSENT_VERSION,
         // The public consent layer renders one settings link with a no-script fallback.
         onPrivacySettingsHref: ownerHost ? '/cookie-settings' : undefined,
@@ -932,11 +969,17 @@ export function createTenantSiteWorker({
         pageAppearance: !ownerHost,
         publicGlass,
         siteIcons: canonicalIconIdentity,
-        ...(notice ? { legalBody: key => publishedNotice(notice, key) } : {}),
+        ...(operator && (waitlist || notice || contact) ? { operator } : {}),
+        ...(notice ? {
+          legalBody: key => publishedNotice(notice, key, siteId === 'hipowerinc'),
+          legalSections: key => requestNotice(siteId, key),
+        } : {}),
         ...(waitlist ? { privacyLinkPrefix: 'See our ', showcase, leadError, joinedNote } : {}),
         legalDocs: [
           { label: 'Privacy', href: '/privacy' },
           { label: 'Terms', href: '/terms' },
+          ...(operator ? [{ label: 'Contact', href: '/contact' }] : []),
+          ...(notice && siteId === 'hipowerinc' ? [{ label: 'SMS support', href: 'https://greenput.com/contact' }] : []),
         ],
         ...renderHooks,
       };
@@ -947,8 +990,9 @@ export function createTenantSiteWorker({
         // Dedicated consent, verification and owner handlers have already run.
         // Only an explicitly enabled, published plain article can leave the
         // prelaunch allowlist. Neither flag is set by the Worker configuration.
-        const releasedSite = isRead && !ownerHost && entry.role === 'public_apex' && env.TENANT_PUBLICATION_SITE === siteId &&
-          env.TENANT_LAUNCH_SITE === siteId && entry.config.status === 'published' && isEditorialSite(siteId);
+        const release = releasePolicy(env, siteId);
+        const releasedSite = isRead && !ownerHost && entry.role === 'public_apex' && release.configured &&
+          release.launch && entry.config.status === 'published' && isEditorialSite(siteId);
         const now = Date.now();
         const archive = releasedSite && siteId==='warrenmd' ? await publicArchive(request,env,{registry:TENANT_EXPERIENCES,tenant:TENANT_EXPERIENCES.warrenmd,entry},manifest) : null;
         if(archive?.response)return archive.response;
@@ -986,14 +1030,14 @@ export function createTenantSiteWorker({
         }
         const releasedCollection = archive?.shelf || publishedCollections.get(pathname) || (releasedSite && /^\/(authors|categories)\//.test(pathname) ? collectionManifest(manifest,pathname,{registry,now}) : null);
         const releasedArticle = releasedSite && editorialRecord(manifest.pages.find(page => page.path === pathname), siteId, { now, manifest });
-        if (portfolio && !waitlist && !releasedArticle && !releasedCollection && !(notice && manifest.pages.some(page =>
+        if (portfolio && !waitlist && !contact && !releasedArticle && !releasedCollection && !(notice && manifest.pages.some(page =>
           page.path === pathname && page.template === 'LegalProsePage'))) {
           throw new Error('Unavailable during prelaunch');
         }
         editorialPage = Boolean(releasedCollection || releasedArticle);
         listedEditorial = Boolean(releasedCollection || releasedArticle && !releasedArticle.unlisted && !manifest.pages.find(page=>page.path==='/')?.meta?.noindex);
         directoryFilter = Boolean(releasedCollection && ((pathname === '/directory' && siteId === 'visitnorthwood') || (pathname === '/articles' && siteId === 'boxsized')));
-        let published = releasedCollection || (releasedArticle ? articleView(manifest,pathname,{now}) : null) || (waitlist
+        let published = contact ? greenputContact(manifest) : releasedCollection || (releasedArticle ? articleView(manifest,pathname,{now}) : null) || (waitlist
           ? waitlistManifest(manifest, homePage, tenantDescriptor.consentText.signup, showcase)
           : notice ? { ...manifest, header: { links: [] }, footer: {} } : manifest);
         const publishChannels=channels && (listedEditorial || waitlist);
@@ -1038,20 +1082,7 @@ export function createTenantSiteWorker({
         });
       }
 
-      if (isRead && request.headers.get('if-none-match') === rendered.etag) {
-        return new Response(null, {
-          status: 304,
-          headers: {
-            etag: rendered.etag,
-            ...(editorialPage || publicationLink ? { 'cache-control': 'public, max-age=0, must-revalidate' } : {}),
-            ...(publicationLink?{link:publicationLink}:{}),
-            'x-greenput-tenant': siteId,
-            ...baseSecurityHeaders(),
-          },
-        });
-      }
-
-      const res = htmlResponse(rendered, nonce, {
+      let res = htmlResponse(rendered, nonce, {
         status: 200,
         allowTurnstile: !editorialPage && Boolean(turnstileSiteKey),
         allowScript: directoryFilter,
@@ -1061,18 +1092,31 @@ export function createTenantSiteWorker({
         etag: rendered.etag,
       });
 
-      if(publicationLink) res.headers.set('link',publicationLink);
+      if (publicationLink) res.headers.set('link', publicationLink);
+      if (!ownerHost && (cmpConfig.enabled || gtmOptIn)) {
+        const originalPolicy = res.headers.get('content-security-policy');
+        res = await injectLoaderIntoResponse(res, request, { cmp: cmpConfig, content: loaderContent, env });
+        // The builder's ETag predates the banner, choices and GPC defaults. Validate
+        // the actual representation, ignoring only the per-response CSP nonce.
+        const html = await res.text();
+        const stable = html.replaceAll('nonce="' + nonce + '"', 'nonce=""');
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(stable));
+        res = new Response(html, { headers: res.headers });
+        res.headers.set('etag', 'W/"' + Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('') + '"');
+        // HEAD needs the same validator, but no extra script permissions for the loader.
+        if (method === 'HEAD') res.headers.set('content-security-policy', originalPolicy);
+      }
+      if (isRead && request.headers.get('if-none-match') === res.headers.get('etag')) {
+        // Retain the cached document's CSP instead of sending a new nonce on a 304.
+        const headers = new Headers(baseSecurityHeaders());
+        for (const key of ['etag', 'cache-control', 'vary', 'link', 'x-greenput-tenant']) {
+          if (res.headers.has(key)) headers.set(key, res.headers.get(key));
+        }
+        return new Response(null, { status: 304, headers });
+      }
       // A HEAD describes the selected document without transmitting its HTML.
       if (method === 'HEAD') return new Response(null, { status: res.status, headers: res.headers });
-      if (ownerHost || (!cmpConfig.enabled && !gtmOptIn)) {
-        return res;
-      }
-
-      return injectLoaderIntoResponse(res, request, {
-        cmp: cmpConfig,
-        content: loaderContent,
-        env,
-      });
+      return res;
     },
   };
 }

@@ -1,5 +1,5 @@
 -- ─────────────────────────────────────────────────────────────
--- Seed data for the product screenshots on greenput.com/features.
+-- Legacy local desktop reference data, exercised by capture.mjs.
 --
 -- Loaded into an in-memory SQLite database built from schema.sql (see
 -- scripts/screenshots/capture.ts). It is never applied to a real database:
@@ -19,16 +19,8 @@
 --     those would imply real credentials.
 -- No person, address, job or price here is real.
 --
--- MONEY IS IN CENTS. Every monetary column is divided by 100 at the point of
--- display in apps/platform (`formatCurrency(x / 100)` in the leads, jobs,
--- customers, estimates, opportunities, inventory and reports routes) and
--- multiplied by 100 on write (`Math.round(f.value * 100)` in the
--- opportunities panel), so cents is the unit the SPA's own contract implies.
--- scripts/preview/seed.sql writes DOLLARS into the same columns, which is why
--- the live demo tenant reads "$26.52" for a $2,652 panel upgrade; this file
--- does not copy that. (apps/api/src/lib/pdf/invoice.ts disagrees in the other
--- direction, formatting the same column as dollars — flagged, not fixed here;
--- no screenshot in this commit renders that template.)
+-- These legacy SQL fixture amounts are integer cents. Check each renderer's
+-- wire or document contract when reusing a record.
 --
 -- Dates are relative to the moment of capture, so the calendar always has a
 -- week in it when this is re-run. Timestamps are UTC ISO-8601, but the
@@ -72,7 +64,7 @@ VALUES (
   '00000000-0000-4000-8000-000000000001',
   'Demo',
   'User',
-  'demo@greenput.com',
+  'demo@example.com',
   'owner',
   '',
   strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-120 days'),

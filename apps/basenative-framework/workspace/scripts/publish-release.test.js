@@ -204,6 +204,7 @@ test('a staged package is not missing, and the summary names its stage id', () =
     new RegExp(approvalNote('warrendugan').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
   );
   assert.match(summary, /interactive 2FA/);
+  assert.match(summary, /DuganLabs\/public, workflow filename basenative-release\.yml and environment prd/);
   assert.match(summary, new RegExp(TRUSTED_PUBLISHER_NOTE.slice(0, 40)));
 });
 

@@ -17,9 +17,9 @@ const css = 'libs/basenative/src/record-detail.css';
 const fonts = 'apps/basenative-framework/workspace/packages/fonts/src';
 const font = `${fonts}/alata-latin.woff2`;
 const alternate = `${fonts}/instrument-sans-latin-variable.woff2`;
-const workflow = readFileSync(join(root, '.github/workflows/greenput-platform-shared.yml'), 'utf8');
+const workflow = readFileSync(join(root, '.github/workflows/greenput.yml'), 'utf8');
 
-// Fail closed if a future fingerprint input is not selected by the shared-only
+// Fail closed if a future fingerprint input is not selected by the release
 // push and pull request paths; derive this list from the actual input reader.
 const external = new Set();
 for (const target of ['build', 'test']) {
