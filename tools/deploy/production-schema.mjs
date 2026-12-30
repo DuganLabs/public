@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { account, targets, plan, ledgerQuery, schemaQuery } from './schema-rehearsal.mjs';
-import { applyPool, greenputProduction } from './pool-schema.mjs';
+import { applyPool, confirmPool, greenputProduction } from './pool-schema.mjs';
 
 const poolRehearse = 'rehearse-greenput-060-061';
 const poolApply = 'apply-greenput-060-061';
@@ -102,6 +102,38 @@ export function verifyRehearsal({ run, artifacts, source, id, digest, pool }) {
   }
   const name = (pool ? 'pool-rehearsal-' : 'schema-rehearsal-') + source;
   assert(artifacts.some(a => a.name === name && a.digest === digest && a.expired === false), 'Exact successful rehearsal receipt missing');
+}
+
+// Read-only release evidence. Never fall back to an older successful run if
+// a more recent attempt failed, was cancelled or only rehearsed.
+export async function productionPoolProof({ source, gh, ancestor, readReceipt, query }) {
+  const reviewed = '886eb810d8e1662f98fd2c306af93aee5a31c0d2';
+  const repo = 'DuganLabs/public';
+  const { workflow_runs: [run] } = await gh('actions/workflows/production-schema.yml/runs?branch=main&event=workflow_dispatch&per_page=1');
+  assert(run?.repository?.full_name === repo && run.head_repository?.full_name === repo
+    && run.path === '.github/workflows/production-schema.yml' && run.event === 'workflow_dispatch'
+    && run.status === 'completed' && run.conclusion === 'success' && run.run_attempt === 1
+    && run.actor?.id === 23459839 && run.triggering_actor?.id === 23459839
+    && Number.isSafeInteger(run.id) && run.id > 0 && run.head_branch === 'main'
+    && run.head_sha === reviewed && run.display_title === poolApply + ' · ' + reviewed);
+  assert(await ancestor(reviewed, source));
+  const { total_count, artifacts } = await gh('actions/runs/' + run.id + '/artifacts');
+  assert(total_count === 1 && artifacts.length === 1);
+  const [archive] = artifacts;
+  assert(archive.name === 'production-schema-' + reviewed && archive.expired === false
+    && Date.parse(archive.expires_at) > Date.now() && archive.size_in_bytes > 0 && archive.size_in_bytes <= 65536
+    && Number.isSafeInteger(archive.id) && archive.id > 0 && /^sha256:[a-f0-9]{64}$/.test(archive.digest)
+    && archive.workflow_run?.id === run.id && archive.workflow_run?.head_branch === 'main'
+    && archive.workflow_run?.head_sha === reviewed);
+  const proof = await readReceipt(archive.id, archive.digest);
+  assert.equal(proof.source, reviewed);
+  assert.match(proof.rehearsalRun, /^[1-9]\d{0,18}$/);
+  assert.match(proof.rehearsalDigest, /^sha256:[a-f0-9]{64}$/);
+  const path = 'actions/runs/' + proof.rehearsalRun;
+  verifyRehearsal({ run: await gh(path), artifacts: (await gh(path + '/artifacts')).artifacts,
+    source: reviewed, id: proof.rehearsalRun, digest: proof.rehearsalDigest, pool: true });
+  await confirmPool({ source, receipt: proof, query });
+  return { source: reviewed, run: run.id, artifact: archive.id, digest: archive.digest };
 }
 
 async function main() {

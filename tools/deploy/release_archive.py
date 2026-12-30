@@ -1,5 +1,6 @@
 """Fetch one successful main build into a fresh directory outside the checkout."""
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -23,6 +24,33 @@ def api(path, binary=False):
         timeout=90, stderr=subprocess.DEVNULL,
     )
     return data if binary else json.loads(data)
+
+
+def pool_receipt(artifact_id, digest):
+    require(re.fullmatch(r"[1-9][0-9]{0,18}", artifact_id)
+            and re.fullmatch(r"sha256:[0-9a-f]{64}", digest), "Invalid receipt pins")
+    data = api(f"artifacts/{artifact_id}/zip", True)
+    require(0 < len(data) <= 65536 and "sha256:" + hashlib.sha256(data).hexdigest() == digest,
+            "Invalid receipt archive")
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        members = archive.infolist()
+        require(len(members) == 1, "Expected one receipt")
+        item = members[0]
+        require(item.filename == item.orig_filename == "production-schema-receipt.json"
+                and stat.S_IFMT(item.external_attr >> 16) in (0, stat.S_IFREG)
+                and not item.external_attr & 0x10 and not item.flag_bits & 1
+                and item.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+                and 0 < item.file_size <= 65536, "Invalid receipt member")
+        raw = archive.read(item)
+
+    def unique(pairs):
+        result = dict(pairs)
+        require(len(result) == len(pairs), "Duplicate receipt key")
+        return result
+
+    receipt = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
+    require(isinstance(receipt, dict), "Expected receipt object")
+    return json.dumps(receipt, allow_nan=False, separators=(",", ":"))
 
 
 def extract(archive, dest, prefix="", single=None):
@@ -192,7 +220,9 @@ def prepare(env):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 4 and sys.argv[1] == "--check-tenant-receipt":
+    if len(sys.argv) == 4 and sys.argv[1] == "--pool-receipt":
+        print(pool_receipt(sys.argv[2], sys.argv[3]))
+    elif len(sys.argv) == 4 and sys.argv[1] == "--check-tenant-receipt":
         verify_tenant_receipt(sys.argv[2], sys.argv[3], os.environ["GITHUB_SHA"], os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"])
     else:
         require(len(sys.argv) == 1, "Unexpected archive arguments")

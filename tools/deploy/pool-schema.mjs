@@ -9,6 +9,7 @@ const reviewed = 'ca029d4d8270ff6aaff445814343b4a2cf200def';
 const greenput = targets[1];
 export const greenputProduction = Object.freeze({ id: 'ec38a8c4-b992-4a92-b809-27554ae806af', name: 'greenput', contract: greenput });
 const files = ['060-pool-authorization.sql', '061-pool-receipt-triggers.sql'];
+export const poolPaths = Object.freeze(files.map(name => greenput.dir + '/' + name));
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
 const compact = sql => sql.replace(/\s+/g, ' ').trim();
 const metadata = "SELECT name,type,sql FROM sqlite_schema WHERE lower(name) IN " +
@@ -47,6 +48,22 @@ function checkSchema(rows, candidates, step) {
     assert(actual && compact(actual.sql) === compact(sql.replace('IF NOT EXISTS ', '').slice(0, -1)),
       'Unexpected pool trigger: ' + name);
   }
+}
+
+// A receipt proves a past apply. Recheck current metadata in case of a restore.
+export async function confirmPool({ source, receipt, query }) {
+  const { names, candidates } = poolPlan(source);
+  assert(receipt.complete === true && receipt.scope === 'apply-greenput-060-061');
+  assert.deepEqual(Object.keys(receipt.databases), [greenputProduction.name]);
+  const db = receipt.databases[greenputProduction.name];
+  assert.equal(db.id, greenputProduction.id);
+  assert.deepEqual(db.beforeLedger, names.slice(0, 54));
+  assert.deepEqual(db.finalLedger, names);
+  assert.deepEqual(db.applied, candidates.map(({ name, sha256 }) => ({ name, sha256 })));
+  for (const bookmark of [db.beforeBookmark, db.finalBookmark]) assert.match(bookmark, /^[a-zA-Z0-9-]+$/);
+  assert.notEqual(db.beforeBookmark, db.finalBookmark);
+  assert.deepEqual((await query(ledgerQuery(greenput))).map(r => r.name), names);
+  checkSchema(await query(metadata), candidates, 2);
 }
 
 export async function applyPool({ source, target, request, receipt }) {

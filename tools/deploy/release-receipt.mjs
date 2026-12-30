@@ -27,6 +27,7 @@ export function publish(record, env = process.env) {
     'Build [' + record.run + '](https://github.com/DuganLabs/public/actions/runs/' + record.run + ') · ' + record.source,
     ...Object.entries(record.targets ?? {}).map(([target, item]) =>
       '- **' + target + '** · ' + item.status + ' · ' + item.reason +
+      (item.appliedSchema ? ' · [060–061 verified](https://github.com/DuganLabs/public/actions/runs/' + item.appliedSchema.run + ')' : '') +
       (item.version ? ' · serving ' + item.version : '') +
       (item.inputs?.length ? ' · ' + item.inputs.slice(0, 6).join(', ') : '')),
     'Card closure remains pending. See the retained JSON for scope, pins and evidence.',

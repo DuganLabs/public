@@ -187,3 +187,36 @@ for invalid in (files[:1], [("leads/index.js", b"")], files + [("leads/extra.js"
                 files + [("leads/../index.js", b"extra")]):
     item, content = worker_bundle("dist-" + source, invalid)
     run("dl-leads", [item], item["digest"][7:], manual=True, downloads=content)
+
+receipt_name = "production-schema-receipt.json"
+receipt_zip = blob(receipt_name, '{"ok":true}')
+link = zipfile.ZipInfo(receipt_name)
+link.external_attr = 0o120777 << 16
+large = io.BytesIO()
+with zipfile.ZipFile(large, "w", zipfile.ZIP_DEFLATED) as bundle:
+    bundle.writestr(receipt_name, "{}" + " " * 65536)
+
+def check_receipt(data, ident="123", digest=None, valid=False):
+    def offline(path, binary=False):
+        assert path == "artifacts/123/zip" and binary
+        return data
+    module.api = offline
+    try:
+        result = module.pool_receipt(ident, digest or "sha256:" + hashlib.sha256(data).hexdigest())
+    except ValueError:
+        assert not valid
+    else:
+        assert valid and json.loads(result) == {"ok": True}
+
+check_receipt(receipt_zip, valid=True)
+check_receipt(receipt_zip, ident="0")
+check_receipt(receipt_zip, ident="123/other")
+check_receipt(receipt_zip, digest="sha256:" + "0"*64)
+check_receipt(receipt_zip, digest=hashlib.sha256(receipt_zip).hexdigest())
+check_receipt(leads_bundle([(receipt_name, "{}"), ("extra", "{}")])[1]["artifacts/8/zip"])
+check_receipt(blob("nested/" + receipt_name, "{}"))
+check_receipt(blob(link, "{}"))
+check_receipt(blob(receipt_name, "{}" + " " * 65536))
+check_receipt(large.getvalue())
+for malformed in ("[]", "{", '{"ok":true,"ok":false}', '{"n":NaN}'):
+    check_receipt(blob(receipt_name, malformed))
