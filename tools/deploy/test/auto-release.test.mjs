@@ -45,6 +45,30 @@ test('nested eligible API is verified before compatible Pages; blocked API preve
   assert.deepEqual(await runAutomatic({...base,changes:async()=>[api,app,'apps/greenput-platform/workspace/migrations/060.sql']}),[{target:'greenput-api',status:'hold'},{target:'greenput-app',status:'hold'}]);
   assert.deepEqual(calls,[]);
 });
+test('shared picker assets keep the serving API pinned, and mixed or changing pins stop the app', async () => {
+  const app='d'.repeat(40), base='apps/greenput-platform/workspace/apps/';
+  const views=['libs/basenative/src/picker.js','libs/basenative/test/picker-browser.mjs'];
+  const payment=base+'api/src/routes/payments.ts';
+  const calls=[];
+  const opts={context:{source,root:false},mode:'production',current:async()=>true,artifact:async()=>archive,
+    ancestor:async(a,b)=>a===previous&&b===app,
+    pin:async target=>({previous:target,source:target==='greenput-api'?previous:app}),
+    changes:async from=>from===previous?[payment,...views]:views,
+    health:async()=>calls.push('health'),release:async p=>calls.push(p.target)};
+  await runAutomatic(opts);
+  assert.deepEqual(calls,['health','greenput-app']);
+  calls.length=0;
+  await runAutomatic({...opts,changes:async()=>[...views,payment]});
+  for (const path of ['jobs/jobs','estimates/estimates','opportunities/opportunities','shared/field']) {
+    const view=base+'platform/src/routes/'+path+'.ts';
+    assert.equal(eligible('greenput-app',[view]),'eligible');
+    await runAutomatic({...opts,changes:async from=>[...await opts.changes(from),view]});
+  }
+  await runAutomatic({...opts,ancestor:async()=>false});
+  let reads=0;
+  await assert.rejects(runAutomatic({...opts,pin:async target=>({...await opts.pin(target),previous:++reads})}),/Serving app or API changed/);
+  assert.deepEqual(calls,[]);
+});
 test('automatic staging is rejected before reading the provider or releasing', async () => {
   await assert.rejects(runAutomatic({ mode: 'staging', context: { source, root: true } }), /Unknown release mode/);
 });

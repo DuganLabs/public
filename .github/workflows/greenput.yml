@@ -1,6 +1,5 @@
-# Matching pushes and pull requests run checks. Manual runs default to checks.
-# Release dispatches include remote data, secret and infrastructure changes.
-# Production follows staging in the same run at the same main revision.
+# PRs verify changes. Eligible main artifacts ship via promote.yml.
+# Only explicit maintenance dispatches use the legacy staged release jobs.
 name: GreenPut (apps/greenput-platform)
 
 on:

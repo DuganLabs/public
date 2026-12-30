@@ -35,7 +35,8 @@ const sensitive = /(?:^|[\/_.-])(?:auth|passkeys?|sessions?|permissions?|grants?
 const code = /\.(?:[cm]?[jt]sx?|css|html|svg|json|webmanifest)$/i;
 // Existing ordinary browser view modules, not route registration or server
 // handlers. Their enclosing `routes/` directory alone is not a security change.
-const ordinaryPlatformView = /^apps\/platform\/src\/routes\/(?:activity\/activity|chat\/(?:chat|chat-list)|customers\/(?:customers|customer-detail)|dashboard\/dashboard|inventory\/inventory|reports\/reports|not-found\/not-found)\.(?:ts|css|html)$/;
+const ordinaryPlatformView = /^apps\/platform\/src\/routes\/(?:activity\/activity|chat\/(?:chat|chat-list)|customers\/(?:customers|customer-detail)|dashboard\/dashboard|inventory\/inventory|reports\/reports|jobs\/jobs|opportunities\/opportunities|estimates\/estimates|shared\/field|not-found\/not-found)\.(?:ts|css|html)$/;
+const sharedAppearance = /^libs\/basenative\/src\/(?:appearance|components|danger|escape|icons|icon-reference|liquid-glass|native-controls|picker|standalone-appearance|temporal-picker)\.js$|^libs\/basenative\/src\/record-detail\.css$/;
 const evidence = /(?:^|\/)(?:test|tests|docs|pm)(?:\/|$)|\.(?:spec|test)\.[cm]?[jt]sx?$/i;
 export function eligible(target, files) {
   check(['gp-tenant-site','greenput-api','greenput-app'].includes(target) && Array.isArray(files), 'Unknown release target');
@@ -53,7 +54,7 @@ export function eligible(target, files) {
       allowed = /^(?:services\/tenant-site\/src\/|libs\/(?:basenative|greenput)\/src\/)/.test(file);
     } else {
       if (!file.startsWith(apiBase)) {
-        if (target === 'greenput-app' && /^libs\/basenative\/src\/(?:appearance|components|danger|escape|icons|icon-reference|liquid-glass|native-controls|picker|standalone-appearance|temporal-picker)\.js$|^libs\/basenative\/src\/record-detail\.css$/.test(file)) {
+        if (target === 'greenput-app' && sharedAppearance.test(file)) {
           changed = true;
         } else if (target === 'greenput-app' && /^(?:libs\/basenative\/scripts\/font-files\.mjs|apps\/basenative-framework\/workspace\/packages\/fonts\/)/.test(file)) return 'hold';
         continue;
@@ -132,10 +133,21 @@ export function admission(plan, mode, expected) {
   return { fingerprint, production };
 }
 
-export async function runAutomatic({ context, mode, artifact, pin, changes, current, health, release, evidence }) {
+// A client-only build must not promote older, unrelated API changes simply
+// because the build also retained a Worker bundle. Compare the delta from
+// serving Pages, not the lifetime of the independently deployed Worker.
+function presentationOnly(files) {
+  // The Jobs, portal and other views can also call API mutations.
+  // Only shared appearance assets can be independent of application contracts.
+  return files.some(file => sharedAppearance.test(file))
+    && files.every(file => sharedAppearance.test(file) || evidence.test(file) || file.endsWith('.md'));
+}
+
+export async function runAutomatic({ context, mode, artifact, pin, changes, current, health, release, evidence, ancestor }) {
   check(mode === 'production', 'Unknown release mode');
   const result = [];
   const targets = context.root ? ['gp-tenant-site'] : ['greenput-api','greenput-app'];
+  let client;
   for (const target of targets) {
     const item = { status: 'failed', reason: 'Serving or eligibility check failed. Inspect the promotion step.' };
     if (evidence) evidence[target] = item;
@@ -150,6 +162,15 @@ export async function runAutomatic({ context, mode, artifact, pin, changes, curr
     if (sha.test(active.source)) item.from = active.source;
     if (active.source === context.source) { finish('unchanged', 'Source already serving. No new activation.'); continue; }
     const files = await changes(active.source);
+    if (target === 'greenput-api' && ancestor) {
+      const app = await pin('greenput-app');
+      if (app.source !== context.source && await ancestor(active.source, app.source)
+          && presentationOnly(await changes(app.source))) {
+        client = { app, api: active };
+        finish('unchanged', 'Only presentation inputs changed since the serving app. Keep the existing API.');
+        continue;
+      }
+    }
     const status = eligible(target, files);
     if (status === 'hold') {
       item.inputs = files.filter(file => eligible(target, [file]) === 'hold')
@@ -165,7 +186,11 @@ export async function runAutomatic({ context, mode, artifact, pin, changes, curr
     item.archive = archive;
     if (target === 'greenput-app') {
       const api = await pin('greenput-api');
-      if (api.source !== context.source && eligible('greenput-api', await changes(api.source)) !== 'unchanged') {
+      if (client) {
+        check(client.app.previous === active.previous && client.app.source === active.source
+          && client.api.previous === api.previous && client.api.source === api.source
+          && presentationOnly(files), 'Serving app or API changed during presentation release');
+      } else if (api.source !== context.source && eligible('greenput-api', await changes(api.source)) !== 'unchanged') {
         finish('held: API not compatible with this revision', 'Resolve and verify the API before the app.'); continue;
       }
       await health();
@@ -240,9 +265,12 @@ async function automatic(mode, env, event, record) {
     return { previous: a.id, source: deployedSource };
   };
   const git = args => execFileSync('git', args, { encoding: 'utf8', timeout: 30000, stdio: ['ignore','pipe','ignore'] });
+  const ancestor = async (from, to) => {
+    try { git(['merge-base','--is-ancestor',from,to]); return true; } catch { return false; }
+  };
   const changes = async from => {
     check(sha.test(from ?? ''), 'Missing verified serving source');
-    try { git(['merge-base','--is-ancestor',from,source]); } catch { throw new Error('Serving source is not an ancestor'); }
+    check(await ancestor(from, source), 'Serving source is not an ancestor');
     return git(['diff','--name-only','--no-renames','-z',from,source]).split('\0').filter(Boolean);
   };
   const current = async () => git(['rev-parse','HEAD']).trim() === source && (await gh('git/ref/heads/main')).object?.sha === source;
@@ -261,7 +289,7 @@ async function automatic(mode, env, event, record) {
     return JSON.parse(readFileSync(join(temp, 'serving.json'), 'utf8'));
   };
   record.targets = Object.fromEntries(Object.entries(plan.targets).filter(([, t]) => t.status !== 'queued'));
-  await runAutomatic({ context, mode, artifact, pin, changes, current, health, release, evidence: record.targets });
+  await runAutomatic({ context, mode, artifact, pin, changes, current, health, release, ancestor, evidence: record.targets });
   const outcomes = Object.values(record.targets);
   record.status = outcomes.some(t => t.status === 'held' || t.status === 'manual') ? 'held'
     : outcomes.some(t => t.status === 'verified') ? 'verified' : 'no-op';
