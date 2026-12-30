@@ -60,9 +60,11 @@ export function renderReferenceHeader(version) {
   return (
     '<header data-reference-header>' +
     '<a data-reference-brand href="/" rel="home">' +
+    // Frame the decorative mark inside the home link.
     '<span data-reference-mark>' +
     icon('brand', 20) +
     '</span>' +
+    // Stack the product name and version as one inline label.
     '<span><strong>BaseNative</strong><small>v' +
     escapeText(version) +
     ' · Liquid Glass</small></span>' +
@@ -89,6 +91,7 @@ export function renderReferenceHeader(version) {
     '<a href="/docs/#design-tokens">Tokens</a>' +
     '<a href="/ai/">For AI</a>' +
     '</nav>' +
+    // Keep independent header actions together outside the navigation links.
     '<div data-reference-actions>' +
     '<a href="' +
     REPO_URL +

@@ -2,7 +2,9 @@
 
 <section id="interactive-stage" data-bn-nav="Interactive stage">
   <p>BaseNative brings reactive state to native HTML. Press Play to update a signal without reloading the page. Open Template to see the markup and JavaScript behind the counter.</p>
-  <div data-reference-demo aria-label="Interactive stage">
+  <!-- Group both views in the same stage without adding a document landmark. -->
+  <div data-reference-demo role="group" aria-label="Interactive stage">
+    <!-- The tablist provides the keyboard navigation group. -->
     <div data-demo-tabs role="tablist" aria-label="Counter example">
       <button type="button" role="tab" id="counter-preview-tab" aria-controls="counter-preview" aria-selected="true">
         Preview
@@ -11,16 +13,20 @@
         Template
       </button>
     </div>
+    <!-- The tabpanel groups the live example and its announcement. -->
     <div id="counter-preview" data-demo-preview role="tabpanel" aria-labelledby="counter-preview-tab">
       <button type="button" data-demo-play>
         <svg aria-hidden="true" focusable="false"><use href="#bn-play"></use></svg>
         Play
+        <!-- The visual count mirrors the accessible live output below. -->
         <span data-demo-count aria-hidden="true">0</span>
       </button>
       <output data-demo-announcement data-bn-visually-hidden aria-live="polite"></output>
       <p data-demo-caption>signal(0) · backdrop blur · pill radius</p>
     </div>
+    <!-- The second tabpanel pairs the source with its copy action. -->
     <div id="counter-template" data-demo-template role="tabpanel" aria-labelledby="counter-template-tab" hidden>
+      <!-- Align the button and its status independently of the source block. -->
       <div data-demo-source-tools>
         <button type="button" data-demo-copy>
           <svg aria-hidden="true" focusable="false"><use href="#bn-copy"></use></svg>
@@ -48,6 +54,7 @@
 
 <section id="token-architecture" data-bn-nav="Token architecture">
   <h2>Token architecture</h2>
+  <!-- Keep related articles in a responsive grid under one heading. -->
   <div data-reference-cards>
     <article>
       <h3>Monochrome &amp; glass</h3>

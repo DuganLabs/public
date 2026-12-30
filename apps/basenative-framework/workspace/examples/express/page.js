@@ -490,6 +490,7 @@ export const siteRoutes = [
       title: 'Introduction',
       lede: 'Liquid Glass for BaseNative. Copy a template, hydrate a node.',
       after:
+        // Align the download link, copy action and live status as one row.
         '<div data-intro-actions>' +
         '<button type="button" data-copy-tokens>' + icon('copy') + 'Copy tokens</button>' +
         '<a href="' + escapeAttr(ctx.sourceUrl) + '/DESIGN.md">' + icon('file') + 'DESIGN.md</a>' +
