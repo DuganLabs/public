@@ -35,8 +35,6 @@ ${BN_ENTRY_CSS}
 
 /* ── Platform density ──────────────────────────────────────────────────── */
 :root {
-  --gp-shell-h: var(--gp-toolbar-h);
-  --gp-shell-top: calc(var(--gp-shell-h) + env(safe-area-inset-top, 0px));
   --gp-gutter: var(--gp-space-4);
   --gp-pane-max: 92rem;
   --gp-stack: var(--gp-space-5);

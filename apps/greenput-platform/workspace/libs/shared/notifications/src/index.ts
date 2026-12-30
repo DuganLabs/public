@@ -15,6 +15,7 @@ export { sendEmail } from './email';
 export type { EmailPayload, EmailResult } from './email';
 export {
   sendSms,
+  smsSenderConfigured,
   TWILIO_US_SMS_SEGMENT_MICRO_USD,
   MICRO_USD_PER_CENT,
   DEFAULT_USAGE_TOPUP_CENTS,

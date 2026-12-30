@@ -523,6 +523,12 @@ describe('GreenPut foundation (MSW integration)', () => {
         ),
       );
 
+      await env.DB.prepare(
+        'INSERT INTO chat_rooms (id, workspace_id, name, created_by) VALUES (?, ?, ?, ?)',
+      )
+        .bind('room-42', workspaceId, 'Synthetic room', alice.id)
+        .run();
+
       // 1. Bob subscribes to Declarative Web Push
       const subRes = await commsRouter.fetch(
         makeAuthedReq(

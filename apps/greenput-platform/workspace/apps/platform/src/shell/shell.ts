@@ -20,7 +20,7 @@
  * (login, recover, onboarding).
  */
 
-import { effect, signal } from '@basenative/runtime';
+import { effect } from '@basenative/runtime';
 import { GP_ICON_CLOSE, GP_ICON_MENU } from '@greenput/shared/design';
 import { platformMark, platformName } from '../brand.generated.js';
 import type { PlatformDeps } from '../deps.js';
@@ -70,6 +70,8 @@ import { renderNotFoundRoute } from '../routes/not-found/not-found.js';
 import type { RouteRender, RouteView } from '../routes/types.js';
 import type { PlatformDeps as Deps } from '../deps.js';
 
+const DESKTOP_LAYOUT = '(min-width: 64rem)';
+
 const SHEET = defineSheet(`
 /* Phone: material bar / route / tab bar. The sheet is fixed, so it claims
    no track of its own. */
@@ -94,17 +96,8 @@ const SHEET = defineSheet(`
   -webkit-font-smoothing: antialiased;
 }
 
-@media (width < 64rem) {
-  :root:has([data-bn-shell]) {
-    scroll-padding-block: calc(var(--gp-shell-top) + var(--gp-space-2))
-      calc(var(--gp-shell-h) + env(safe-area-inset-bottom, 0px) + var(--gp-space-2));
-  }
-  [data-bn-shell] > main, [data-bn-shell-thumbbar] {
-    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
-  }
-}
 [data-bn-shell-header] {
-  min-block-size: var(--gp-shell-top);
+  min-block-size: calc(max(44px, var(--gp-tap-min)) + 1px + env(safe-area-inset-top, 0px));
   padding-block-start: env(safe-area-inset-top, 0px);
   padding-inline: max(var(--gp-space-3), env(safe-area-inset-left, 0px))
     max(var(--gp-space-3), env(safe-area-inset-right, 0px));
@@ -127,7 +120,7 @@ const SHEET = defineSheet(`
   font-weight: var(--font-wordmark-weight);
   font-size: var(--gp-text-base);
   letter-spacing: var(--font-wordmark-tracking);
-  padding-block: var(--gp-space-2);
+  min-block-size: max(44px, var(--gp-tap-min));
 }
 [data-bn-shell-brand] svg { flex: none; }
 [data-bn-shell-title] {
@@ -266,7 +259,7 @@ const SHEET = defineSheet(`
   justify-items: center;
   align-content: center;
   gap: 2px;
-  min-block-size: var(--gp-shell-h);
+  min-block-size: 3.25rem;
   inline-size: 100%;
   background: none;
   border: 0;
@@ -291,18 +284,29 @@ const SHEET = defineSheet(`
 [data-bn-shell-sheet] {
   position: fixed;
   inset: 0;
-  z-index: var(--gp-z-overlay);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  background: transparent;
+  color: inherit;
+}
+[data-bn-shell-sheet][open] {
   display: grid;
   grid-template-rows: 1fr auto;
-  background: var(--gp-scrim);
 }
-[data-bn-shell-sheet][hidden] { display: none; }
+[data-bn-shell-sheet]::backdrop { background: var(--gp-scrim); }
 [data-bn-shell-sheet] > [data-bn-sheet-scrim] { cursor: default; }
 [data-bn-shell-sheet] > nav {
   background: var(--gp-surface);
   border-block-start: 2px solid var(--gp-mark);
   max-block-size: 82dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   padding-block-end: calc(var(--gp-space-4) + env(safe-area-inset-bottom, 0px));
   animation: gp-sheet-in var(--gp-motion-3);
 }
@@ -340,6 +344,19 @@ const SHEET = defineSheet(`
   border-radius: var(--gp-radius-md);
 }
 [data-bn-sheet-close] svg { inline-size: 1.25rem; block-size: 1.25rem; }
+[data-bn-sheet-appearance] {
+  display: grid;
+  gap: var(--gp-space-2);
+  padding: var(--gp-space-2) var(--gp-space-4);
+  --color-fill-3: var(--color-fill-tertiary);
+}
+[data-bn-sheet-appearance] h3 {
+  font-size: var(--gp-text-sm);
+  font-weight: var(--gp-weight-semibold);
+}
+[data-bn-sheet-appearance] fieldset[data-bn="appearance"] span {
+  min-block-size: max(44px, var(--gp-tap-min));
+}
 [data-bn-shell-sheet] menu {
   list-style: none;
   margin: 0;
@@ -347,9 +364,9 @@ const SHEET = defineSheet(`
   display: grid;
 }
 
-@media (min-width: 64rem) {
+@media ${DESKTOP_LAYOUT} {
   [data-bn-shell] {
-    grid-template-rows: 1fr;
+    grid-template-rows: 1fr auto;
     grid-template-columns: 14rem minmax(0, 1fr);
   }
   [data-bn-shell-header],
@@ -413,17 +430,16 @@ main[data-bn-main] {
   min-width: 0;
 }
 
-/* Viewport-bounded content (conversation stream) consumes the actual main
-   track between shell chrome and safe-area-aware thumbbar. Other
-   routes retain normal document scrolling. */
+/* The conversation takes the remaining height between shell chrome and
+   mobile navigation, or the desktop footer. Other routes scroll normally. */
 [data-bn-shell]:has([data-bn-chat]) {
   block-size: var(--gp-visual-viewport-height, 100dvh);
   min-block-size: 0;
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 [data-bn-shell]:has([data-bn-chat]) > main[data-bn-main] { min-block-size: 0; }
-@media (min-width: 64rem) {
-  [data-bn-shell]:has([data-bn-chat]) { grid-template-rows: minmax(0, 1fr); }
+@media ${DESKTOP_LAYOUT} {
+  [data-bn-shell]:has([data-bn-chat]) { grid-template-rows: minmax(0, 1fr) auto; }
 }
 
 [data-bn-route-error] {
@@ -458,6 +474,7 @@ const ROUTE_RENDERERS: Partial<Record<RouteName, RouteRender>> = {
   inventory: renderInventoryRoute,
   estimates: renderEstimatesRoute,
   reports: renderReportsRoute,
+  settings: renderSettingsRoute,
   jobs: renderJobsRoute,
   'chat-list': renderChatListRoute,
   'not-found': renderNotFoundRoute,
@@ -491,6 +508,9 @@ export function renderShell(
   footer: HTMLElement | null = null,
 ): ShellMount {
   adoptSheet(SHEET);
+  const desktop = window.matchMedia(DESKTOP_LAYOUT);
+  const appearance = footer?.querySelector('fieldset[data-bn="appearance"]');
+  const footerAppearanceSlot = appearance?.parentElement;
 
   const skipLink = el(
     'a',
@@ -662,13 +682,30 @@ export function renderShell(
   );
 
   // ── "More" sheet ───────────────────────────────────────────────────────
-  const sheetOpen = signal(false);
   const sheetClose = el(
     'button',
-    { type: 'button', 'data-bn-sheet-close': '', 'aria-label': 'Close menu' },
+    {
+      type: 'button',
+      'data-bn-sheet-close': '',
+      'aria-label': 'Close menu',
+      autofocus: true,
+    },
     htmlFragment(GP_ICON_CLOSE),
   );
-  const sheetScrim = el('div', { 'data-bn-sheet-scrim': '' });
+  const sheetScrim = el('div', {
+    'data-bn-sheet-scrim': '',
+    'aria-hidden': 'true',
+  });
+  const sheetAppearance = appearance
+    ? el(
+        'section',
+        {
+          'data-bn-sheet-appearance': '',
+          'aria-labelledby': 'shell-appearance-heading',
+        },
+        el('h3', { id: 'shell-appearance-heading' }, 'Appearance'),
+      )
+    : null;
   const sheetNav = el(
     'nav',
     { 'aria-label': 'All sections', 'data-bn': 'bn-sheet' },
@@ -676,21 +713,19 @@ export function renderShell(
       'div',
       { 'data-bn-sheet-head': '' },
       el('span', { 'data-bn': 'bn-grabber', 'aria-hidden': 'true' }),
-      el('h2', { id: 'shell-more-heading' }, 'Go to'),
+      el('h2', { id: 'shell-more-heading' }, 'More'),
       sheetClose,
     ),
+    sheetAppearance,
     ...groupedNav('shell-mobile-nav'),
     el('div', { 'data-bn-rail-foot': '' }, sheetLogout),
   );
   const sheet = el(
-    'div',
+    'dialog',
     {
       'data-bn-shell-sheet': '',
       id: 'shell-more-sheet',
-      role: 'dialog',
-      'aria-modal': 'true',
       'aria-labelledby': 'shell-more-heading',
-      hidden: true,
     },
     sheetScrim,
     sheetNav,
@@ -710,16 +745,6 @@ export function renderShell(
 
   // Bare wrapper holds either the full shell or just the bare main slot.
   const root = el('div', { 'data-bn-app-root': '' });
-
-  // The build supplies a single BaseNative control. Give it to Settings
-  // independently of the workspace role and any workspace API requests.
-  const appearance = footer?.querySelector<HTMLFieldSetElement>(
-    'fieldset[data-bn="appearance"]',
-  );
-  const renderers: Partial<Record<RouteName, RouteRender>> = {
-    ...ROUTE_RENDERERS,
-    settings: () => renderSettingsRoute(deps, appearance),
-  };
 
   // iOS browsers may resize the visual viewport without resizing the layout
   // viewport when a keyboard appears. Preserve the shell track instead of
@@ -744,6 +769,22 @@ export function renderShell(
   let currentParamsKey = '';
   let bareMainNode: HTMLElement | null = null;
 
+  // Reparent the one BaseNative control. Its current preference and native
+  // radio state survive navigation and resizing, even without localStorage.
+  function placeAppearance(): void {
+    if (!footer) return;
+    if (!bareMainNode && !desktop.matches) {
+      if (appearance && appearance.parentElement !== sheetAppearance)
+        sheetAppearance?.append(appearance);
+      footer.remove();
+      return;
+    }
+    if (appearance && appearance.parentElement !== footerAppearanceSlot)
+      footerAppearanceSlot?.append(appearance);
+    if (bareMainNode) root.append(footer);
+    else shellRoot.insertBefore(footer, thumbBar);
+  }
+
   function applyLayout(bare: boolean): HTMLElement {
     if (bare) {
       if (!bareMainNode || !bareMainNode.isConnected) {
@@ -757,6 +798,7 @@ export function renderShell(
           'data-bn-bare': '',
         });
         root.append(skipLink, bareMainNode);
+        placeAppearance();
       }
       return bareMainNode;
     }
@@ -764,15 +806,13 @@ export function renderShell(
     if (!shellRoot.isConnected) {
       clear(root);
       root.append(skipLink, shellRoot);
+      placeAppearance();
     }
     return main;
   }
 
   function disposeView(): void {
     if (currentView) {
-      if (footer && appearance && currentView.element.contains(appearance)) {
-        footer.append(appearance);
-      }
       currentView.dispose();
       currentView = null;
     }
@@ -781,13 +821,6 @@ export function renderShell(
   function mountView(slot: HTMLElement, view: RouteView): void {
     clear(slot);
     slot.append(view.element);
-    // Refresh from the shared controller even if the preference changed
-    // in another tab while this control was detached from the document.
-    if (appearance && root.contains(appearance)) {
-      document.dispatchEvent(
-        new CustomEvent('bn:appearance-mount', { detail: appearance }),
-      );
-    }
     currentView = view;
   }
 
@@ -847,19 +880,6 @@ export function renderShell(
       currentParamsKey = paramsKey;
       disposeView();
 
-      if (footer) {
-        if (
-          bare &&
-          !route?.meta?.requiresAuth &&
-          routeName !== 'portal-home' &&
-          routeName !== 'portal-chat'
-        ) {
-          root.append(footer);
-        } else {
-          footer.remove();
-        }
-      }
-
       if (!routeName) {
         // No match yet (very first paint or unknown route) — leave slot empty.
         return;
@@ -872,7 +892,7 @@ export function renderShell(
       }
 
       const paramRenderer = PARAM_ROUTE_RENDERERS[routeName];
-      const renderer = renderers[routeName];
+      const renderer = ROUTE_RENDERERS[routeName];
       if (!paramRenderer && !renderer) {
         showError(slot, `Route '${routeName}' is not yet migrated.`);
         return;
@@ -944,43 +964,29 @@ export function renderShell(
     );
   }
 
-  cleanups.push(
-    effect(() => {
-      const open = sheetOpen();
-      moreButton.setAttribute('aria-expanded', open ? 'true' : 'false');
-      if (open) sheet.removeAttribute('hidden');
-      else sheet.setAttribute('hidden', '');
-    }).dispose,
-  );
+  function closeSheet(): void {
+    if (sheet.open) sheet.close();
+    moreButton.setAttribute('aria-expanded', 'false');
+  }
 
   cleanups.push(
     on(moreButton, 'click', () => {
-      sheetOpen.set(!sheetOpen.peek());
+      sheet.showModal();
+      moreButton.setAttribute('aria-expanded', 'true');
     }),
-  );
-  cleanups.push(
-    on(sheetClose, 'click', () => {
-      sheetOpen.set(false);
-      moreButton.focus();
+    on(sheetClose, 'click', closeSheet),
+    on(sheetScrim, 'click', closeSheet),
+    on(sheet, 'cancel', (event) => {
+      event.preventDefault();
+      closeSheet();
     }),
-  );
-  cleanups.push(
-    on(sheetScrim, 'click', () => {
-      sheetOpen.set(false);
+    on(desktop, 'change', () => {
+      if (desktop.matches) closeSheet();
+      placeAppearance();
     }),
-  );
-  cleanups.push(
-    on(document, 'keydown', (event) => {
-      if (event.key === 'Escape' && sheetOpen.peek()) {
-        sheetOpen.set(false);
-        moreButton.focus();
-      }
-    }),
-  );
-  cleanups.push(
     effect(() => {
       deps.router.pathname();
-      sheetOpen.set(false);
+      closeSheet();
     }).dispose,
   );
 
@@ -996,6 +1002,7 @@ export function renderShell(
       const ev = event as MouseEvent;
       if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
       event.preventDefault();
+      if (sheet.contains(anchor)) closeSheet();
       void deps.router.navigate(href);
     }),
   );
@@ -1003,6 +1010,7 @@ export function renderShell(
   return {
     element: root,
     dispose: () => {
+      closeSheet();
       disposeView();
       for (const fn of cleanups) fn();
     },

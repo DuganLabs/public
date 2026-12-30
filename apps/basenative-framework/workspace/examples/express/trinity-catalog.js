@@ -405,7 +405,8 @@ export const trinityDemos = {
   input: (r) => [
     labelled('Email', 'demo-email', r('input', { id: 'demo-email', type: 'email', value: '' })),
     labelled(
-      'Search', 'demo-search',
+      'Search',
+      'demo-search',
       r('input', { id: 'demo-search', type: 'search', value: 'panel' }),
     ),
 
@@ -747,34 +748,30 @@ export const trinityDemos = {
       { value: 'plumbing', label: 'Plumbing' },
       { value: 'hvac', label: 'HVAC' },
     ];
-    // The popover composes closed — its rest state; the mount opens
-    // it on demand from this same props object.
-    const props = { id: 'demo-trade', value: 'hvac', label: 'Trade', options };
+    const props = { id: 'demo-trade', name: 'trade', value: 'hvac', label: 'Trade', options };
     live?.({ name: 'select', props });
+    const example = (control) =>
+      '<form method="get" data-variant="default" action="/components/select/" aria-label="' +
+      control.label +
+      ' example">' +
+      r('field', {
+        label: control.label,
+        controlId: control.id,
+        controlHtml: r('select', control),
+      }) +
+      '<footer>' +
+      r('button', { label: 'Try form submission', type: 'submit', variant: 'primary' }) +
+      '</footer></form>';
     return [
       D(
         'Trade, popover',
-        r('field', {
-          label: 'Trade',
-          controlId: 'demo-trade',
-          controlHtml: r('select', props),
-          hint: 'The trade decides which pricing engine runs.',
-        }),
+        example(props),
+        'Focus Trade and press an arrow key to open. Move to a choice and press Enter or Space. Escape keeps the previous value. Submit to see the chosen trade value in the URL.',
       ),
       D(
         'The native variant',
-        r('field', {
-          label: 'Trade (native)',
-          controlId: 'demo-trade-native',
-          controlHtml: r('select', {
-            id: 'demo-trade-native',
-            value: 'hvac',
-            variant: 'native',
-            options,
-          }),
-          hint: 'The native variant keeps the platform element, its menu, and native form submission.',
-        }),
-        'A positioned popover by default; the native control is the variant, not the other way around.',
+        example({ ...props, id: 'demo-trade-native', label: 'Trade (native)', variant: 'native' }),
+        'The browser manages the native select and submits its value without hydration.',
       ),
     ];
   },
@@ -1349,14 +1346,18 @@ export const trinityDemos = {
   },
   dialog: (r, _vm, live) => {
     const closeHtml = r('button', { label: 'Close', variant: 'ghost' });
+    // Only Cancel submits to the dialog. The example actions stay inert.
+    const cancelHtml = `<form method="dialog">${r('button', {
+      label: 'Cancel',
+      variant: 'ghost',
+      type: 'submit',
+    })}</form>`;
     const archive = {
       id: 'demo-archive-dialog',
       title: 'Archive this job?',
       body: 'Archived jobs leave the board but keep their history.',
       closeHtml,
-      footerHtml:
-        r('button', { label: 'Cancel', variant: 'ghost' }) +
-        r('button', { label: 'Archive', variant: 'primary' }),
+      footerHtml: cancelHtml + r('button', { label: 'Archive', variant: 'primary' }),
     };
     const destructive = {
       id: 'demo-delete-dialog',
@@ -1364,8 +1365,7 @@ export const trinityDemos = {
       variant: 'destructive',
       body: 'The destructive variant re-points the dialog tokens by scope — the footer button below is a plain default button.',
       closeHtml,
-      footerHtml:
-        r('button', { label: 'Cancel', variant: 'ghost' }) + r('button', { label: 'Delete lead' }),
+      footerHtml: cancelHtml + r('button', { label: 'Delete lead' }),
     };
     live?.({ name: 'dialog', props: archive });
     live?.({

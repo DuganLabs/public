@@ -1,3 +1,4 @@
+import { faviconLinks, greenputFavicon } from '@greenput/shared/design';
 import { documentLocation } from './document-redirect';
 import { render } from '@basenative/server';
 import { raw } from '@basenative/runtime';
@@ -54,9 +55,6 @@ import {
 } from './geo/schema.js';
 
 const SITE_ORIGIN = CANONICAL_URL;
-
-// Org favicon — output of `bn-favicon render greenput` (@basenative/favicon preset).
-const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Favicon"><defs><clipPath id="bn-fav-clip"><circle cx="512" cy="512" r="512"/></clipPath></defs><circle cx="512" cy="512" r="512" fill="#0F0E0C"/><g clip-path="url(#bn-fav-clip)"><path d="M820 200 C 820 200 540 180 380 340 C 220 500 200 760 200 820 C 280 820 540 800 700 640 C 860 480 820 200 820 200 Z" fill="#4EAF7C"/><path d="M780 240 L 280 800" stroke="#0F0E0C" stroke-width="28" stroke-linecap="round" fill="none"/><path d="M620 280 L 460 460" stroke="#0F0E0C" stroke-width="18" stroke-linecap="round" fill="none" opacity="0.7"/><path d="M460 460 L 320 600" stroke="#0F0E0C" stroke-width="18" stroke-linecap="round" fill="none" opacity="0.7"/></g></svg>`;
 
 // HTML routes. Guides are appended from geo/guides.ts so a new guide is
 // a route, a sitemap URL, and an llms.txt link together.
@@ -128,7 +126,7 @@ function getPageDefinition(routeName: string): {
         context: featuresContext,
         title: 'Features',
         description:
-          'Lead management, job scheduling, and invoicing for trade contractors. The customer portal is not shipped yet.',
+          'Lead management, job scheduling, invoicing, and an invite-only customer portal for trade contractors.',
       };
     case 'pricing':
       return {
@@ -249,6 +247,7 @@ export function renderMarketingPage(
     pageTitle: title,
     pageDescription: description,
     // Already-rendered markup: mark it raw or the renderer escapes it to text.
+    faviconLinks: raw(faviconLinks),
     shellHtml: raw(gp4Shell(pageContent, routeName)),
     gp4Flag: '1',
     gp4DensityAttr: gp4Density(routeName),
@@ -344,15 +343,8 @@ export default {
       }
     }
 
-    // Serve static assets
-    if (pathname === '/favicon.svg') {
-      return new Response(FAVICON_SVG, {
-        headers: {
-          'Content-Type': 'image/svg+xml',
-          'Cache-Control': 'public, max-age=86400',
-        },
-      });
-    }
+    const icon = greenputFavicon(request);
+    if (icon) return icon;
 
     // CSS routes
     if (pathname.startsWith('/css/') || pathname.startsWith('/js/')) {
@@ -420,6 +412,7 @@ export default {
         pageTitle: 'Page Not Found',
         pageDescription:
           'The page you’re looking for doesn’t exist or has moved.',
+        faviconLinks: raw(faviconLinks),
         shellHtml: raw(gp4Shell(pageContent, 'not-found')),
         gp4Flag: '1',
         gp4DensityAttr: 'spacious',

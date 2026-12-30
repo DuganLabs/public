@@ -108,6 +108,9 @@ describe('provider setup', () => {
     input('service-radius', '21');
     expect(root.querySelector('aside')?.textContent).toContain('Editorial');
     expect(root.textContent).toContain('America/Denver');
+    expect(
+      root.querySelector('a[href="/settings?tab=availability"]')?.textContent,
+    ).toBe('Review availability');
     expect(root.querySelector('a[href="/estimates?new=1"]')).toBeTruthy();
     save();
     save();
@@ -131,6 +134,33 @@ describe('provider setup', () => {
     button('Discard edits').click();
     expect(field('service-row-0').value).toBe('Logo design');
     expect(update).not.toHaveBeenCalled();
+
+    const estimate = root.querySelector<HTMLAnchorElement>(
+      'a[href="/estimates?new=1"]',
+    );
+    if (!estimate) throw Error('Missing estimate shortcut');
+    button('Remove service 1').click();
+    button('Remove service 1').click();
+    input('service-trade', 'Illustration');
+    expect(estimate.hidden).toBe(false);
+    save();
+    await tick();
+    await tick();
+    expect(estimate.hidden).toBe(true);
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        trade: 'Illustration',
+        serviceTypes: ['Illustration'],
+      }),
+    );
+
+    input('service-name', 'Editorial');
+    button('Add service').click();
+    expect(estimate.hidden).toBe(true);
+    save();
+    await tick();
+    await tick();
+    expect(estimate.hidden).toBe(false);
   });
   it('retains edits on a stale read and makes no write', async () => {
     const { change, field, input, save, update, root } = await mount();

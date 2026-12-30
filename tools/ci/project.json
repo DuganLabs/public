@@ -8,8 +8,8 @@
     "test": {
       "executor": "nx:run-commands",
       "cache": true,
-      "inputs": ["{projectRoot}/**/*"],
-      "options": { "command": "node --test tools/ci/rebase-guard.test.mjs" }
+      "inputs": ["{projectRoot}/**/*", "{workspaceRoot}/apps/*/private/project.json", "{workspaceRoot}/libs/*/project.json", "{workspaceRoot}/services/*/project.json"],
+      "options": { "command": "node --test tools/ci/rebase-guard.test.mjs tools/ci/test-discovery.test.mjs" }
     }
   }
 }

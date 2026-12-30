@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  CommsRtcTransport,
+  CommsSyncEngine,
+  MemoryCommsStore,
+  type OutboxItem,
+} from '@greenput/shared/comms';
+import {
   VIDEO_UNAVAILABLE_MESSAGE,
   chatSocketUrl,
   renderChatRoute,
@@ -40,6 +46,10 @@ describe('renderChatRoute', () => {
   let originalWs: typeof WebSocket | undefined;
 
   beforeEach(() => {
+    // Comms sync uses global fetch independently of the injected API client.
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      jsonResponse({ data: { events: [], latestSeq: 0 } }),
+    );
     originalWs = (globalThis as { WebSocket?: typeof WebSocket }).WebSocket;
     (globalThis as { WebSocket: unknown }).WebSocket = MockWebSocket;
     MockWebSocket.instances = [];
@@ -48,6 +58,7 @@ describe('renderChatRoute', () => {
   afterEach(() => {
     dispose?.();
     dispose = null;
+    vi.restoreAllMocks();
     document.body.innerHTML = '';
     if (originalWs)
       (globalThis as { WebSocket: unknown }).WebSocket = originalWs;
@@ -60,11 +71,97 @@ describe('renderChatRoute', () => {
     dispose = view.dispose;
     document.body.append(view.element);
     await tick();
+    expect(MockWebSocket.instances).toHaveLength(0);
+    deps.auth.setUser({
+      id: 'u1',
+      email: 'sender@example.com',
+      firstName: 'Sample',
+      lastName: 'Sender',
+      role: 'owner',
+      workspaceId: 'workspace',
+    });
+    await tick();
     expect(MockWebSocket.instances).toHaveLength(1);
     expect(MockWebSocket.instances[0]?.url).toBe(chatSocketUrl('room-abc'));
     expect(MockWebSocket.instances[0]?.url).toMatch(
       /^wss?:\/\/.+\/api\/chat\/rooms\/room-abc\/ws$/,
     );
+  });
+
+  it('treats a peer data message as provisional until the authoritative WebSocket event', async () => {
+    const channel = {
+      readyState: 'open',
+      send: vi.fn(),
+      close: vi.fn(),
+      onmessage: null as null | ((event: { data: string }) => void),
+    };
+    const pc = {
+      createDataChannel: () => channel,
+      createOffer: async () => ({ sdp: 'fixture-offer' }),
+      setLocalDescription: async () => undefined,
+      close: vi.fn(),
+    };
+    const provisional = vi.fn();
+    const committed = vi.fn();
+    const transport = new CommsRtcTransport({
+      wsUrl: 'ws://127.0.0.1/room',
+      roomId: 'room',
+      userId: 'sender',
+      userName: 'Sample Sender',
+      createPeerConnection: () => pc as unknown as RTCPeerConnection,
+      onEvent: committed,
+      onPeerMessage: provisional,
+    });
+    try {
+      transport.connect();
+      await transport.upgradePeer('recipient');
+      const baseEvent = {
+        roomId: 'room',
+        clientId: 'client-1',
+        senderId: 'recipient',
+        senderName: 'Sample Recipient',
+        payload: 'Synthetic peer message',
+        createdAt: '2026-12-30T19:00:00Z',
+      };
+      channel.onmessage?.({
+        data: JSON.stringify({ ...baseEvent, type: 'p2p-message', seq: 1 }),
+      });
+      expect(provisional).toHaveBeenCalledWith(baseEvent);
+      expect(committed).not.toHaveBeenCalled();
+      const persisted = {
+        ...baseEvent,
+        id: 'db-event-1',
+        seq: 1,
+        eventType: 'message',
+      };
+      MockWebSocket.instances[0]?.onmessage?.({
+        data: JSON.stringify({ type: 'event', event: persisted }),
+      });
+      expect(committed).toHaveBeenCalledExactlyOnceWith(persisted);
+    } finally {
+      transport.dispose();
+    }
+  });
+
+  it('leaves a rejected send marked failed in the authenticated outbox', async () => {
+    const store = new MemoryCommsStore();
+    const engine = new CommsSyncEngine({
+      apiBaseUrl: '',
+      roomId: 'room',
+      userId: 'sender',
+      userName: 'Sample Sender',
+      store,
+      fetchFn: async () => new Response(null, { status: 403 }),
+    });
+    try {
+      const message = await engine.enqueueMessage('Synthetic denied message');
+      expect(await engine.drainOutbox()).toBe(0);
+      expect(await store.listOutbox('room')).toMatchObject([
+        { clientId: message.clientId, failed: true },
+      ]);
+    } finally {
+      engine.dispose();
+    }
   });
 
   it('names the room from GET /api/chat/rooms/:id, links to what it is about, and leads back to Messages', async () => {
@@ -179,7 +276,7 @@ describe('renderChatRoute', () => {
     ).not.toBeNull();
     expect(
       view.element.querySelector('[data-bn-status-pill]')?.textContent,
-    ).toMatch(/Connecting|Connected|Disconnected/);
+    ).toMatch(/Connecting|Live updates/);
   });
 
   it('appends own message optimistically on send', async () => {
@@ -214,6 +311,67 @@ describe('renderChatRoute', () => {
     expect(msgs).toHaveLength(1);
     expect(msgs[0]?.textContent).toMatch(/hello team/);
   });
+
+  it.each(['', 'second draft'])(
+    'guards a pending send and preserves the next draft (%s) on failure',
+    async (next) => {
+      vi.spyOn(CommsSyncEngine.prototype, 'start').mockResolvedValue();
+      let reject!: (error: Error) => void;
+      const enqueue = vi
+        .spyOn(CommsSyncEngine.prototype, 'enqueueMessage')
+        .mockImplementation(
+          () =>
+            new Promise<OutboxItem>((_, fail) => {
+              reject = fail;
+            }),
+        );
+      const deps = buildTestDeps({ fetch: createFakeFetch().fetch });
+      deps.auth.setUser({
+        id: 'u1',
+        email: 'sender@example.com',
+        firstName: 'Sample',
+        lastName: 'Sender',
+        role: 'owner',
+        workspaceId: 'workspace',
+      });
+      const view = renderChatRoute(deps, { id: 'room-abc' });
+      dispose = view.dispose;
+      document.body.append(view.element);
+      const input = view.element.querySelector<HTMLInputElement>(
+        '[data-testid="chat-input"]',
+      );
+      const send = view.element.querySelector<HTMLButtonElement>(
+        '[data-testid="chat-send"]',
+      );
+      if (!input || !send) throw new Error('Missing chat composer');
+      input.value = 'first draft';
+      input.dispatchEvent(new Event('input'));
+      send.click();
+      expect(send.disabled).toBe(true);
+      expect(send.textContent).toBe('Queuing…');
+      expect(send.getAttribute('aria-busy')).toBe('true');
+      expect(input.value).toBe('');
+      input.value = next;
+      input.dispatchEvent(new Event('input'));
+      send.form?.dispatchEvent(new Event('submit', { cancelable: true }));
+      expect(enqueue).toHaveBeenCalledTimes(1);
+      await tick();
+      expect(
+        view.element.querySelector('[data-bn-chat-msg]')?.textContent,
+      ).toContain('first draft');
+      reject(new Error('internal detail'));
+      await tick();
+      expect(input.value).toBe(next || 'first draft');
+      expect(send.disabled).toBe(false);
+      expect(send.textContent).toBe('Send');
+      expect(send.hasAttribute('aria-busy')).toBe(false);
+      expect(view.element.querySelector('[data-bn-chat-msg]')).toBeNull();
+      const alert = view.element.querySelector('[data-testid="chat-error"]');
+      expect(alert?.textContent).toContain('queued');
+      expect(alert?.textContent).not.toContain('internal detail');
+      if (next) expect(alert?.textContent).toContain('first draft');
+    },
+  );
 
   it('renders typing indicator when ws sends typing event', async () => {
     const fake = createFakeFetch();

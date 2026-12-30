@@ -23,9 +23,13 @@
 
 import { computed, effect, signal } from '@basenative/runtime';
 import { createResource, resolveGreenPutApiBase } from '@basenative/fetch';
+import { GP_ICON_BACK } from '@greenput/shared/design';
+import { fromHtml } from '../../lib/html.js';
 import type { ChatMessage, ChatRoom } from '@greenput/shared/models';
 import {
   CommsSyncEngine,
+  generateUuidV7,
+  type OutboxItem,
   type CommsEngineStatus,
   type CommsEvent,
   type PeerMessage,
@@ -35,6 +39,7 @@ import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
 import { formatRelativeTime } from '../../lib/format.js';
+import { bindPendingButton } from '../shared/pending.js';
 import type { RouteView } from '../types.js';
 
 interface RemoteParticipant {
@@ -53,7 +58,8 @@ interface ReadReceipt {
 interface DisplayChatMessage extends ChatMessage {
   clientId?: string;
   seq?: number;
-  viaP2p?: boolean;
+  pending?:
+    'Queuing…' | 'Queued' | 'Waiting to retry' | 'Couldn’t send' | 'Syncing…';
 }
 
 const TYPING_CLEAR_MS = 3000;
@@ -123,6 +129,7 @@ const CHAT_SHEET = defineSheet(`
 [data-bn-chat-header] [data-bn-secondary] { font-size: var(--gp-text-sm); }
 [data-bn-chat-header] [data-bn-chat-back] {
   display: inline-flex;
+  gap: var(--gp-space-1);
   align-items: center;
   min-block-size: var(--gp-tap-min);
   color: var(--gp-text-muted);
@@ -281,12 +288,7 @@ const CHAT_SHEET = defineSheet(`
 }
 /* Preserve the complete status at extreme zoom or unusually large queues. */
 [data-bn-transport-pill] { min-inline-size: 0; white-space: normal; overflow-wrap: anywhere; }
-[data-bn-transport-pill][data-bn-p2p] {
-  background: var(--gp-surface-sunk);
-  border: 1px solid var(--gp-success);
-  color: var(--gp-primary-text);
-  font-weight: var(--gp-weight-semibold);
-}
+[data-bn-transport-pill][hidden] { display: none; }
 [data-bn-status-pill][data-bn-online]::before {
   content: '';
   flex: none;
@@ -337,10 +339,12 @@ export function renderChatRoute(
   const videoEnabled = signal(true);
   const errorMsg = signal<string | null>(null);
   const messages = signal<DisplayChatMessage[]>([]);
+  const outbox = signal<readonly OutboxItem[]>([]);
+  const queuing = signal<DisplayChatMessage | null>(null);
   const participants = signal<RemoteParticipant[]>([]);
   const typingUsers = signal<string[]>([]);
   const readReceipts = signal<ReadReceipt[]>([]);
-  const messageInput = signal('');
+  const sendError = signal<string | null>(null);
   const transportStatus = signal<CommsEngineStatus>({
     wsConnected: false,
     p2pPeers: 0,
@@ -366,7 +370,8 @@ export function renderChatRoute(
   const backLink = el(
     'a',
     { href: '/chat', 'data-bn-chat-back': '', 'data-testid': 'chat-back' },
-    '← Messages',
+    fromHtml(GP_ICON_BACK),
+    'Messages',
   );
   const headerTitle = el(
     'h1',
@@ -388,15 +393,11 @@ export function renderChatRoute(
     }).dispose,
   );
   const statusPill = el('span', { 'data-bn-status-pill': '', role: 'status' });
-  const transportPill = el(
-    'span',
-    {
-      'data-bn-transport-pill': '',
-      role: 'status',
-      'data-testid': 'chat-transport-status',
-    },
-    'WebSocket',
-  );
+  const transportPill = el('span', {
+    'data-bn-transport-pill': '',
+    role: 'status',
+    'data-testid': 'chat-transport-status',
+  });
 
   const messagesContainer = el('div', { 'data-bn-chat-messages': '' });
   const typingNode = el('p', { 'data-bn-typing': '', hidden: true });
@@ -407,7 +408,6 @@ export function renderChatRoute(
     'data-testid': 'chat-input',
     'aria-label': 'Message',
   }) as HTMLInputElement;
-  on(messageField, 'input', () => messageInput.set(messageField.value));
 
   let typingTimeout: ReturnType<typeof setTimeout> | null = null;
   on(messageField, 'keydown', () => {
@@ -430,16 +430,20 @@ export function renderChatRoute(
     'Send',
   );
 
+  const setSending = bindPendingButton(sendBtn, 'Queuing…');
+  let sending = false;
   const messageForm = el(
     'form',
     { 'data-bn-chat-input': '' },
     messageField,
     sendBtn,
   );
-  on(messageForm, 'submit', (event) => {
-    event.preventDefault();
-    sendText();
-  });
+  cleanups.push(
+    on(messageForm, 'submit', (event) => {
+      event.preventDefault();
+      void sendText();
+    }),
+  );
 
   const localVideo = el('video', {
     autoplay: 'true',
@@ -566,29 +570,18 @@ export function renderChatRoute(
       statusPill.textContent = connecting()
         ? 'Connecting…'
         : ok
-          ? 'Connected'
-          : 'Disconnected';
+          ? 'Live updates'
+          : 'Live updates unavailable';
     }).dispose,
   );
 
   cleanups.push(
     effect(() => {
-      const st = transportStatus();
-      const parts: string[] = [];
-      if (st.p2pPeers > 0) {
-        parts.push(
-          `P2P (${st.p2pPeers} ${st.p2pPeers === 1 ? 'peer' : 'peers'})`,
-        );
-        transportPill.setAttribute('data-bn-p2p', '');
-      } else {
-        transportPill.removeAttribute('data-bn-p2p');
-        parts.push(st.wsConnected ? 'WebSocket' : 'Offline');
-      }
-      parts.push(st.isLeader ? 'Leader' : 'Follower');
-      if (st.outboxCount > 0) {
-        parts.push(`${st.outboxCount} queued`);
-      }
-      transportPill.textContent = parts.join(' · ');
+      const count = transportStatus().outboxCount;
+      transportPill.textContent = count
+        ? `${count} ${count === 1 ? 'message' : 'messages'} queued`
+        : '';
+      transportPill.toggleAttribute('hidden', count === 0);
     }).dispose,
   );
 
@@ -601,8 +594,31 @@ export function renderChatRoute(
 
   cleanups.push(
     effect(() => {
-      const list = messages();
       const me = currentUser();
+      const byId = new Map<string, DisplayChatMessage>();
+      const newMessage = queuing();
+      if (newMessage) byId.set(newMessage.id, newMessage);
+      for (const item of outbox()) {
+        byId.set(item.clientId, {
+          id: item.clientId,
+          clientId: item.clientId,
+          userId: me.id,
+          userName: me.name,
+          content: item.payload,
+          createdAt: item.createdAt,
+          pending: item.failed
+            ? 'Couldn’t send'
+            : item.attempts
+              ? 'Waiting to retry'
+              : 'Queued',
+        });
+      }
+      for (const msg of messages()) byId.set(msg.clientId ?? msg.id, msg);
+      const list = [...byId.values()].sort((a, b) =>
+        typeof a.seq === 'number' && typeof b.seq === 'number'
+          ? a.seq - b.seq
+          : a.createdAt.localeCompare(b.createdAt),
+      );
       clear(messagesContainer);
       for (const msg of list) {
         const own = msg.userId === me.id;
@@ -620,8 +636,8 @@ export function renderChatRoute(
               { 'data-bn-msg-meta': '' },
               [
                 formatRelativeTime(msg.createdAt),
-                msg.viaP2p ? 'P2P' : null,
-                typeof msg.seq === 'number' ? `#${msg.seq}` : null,
+                msg.pending ??
+                  (own && typeof msg.seq === 'number' ? 'Sent' : null),
               ]
                 .filter(Boolean)
                 .join(' · '),
@@ -678,7 +694,7 @@ export function renderChatRoute(
 
   cleanups.push(
     effect(() => {
-      const message = errorMsg();
+      const message = [sendError(), errorMsg()].filter(Boolean).join(' ');
       const node = root.querySelector(
         '[data-testid="chat-error"]',
       ) as HTMLElement;
@@ -706,62 +722,26 @@ export function renderChatRoute(
   }
 
   function mergeCommsEvents(events: readonly CommsEvent[]): void {
-    const existing = messages.peek();
-    const byClient = new Map<string, DisplayChatMessage>();
-    const p2pClients = new Set<string>();
-    for (const m of existing) {
-      if (m.clientId) {
-        byClient.set(m.clientId, m);
-        if (m.viaP2p) p2pClients.add(m.clientId);
-      }
+    const byId = new Map(
+      messages.peek().map((msg) => [msg.clientId ?? msg.id, msg]),
+    );
+    for (const event of events) {
+      byId.set(event.clientId, {
+        id: event.id,
+        clientId: event.clientId,
+        seq: event.seq,
+        userId: event.senderId,
+        userName: event.senderName,
+        content: event.payload,
+        createdAt: event.createdAt,
+      });
     }
-
-    const legacyMessages = existing.filter(
-      (m) =>
-        !m.clientId &&
-        typeof m.seq !== 'number' &&
-        !events.some(
-          (ev) => ev.senderId === m.userId && ev.payload === m.content,
-        ),
-    );
-
-    const synced: DisplayChatMessage[] = events.map((ev) => ({
-      id: ev.id,
-      clientId: ev.clientId,
-      seq: ev.seq,
-      userId: ev.senderId,
-      userName: ev.senderName,
-      content: ev.payload,
-      createdAt: ev.createdAt,
-      viaP2p: p2pClients.has(ev.clientId) || byClient.get(ev.clientId)?.viaP2p,
-    }));
-
-    const syncedClientIds = new Set(events.map((ev) => ev.clientId));
-    const pendingP2p = existing.filter(
-      (m) => m.clientId && !syncedClientIds.has(m.clientId),
-    );
-
-    const combined = [...legacyMessages, ...synced, ...pendingP2p].sort(
-      (a, b) => {
-        if (typeof a.seq === 'number' && typeof b.seq === 'number') {
-          return a.seq - b.seq;
-        }
-        return a.createdAt.localeCompare(b.createdAt);
-      },
-    );
-    messages.set(combined);
+    messages.set([...byId.values()]);
   }
 
   function handlePeerMessage(msg: PeerMessage): void {
     const current = messages.peek();
-    const existingIdx = current.findIndex((m) => m.clientId === msg.clientId);
-    if (existingIdx >= 0) {
-      const updated = current.map((m, idx) =>
-        idx === existingIdx ? { ...m, viaP2p: true } : m,
-      );
-      messages.set(updated);
-      return;
-    }
+    if (current.some((item) => item.clientId === msg.clientId)) return;
     messages.set([
       ...current,
       {
@@ -771,52 +751,77 @@ export function renderChatRoute(
         userName: msg.senderName,
         content: msg.payload,
         createdAt: msg.createdAt,
-        viaP2p: true,
+        pending: 'Syncing…',
       },
     ]);
   }
 
-  function sendText(): void {
-    const text = messageInput.peek().trim();
-    if (!text) return;
+  async function sendText(): Promise<void> {
+    const draft = messageField.value;
+    const text = draft.trim();
+    if (!text || sending) return;
+    const engine = commsEngine;
+    if (!engine) {
+      sendError.set('Messaging is unavailable. Your draft is still here.');
+      return;
+    }
     const me = currentUser();
-    const optimisticId = crypto.randomUUID();
-    messages.set([
-      ...messages.peek(),
-      {
-        id: optimisticId,
-        userId: me.id,
-        userName: me.name,
-        content: text,
-        createdAt: new Date().toISOString(),
-      },
-    ]);
-    messageInput.set('');
+    const clientId = generateUuidV7();
+    sending = true;
+    setSending(true);
+    sendError.set(null);
+    queuing.set({
+      id: clientId,
+      clientId,
+      userId: me.id,
+      userName: me.name,
+      content: text,
+      createdAt: new Date().toISOString(),
+      pending: 'Queuing…',
+    });
     messageField.value = '';
-    if (commsEngine) {
-      void commsEngine.enqueueMessage(text);
+    try {
+      await engine.enqueueMessage(text, clientId);
+    } catch {
+      if (commsEngine !== engine) return;
+      // Preserve a newer draft and leave the failed text available to copy.
+      const newerDraft = messageField.value;
+      if (!newerDraft) messageField.value = draft;
+      sendError.set(
+        newerDraft
+          ? `Couldn’t confirm that “${text}” was queued. Check the conversation before retrying.`
+          : 'Couldn’t confirm that your message was queued. Check the conversation before retrying.',
+      );
+    } finally {
+      sending = false;
+      if (commsEngine === engine) {
+        queuing.set(null);
+        setSending(false);
+      }
     }
   }
 
-  function joinRoom(): void {
-    if (typeof WebSocket === 'undefined') return;
+  function joinRoom(userId: string, userName: string): void {
     connecting.set(true);
     errorMsg.set(null);
-    const me = currentUser();
     const wsUrl = chatSocketUrl(roomId);
-    commsEngine = new CommsSyncEngine({
+    const engine = new CommsSyncEngine({
       apiBaseUrl: resolveGreenPutApiBase(),
       roomId,
-      userId: me.id,
-      userName: me.name,
-      wsUrl,
+      userId,
+      userName,
+      wsUrl: typeof WebSocket === 'undefined' ? undefined : wsUrl,
+      onOutboxChange: (pending) => {
+        if (commsEngine === engine) outbox.set(pending);
+      },
       onEvents: (events) => {
-        mergeCommsEvents(events);
+        if (commsEngine === engine) mergeCommsEvents(events);
       },
       onPeerMessage: (msg) => {
-        handlePeerMessage(msg);
+        if (commsEngine === engine) handlePeerMessage(msg);
       },
       onPresence: (list) => {
+        if (commsEngine !== engine) return;
         const selfId = currentUser().id;
         participants.set(
           list
@@ -825,17 +830,21 @@ export function renderChatRoute(
         );
       },
       onStatusChange: (status) => {
+        if (commsEngine !== engine) return;
         transportStatus.set(status);
         joined.set(status.wsConnected);
-        if (status.wsConnected) {
-          connecting.set(false);
-        }
+        connecting.set(false);
       },
       onRawWsMessage: (frame) => {
-        handleMessage(frame);
+        if (commsEngine === engine) handleMessage(frame);
       },
     });
-    void commsEngine.start();
+    commsEngine = engine;
+    void engine.start().catch(() => {
+      if (commsEngine !== engine) return;
+      connecting.set(false);
+      errorMsg.set('Couldn’t open local messages. Reload to try again.');
+    });
   }
 
   function handleMessage(msg: Record<string, unknown>): void {
@@ -843,7 +852,11 @@ export function renderChatRoute(
     switch (type) {
       case 'room-state': {
         const history = msg['messages'] as ChatMessage[] | undefined;
-        if (history) messages.set(history);
+        if (history) {
+          const byId = new Map(history.map((msg) => [msg.id, msg]));
+          for (const msg of messages.peek()) byId.set(msg.id, msg);
+          messages.set([...byId.values()]);
+        }
         const existing = msg['participants'] as RemoteParticipant[] | undefined;
         if (existing) {
           participants.set(
@@ -1028,7 +1041,26 @@ export function renderChatRoute(
     on(hangupBtn, 'click', hangup),
   );
 
-  joinRoom();
+  let sessionUserId: string | undefined;
+  cleanups.push(
+    effect(() => {
+      const user = deps.auth.user();
+      if (sessionUserId === user?.id) return;
+      sessionUserId = user?.id;
+      commsEngine?.dispose();
+      commsEngine = null;
+      joined.set(false);
+      participants.set([]);
+      messages.set([]);
+      outbox.set([]);
+      queuing.set(null);
+      if (user)
+        joinRoom(
+          user.id,
+          `${user.firstName} ${user.lastName}`.trim() || user.email,
+        );
+    }).dispose,
+  );
 
   return {
     element: root,

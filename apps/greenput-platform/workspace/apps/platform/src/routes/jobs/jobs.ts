@@ -56,7 +56,11 @@ import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
-import { dateTimeLocalToIso, toDateTimeLocal } from '../../lib/datetime.js';
+import {
+  dateTimeLocalToIso,
+  nextWholeHour,
+  toDateTimeLocal,
+} from '../../lib/datetime.js';
 import { isSlotTaken } from '../../lib/slot-taken.js';
 import { elementFromHtml, fromHtml } from '../../lib/html.js';
 import { statusBadge } from '../shared/badge.js';
@@ -76,7 +80,7 @@ import {
   buildPanelForm,
   type PanelMount,
 } from '../shared/panel.js';
-import { field as formField } from '../shared/field.js';
+import { field as formField, focusField } from '../shared/field.js';
 import type { InvoiceReview, PaidReview } from '../../api/jobs.js';
 import {
   mountConfirmDialog,
@@ -191,8 +195,7 @@ const JOBS_SHEET = defineSheet(`
   padding-inline: var(--gp-space-3);
 }
 
-/* BaseNative's calendar owns the frame and both scroll axes. Resolve its
-   radius here so it uses the same shell token as the adjacent sidebar. */
+/* BaseNative's calendar owns the only border and scroll area. */
 [data-bn-jobs-calendar] {
   min-inline-size: 0;
   --radius-container: var(--gp-radius-lg);
@@ -367,12 +370,17 @@ export function jobsUrlSearch(view: JobsView, week: Date, page = 1): string {
   return `?view=calendar&week=${localDate(week)}`;
 }
 
-function emptyForm(): FormState {
+function emptyForm(calendarWeek?: Date): FormState {
   const now = new Date();
-  const start = new Date(now);
+  // A future calendar opens on its first visible day. For the list or a
+  // current/past week, suggest the next whole hour from 09:00 that fits
+  // before the grid's default 19:00 close. Keep days local across DST.
+  let start = new Date(calendarWeek && calendarWeek > now ? calendarWeek : now);
   start.setHours(9, 0, 0, 0);
-  const end = new Date(now);
-  end.setHours(11, 0, 0, 0);
+  if (start <= now) {
+    start = now.getHours() >= 17 ? addDays(start, 1) : nextWholeHour(now);
+  }
+  const end = new Date(start.getTime() + TWO_HOURS);
   return {
     title: '',
     opportunityId: '',
@@ -491,12 +499,13 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
   );
   cleanups.push(
     on(newButton, 'click', () => {
+      if (showPanel.peek() || submitting.peek()) return;
       leaveInvoiceList();
-      form.set(emptyForm());
+      form.set(
+        emptyForm(view.peek() === 'calendar' ? weekStart.peek() : undefined),
+      );
       submitError.set(null);
-      panel.opportunitySelect.set('');
-      panel.customerSelect.set('');
-      panel.technicianSelect.set('');
+      panel.reset();
       void panel.customerSelect.load();
       void panel.technicianSelect.load();
       showPanel.set(true);
@@ -1318,7 +1327,7 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
       ): void => {
         submitError.set(message);
         control?.setAttribute('aria-invalid', 'true');
-        control?.focus();
+        focusField(control);
       };
       if (!f.title.trim()) {
         reject(panel.inputs.get('title'), 'Title is required.');
@@ -1408,12 +1417,16 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
   cleanups.push(
     effect(() => {
       const open = showPanel();
+      const wasOpen = content.contains(panel.element);
+      newButton.hidden = open;
       clear(content);
       if (open) {
         content.append(panel.element);
+        panel.inputs.get('title')?.focus();
         return;
       }
       content.append(tabs.element);
+      if (wasOpen) newButton.focus();
     }).dispose,
   );
 
@@ -1713,6 +1726,7 @@ function buildJobPanel(args: {
   element: HTMLElement;
   dispose: Cleanup;
   inputs: Map<keyof FormState, HTMLInputElement>;
+  reset(): void;
   opportunitySelect: EntitySelect<Opportunity>;
   customerSelect: EntitySelect<Customer>;
   technicianSelect: EntitySelect<WorkspaceUser>;
@@ -1806,17 +1820,24 @@ function buildJobPanel(args: {
     submitError: args.submitError,
     body: [fields, formField('Notes', notes)],
     submitLabel: 'Schedule job',
-    syncForm: () => {
+  });
+  return {
+    element: panel.element,
+    // This panel is built once and reused. Apply the fresh draft to the
+    // controls on each open, including after cancelling an edited date.
+    reset() {
       const f = args.form.peek();
-      for (const [key, input] of inputs) input.value = f[key];
+      for (const [key, input] of inputs) {
+        input.value = f[key];
+        input.removeAttribute('aria-invalid');
+      }
+      opportunitySelect.select.removeAttribute('aria-invalid');
+      customerSelect.select.removeAttribute('aria-invalid');
       opportunitySelect.set(f.opportunityId);
       customerSelect.set(f.customerId);
       technicianSelect.set(f.assignedTo);
       notes.value = f.notes;
     },
-  });
-  return {
-    element: panel.element,
     dispose: () => {
       panel.dispose();
       opportunitySelect.dispose();

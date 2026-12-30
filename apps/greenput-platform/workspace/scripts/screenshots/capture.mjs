@@ -15,32 +15,15 @@
  * context pins the same zone so the 08:00 job is the 08:00 slot on the
  * calendar — a UTC capture put a 9 AM job at 2 AM.
  *
- * Usage:
- *   NODE_OPTIONS=--max-old-space-size=4096 \
- *     pnpm exec vite build --config apps/platform/vite.config.ts
- *   node scripts/screenshots/capture.mjs
+ * Usage is recorded in README.md.
  */
 import { createServer } from 'vite';
 import { resolve } from 'node:path';
+import tsconfig from '../../tsconfig.json' with { type: 'json' };
 
 process.env.TZ = 'America/Chicago';
 
 const root = resolve(import.meta.dirname, '..', '..');
-const lib = (name) => resolve(root, `libs/shared/${name}/src/index.ts`);
-
-/** Every `@greenput/shared/*` path the root tsconfig.json declares. */
-const SHARED = [
-  'design',
-  'models',
-  'validators',
-  'utils',
-  'testing',
-  'notifications',
-  'pricing',
-  'scheduling',
-  'documents',
-];
-
 const vite = await createServer({
   configFile: false,
   root,
@@ -49,7 +32,9 @@ const vite = await createServer({
   server: { middlewareMode: true, hmr: false },
   resolve: {
     alias: Object.fromEntries(
-      SHARED.map((name) => [`@greenput/shared/${name}`, lib(name)]),
+      Object.entries(tsconfig.compilerOptions.paths)
+        .filter(([name]) => !name.includes('*'))
+        .map(([name, [file]]) => [name, resolve(root, file)]),
     ),
   },
 });

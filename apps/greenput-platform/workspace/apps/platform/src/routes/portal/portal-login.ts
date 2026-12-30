@@ -16,6 +16,7 @@ import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet } from '../../styles/sheet.js';
 import { el, on, type Cleanup } from '../../lib/dom.js';
 import { AUTH_CARD_SHEET, buildAuthCard } from '../shared/auth-card.js';
+import customerPreview from '../shared/customer-preview.webp';
 import type { RouteView } from '../types.js';
 
 export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
@@ -31,8 +32,8 @@ export function renderPortalLoginRoute(deps: PlatformDeps): RouteView {
   const { root, card } = buildAuthCard({
     heading: 'Customer portal',
     illustration: {
-      src: '/images/doorstep.webp',
-      caption: 'Service at your door.',
+      src: customerPreview,
+      caption: 'Your visit at a glance.',
     },
     lede: 'Sign in with your customer passkey to see jobs, estimates and invoices.',
     testId: 'portal-login',

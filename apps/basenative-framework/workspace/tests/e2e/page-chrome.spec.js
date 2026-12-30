@@ -107,6 +107,56 @@ for (const scheme of ['light', 'dark']) {
   });
 }
 
+test('phone navigation exposes Docs and Playground and restores focus from More', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/docs/');
+  const bar = page
+    .getByRole('navigation', { name: 'Primary', exact: true })
+    .and(page.locator('body > nav[data-variant="app-bar"]'));
+  await expect(bar.getByRole('link', { name: 'Docs' })).toHaveAttribute('aria-current', 'page');
+  const playground = bar.getByRole('link', { name: 'Playground', exact: true });
+  await expect(playground).toBeVisible();
+  const searchWidths = await page.locator(`${NAV} input[type='search']`).evaluate((input) => ({
+    input: input.getBoundingClientRect().width,
+    subnav: input.closest('aside').getBoundingClientRect().width,
+  }));
+  expect(searchWidths.subnav - searchWidths.input).toBeLessThanOrEqual(20);
+
+  const footerLink = page.locator('body > footer a').last();
+  await footerLink.focus();
+  await expect(footerLink).toBeFocused();
+  const navBounds = await bar.boundingBox();
+  const linkBounds = await footerLink.boundingBox();
+  expect(linkBounds.y + linkBounds.height).toBeLessThanOrEqual(navBounds.y);
+
+  const more = bar.getByRole('button', { name: 'More' });
+  const destinations = bar.locator('#site-tabs-more');
+  await expect(more).toHaveAttribute('aria-controls', 'site-tabs-more');
+  await more.focus();
+  await more.press('Enter');
+  await expect(destinations).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(destinations.getByRole('link', { name: 'Compare' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(destinations).toBeHidden();
+  await expect(more).toBeFocused();
+
+  await playground.click();
+  await expect(page.getByRole('heading', { name: 'Playground', exact: true })).toBeVisible();
+  await expect(playground).toHaveAttribute('aria-current', 'page');
+  await more.click();
+  await expect(destinations).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(destinations).toBeHidden();
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Sections', exact: true })
+      .getByRole('link', { name: 'Playground', exact: true }),
+  ).toHaveAttribute('aria-current', 'page');
+});
+
 test('a Playground counter click adds a visible console line', async ({ page }) => {
   await page.goto('/playground');
   const lines = page.locator('#consoleList > li');

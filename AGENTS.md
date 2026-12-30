@@ -84,6 +84,17 @@ Warren Dugan (Owner) -> Chief (CEO & COO) -> Executive Office
    (`standards/feedback.md`).
 7. **Don't invent facts.** Unknowns stay `status: todo`.
 
+## Keep each PR tidy
+
+- Update the canonical documentation and link to it from entry points.
+- Reuse or extend shared components. In the same PR, remove superseded code,
+  fixtures, stale instructions, obsolete cards or dead tools after checking
+  callers, dependencies and coverage. Keep required records and distinct regression proof.
+- Use Nx affected and the smallest meaningful checks for the changed behavior.
+  Merge through a PR. Main CI builds the affected release artifact once for
+  automatic promotion to eligible targets under the existing approval, security
+  and rollback rules in [standards/ci.md](standards/ci.md).
+
 ## Toolchain
 Node 26.14.0 (`.nvmrc`) and pnpm 12.26.0 (`packageManager`).
 

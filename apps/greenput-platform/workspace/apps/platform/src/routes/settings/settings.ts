@@ -19,7 +19,7 @@
  */
 
 import { effect, signal } from '@basenative/runtime';
-import { createResource } from '@basenative/fetch';
+import { createResource, isApiError } from '@basenative/fetch';
 import {
   createWebAuthnClient,
   PASSKEY_PROMPT_TIMEOUT_MS,
@@ -55,12 +55,14 @@ import {
   canEnterRecoveryCode,
   recoveryUnavailable,
 } from '../../api/recovery.js';
+import type { TeamInvitationStatus } from '../../api/workspace.js';
 import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, delegate, el, on, type Cleanup } from '../../lib/dom.js';
 import { statusBadge } from '../shared/badge.js';
-import { field as formField } from '../shared/field.js';
+import { field as formField, focusField } from '../shared/field.js';
+import { bindPendingButton } from '../shared/pending.js';
 import {
   actionButton,
   fill,
@@ -331,10 +333,7 @@ const SETTINGS_SHEET = defineSheet(`
 }
 `);
 
-export function renderSettingsRoute(
-  deps: PlatformDeps,
-  appearance?: HTMLFieldSetElement | null,
-): RouteView {
+export function renderSettingsRoute(deps: PlatformDeps): RouteView {
   adoptSheet(LIST_ROUTE_SHEET);
   adoptSheet(SHARE_LINK_SHEET);
   adoptSheet(SETTINGS_SHEET);
@@ -350,7 +349,7 @@ export function renderSettingsRoute(
       'div',
       {},
       el('h1', {}, 'Settings'),
-      el('p', {}, 'Manage your appearance and workspace.'),
+      el('p', {}, 'Manage your business profile, services, schedule and team.'),
     ),
   );
 
@@ -441,6 +440,10 @@ export function renderSettingsRoute(
       panelSlot.setAttribute('aria-labelledby', 'settings-tab-' + id);
     }
   }
+  function focusSection() {
+    if (compact.matches) focusField(picker);
+    else buttons.find((button) => button.tabIndex === 0)?.focus();
+  }
   function syncNavigation() {
     const focused =
       pickerHost.contains(document.activeElement) ||
@@ -448,11 +451,7 @@ export function renderSettingsRoute(
     if (compact.matches) tabList.replaceWith(pickerHost);
     else pickerHost.replaceWith(tabList);
     markActive(tab());
-    if (focused)
-      (compact.matches
-        ? picker
-        : buttons.find((b) => b.tabIndex === 0)
-      )?.focus();
+    if (focused) focusSection();
   }
   syncNavigation();
   cleanups.push(on(compact, 'change', syncNavigation));
@@ -467,7 +466,11 @@ export function renderSettingsRoute(
     clear(panelSlot);
     const tabFns: Record<TabId, () => { node: Node; dispose?: Cleanup }> = {
       workspace: () => renderWorkspacePanel(deps),
-      services: () => renderServiceProfile(deps),
+      services: () =>
+        renderServiceProfile(deps, () => {
+          tab.set('availability');
+          focusSection();
+        }),
       availability: () => renderAvailabilityPanel(deps),
       notifications: () => renderNotificationsPanel(deps),
       team: () => renderTeamPanel(deps),
@@ -491,13 +494,6 @@ export function renderSettingsRoute(
     'section',
     { 'data-bn-list-route': '', 'data-bn-route': 'settings' },
     header,
-    appearance &&
-      el(
-        'div',
-        { 'data-bn-toolbar': '' },
-        el('strong', {}, 'Theme on this device'),
-        appearance,
-      ),
     layout,
   );
 
@@ -638,12 +634,8 @@ function renderWorkspacePanel(deps: PlatformDeps): {
     },
     'Save changes',
   );
-  cleanups.push(
-    effect(() => {
-      saveBtn.disabled = saving();
-      saveBtn.textContent = saving() ? 'Saving…' : 'Save changes';
-    }).dispose,
-  );
+  const showSaving = bindPendingButton(saveBtn, 'Saving…');
+  cleanups.push(effect(() => showSaving(saving())).dispose);
 
   const savedNode = el(
     'span',
@@ -684,6 +676,7 @@ function renderWorkspacePanel(deps: PlatformDeps): {
   cleanups.push(
     on(formEl, 'submit', async (event) => {
       event.preventDefault();
+      if (saving.peek()) return;
       saving.set(true);
       saved.set(false);
       error.set(null);
@@ -1236,11 +1229,9 @@ function renderAvailabilityPanel(deps: PlatformDeps): {
     role: 'alert',
     hidden: true,
   });
+  const showSaving = bindPendingButton(saveBtn, 'Saving…');
   cleanups.push(
-    effect(() => {
-      saveBtn.disabled = saving();
-      saveBtn.textContent = saving() ? 'Saving…' : 'Save hours';
-    }).dispose,
+    effect(() => showSaving(saving())).dispose,
     effect(() => {
       if (saved()) savedNode.removeAttribute('hidden');
       else savedNode.setAttribute('hidden', '');
@@ -1305,6 +1296,7 @@ function renderAvailabilityPanel(deps: PlatformDeps): {
   cleanups.push(
     on(formEl, 'submit', async (event) => {
       event.preventDefault();
+      if (saving.peek()) return;
       saving.set(true);
       saved.set(false);
       error.set(null);
@@ -1376,6 +1368,12 @@ function renderNotificationsPanel(deps: PlatformDeps): {
   );
 
   const grid = el('div', { 'data-bn-notification-grid': '' });
+  const feedback = el('output', {
+    role: 'status',
+    'data-bn-save-feedback': '',
+  });
+  const errors = el('div', { role: 'alert' });
+  let pending = 0;
   const status = el('p', {
     'data-bn-loading': '',
     role: 'status',
@@ -1401,6 +1399,7 @@ function renderNotificationsPanel(deps: PlatformDeps): {
       status.setAttribute('hidden', '');
 
       clear(grid);
+      clear(errors);
       grid.append(
         el('span', { 'data-bn-header': '' }, 'Event'),
         el('span', { 'data-bn-header': '' }, 'Email'),
@@ -1426,10 +1425,36 @@ function renderNotificationsPanel(deps: PlatformDeps): {
           );
           checkbox.checked = enabled;
           checkbox.setAttribute('aria-checked', enabled ? 'true' : 'false');
-          checkbox.addEventListener('change', () => {
-            void deps.notifications.update([
-              { eventType: event.type, channel, enabled: checkbox.checked },
-            ]);
+          let saved = enabled;
+          const failure = el('p', { 'data-bn-error': '', hidden: true });
+          errors.append(failure);
+          checkbox.addEventListener('change', async () => {
+            if (checkbox.disabled) return;
+            const next = checkbox.checked;
+            checkbox.disabled = true;
+            checkbox.setAttribute('aria-busy', 'true');
+            failure.hidden = true;
+            pending++;
+            feedback.textContent = 'Saving preferences…';
+            try {
+              await deps.notifications.update([
+                { eventType: event.type, channel, enabled: next },
+              ]);
+              saved = next;
+            } catch {
+              failure.textContent = `Could not save ${event.label} via ${channel}. Try again.`;
+              failure.hidden = false;
+            } finally {
+              checkbox.checked = saved;
+              checkbox.setAttribute('aria-checked', String(saved));
+              checkbox.disabled = false;
+              checkbox.removeAttribute('aria-busy');
+              pending--;
+              if (!pending)
+                feedback.textContent = errors.querySelector('p:not([hidden])')
+                  ? ''
+                  : 'Saved';
+            }
           });
           grid.append(
             el(
@@ -1454,7 +1479,9 @@ function renderNotificationsPanel(deps: PlatformDeps): {
       'Choose which events ping you on which channels.',
     ),
     status,
+    feedback,
     grid,
+    errors,
   );
 
   return {
@@ -1480,20 +1507,217 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
   const showInvite = signal(false);
   const submitting = signal(false);
   const inviteError = signal<string | null>(null);
-  // The invite link (GP-008). Nothing sends it: the API writes the
-  // invitation and answers with the URL, and the owner passes it on by hand.
-  // Inviting an email that exists but has never enrolled a passkey re-issues
-  // the link, which is what the recovery screen tells a locked-out teammate
-  // to ask for.
+  const resendError = signal<string | null>(null);
+  // Team invitations have two independent states: provider acceptance and
+  // recipient acceptance. Keep the copy link available even when email fails.
+  const host = window.location.hostname;
+  const acceptedHost = Boolean(
+    tenantDomainForHostname(host) || host === 'localhost',
+  );
+  const manager = (): boolean =>
+    acceptedHost && ['owner', 'admin'].includes(deps.auth.user()?.role ?? '');
+  const invitationStatus = createResource<{ data: TeamInvitationStatus[] }>(
+    () => deps.workspace.listInvitationStatus(),
+    { auto: manager() },
+  );
   const share = mountShareLink({ testId: 'settings-invite-share' });
   cleanups.push(share.dispose);
+  const emailByDefault = signal(true);
+  const emailCheckbox = el('input', {
+    type: 'checkbox',
+    'data-testid': 'settings-invite-email-default',
+  }) as HTMLInputElement;
+  emailCheckbox.checked = true;
+  cleanups.push(
+    on(emailCheckbox, 'change', () =>
+      emailByDefault.set(emailCheckbox.checked),
+    ),
+  );
+  let currentInvite: { userId: string; token: string } | null = null;
+  let emailBusy = false;
+  let generation = 0;
+  const emailBtn = el(
+    'button',
+    {
+      type: 'button',
+      'data-bn-button': '',
+      'data-bn-variant': 'secondary',
+      'data-testid': 'settings-invite-send-email',
+    },
+    'Email invite',
+  ) as HTMLButtonElement;
+  const delivery = el(
+    'div',
+    { hidden: true, 'data-testid': 'settings-invite-delivery' },
+    emailBtn,
+    el(
+      'p',
+      { 'data-bn-secondary': '' },
+      'Text invitations are unavailable. Each teammate must opt in to GreenPut invitation texts themselves.',
+    ),
+  );
+  share.element.append(delivery);
+  const refreshStatus = el(
+    'button',
+    {
+      type: 'button',
+      'data-bn-button': '',
+      'data-bn-variant': 'secondary',
+      'data-testid': 'settings-invite-refresh',
+    },
+    'Refresh invite status',
+  ) as HTMLButtonElement;
+  const statusNotice = el('output', {
+    role: 'status',
+    'aria-live': 'polite',
+    'data-testid': 'settings-invite-status-notice',
+  });
+  cleanups.push(
+    on(refreshStatus, 'click', () => {
+      if (manager()) void invitationStatus.reload();
+    }),
+    effect(() => {
+      refreshStatus.hidden = !manager();
+      refreshStatus.disabled = invitationStatus.loading();
+      statusNotice.textContent = !manager()
+        ? ''
+        : (resendError() ??
+          (invitationStatus.loading()
+            ? 'Checking invitations…'
+            : invitationStatus.error()
+              ? 'Could not refresh invitation status.'
+              : ''));
+    }).dispose,
+  );
+  async function emailCurrent(): Promise<void> {
+    const invite = currentInvite;
+    if (!invite || emailBusy || !manager()) return;
+    const version = generation;
+    emailBusy = true;
+    emailBtn.disabled = true;
+    share.setInstructions('Requesting invitation email…');
+    try {
+      const res = await deps.workspace.emailInvitation(
+        invite.userId,
+        invite.token,
+      );
+      if (version !== generation) return;
+      const state = res.data.status;
+      const message =
+        state === 'accepted'
+          ? 'Email accepted by the delivery provider. Passkey enrollment is separate.'
+          : state === 'not_sent'
+            ? 'Email was not sent because the invitation closed.'
+            : state === 'pending'
+              ? 'Email requested. Refresh invite status to check delivery.'
+              : 'Email delivery is unconfirmed. Copy the link instead of sending a second email.';
+      share.setInstructions(message);
+      emailBtn.disabled = true;
+    } catch (err) {
+      if (version !== generation) return;
+      const code = isApiError(err) ? err.code : null;
+      share.setInstructions(
+        code === 'INVITE_EMAIL_LIMIT' || code === 'INVITE_EMAIL_UNAVAILABLE'
+          ? 'No email was sent. Copy the link or message to share it yourself.'
+          : 'Email delivery is not confirmed. Copy the link or message to share it yourself.',
+      );
+      emailBtn.disabled = false;
+    } finally {
+      if (version === generation) {
+        emailBusy = false;
+        if (manager()) void invitationStatus.reload();
+      }
+    }
+  }
+  cleanups.push(
+    on(emailBtn, 'click', () => {
+      void emailCurrent();
+    }),
+  );
+  function clearDelivery(): void {
+    generation++;
+    emailBusy = false;
+    currentInvite = null;
+    emailBtn.disabled = false;
+    delivery.hidden = true;
+    share.hide();
+  }
+  function prepareDelivery(userId: string, url: string): void {
+    generation++;
+    emailBusy = false;
+    currentInvite = null;
+    emailBtn.disabled = false;
+    try {
+      const value = new URL(url);
+      const match = /^\/accept-invite\/([a-zA-Z0-9_-]{1,128})$/.exec(
+        value.pathname,
+      );
+      if (
+        match &&
+        value.origin === 'https://app.greenput.com' &&
+        !value.search &&
+        !value.hash &&
+        manager()
+      )
+        currentInvite = { userId, token: match[1]! };
+    } catch {
+      /* Keep manual copy available. */
+    }
+    delivery.hidden = !currentInvite;
+  }
 
+  async function resendInvite(
+    record: TeamInvitationStatus,
+    button: HTMLButtonElement,
+  ): Promise<void> {
+    if (!record.invitationId || submitting.peek() || !manager()) return;
+    submitting.set(true);
+    button.disabled = true;
+    resendError.set(null);
+    clearDelivery();
+    const version = generation;
+    try {
+      const result = await deps.workspace.resendInvitation(
+        record.userId,
+        record.invitationId,
+      );
+      if (version !== generation || !manager()) return;
+      if (!result.share)
+        throw new Error('The replacement link was not returned.');
+      share.show(result.share, 'Replacement invite link');
+      prepareDelivery(record.userId, result.share.url);
+      share.focusLink();
+      if (currentInvite) await emailCurrent();
+      else void invitationStatus.reload();
+    } catch (err) {
+      if (version !== generation) return;
+      resendError.set(
+        err instanceof Error ? err.message : 'Could not resend the invitation.',
+      );
+      if (manager()) void invitationStatus.reload();
+    } finally {
+      button.disabled = false;
+      submitting.set(false);
+    }
+  }
+
+  const resendHint = el(
+    'p',
+    { id: 'team-invite-resend-hint', 'data-bn-secondary': '', hidden: true },
+    'Resending replaces the previous link. If email cannot send, copy the new link.',
+  );
   const list = el('div', { 'data-bn-team-grid': '' });
 
   cleanups.push(
     effect(() => {
       const users = resource.data()?.data ?? [];
+      const invitations = new Map(
+        (manager() ? (invitationStatus.data()?.data ?? []) : []).map(
+          (record) => [record.userId, record],
+        ),
+      );
       clear(list);
+      resendHint.hidden = true;
       for (const user of users) {
         const initials =
           `${(user.firstName || '?')[0]}${(user.lastName || '?')[0]}`.toUpperCase();
@@ -1531,6 +1755,41 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
           void deps.workspace.removeUser(user.id).then(() => resource.reload());
         });
 
+        const invitation = invitations.get(user.id);
+        const controls = el('div', { 'data-bn-controls': '' });
+        if (
+          invitation?.invitationId &&
+          viewer?.id !== user.id &&
+          (viewer?.role === 'owner' || user.role !== 'owner') &&
+          (invitation.state === 'pending' || invitation.state === 'expired')
+        ) {
+          resendHint.hidden = false;
+          const resend = el(
+            'button',
+            {
+              type: 'button',
+              'data-bn-button': '',
+              'data-bn-variant': 'secondary',
+              'data-testid': 'settings-team-resend-' + user.id,
+              'aria-label':
+                'Resend invitation to ' + user.firstName + ' ' + user.lastName,
+              'aria-describedby': resendHint.id,
+            },
+            'Resend invite',
+          ) as HTMLButtonElement;
+          resend.addEventListener('click', () => {
+            void resendInvite(invitation, resend);
+          });
+          controls.append(resend);
+        }
+        if (viewer?.role === 'owner' && viewer.id !== user.id) {
+          controls.append(roleSelect, removeBtn);
+        } else {
+          controls.append(
+            el('span', { 'data-bn-secondary': '' }, ROLE_LABELS[user.role]),
+          );
+        }
+
         list.append(
           el(
             'div',
@@ -1548,11 +1807,42 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
                 {},
                 el('strong', {}, `${user.firstName} ${user.lastName}`),
                 el('div', { 'data-bn-secondary': '' }, user.email),
+                ...(invitation
+                  ? [
+                      el(
+                        'div',
+                        {
+                          'data-bn-secondary': '',
+                          'data-testid': `settings-team-invitation-${user.id}`,
+                        },
+                        (() => {
+                          const invite = invitation;
+                          const state =
+                            invite.state === 'enrolled' && invite.enrolledAt
+                              ? `Passkey enrolled ${new Date(invite.enrolledAt).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' })}`
+                              : invite.state === 'claimed' && invite.claimedAt
+                                ? `Link claimed ${new Date(invite.claimedAt).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' })}. Passkey enrollment pending`
+                                : invite.state === 'expired'
+                                  ? 'Invite expired'
+                                  : 'Invite pending';
+                          const mail =
+                            invite.emailDelivery === 'accepted'
+                              ? 'Email accepted by provider'
+                              : invite.emailDelivery === 'unconfirmed'
+                                ? 'Email unconfirmed'
+                                : invite.emailDelivery === 'pending'
+                                  ? 'Email request pending'
+                                  : invite.emailDelivery === 'not_sent'
+                                    ? 'Email not sent'
+                                    : 'Email not requested';
+                          return `${state}. ${mail}.`;
+                        })(),
+                      ),
+                    ]
+                  : []),
               ),
             ),
-            viewer?.role === 'owner' && viewer.id !== user.id
-              ? el('div', { 'data-bn-controls': '' }, roleSelect, removeBtn)
-              : el('span', { 'data-bn-secondary': '' }, ROLE_LABELS[user.role]),
+            controls,
           ),
         );
       }
@@ -1625,7 +1915,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
   );
   cleanups.push(
     on(inviteBtn, 'click', () => {
-      share.hide();
+      clearDelivery();
       inviteError.set(null);
       showInvite.set(!showInvite.peek());
     }),
@@ -1639,7 +1929,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
       'data-bn-variant': 'primary',
       'data-testid': 'settings-invite-submit',
     },
-    'Create invite link',
+    manager() ? 'Create and email invite' : 'Create invite link',
   );
 
   const inviteErrorNode = el('output', {
@@ -1652,6 +1942,16 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     'form',
     { 'data-bn-invite-form': '', 'data-bn': 'record-editor', hidden: true },
     inviteFields,
+    ...(manager()
+      ? [
+          el(
+            'label',
+            { 'data-bn-secondary': '' },
+            emailCheckbox,
+            ' Email the invitation to this teammate (optional)',
+          ),
+        ]
+      : []),
     inviteErrorNode,
     el('footer', { 'data-bn-form-footer': '' }, submitBtn),
   );
@@ -1663,7 +1963,11 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     effect(() => {
       inviteBtn.disabled = submitting();
       submitBtn.disabled = submitting();
-      submitBtn.textContent = submitting() ? 'Creating…' : 'Create invite link';
+      submitBtn.textContent = submitting()
+        ? 'Creating…'
+        : manager() && emailByDefault()
+          ? 'Create and email invite'
+          : 'Create invite link';
     }).dispose,
     effect(() => {
       const message = inviteError();
@@ -1677,7 +1981,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     }).dispose,
     on(invitePanel, 'submit', async (event) => {
       event.preventDefault();
-      if (submitting.peek()) return;
+      if (submitting.peek() || !manager()) return;
       const f = inviteForm.peek();
       fnInput.removeAttribute('aria-invalid');
       lnInput.removeAttribute('aria-invalid');
@@ -1698,11 +2002,14 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
       try {
         const res = await deps.workspace.invite(f);
         if (!res.share) {
+          clearDelivery();
           inviteError.set('No invite link is available. Nothing was sent.');
           await resource.reload();
           return;
         }
         share.show(res.share, 'Invite link ready to share');
+        prepareDelivery(res.data.id, res.share.url);
+        if (emailByDefault.peek() && manager()) await emailCurrent();
         showInvite.set(false);
         fnInput.value = '';
         lnInput.value = '';
@@ -1715,6 +2022,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
           role: 'tech',
         });
         await resource.reload();
+        if (manager()) void invitationStatus.reload();
       } catch (err) {
         inviteError.set(
           err instanceof Error ? err.message : 'Could not create the invite.',
@@ -1732,11 +2040,10 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
   );
   const node = el('div', { 'data-bn': 'record-stack' }, header);
   // Withhold the entire form on previews, including when the API is older.
-  const host = window.location.hostname;
   const canInvite = viewer?.role === 'owner' || viewer?.role === 'admin';
-  if (canInvite && (tenantDomainForHostname(host) || host === 'localhost')) {
-    header.append(inviteBtn);
-    node.append(invitePanel, share.element);
+  if (canInvite && acceptedHost) {
+    header.append(inviteBtn, refreshStatus);
+    node.append(statusNotice, invitePanel, share.element, resendHint);
   } else if (canInvite) {
     node.append(
       el(
@@ -1751,6 +2058,8 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
   return {
     node,
     dispose: () => {
+      generation++;
+      invitationStatus.dispose();
       resource.dispose();
       for (const fn of cleanups) fn();
     },
@@ -2248,11 +2557,15 @@ function renderBillingPanel(deps: PlatformDeps): {
     () => deps.billing.usage(),
     { auto: true },
   );
-  const usageBody = el('div', { 'data-testid': 'settings-usage-body' });
+  const usageBody = el('div', {
+    'data-bn': 'record-stack',
+    'data-testid': 'settings-usage-body',
+  });
   const usageError = signal<string | null>(null);
   const usageBusy = signal(false);
   let usageFilled = false;
   const topupInput = el('input', {
+    'data-bn-input': '',
     type: 'number',
     min: '0.5',
     max: '1000',
@@ -2261,6 +2574,7 @@ function renderBillingPanel(deps: PlatformDeps): {
     'data-testid': 'settings-usage-topup',
   }) as HTMLInputElement;
   const thresholdInput = el('input', {
+    'data-bn-input': '',
     type: 'number',
     min: '0',
     step: '0.01',
@@ -2348,14 +2662,27 @@ function renderBillingPanel(deps: PlatformDeps): {
       usageBody.append(
         el(
           'p',
-          { 'data-testid': 'settings-usage-balance' },
-          `Balance ${microUsd(data.balanceMicroUsd)}. A booking text or a chat fallback reserves Twilio's US list price (${microUsd(TWILIO_US_SMS_SEGMENT_MICRO_USD)} per segment), then adjusts to the price Twilio reports. When the balance falls below the threshold, the card on file is charged the top-up amount. Sign-in codes are not charged here.`,
+          { 'data-testid': 'settings-sms-readiness', role: 'status' },
+          data.smsSenderConfigured === false
+            ? 'SMS unavailable: the platform sender is not configured for this environment.'
+            : data.smsSenderConfigured === true
+              ? 'SMS sender configured. Confirm carrier approval and delivery separately.'
+              : 'SMS sender configuration status is unavailable.',
         ),
-        formField('Top-up amount (USD)', topupInput, 'settings-usage-topup'),
-        formField(
-          'Top up when the balance falls below (USD)',
-          thresholdInput,
-          'settings-usage-threshold',
+        el(
+          'p',
+          { 'data-testid': 'settings-usage-balance' },
+          `Balance ${microUsd(data.balanceMicroUsd)}. When SMS is active, each booking or chat text reserves Twilio’s US rate (${microUsd(TWILIO_US_SMS_SEGMENT_MICRO_USD)} per segment), until Twilio reports the price. Below the threshold, an automatic top-up charges your card. Sign-in codes are separate.`,
+        ),
+        el(
+          'div',
+          { 'data-bn-field-grid': '' },
+          formField('Top-up amount (USD)', topupInput, 'settings-usage-topup'),
+          formField(
+            'Top up when the balance falls below (USD)',
+            thresholdInput,
+            'settings-usage-threshold',
+          ),
         ),
       );
       const tableHost = el('div', { 'data-bn-table-wrap': '' });
@@ -2389,7 +2716,7 @@ function renderBillingPanel(deps: PlatformDeps): {
 
   const node = el(
     'div',
-    {},
+    { 'data-bn': 'record-stack' },
     el('h2', {}, 'Billing'),
     el(
       'p',
@@ -2404,6 +2731,7 @@ function renderBillingPanel(deps: PlatformDeps): {
     el(
       'section',
       {
+        'data-bn': 'record-stack',
         'aria-labelledby': 'settings-lead-fees-heading',
         'data-testid': 'settings-lead-fees',
       },
@@ -2417,6 +2745,7 @@ function renderBillingPanel(deps: PlatformDeps): {
     el(
       'section',
       {
+        'data-bn': 'record-stack',
         'aria-labelledby': 'settings-usage-heading',
         'data-testid': 'settings-usage',
       },

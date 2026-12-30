@@ -84,6 +84,70 @@
     font-size: max(1rem, 1em);
   }
 }
+/* Metric summaries and plots can be composed with any record view. Scope
+   the metric definition list separately from identity and billing lists. */
+[data-bn-summary="metrics"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3, .75rem);
+  margin: 0 0 var(--spacing-4, 1rem);
+}
+[data-bn-summary="metrics"] > [data-bn-summary-card] {
+  /* Share the row equally, including a lone metric on the final line. */
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+}
+[data-bn-summary-card] {
+  display: grid;
+  align-content: start;
+  gap: var(--spacing-1, .25rem);
+  padding: var(--spacing-3, .75rem) var(--spacing-4, 1rem);
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-rim);
+  border-radius: var(--radius-md, .75rem);
+  overflow-wrap: anywhere;
+}
+[data-bn-summary-card] dt {
+  font: 600 .8125rem/1.4 var(--glass-sans);
+  color: var(--glass-muted);
+}
+[data-bn-summary-card] dd {
+  margin: 0;
+  font: 400 1.5rem/1.25 var(--glass-display);
+  font-variant-numeric: tabular-nums;
+}
+[data-bn-funnel] {
+  display: grid;
+  gap: var(--spacing-3, .75rem);
+  container: bn-funnel / inline-size;
+}
+[data-bn-funnel-stage] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--spacing-1, .25rem) var(--spacing-3, .75rem);
+  align-items: center;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+[data-bn-funnel-bar] {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  background: var(--glass-fill);
+  border-radius: var(--radius-full, 999px);
+  block-size: 1.25rem;
+}
+[data-bn-funnel-fill] {
+  background: var(--glass-primary);
+  block-size: 100%;
+  border-radius: inherit;
+}
+@container bn-funnel (min-width: 20rem) {
+  [data-bn-funnel-stage] { grid-template-columns: 8rem 1fr 4rem; }
+  [data-bn-funnel-bar] { grid-column: auto; grid-row: auto; }
+}
+@media (forced-colors: active) {
+  [data-bn-funnel-fill] { background: CanvasText; }
+}
 @media screen {
   /* The adopted record sheet serves both field and office layouts. Bind
      the older host vocabulary at the shell, including portal dialogs that
@@ -135,7 +199,8 @@
     --color-success-strong: var(--glass-live);
     color: var(--glass-ink);
     font-family: var(--glass-sans);
-    accent-color: var(--glass-primary);
+    --color-accent-600: var(--glass-primary);
+  --color-surface-muted: var(--glass-fill);
   }
   /* Keep the hour grid and event insets valid with either token generation. */
   [data-bn="calendar"] {
@@ -240,6 +305,22 @@
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
   }
+  /* Keep the account action in reach while the wordmark font loads, even
+     with doubled text. Shrink the gaps before trimming a long brand. */
+  [data-bn-shell] [data-bn-shell-header] {
+    padding-inline: min(var(--gp-space-3), 3vw);
+    column-gap: min(var(--gp-space-3), 3vw);
+  }
+  [data-bn-shell] [data-bn-shell-brand] {
+    min-inline-size: 0;
+    gap: min(var(--gp-space-2), 2vw);
+  }
+  [data-bn-shell-brand] > span {
+    min-inline-size: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   [data-bn-shell] [data-bn-shell-rail] {
     background: var(--glass-canvas);
     border-inline-end: none;
@@ -314,128 +395,209 @@
     outline-offset: -2px;
     box-shadow: none;
   }
-  [data-bn-shell] [data-bn="tab-list"] [role="tab"]:focus-visible { outline-offset: -3px; }
+  /* Keep the focus ring inside the scrollport, including the first and
+     last controls. Segments share one rim instead of outlining each item. */
+  [data-bn-shell] :is([data-bn="tab-list"], [data-bn-segmented]) [role="tab"]:focus-visible {
+    outline: 2px solid var(--glass-primary);
+    outline-offset: -3px;
+    box-shadow: none;
+  }
+  [data-bn-shell] [data-bn-segmented] > [data-bn-button] {
+    flex-shrink: 0;
+    border-color: transparent;
+    min-block-size: var(--size-target-min, 2.75rem);
+  }
+  [data-bn-shell] [data-bn-segmented] > [role="tab"][aria-selected="false"] {
+    font-weight: 500;
+    color: var(--glass-muted);
+  }
+  [data-bn-shell] [data-bn="tabs"][data-variant="pills"] [data-bn="tab-list"] {
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+  @media (max-width: 40rem) {
+    [data-bn-shell] [data-bn="tabs"][data-variant="pills"] [data-bn="tab"] {
+      padding-inline: var(--spacing-2, .5rem);
+    }
+    /* Long filter sets need visible choices even without a scrollbar. */
+    [data-bn-shell] [data-bn-segmented=""][role="tablist"] {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+      border-radius: var(--radius-lg, 1rem);
+    }
+    [data-bn-shell] [data-bn-segmented=""] > [role="tab"] {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      padding-inline: var(--spacing-2, .5rem);
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-bn-shell] :is([data-bn-segmented], [data-bn="tab-list"]) [role="tab"][aria-selected="false"]:hover {
+      background: var(--glass-low);
+      color: var(--glass-ink);
+    }
+  }
   [data-bn-shell] :is([data-bn-list-route] > header, [data-bn-route-header]) h1 {
     font: 400 clamp(1.75rem, 1.25rem + 1.5vw, 2.25rem)/1.2 var(--glass-display);
     letter-spacing: -.015em;
+    text-wrap: balance;
   }
   [data-bn-list-route] > header:not([data-bn-record-heading]) {
+    /* Wrap actions as a group before they squeeze the title into a sliver.
+       Size against the available pane, including when the sidebar is open. */
+    display: flex;
+    flex-wrap: wrap;
     border-block-end: none;
     padding-block-end: 0;
     align-items: center;
   }
-  [data-bn-list-route] > header p { line-height: 1.45; }
-  /* Metric summaries become a single list on phones, keeping each value
-     beside its label and leaving room for the result below it. */
-  [data-bn-shell] [data-bn-summary]:has(> [data-bn-summary-card]) {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-    gap: var(--gp-space-3);
-    margin-block-end: var(--gp-space-4);
+  [data-bn-list-route] > header:not([data-bn-record-heading]) > :first-child {
+    flex: 1 1 18rem;
+    min-inline-size: 0;
   }
-  [data-bn-shell] [data-bn-summary-card] {
-    background: var(--gp-surface);
-    border-radius: var(--gp-radius-md);
-    padding: var(--gp-space-3) var(--gp-space-4);
-    box-shadow: var(--gp-shadow-sm);
-    display: grid;
-    gap: var(--gp-space-1);
+  [data-bn-list-route] > header > [data-bn-toolbar]:not(:first-child) {
+    max-inline-size: 100%;
+  }
+  [data-bn-list-route] > header > [data-bn-toolbar]:not(:first-child) > :is(select, [data-bn-picker-host]) {
+    flex-grow: 1;
+  }
+  @media (max-width: 30rem) {
+    [data-bn-list-route] > header > [data-bn-toolbar]:not(:first-child) {
+      flex-grow: 1;
+    }
+    /* Keep short sets of tabs in view without shrinking their tap targets. */
+    [data-bn-shell] [data-bn="tabs"][data-variant="pills"] [data-bn-tab-layout="balanced"] {
+      display: grid;
+      container: bn-segments / inline-size;
+      inline-size: 100%;
+      align-self: stretch;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-radius: var(--gp-radius-xl);
+    }
+    [data-bn-shell] [data-bn="tabs"][data-variant="pills"] [data-bn-tab-layout="balanced"] > [role="tab"] {
+      white-space: normal;
+      overflow-wrap: break-word;
+      padding-inline: var(--spacing-2, .5rem);
+    }
+  }
+  @container bn-segments (max-width: 16rem) {
+    [data-bn-tab-layout="balanced"] > [role="tab"] { grid-column: 1 / -1; }
+  }
+  [data-bn-list-route] > header p {
+    line-height: 1.45;
     overflow-wrap: anywhere;
   }
-  [data-bn-shell] [data-bn-summary-card] dt {
-    font-size: var(--gp-text-xs);
-    color: var(--gp-text-muted);
-    text-transform: uppercase;
-    letter-spacing: .04em;
+  /* At enlarged text sizes the search, editor columns and actions can
+     each be wider than the pane. Preserve their normal desktop widths. */
+  [data-bn-list-route] [data-bn-toolbar] [data-bn-search] {
+    min-inline-size: min(100%, 12rem);
   }
-  [data-bn-shell] [data-bn-summary-card] dd {
-    margin: 0;
-    font-family: var(--gp-font-display);
-    font-size: var(--gp-text-2xl);
-  }
-  @media (width < 36rem) {
-    [data-bn-shell] [data-bn-summary]:has(> [data-bn-summary-card]) {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0;
-      background: var(--gp-surface);
-      border-radius: var(--gp-radius-md);
-      padding: var(--gp-space-1) var(--gp-space-4);
-      box-shadow: var(--gp-shadow-sm);
-    }
-    [data-bn-shell] [data-bn-summary-card] {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: baseline;
-      padding: var(--gp-space-2) 0;
-      background: none;
-      border-radius: 0;
-      box-shadow: none;
-    }
-    [data-bn-shell] [data-bn-summary-card] + [data-bn-summary-card] {
-      border-block-start: 1px solid var(--gp-rule);
-    }
-    [data-bn-shell] [data-bn-summary-card] dd { font-size: var(--gp-text-lg); }
-    [data-bn-shell] [data-bn-summary] + [data-bn-empty] { padding: var(--gp-space-3); }
-  }
-  /* Keep both columns aligned so that bars share the same scale even
-     when ordinary tables switch to stacked records. */
-  [data-bn-shell] [data-bn-bar-chart][data-bn-table-wrap],
-  [data-bn-shell] [data-bn-bar-chart] [data-bn="table-container"] { container-name: none; }
-  [data-bn-shell] [data-bn-bar-chart] table { table-layout: fixed; overflow-wrap: anywhere; }
-  [data-bn-shell] [data-bn-bar-fill] { display: block; --color-accent-600: var(--gp-primary); }
-  /* A filter group needs its own row before its intrinsic width starts
-     squeezing the title. Size both native fields and enhanced hosts. */
-  [data-bn-list-route] > header:has(> [data-bn-toolbar]) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  [data-bn-list-route] > header > [data-bn-toolbar] > :is(select[data-bn-input], [data-bn-picker-host]) {
-    flex: 1 1 auto;
+  [data-bn-list-route] [data-bn-toolbar] > :is(select, input, [data-bn-picker-host]) {
     min-inline-size: 0;
     max-inline-size: 100%;
   }
-  @media (min-width: 48rem) {
-    [data-bn-list-route] > header:has(> [data-bn-toolbar]) {
-      grid-template-columns: minmax(0, 1fr) fit-content(50%);
-    }
+  [data-bn-list-route] :is([data-bn-panel], [data-bn-panel-form], [data-bn-field]) {
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
   }
-  /* Fit the label first, then share the spare space. Retain scrolling
-     for enlarged text or longer localized labels. */
-  [data-bn-shell] [data-bn-tab-layout="fit"] [data-bn="tab-list"] {
+  [data-bn-panel-form] [data-bn-field] > label {
+    color: var(--glass-ink);
+    line-height: 1.4;
+  }
+  [data-bn-panel] :is(header, footer) {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+  [data-bn-list-route] :is(header, [data-bn-toolbar], [data-bn-panel-form] footer) [data-bn-button] {
     max-inline-size: 100%;
-    overflow-x: auto;
-    align-self: stretch;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
-  [data-bn-shell] [data-bn-tab-layout="fit"] [data-bn="tab-list"] [role="tab"] {
-    flex: 1 0 auto;
-    white-space: nowrap;
-    font-weight: var(--gp-weight-semibold);
-    padding-inline: var(--gp-space-1);
-    font-size: var(--gp-text-xs);
-  }
-  @media (min-width: 23rem) {
-    [data-bn-shell] [data-bn-tab-layout="fit"] [data-bn="tab-list"] [role="tab"] {
-      font-size: var(--gp-text-sm);
+  @media (max-width: 60rem) {
+    [data-bn-panel-form] [data-bn-field-grid] {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
     }
   }
-  @media (min-width: 48rem) {
-    [data-bn-shell] [data-bn-tab-layout="fit"] [data-bn="tab-list"] {
-      align-self: start;
-    }
-    [data-bn-shell] [data-bn-tab-layout="fit"] [data-bn="tab-list"] [role="tab"] {
-      padding-inline: var(--gp-space-4);
+  @media (max-width: 40rem) {
+    [data-bn-panel-form] footer [data-bn-button] { flex: 1 1 auto; }
+  }
+  @media (pointer: coarse) {
+    [data-bn-list-route] :is([data-bn-panel-form], [data-bn-toolbar]) [data-bn-input] {
+      min-block-size: max(44px, var(--size-target-min, 2.75rem));
+      font-size: max(1rem, 1em);
     }
   }
-  @media (width < 64rem) {
-    [data-bn-shell] [data-bn-tab-layout="fit"] [data-bn="tab-list"] {
-      position: sticky;
-      inset-block-start: calc(var(--gp-shell-top) + var(--gp-space-1));
-      z-index: 1;
+  [data-bn-list-route] :is([data-bn-empty], [data-bn-loading], [data-bn-error]) {
+    margin-block: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+  }
+  [data-bn-list-route] [data-bn-loading][role="status"]:not([hidden]) {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--spacing-2, .5rem);
+    padding: var(--spacing-4, 1rem);
+    border-style: solid;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-bn-list-route] [data-bn-loading][role="status"]::before {
+      content: "";
+      flex: none;
+      inline-size: 1em;
+      block-size: 1em;
+      border: 2px solid currentColor;
+      border-inline-end-color: transparent;
+      border-radius: 50%;
+      animation: bn-record-loading 1s linear infinite;
     }
-    [data-bn-tab-layout="fit"] [role="tabpanel"],
-    [data-bn-tab-layout="fit"] [role="tabpanel"] :focus {
-      scroll-margin-block-start: calc(var(--gp-tap-min) + var(--gp-space-4));
-    }
+    @keyframes bn-record-loading { to { transform: rotate(1turn); } }
+  }
+  /* Both button labels share one grid cell. Reserve the larger width even
+     before a request starts, keeping neighbouring controls in place. */
+  button[data-bn-button][data-bn-action-size] {
+    display: inline-grid;
+    grid-template-columns: minmax(0, auto);
+    max-inline-size: 100%;
+    justify-items: center;
+  }
+  button[data-bn-action-size]::after,
+  [data-bn-action-label] {
+    grid-area: 1 / 1;
+  }
+  button[data-bn-action-size]::after {
+    content: attr(data-bn-action-size);
+    visibility: hidden;
+    pointer-events: none;
+  }
+  button[data-bn-action-size]:not([aria-busy])::after {
+    padding-inline-start: 1.375rem;
+  }
+  [data-bn-action-label] {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+  }
+  button[data-bn-button][data-bn-action-size][aria-busy="true"] {
+    cursor: progress;
+    opacity: 1;
+  }
+  [data-bn-action-label] [data-bn="spinner"] > span {
+    box-sizing: border-box;
+    border-color: currentColor;
+    border-inline-end-color: transparent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-bn-action-label] [data-bn="spinner"] > span { animation: none; }
+  }
+  /* A save must not move a switch out from under the user's pointer. */
+  [data-bn-save-feedback] {
+    display: block;
+    min-block-size: 1.5em;
+    margin-block-end: var(--spacing-2, .5rem);
+    font-size: var(--gp-text-sm);
+    line-height: 1.5;
+    color: var(--gp-text-muted);
   }
   [data-bn-shell] [data-bn-day] {
     text-transform: none;
@@ -979,6 +1141,22 @@
 /* A nested table can be narrow on a wide screen. Keep the scoped header
    cells in the accessibility tree when each row becomes a record. */
 [data-bn-table-wrap] { container: record-table / inline-size; }
+/* Comparable bars need equal track widths, including in narrow tables. */
+[data-bn-table-wrap="comparison"],
+[data-bn-table-wrap="comparison"] [data-bn="table-container"] { container-name: none; }
+[data-bn-table-wrap="comparison"] table { table-layout: fixed; overflow-wrap: anywhere; }
+[data-bn-table-wrap="comparison"] caption {
+  padding: var(--spacing-3, .75rem);
+  color: var(--glass-ink);
+  text-align: start;
+  font-weight: 600;
+}
+[data-bn-table-wrap="comparison"] [data-bn="progress"] {
+  display: block;
+  inline-size: 100%;
+  accent-color: var(--glass-primary);
+}
+
 @container record-table (inline-size <= 40rem) {
   [data-bn-table-wrap] [data-bn="table-container"] { overflow-x: visible; }
   [data-bn-table-wrap] :is(table, tbody, tr, td) { display: block; inline-size: 100%; }

@@ -22,6 +22,9 @@ export interface OutboxItem {
   readonly clientId: string;
   readonly roomId: string;
   readonly eventType: 'message' | 'system';
+  /** Older queue records have no authenticated sender and must stay local. */
+  readonly senderId?: string;
+  readonly failed?: boolean;
   readonly payload: string;
   readonly createdAt: string;
   readonly attempts: number;

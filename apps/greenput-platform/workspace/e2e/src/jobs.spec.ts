@@ -62,78 +62,60 @@ test.describe('Jobs Page', () => {
     await expect(row).toContainText('$2,652');
   });
 
-  test('the calendar places the job as an event', async ({ page }) => {
-    await page.goto('/jobs', { waitUntil: 'load', timeout: 30000 });
-    await page.locator('[data-testid="jobs-view-calendar"]').click();
-    await expect(page.locator('[data-bn-jobs-calendar]')).toContainText(
-      'HVAC Installation',
-      { timeout: 15000 },
-    );
+  test('the mobile week is a single named scroll region that shows its events', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 852 });
+    await page.goto('/jobs');
+    await page.getByTestId('jobs-view-calendar').press('Enter');
+    const calendar = page.getByRole('region', { name: /\d{4}/ });
+    await expect(calendar).toContainText('HVAC Installation');
+    const frame = await calendar.evaluate((element) => {
+      const host = element.parentElement;
+      const bounds = element.getBoundingClientRect();
+      return {
+        outerBorder: host && getComputedStyle(host).borderWidth,
+        innerBorder: getComputedStyle(element).borderWidth,
+        fits: bounds.left >= 0 && bounds.right <= innerWidth,
+        scrolls: element.scrollWidth > element.clientWidth,
+      };
+    });
+    expect(frame).toEqual({
+      outerBorder: '0px',
+      innerBorder: '1px',
+      fits: true,
+      scrolls: true,
+    });
+    await calendar.press('ArrowRight');
+    await expect
+      .poll(() => calendar.evaluate((element) => element.scrollLeft))
+      .toBeGreaterThan(0);
   });
 
-  test.describe('Mobile calendar frame', () => {
-    test.use({ hasTouch: true, serviceWorkers: 'block' });
+  test.describe('New job from a future week', () => {
+    test.use({ timezoneId: 'America/Los_Angeles' });
 
-    for (const colorScheme of ['light', 'dark'] as const) {
-      test(`one rounded scroll area for the week in ${colorScheme}`, async ({
-        page,
-        context,
-        baseURL,
-      }) => {
-        const origin = new URL(baseURL ?? 'http://localhost:4200');
-        // eslint-disable-next-line playwright/no-skipped-test
-        test.skip(
-          !['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname),
-          'Local synthetic calendar only',
-        );
-        await context.routeWebSocket('**/*', (socket) => socket.close());
-        // The page's mockApi fixture handles all API requests first.
-        await context.route('**/*', (route) =>
-          new URL(route.request().url()).origin === origin.origin
-            ? route.continue()
-            : route.abort(),
-        );
-        await page.setViewportSize({ width: 390, height: 844 });
-        await page.emulateMedia({ colorScheme });
-        await page.goto('/jobs');
-        await page.getByTestId('jobs-view-calendar').tap();
-        const calendarRegion = page.locator(
-          '[data-bn-jobs-calendar] > [data-bn="calendar"]',
-        );
-        await expect(calendarRegion).toContainText('HVAC Installation');
-        const box = await calendarRegion.evaluate((calendar) => {
-          const host = calendar.parentElement!;
-          const sidebar = document.querySelector('[data-bn-jobs-sidebar]')!;
-          const style = getComputedStyle(calendar);
-          const rect = calendar.getBoundingClientRect();
-          return {
-            wrapperBorder: getComputedStyle(host).borderWidth,
-            wrapperRadius: getComputedStyle(host).borderRadius,
-            border: style.borderWidth,
-            radius: style.borderRadius,
-            sidebarRadius: getComputedStyle(sidebar).borderRadius,
-            fillsHost: rect.width === host.getBoundingClientRect().width,
-            fitsViewport: rect.left >= 0 && rect.right <= innerWidth,
-            scrollable: calendar.scrollWidth > calendar.clientWidth,
-          };
-        });
-        expect(box).toMatchObject({
-          wrapperBorder: '0px',
-          wrapperRadius: '0px',
-          border: '1px',
-          radius: box.sidebarRadius,
-          fillsHost: true,
-          fitsViewport: true,
-          scrollable: true,
-        });
-        expect(parseFloat(box.radius)).toBeGreaterThan(0);
-        await expect(calendarRegion).toHaveAccessibleName(/\d{4}/);
-        await calendarRegion.press('ArrowRight');
-        await expect
-          .poll(() => calendarRegion.evaluate((el) => el.scrollLeft))
-          .toBeGreaterThan(0);
-      });
-    }
+    test('uses the visible local week and recomputes the slot on reopen', async ({
+      page,
+    }) => {
+      // Tuesday afternoon locally, already Wednesday in UTC.
+      await page.clock.setFixedTime(new Date('2026-12-30T00:15:00Z'));
+      await page.goto('/jobs');
+      await page.getByTestId('jobs-view-calendar').press('Enter');
+      await page.getByTestId('jobs-next-week').press('Enter');
+      await expect(page).toHaveURL(/week=2027-01-03/);
+      const start = page.getByTestId('jobs-form-scheduledStart');
+      const end = page.getByTestId('jobs-form-scheduledEnd');
+      await page.getByTestId('jobs-new').press('Enter');
+      await expect(start).toHaveValue('2027-01-03T09:00');
+      await expect(end).toHaveValue('2027-01-03T11:00');
+      await page.getByRole('button', { name: 'Cancel' }).press('Enter');
+      await page.getByTestId('jobs-today').press('Enter');
+      await page.getByTestId('jobs-new').press('Enter');
+      await expect(start).toHaveValue('2026-12-29T17:00');
+      await expect(end).toHaveValue('2026-12-29T19:00');
+      await page.getByRole('button', { name: 'Cancel' }).press('Enter');
+    });
   });
 
   test('should show empty state when no jobs', async ({ page }) => {
@@ -151,7 +133,7 @@ test.describe('Jobs Page', () => {
 
   test('should navigate to jobs from dashboard', async ({ page }) => {
     await page.goto('/dashboard', { waitUntil: 'load', timeout: 30000 });
-    await page.getByTestId('shell-nav-jobs').click();
+    await page.click('a[href="/jobs"]');
     await expect(page).toHaveURL(/\/jobs/);
   });
 });

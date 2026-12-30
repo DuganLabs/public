@@ -532,6 +532,39 @@ describe('tenant-site page routing', () => {
   const get = (path: string, host = 'demo.greenput.com'): Promise<Response> =>
     handler.fetch(new Request(`https://${host}${path}`), env);
 
+  it('serves the same GreenPut icons at the demo links and legacy paths', async () => {
+    for (const page of ['/', '/quote', '/missing']) {
+      const html = await (await get(page)).text();
+      expect(html).toContain('href="/favicon-gp-v1.ico"');
+      expect(html).toContain('href="/favicon-gp-v1.svg"');
+      expect(html).not.toContain('href="/favicon.svg"');
+    }
+    for (const ext of ['svg', 'ico']) {
+      const icon = await get(`/favicon-gp-v1.${ext}`);
+      const legacy = await get(`/favicon.${ext}`);
+      expect(icon.status).toBe(200);
+      expect(icon.headers.get('content-type')).toContain(
+        ext === 'svg' ? 'image/svg+xml' : 'image/x-icon',
+      );
+      const bytes = new Uint8Array(await icon.arrayBuffer());
+      expect(new Uint8Array(await legacy.arrayBuffer())).toEqual(bytes);
+      if (ext === 'ico') expect([...bytes.slice(0, 4)]).toEqual([0, 0, 1, 0]);
+      else expect(new TextDecoder().decode(bytes)).toContain('#6ee7b7');
+    }
+  });
+
+  it('keeps contractor and preview icons separate from the demo host', async () => {
+    const preview = await get('/?slug=demo', 'preview.workers.dev');
+    expect(await preview.text()).toContain('href="/favicon.svg"');
+    sqlite.raw.exec("UPDATE workspaces SET slug = 'acme' WHERE slug = 'demo'");
+    const tenant = await get('/', 'acme.greenput.com');
+    expect(await tenant.text()).toContain('href="/favicon.svg"');
+    for (const host of ['acme.greenput.com', 'demo.example.org']) {
+      const icon = await get('/favicon.svg?slug=demo', host);
+      expect(await icon.text()).toContain('#4EAF7C');
+    }
+  });
+
   it('returns a branded HTML 404 (not a 200 home-page fall-through) for an unknown path', async () => {
     const res = await get('/this-does-not-exist');
     expect(res.status).toBe(404);
@@ -886,6 +919,8 @@ describe('tenant-site custom domain resolution', () => {
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain('<html lang="en" data-bn-platform="ios">');
+    expect(html).toContain('href="/favicon.svg"');
+    expect(html).not.toContain('favicon-gp-');
   });
 
   it('(b) falls back to the <slug>.greenput.com subdomain when no custom domain is set', async () => {
@@ -1012,6 +1047,26 @@ describe('tenant-site reserved subdomains', () => {
 
   describe('app.greenput.com, which the wildcard route also matches', () => {
     afterEach(() => vi.unstubAllGlobals());
+
+    it.each([
+      '/favicon.svg?old=1',
+      '/favicon.ico',
+      '/favicon-gp-v1.svg',
+      '/favicon-gp-v1.ico',
+    ])('lets Pages serve %s for the app', async (path) => {
+      const upstream = new Response('Pages icon');
+      vi.stubGlobal('fetch', async (request: Request) => {
+        expect(request.url).toBe(`https://greenput-app.pages.dev${path}`);
+        return upstream;
+      });
+
+      const res = await handler.fetch(
+        new Request(`https://app.greenput.com${path}`),
+        env,
+      );
+
+      expect(res).toBe(upstream);
+    });
 
     it('hands the request to the Pages project instead of answering 404', async () => {
       sqlite.raw.exec(`UPDATE workspaces SET slug = 'app' WHERE slug = 'demo'`);

@@ -1,7 +1,6 @@
 /**
  * `/reports` — multi-tab analytics: Revenue / Pipeline / Campaigns / Technicians.
  *
- * Mirrors [ReportsComponent](apps/platform/src/app/features/reports/reports.component.ts).
  */
 
 import { effect, signal } from '@basenative/runtime';
@@ -15,7 +14,7 @@ import type {
   RevenueReport,
   TechnicianReport,
 } from '../../api/reports.js';
-import { adoptSheet, defineSheet } from '../../styles/sheet.js';
+import { adoptSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, type Cleanup } from '../../lib/dom.js';
 import { formatCurrency } from '../../lib/format.js';
@@ -52,28 +51,6 @@ const TABS: ReadonlyArray<{ value: TabName; label: string }> = [
   { value: 'technicians', label: 'Technicians' },
 ];
 
-const REPORTS_SHEET = defineSheet(`
-[data-bn-funnel] { display: grid; gap: var(--gp-space-2); }
-[data-bn-funnel-stage] {
-  display: grid;
-  grid-template-columns: 8rem 1fr 4rem;
-  gap: var(--gp-space-3);
-  align-items: center;
-}
-[data-bn-funnel-bar] {
-  background: var(--gp-primary-tint);
-  border-radius: var(--gp-radius-full);
-  height: 1.25rem;
-  position: relative;
-  overflow: hidden;
-}
-[data-bn-funnel-fill] {
-  background: var(--gp-primary);
-  height: 100%;
-  border-radius: inherit;
-}
-`);
-
 function isoDate(d: Date): string {
   const out = d.toISOString().slice(0, 10);
   return out;
@@ -90,7 +67,6 @@ function dateParams(range: DateRange): { from: string; to: string } {
 
 export function renderReportsRoute(deps: PlatformDeps): RouteView {
   adoptSheet(LIST_ROUTE_SHEET);
-  adoptSheet(REPORTS_SHEET);
 
   const tab = signal<TabName>('revenue');
   const range = signal<DateRange>('12m');
@@ -117,7 +93,6 @@ export function renderReportsRoute(deps: PlatformDeps): RouteView {
 
   // ── header ─────────────────────────────────────────────────────────────
   const rangeSelect = el('select', {
-    name: 'range',
     'data-bn-input': '',
     'data-testid': 'reports-range',
     'aria-label': 'Date range',
@@ -135,7 +110,6 @@ export function renderReportsRoute(deps: PlatformDeps): RouteView {
   });
 
   const periodSelect = el('select', {
-    name: 'period',
     'data-bn-input': '',
     'data-testid': 'reports-period',
     'aria-label': 'Aggregation period',
@@ -160,24 +134,22 @@ export function renderReportsRoute(deps: PlatformDeps): RouteView {
     el('div', { 'data-bn-toolbar': '' }, rangeSelect, periodSelect),
   );
 
-  // ── tabs ───────────────────────────────────────────────────────────────
-  // Keep the same buttons mounted so activation preserves keyboard focus.
+  // Keep tab buttons mounted so changing reports preserves keyboard focus.
   const views = TABS.map(({ value, label }) => ({
     id: value,
     label,
-    testId: `reports-tab-${value}`,
-    content: el('div', {}),
+    testId: 'reports-tab-' + value,
+    content: el('div', { 'data-bn-report-panel': '' }),
   }));
   const tabs = mountTabs({
     id: 'reports',
     tabs: views,
-    active: tab(),
+    active: 'revenue',
     onChange: (id) => tab.set(id as TabName),
   });
-  tabs.element.setAttribute('data-bn-tab-layout', 'fit');
-  tabs.element
-    .querySelector('[role="tablist"]')
-    ?.setAttribute('aria-label', 'Reports');
+  const tabList = tabs.element.querySelector('[role="tablist"]');
+  tabList?.setAttribute('aria-label', 'Reports');
+  tabList?.setAttribute('data-bn-tab-layout', 'balanced');
   for (const panel of tabs.element.querySelectorAll('[role="tabpanel"]')) {
     panel.setAttribute('tabindex', '0');
   }
@@ -186,7 +158,7 @@ export function renderReportsRoute(deps: PlatformDeps): RouteView {
   cleanups.push(
     effect(() => {
       const active = tab();
-      const panel = views.find((view) => view.id === active)?.content;
+      const panel = views.find(({ id }) => id === active)?.content;
       if (!panel) return;
       clear(panel);
       if (active === 'revenue') {
@@ -251,7 +223,8 @@ function renderRevenuePanel(
   err: Error | null,
 ): HTMLElement {
   const wrap = el('div', {});
-  if (loading && !data) {
+  // A refresh retains the previous range's data until the request settles.
+  if (loading) {
     wrap.append(
       el('p', { 'data-bn-loading': '', role: 'status' }, 'Loading revenue…'),
     );
@@ -268,14 +241,16 @@ function renderRevenuePanel(
     return wrap;
   }
   if (!data) {
-    wrap.append(el('p', { 'data-bn-empty': '' }, 'No revenue data.'));
+    wrap.append(
+      el('p', { 'data-bn-empty': '', role: 'status' }, 'No revenue data.'),
+    );
     return wrap;
   }
 
   // Summary cards
   const summary = el(
     'dl',
-    { 'data-bn-summary': '' },
+    { 'data-bn-summary': 'metrics' },
     summaryCard(
       'Total revenue',
       formatCurrency(data.summary.totalRevenue / 100),
@@ -286,58 +261,7 @@ function renderRevenuePanel(
       formatCurrency(data.summary.averageJobValue / 100),
     ),
   );
-  wrap.append(summary);
-
-  if (data.byPeriod.length) {
-    const max = Math.max(1, ...data.byPeriod.map((p) => p.revenue));
-    const chart = el('div', {
-      'data-bn-bar-chart': '',
-      'data-bn-table-wrap': '',
-    });
-    mountTable(chart, {
-      caption: 'Revenue by period',
-      rows: data.byPeriod,
-      columns: [
-        {
-          key: 'period',
-          label: 'Period',
-          value: (p) => p.period,
-          cell: (p, td) => {
-            td.setAttribute('data-bn-bar-label', '');
-            const jobs = `${p.job_count} ${p.job_count === 1 ? 'job' : 'jobs'}`;
-            fill(td, ...twoLines(p.period, jobs));
-          },
-        },
-        {
-          key: 'revenue',
-          label: 'Revenue',
-          align: 'end',
-          value: (p) => formatCurrency(p.revenue / 100),
-          cell: (p, td) => {
-            // The amount is already accessible as text in the cell.
-            td.append(
-              fromHtml(
-                renderProgress({
-                  value: p.revenue,
-                  max,
-                  attrs: 'data-bn-bar-fill aria-hidden="true"',
-                }),
-              ),
-            );
-          },
-        },
-      ],
-    });
-    wrap.append(chart);
-  } else {
-    wrap.append(
-      el(
-        'p',
-        { 'data-bn-empty': '', role: 'status' },
-        'No paid jobs in this period. Try a different date range.',
-      ),
-    );
-  }
+  wrap.append(summary, renderRevenueChart(data));
 
   // Top customers table
   if (data.topCustomers.length) {
@@ -349,6 +273,60 @@ function renderRevenuePanel(
     wrap.append(host);
   }
   return wrap;
+}
+
+function renderRevenueChart(data: RevenueReport): HTMLElement {
+  // The API groups paid jobs only. An empty series and zero-value jobs
+  // both lack bars to plot, but only the former implies no paid work.
+  if (data.byPeriod.every((point) => point.revenue === 0)) {
+    const message =
+      data.summary.totalRevenue !== 0
+        ? 'No revenue breakdown available for this date range.'
+        : data.summary.jobCount === 0
+          ? 'No paid jobs in this date range. Try a different range to see revenue.'
+          : `Revenue was ${formatCurrency(0)} for this date range.`;
+    return el('p', { 'data-bn-empty': '', role: 'status' }, message);
+  }
+
+  const max = Math.max(1, ...data.byPeriod.map((point) => point.revenue));
+  const chart = el('div', { 'data-bn-table-wrap': 'comparison' });
+  mountTable(chart, {
+    caption: 'Revenue by period',
+    rows: data.byPeriod,
+    columns: [
+      {
+        key: 'period',
+        label: 'Period',
+        value: (point) => point.period,
+        cell: (point, cell) => {
+          const jobs = point.job_count === 1 ? 'job' : 'jobs';
+          fill(cell, ...twoLines(point.period, point.job_count + ' ' + jobs));
+        },
+      },
+      {
+        key: 'revenue',
+        label: 'Revenue',
+        align: 'end',
+        value: (point) => formatCurrency(point.revenue / 100),
+        cell: (point, cell) => {
+          // The amount is already available as text. A positive-scale bar
+          // cannot represent a negative adjustment.
+          if (point.revenue < 0) return;
+          cell.append(
+            fromHtml(
+              renderProgress({
+                value: point.revenue,
+                max,
+                attrs: 'aria-hidden="true"',
+              }),
+            ),
+          );
+        },
+      },
+    ],
+  });
+  chart.querySelector('caption')?.removeAttribute('data-bn-sr-only');
+  return chart;
 }
 
 // ── Pipeline panel ───────────────────────────────────────────────────────
@@ -381,7 +359,7 @@ function renderPipelinePanel(
 
   const summary = el(
     'dl',
-    { 'data-bn-summary': '' },
+    { 'data-bn-summary': 'metrics' },
     summaryCard('Conversion rate', `${data.conversionRate.toFixed(1)}%`),
     summaryCard(
       'Avg time to convert',

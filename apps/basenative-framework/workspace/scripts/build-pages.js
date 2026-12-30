@@ -21,7 +21,7 @@ import {
   trinityComponentInfo,
   trinitySiteCss,
 } from '../examples/express/trinity.js';
-import { staticTasks } from '../examples/express/site-data.js';
+import { REPO_URL, staticTasks } from '../examples/express/site-data.js';
 import { checkComparePage } from './check-compare-page.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -331,16 +331,11 @@ for (const entry of readdirSync(docsApiSrc)) {
   }
 }
 
-const REPO_TREE_URL =
-  'https://github.com/DuganLabs/public/tree/main/apps/basenative-framework/workspace';
 const deployedLlmsTxt = readFileSync(join(root, 'llms.txt'), 'utf8')
   .replaceAll('[llms-full.txt](./llms-full.txt)', `[llms-full.txt](${SITE_URL}/llms-full.txt)`)
-  .replaceAll(
-    '[docs/llm/START.md](./docs/llm/START.md). Deployed copy: https://basenative.com/llms-start.txt',
-    `[llms-start.txt](${SITE_URL}/llms-start.txt)`,
-  )
+  .replaceAll('(./docs/llm/START.md)', `(${SITE_URL}/llms-start.txt)`)
   .replace(/→ docs\/api\/([a-z0-9-]+\.md)/g, `→ ${SITE_URL}/docs/api/$1`)
-  .replace(/→ packages\/([a-z0-9-]+\/src)/g, `→ ${REPO_TREE_URL}/packages/$1`);
+  .replace(/→ packages\/([a-z0-9-]+\/src)/g, `→ ${REPO_URL}/packages/$1`);
 writeFileSync(join(dist, 'llms.txt'), deployedLlmsTxt);
 console.log('  llms.txt (deployed URLs)');
 cpSync(join(root, 'llms-full.txt'), join(dist, 'llms-full.txt'));

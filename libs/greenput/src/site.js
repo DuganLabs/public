@@ -313,7 +313,8 @@ export async function submitLead(c, request, env, back = '/', lf = c.leadForm, m
   try { form = await request.formData(); } catch { return done(false, 'email'); }
   const email = String(form.get('email') ?? '').trim().toLowerCase();
   if (!EMAIL.test(email) || email.length > 254) return done(false, 'email');
-  if (form.get('consent') !== 'yes') return done(false, 'consent');
+  const requireChoice = lf?.smsConsent?.requireChoice === true;
+  if (form.get('consent') !== 'yes' || (requireChoice && form.getAll('consent').length !== 1)) return done(false, 'consent');
   const extra = {};
   if (lf) {
     // Required fields come from the site's own content.json; the browser cannot loosen them.
@@ -325,7 +326,9 @@ export async function submitLead(c, request, env, back = '/', lf = c.leadForm, m
       if (!/^[2-9]\d{9}$/.test(ten)) return done(false, 'phone');
       extra.phone = `+1${ten}`;
       // The consent version is the one this site's content.json shows; the posted value is only the checkbox.
-      if (lf.smsConsent && form.get('sms_consent') === 'yes') { extra.smsConsent = true; extra.smsConsentVersion = lf.smsConsent.version; }
+      const choices = form.getAll('sms_consent');
+      if (requireChoice && (choices.length !== 1 || !['yes', 'no'].includes(choices[0]))) return done(false, 'sms_consent');
+      if (lf.smsConsent && choices[0] === 'yes') { extra.smsConsent = true; extra.smsConsentVersion = lf.smsConsent.version; }
     }
     if (lf.fields.includes('service')) {
       const service = String(form.get('service') ?? '');

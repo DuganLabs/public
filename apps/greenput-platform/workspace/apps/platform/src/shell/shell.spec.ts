@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderShell } from './shell.js';
 import { createDeps } from '../deps.js';
 import {
@@ -28,51 +28,6 @@ describe('renderShell', () => {
 
     expect(shell.element.querySelector('[data-bn-shell-header]')).toBeNull();
     expect(shell.element.querySelector('[data-bn-bare]')).not.toBeNull();
-  });
-
-  it('moves one theme control from sign-in to Settings for a technician, even when workspace access fails', async () => {
-    history.replaceState(null, '', '/login');
-    const fake = createFakeFetch();
-    fake.respond('/api/workspace', () => new Response(null, { status: 403 }));
-    fake.respond('/api/audit', () =>
-      jsonResponse({ data: [], meta: { total: 0, page: 1, perPage: 25 } }),
-    );
-    const deps = buildTestDeps({ fetch: fake.fetch });
-    const footer = document.createElement('footer');
-    const theme = document.createElement('fieldset');
-    theme.dataset.bn = 'appearance';
-    footer.append(theme);
-    const shell = renderShell(deps, footer);
-    dispose = shell.dispose;
-    document.body.append(shell.element);
-    expect(shell.element.contains(footer)).toBe(true);
-    expect(footer.contains(theme)).toBe(true);
-
-    deps.auth.setUser({
-      id: 'tech',
-      email: 'tech@example.com',
-      firstName: 'Test',
-      lastName: 'Member',
-      role: 'tech',
-      workspaceId: 'w1',
-    });
-    await deps.router.navigate('/activity');
-    expect(shell.element.contains(footer)).toBe(false);
-    expect(shell.element.contains(theme)).toBe(false);
-    const link = shell.element.querySelector<HTMLAnchorElement>(
-      '[data-testid="shell-mobile-nav-settings"]',
-    );
-    expect(link?.getAttribute('href')).toBe('/settings');
-    link?.click();
-    await tick();
-    expect(theme.closest('[data-bn-route="settings"]')).not.toBeNull();
-    expect(shell.element.contains(footer)).toBe(false);
-
-    await deps.router.navigate('/activity');
-    expect(shell.element.contains(theme)).toBe(false);
-    await deps.router.navigate('/login');
-    expect(shell.element.contains(footer)).toBe(true);
-    expect(footer.contains(theme)).toBe(true);
   });
 
   it('resolves a customer signup bookmark before rendering a missing page', async () => {
@@ -180,6 +135,63 @@ describe('renderShell', () => {
     expect(
       shell.element.querySelector('[data-bn-user-name]')?.textContent,
     ).toBe('Jane Doe');
+  });
+
+  it('moves one appearance group between the mobile menu and footer layouts', async () => {
+    history.replaceState(null, '', '/dashboard');
+    const breakpoint = Object.assign(new EventTarget(), { matches: false });
+    const realMatchMedia = window.matchMedia.bind(window);
+    const matchMedia = vi
+      .spyOn(window, 'matchMedia')
+      .mockImplementation((query) =>
+        query === '(min-width: 64rem)'
+          ? (breakpoint as MediaQueryList)
+          : realMatchMedia(query),
+      );
+    const footer = document.createElement('footer');
+    footer.innerHTML =
+      '<fieldset data-bn="appearance"><input type="radio" value="dark" checked></fieldset>';
+    const appearance = footer.firstElementChild;
+    const deps = buildTestDeps({ fetch: createFakeFetch().fetch });
+    deps.auth.setUser({
+      id: 'u1',
+      email: 'jane@example.com',
+      firstName: 'Jane',
+      lastName: 'Doe',
+      role: 'owner',
+      workspaceId: 'w1',
+    });
+    const shell = renderShell(deps, footer);
+    dispose = () => {
+      shell.dispose();
+      shell.element.remove();
+      matchMedia.mockRestore();
+    };
+    document.body.append(shell.element);
+    await tick();
+
+    expect(shell.element.querySelector('[data-bn-shell-sheet] fieldset')).toBe(
+      appearance,
+    );
+    expect(footer.isConnected).toBe(false);
+
+    breakpoint.matches = true;
+    breakpoint.dispatchEvent(new Event('change'));
+    expect(footer.firstElementChild).toBe(appearance);
+    expect(footer.isConnected).toBe(true);
+
+    breakpoint.matches = false;
+    breakpoint.dispatchEvent(new Event('change'));
+    expect(footer.isConnected).toBe(false);
+
+    await deps.router.navigate('/portal/login');
+    await tick();
+    expect(shell.element.querySelector('[data-bn-bare] + footer')).toBe(footer);
+    expect(footer.firstElementChild).toBe(appearance);
+    expect(appearance?.querySelector('input')?.checked).toBe(true);
+    expect(
+      shell.element.querySelectorAll('fieldset[data-bn="appearance"]'),
+    ).toHaveLength(1);
   });
 
   it('marks the active nav item based on the URL', async () => {

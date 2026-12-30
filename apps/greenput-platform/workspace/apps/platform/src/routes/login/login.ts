@@ -26,6 +26,7 @@ import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet } from '../../styles/sheet.js';
 import { el, on, type Cleanup } from '../../lib/dom.js';
 import { AUTH_CARD_SHEET, buildAuthCard } from '../shared/auth-card.js';
+import businessPreview from '../shared/business-preview.webp';
 import type { RouteView } from '../types.js';
 
 /**
@@ -63,10 +64,10 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
   const { root, card } = buildAuthCard({
     heading: 'Business portal',
     illustration: {
-      src: '/images/field.webp',
-      caption: 'Your day in the field.',
+      src: businessPreview,
+      caption: 'Your day at a glance.',
     },
-    lede: 'Sign in with your passkey to manage leads, jobs and invoices for your business.',
+    lede: 'Sign in with your passkey. On a Mac, choose your saved GreenPut passkey in Passwords.',
     testId: 'login',
   });
 
@@ -114,7 +115,30 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
     button,
   );
 
-  // A business sign-in must never start a federated account-creation flow.
+  const deviceHelp = el(
+    'details',
+    { 'data-testid': 'login-device-help' },
+    el('summary', { 'data-bn-notice': '' }, 'Using a new device?'),
+    el(
+      'div',
+      { 'data-bn-auth-step': '' },
+      el(
+        'p',
+        {},
+        'Missing a saved passkey? Check that your password manager is syncing. For Apple Passwords, check that Passwords & Keychain sync is on for the same Apple Account on both devices.',
+      ),
+      el(
+        'p',
+        {},
+        'Passkey only on your phone? Turn on Bluetooth on both devices. In the passkey prompt, choose another device. Scan the computer’s QR code with your phone and approve.',
+      ),
+      el(
+        'p',
+        {},
+        'To save a passkey on this computer, sign in and go to Settings → Security → Add a passkey.',
+      ),
+    ),
+  );
 
   const errorBanner = el('output', {
     'data-bn-error': '',
@@ -142,7 +166,7 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
     el(
       'p',
       {},
-      'Access is by invitation only. New team members can use the link from their workspace administrator.',
+      'Access is by invitation only. New team members can use their invitation link.',
     ),
     el(
       'nav',
@@ -156,7 +180,7 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
     ),
   );
 
-  card.append(errorBanner, liveStatus, passkeyForm, footer);
+  card.append(errorBanner, liveStatus, passkeyForm, deviceHelp, footer);
 
   const cleanups: Cleanup[] = [];
 
@@ -166,7 +190,13 @@ export function renderLoginRoute(deps: PlatformDeps): RouteView {
       const kind = deps.auth.errorKind();
       if (message) {
         // Transport messages can contain identifiers. Show just the classification.
-        errorBanner.textContent = LOGIN_MESSAGES[kind ?? 'unknown'];
+        const when = deps.auth.verificationFailure();
+        errorBanner.textContent =
+          when && kind === 'server'
+            ? 'GreenPut couldn’t verify your passkey. Try again. If this continues, tell support it happened at ' +
+              when +
+              '.'
+            : LOGIN_MESSAGES[kind ?? 'unknown'];
         errorBanner.removeAttribute('hidden');
       } else {
         errorBanner.textContent = '';

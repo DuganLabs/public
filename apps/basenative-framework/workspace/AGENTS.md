@@ -14,7 +14,7 @@ Before any UI change, read [`DESIGN.md`](DESIGN.md) and the one token sheet, `pa
 - State is `signal(initial)`, `computed(fn)`, `effect(fn)`, from `@basenative/runtime`. Writes are `count.set(next)`.
 - Server HTML is `render(template, context)` from `@basenative/server`. The browser attaches behavior with `hydrate(root, context)`.
 - Install from npmjs.org: `npm install @basenative/runtime @basenative/server`. No token. No `.npmrc`.
-- One file, no build: `import { signal, computed, hydrate } from 'https://cdn.jsdelivr.net/npm/@basenative/runtime@2/+esm'`. See `examples/cdn/index.html`.
+- One file, no build: `import { signal, computed, hydrate } from 'https://cdn.jsdelivr.net/npm/@basenative/runtime@3/+esm'`. See `examples/cdn/index.html`.
 
 ## Behavior that models get wrong
 

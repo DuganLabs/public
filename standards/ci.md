@@ -1,7 +1,15 @@
 # CI
 
 `.github/workflows/ci.yml`. The repo is public, so standard runners cost $0.
-The root workflow verifies pull requests and pushes; its generic deployment jobs remain manual only. `Promote verified build` may automatically promote narrowly eligible code-only artifacts after a successful owner main push, with the existing production environment, exact digest, serving-version pin, compatibility checks and rollback. Migrations, configuration, blocked targets and uncertain inputs retain independent review.
+Verify affected changes in an isolated worktree with built-app mocks and screenshots. PRs run affected checks without preview deployments. After merge, `Promote verified build` takes eligible artifacts directly from a successful first-attempt owner push to `main` into production. It checks the exact digest, serving-version pin, compatibility, production environment and rollback. Migrations, configuration, blocked targets and uncertain inputs retain independent review.
+
+The private GreenPut marketing Worker is separate from the public waitlist and the portal app. Its owner release uses the retained marketing module. Copy edits inherit static files. For reviewed artwork, [the verifier](../tools/deploy/verify-marketing.mjs) pins the build and prior version, reads every file from the same Git source, and checks the old files before upload. Candidate and live pages must reference the new images and serve matching bytes. Rollback restores the previous version with its own files. Confirm the owner gateway still requires sign-in at both /site and /features.
+
+For GreenPut 060–061, automatic promotion may exclude just those two SQL files from the cumulative diff after verifying a successful production apply on a main ancestor with unchanged schema inputs, its same-revision rehearsal, both migration hashes and the serving API database's current ledger, fields and triggers. Missing, expired or partial evidence keeps the migration hold. Other schema, billing, authorization and route changes retain their own checks. Release summaries link the matched apply run. Verify serving versions separately.
+
+If main advances after the original 060–061 rehearsal, use `recheck-greenput-060-061` on current main with the original successful rehearsal run and digest from `886eb810`. This reads the synthetic store's schema and ledger only. It stops if they or the migration bytes differ. Use the successful current-revision check's own run and digest for the separately authorized production operation. Never replay DDL to refresh evidence.
+
+When a change needs hosted isolation and the affected tenant Worker was already built, dispatch `Promote verified build` on `main` with target `gp-tenant-site-staging`, the current full main SHA, its successful first-attempt CI run ID, the `public-stage-<sha>` archive SHA-256, and the serving isolated staging version UUID. This uses the existing staging environment and lock, copies only the checked module, and verifies the isolated database binding, exposure, and anonymous display. A failed postcheck restores the pinned version only after revalidating its isolation and confirming this run still controls staging. Advancing `main` requires the next successful main artifact. The receipt records staging evidence. Production retains its own approval and release checks.
 
 - **Triggers:**
   - PRs and pushes to `main`;
@@ -16,7 +24,7 @@ The root workflow verifies pull requests and pushes; its generic deployment jobs
   - upload a single `dist-<sha>` artifact.
 - **e2e** runs only when a project with an `e2e` target is affected. BaseNative E2E (`.github/workflows/basenative.yml`) runs `fullyParallel: true` across 4 shards (`--shard=1..4/4`) with SHA-pinned Playwright browser caching.
 - **deploy plan** (`tools/deploy/plan.mjs`, a step at the end of verify): per app and per stage, skip the deploy when the built bundle is unchanged since the last successful deploy of that stage (see "Skip unchanged deploys" below).
-- **deploy-staging -> deploy-production:**
+- **Manual dispatch only** (`deploy-staging` then optionally `deploy-production`)
   - an affected-only matrix (minus unchanged apps) using the same artifact;
   - a release requires separate operator approval. A named GitHub environment alone does not establish that someone reviewed a release.
 - **audit:** one post-deploy Lighthouse 13.6 job (including Agentic browsing), report-only.
@@ -40,7 +48,7 @@ affected. The deploy plan narrows that to what would really change on Cloudflare
 - **Safe default:** no record, a different fingerprint, an API error, a missing artifact, or
   any exception in the plan step selects deployment subject to the Pages hold below. Stages marked `blocked` in `deploy.json` are
   not in the matrices (they were no-ops).
-- **Release selection** requires a manual run on `main`. Set `release_revision` to the full lowercase commit SHA and `deploy_apps` to exact, unique, comma-separated Nx deployable names. Choose `staging` or `staging-and-production`. The latter can proceed to production in the same run without another prompt. Blocked stages remain excluded. Confirm the scope of migrations, seeds, runtime secrets and rollback before dispatch.
+- **Legacy matrix selection** requires a manual run on `main`. Set `release_revision` to the full lowercase commit SHA and `deploy_apps` to exact, unique, comma-separated Nx deployable names. Choose `staging` or `staging-and-production`. The latter can proceed to production in the same run without another prompt. Blocked stages remain excluded. Confirm the scope of migrations, seeds, runtime secrets and rollback before dispatch.
 - **Check-only** is the default on every ref. Leave the other inputs empty and force off. A push can produce a plan and review artifacts but does not authorize the generic deployment jobs. Only the separately constrained verified-build promotion can consume eligible artifacts automatically. No commit message, label, marker expiry or repository variable grants release permission.
 - **Overrides** such as `force_deploy` include unchanged bundles only inside an explicitly authorized release. A plan missing fingerprint records for selected deployments cannot release.
 - **Not in the fingerprint:** secret values. A deploy is what re-pushes a Doppler-synced secret to a

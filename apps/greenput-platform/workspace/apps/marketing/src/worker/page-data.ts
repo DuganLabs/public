@@ -231,20 +231,75 @@ export const homeContext: HomeContext = {
   ],
 };
 
+/** Local captures with synthetic records. Match their real intrinsic dimensions. */
+const screens = {
+  today: [
+    1280,
+    800,
+    'Sample Business Portal Today view with the run sheet, jobs needing attention, and recent activity',
+  ],
+  jobs: [
+    1280,
+    800,
+    'Sample Business Portal job list with technicians, scheduled dates, and job statuses',
+  ],
+  leads: [
+    1280,
+    800,
+    'Sample Leads list with inquiry details, estimated values, and statuses',
+  ],
+  'scheduling-week': [
+    1280,
+    800,
+    'Sample Jobs calendar with scheduled service work and unscheduled deals',
+  ],
+  customers: [
+    1280,
+    800,
+    'Sample customer record with contact details and a history of scheduled, invoiced, and marked paid jobs',
+  ],
+  invoicing: [
+    1600,
+    1000,
+    'Sample Northline Electric invoice with two line items, a $1,288.00 total, and a print button',
+  ],
+  'customer-portal': [
+    1600,
+    1000,
+    'Sample invited Customer Portal showing a provider conversation, a scheduled job, an estimate, and an invoice',
+  ],
+  'signup-confirmation': [
+    1600,
+    1000,
+    'Sample Northline Electric signup confirmation email with a verification code and confirm button',
+  ],
+  portal: [
+    1600,
+    1000,
+    'Sample Rivertown Electric proposal with line items, tax, total, and acceptance status',
+  ],
+} as const;
+
+export function shot(id: keyof typeof screens, priority: 'high' | 'lazy') {
+  const [width, height, alt] = screens[id];
+  const loading =
+    priority === 'high' ? 'fetchpriority="high"' : 'loading="lazy"';
+  return `<img src="/screens/${id}.webp" alt="${alt}" width="${width}" height="${height}" ${loading} decoding="async">`;
+}
+
 export interface FeatureDetail {
-  id: string;
+  id: keyof typeof screens;
   tag: string;
   title: string;
   description: string;
-  reverse: boolean;
   /**
    * `<img alt>` for the product screenshot at `/screens/<id>.webp` —
-   * captured from the real app by scripts/screenshots/capture.mjs, never a
-   * mockup. Describe what the picture shows, not the feature.
+   * captured from the actual app or document renderer with synthetic data.
    */
   screenshotAlt: string;
   bullets: string[];
   badge?: string;
+  note?: string;
 }
 
 export interface Integration {
@@ -263,88 +318,74 @@ export const featuresContext: FeaturesContext = {
     {
       id: 'leads',
       tag: 'Lead Management',
-      title: 'Never Lose a Lead Again',
+      title: 'Follow each inquiry',
       description:
-        'Every lead — from your website, a referral, or a campaign — lands in one place. Track their journey from first contact to signed job.',
-      reverse: false,
-      screenshotAlt:
-        'The Leads kanban in Greenput: New, Contacted, Qualified, Unqualified and Converted columns with a card per lead showing the job they asked about',
+        'See which leads are new, contacted, qualified, or converted.',
+      screenshotAlt: screens.leads[2],
       bullets: [
-        'Automatic lead capture from website contact forms',
-        'Visual pipeline with drag-and-drop status updates',
-        'Lead source tracking for marketing ROI',
-        'Activity log from first contact to conversion',
-        'Convert leads to opportunities with one click',
+        'Record inquiries and their source',
+        'Move each lead through the pipeline',
       ],
     },
     {
-      id: 'scheduling',
+      id: 'scheduling-week',
       tag: 'Job Scheduling',
-      title: 'Scheduling That Respects Your Time',
+      title: 'See what’s on the schedule',
       description:
-        'A visual calendar built for service businesses. Assign jobs to crew, manage availability, and eliminate double-booking.',
-      reverse: true,
-      screenshotAlt:
-        'The Jobs calendar in Greenput: a week grid with six scheduled jobs placed across Monday to Friday',
+        'See each visit and who is assigned. Booking depends on the shop enabling the service and having an open slot.',
+      screenshotAlt: screens['scheduling-week'][2],
       bullets: [
-        'Drag-and-drop calendar with weekly and monthly views',
-        'Multi-technician dispatch board',
-        'Automated conflict detection and availability checks',
-        'Customer appointment confirmations via email or SMS (coming soon)',
-        'Mobile app for on-site job management (coming soon)',
+        'Review scheduled jobs on the calendar',
+        'See open work alongside planned visits',
       ],
     },
     {
       id: 'invoicing',
-      tag: 'Invoicing & Payments',
-      title: 'Get Paid Faster',
+      tag: 'Invoicing',
+      title: 'Give customers an itemized invoice',
       description:
-        'Render an invoice from a completed job and share the link. Taking a card in the customer’s browser is not shipped yet.',
-      reverse: false,
-      screenshotAlt:
-        'An invoice Greenput generated from a completed job: three line items, the total due, and the contractor’s details at the top',
+        'Create an invoice from completed work, share its link, or print it as a PDF.',
+      screenshotAlt: screens.invoicing[2],
+      note: 'An agreed booking price is locked. Changes to work or price need the homeowner’s approval first. Payment options depend on the merchant account and setup.',
       bullets: [
-        'Render an invoice when you mark the job invoiced',
-        'Accept credit cards, ACH, and digital wallets (coming soon)',
-        'On-site payment collection via mobile app (coming soon)',
-        'Invoice status on the job: open, invoiced, or paid',
-        'QuickBooks and Xero integration (coming soon)',
+        'Show the contractor, job, line items, and invoice total',
+        'Record invoice status on the job',
       ],
     },
     {
       id: 'customers',
-      tag: 'Customer Management',
-      title: 'Know Your Customers, Build Loyalty',
+      tag: 'Customer Records',
+      title: 'Keep the customer’s work together',
       description:
-        'Complete customer profiles with job history, notes, and lifetime value tracking.',
-      reverse: true,
-      screenshotAlt:
-        'A customer’s page in Greenput: contact details, lifetime value, and a job history table with an invoiced job',
+        'Find contact details and see the jobs already on file before following up.',
+      screenshotAlt: screens.customers[2],
       bullets: [
-        'Full job and payment history per customer',
-        'Notes on the customer, plus the jobs already on file',
-        'Lifetime value and job frequency metrics',
-        'Customer portal for self-service status checking (coming soon)',
-        'Service review collection (coming soon)',
+        'View job history and recorded statuses',
+        'Keep notes and preferred contact details together',
       ],
     },
     {
-      id: 'portal',
+      id: 'customer-portal',
       tag: 'Customer Portal',
-      badge: 'Coming soon',
-      title: 'Impress Customers with a Professional Portal',
+      badge: 'Invite only',
+      title: 'Give invited customers a clear record',
       description:
-        'Give every customer a dedicated portal where they can view job status, approve estimates, and make payments — without calling you.',
-      reverse: false,
-      screenshotAlt:
-        'The proposal page a customer opens from the link their contractor sends: line items, tax, total and the acceptance status',
+        'See the visits, estimates and invoices your contractor shared with you.',
+      screenshotAlt: screens['customer-portal'][2],
+      note: 'Sharing your information with another shop requires a separate grant. See how to <a href="/privacy">review, revoke or export information</a>.',
       bullets: [
-        'Real-time job status tracking (coming soon)',
-        'Online estimate approval and rejection (coming soon)',
-        'Secure payment processing (coming soon)',
-        'Invoice history and receipts (coming soon)',
-        'Direct messaging to your office (coming soon)',
+        'See work and documents shared by the shop',
+        'Review the conversation with your provider',
       ],
+    },
+    {
+      id: 'signup-confirmation',
+      tag: 'Website Signup Email',
+      title: 'Show customers where their signup came from',
+      description:
+        'This sample email shows how a GreenPut site can present a signup confirmation with the shop’s name.',
+      screenshotAlt: screens['signup-confirmation'][2],
+      bullets: ['Show the verification code and confirmation link'],
     },
   ],
   // Only vendors the code actually calls. Stripe, Twilio Verify, and Twilio

@@ -101,7 +101,7 @@ describe('/api/auth/invite/:token against schema.sql (GP-008)', () => {
     expect(
       sqlite
         .rows<{ action: string; entity_id: string }>('activity_log')
-        .some((a) => a.action === 'invite_accepted' && a.entity_id === INVITEE),
+        .some((a) => a.action === 'invite_claimed' && a.entity_id === INVITEE),
     ).toBe(true);
   });
 

@@ -25,14 +25,14 @@
         "{projectRoot}/**/*"
       ],
       "options": {
-        "command": "node --test 'libs/basenative/test/*.test.mjs'"
+        "command": "node --test \"libs/basenative/test/*.test.mjs\""
       }
     },
     "e2e": {
       "executor": "nx:run-commands",
       "cache": false,
       "options": {
-        "command": "node --test libs/basenative/test/picker-browser.mjs libs/basenative/test/temporal-picker-browser.mjs libs/basenative/test/landing-contrast-browser.mjs"
+        "command": "node --test libs/basenative/test/picker-browser.mjs libs/basenative/test/temporal-picker-browser.mjs libs/basenative/test/landing-contrast-browser.mjs libs/basenative/test/request-retry-browser.mjs"
       }
     }
   }

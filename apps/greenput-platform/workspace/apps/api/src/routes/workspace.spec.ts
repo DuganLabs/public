@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { join } from 'node:path';
 import { createSqliteD1 } from '@greenput/shared/testing';
 import { workspaceRouter } from './workspace';
+import { invitationsRouter } from './invitations';
 
 function makeEnv() {
   const firstMock = vi.fn().mockResolvedValue(null);
@@ -598,6 +599,514 @@ describe('POST /api/workspace/users against schema.sql (GP-008)', () => {
   });
 });
 
+describe('Team invitation email and lifecycle against isolated SQLite', () => {
+  const ROOT = join(__dirname, '../../../..');
+  const WS = '00000000-0000-4000-8000-000000000001';
+  const OWNER = '00000000-0000-4000-8000-000000000002';
+  let sqlite: ReturnType<typeof createSqliteD1>;
+  let env: {
+    DB: D1Database;
+    SESSIONS: Record<string, never>;
+    ENVIRONMENT: string;
+  };
+  beforeEach(() => {
+    sqlite = createSqliteD1({
+      files: [join(ROOT, 'schema.sql'), join(ROOT, 'scripts/preview/seed.sql')],
+    });
+    env = { DB: sqlite.db, SESSIONS: {}, ENVIRONMENT: 'production' };
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    sqlite.close();
+  });
+  const request = (
+    path: string,
+    body?: unknown,
+    role = 'owner',
+    workspaceId = WS,
+    actorId = OWNER,
+  ) => {
+    const req = new Request(
+      'https://api.greenput.com/api/workspace' + path,
+      body === undefined
+        ? {}
+        : {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          },
+    );
+    Object.assign(req, { workspaceId, user: { id: actorId, role } });
+    return req;
+  };
+  async function invite() {
+    const res = await workspaceRouter.fetch(
+      request('/users', {
+        firstName: 'Fixture',
+        lastName: 'Member',
+        email: 'invitee@example.invalid',
+      }),
+      env,
+    );
+    expect([200, 201]).toContain(res.status);
+    const value = (await res.json()) as {
+      data: { id: string };
+      share: { url: string };
+    };
+    return {
+      userId: value.data.id,
+      token: new URL(value.share.url).pathname.split('/').at(-1)!,
+    };
+  }
+  const configured = () => ({
+    ...env,
+    EMAIL_FROM: 'sender@example.invalid',
+    SENDGRID_API_KEY: 'synthetic fixture',
+  });
+  const endpoint = (id: string) => `/users/${id}/invitation/email`;
+  const resend = (id: string) => `/users/${id}/invitation/resend`;
+  async function invitationId(userId: string): Promise<string> {
+    const response = await workspaceRouter.fetch(
+      request('/users/invitations'),
+      env,
+    );
+    const { data } = (await response.json()) as {
+      data: { userId: string; invitationId: string }[];
+    };
+    return data.find((entry) => entry.userId === userId)!.invitationId;
+  }
+
+  it.each(['pending', 'expired'])(
+    'rotates a %s invite once and sends only the new link',
+    async (state) => {
+      const { userId, token } = await invite();
+      const priorId = await invitationId(userId);
+      if (state === 'expired')
+        await sqlite.db
+          .prepare('UPDATE user_invitations SET expires_at = ? WHERE id = ?')
+          .bind('2000-01-01T00:00:00.000Z', priorId)
+          .run();
+
+      const rotate = () =>
+        workspaceRouter.fetch(
+          request(resend(userId), { invitationId: priorId }, 'admin'),
+          env,
+        );
+      // D1 serializes write transactions. The local SQLite harness has
+      // one connection, so queue batches while both route requests overlap.
+      const batch = env.DB.batch.bind(env.DB);
+      let transaction = Promise.resolve();
+      vi.spyOn(env.DB, 'batch').mockImplementation((statements) => {
+        const result = transaction.then(() => batch(statements));
+        transaction = result.then(
+          () => undefined,
+          () => undefined,
+        );
+        return result;
+      });
+      const results = await Promise.all([rotate(), rotate()]);
+      expect(results.map((response) => response.status).sort()).toEqual([
+        200, 409,
+      ]);
+      const success = results.find((response) => response.ok)!;
+      expect(success.headers.get('cache-control')).toBe('private, no-store');
+      const { share } = (await success.json()) as { share: { url: string } };
+      const url = new URL(share.url);
+      const newToken = url.pathname.split('/').at(-1)!;
+      expect(url.origin).toBe('https://app.greenput.com');
+      expect(newToken).not.toBe(token);
+      const nextId = await invitationId(userId);
+      expect(nextId).not.toBe(priorId);
+      expect(
+        (
+          await workspaceRouter.fetch(
+            request(resend(userId), { invitationId: nextId }),
+            env,
+          )
+        ).status,
+      ).toBe(409);
+      const entries = sqlite
+        .rows<{ action: string; entity_id: string; meta: string }>(
+          'activity_log',
+        )
+        .filter(
+          (entry) =>
+            entry.action === 'invite_link_renewed' &&
+            entry.entity_id === userId,
+        );
+      expect(entries).toHaveLength(1);
+      expect(JSON.parse(entries[0]!.meta)).toEqual({
+        previousInvitationId: priorId,
+        invitationId: nextId,
+      });
+      expect(JSON.stringify(entries)).not.toContain(newToken);
+
+      const send = vi.fn(
+        async (_url: string, _init: RequestInit) =>
+          new Response(null, { status: 202 }),
+      );
+      vi.stubGlobal('fetch', send);
+      const email = (token: string) =>
+        workspaceRouter.fetch(
+          request(endpoint(userId), { token }),
+          configured(),
+        );
+      expect((await email(token)).status).toBe(404);
+      const firstEmail = await email(newToken);
+      expect(await firstEmail.json()).toEqual({ data: { status: 'accepted' } });
+      expect((await email(newToken)).ok).toBe(true);
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(String(send.mock.calls[0]?.[1].body)).toContain(share.url);
+      const put = vi.fn(async () => undefined);
+      const accept = (value: string) =>
+        invitationsRouter.fetch(
+          new Request(
+            'https://api.greenput.com/api/auth/invite/' + value + '/accept',
+            { method: 'POST' },
+          ),
+          {
+            ...env,
+            SESSIONS: { put },
+          },
+        );
+      expect((await accept(token)).status).toBe(404);
+      const redeemed = await accept(newToken);
+      expect(redeemed.status).toBe(200);
+      expect(redeemed.headers.get('set-cookie')).toContain('gp_session=');
+      expect((await accept(newToken)).status).toBe(410);
+      expect(put).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('cannot rotate a denied, claimed, enrolled or removed invitation', async () => {
+    const { userId } = await invite();
+    const id = await invitationId(userId);
+    const body = { invitationId: id };
+    const snapshot = () =>
+      ['users', 'user_invitations', 'activity_log'].map((table) =>
+        sqlite.rows(table),
+      );
+    const before = snapshot();
+    expect(
+      (await workspaceRouter.fetch(request(resend(userId), body, 'tech'), env))
+        .status,
+    ).toBe(403);
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(resend(userId), body, 'admin', 'other-workspace'),
+          env,
+        )
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await workspaceRouter.fetch(request(resend(userId), body), {
+          ...env,
+          ENVIRONMENT: 'preview',
+        })
+      ).status,
+    ).toBe(503);
+    expect(snapshot()).toEqual(before);
+
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(resend(userId), body, 'admin', WS, userId),
+          env,
+        )
+      ).status,
+    ).toBe(403);
+    expect(snapshot()).toEqual(before);
+
+    await sqlite.db
+      .prepare("UPDATE users SET role = 'owner' WHERE id = ?")
+      .bind(userId)
+      .run();
+    const ownerInvite = snapshot();
+    expect(
+      (await workspaceRouter.fetch(request(resend(userId), body, 'admin'), env))
+        .status,
+    ).toBe(403);
+    expect(snapshot()).toEqual(ownerInvite);
+    await sqlite.db
+      .prepare("UPDATE users SET role = 'tech' WHERE id = ?")
+      .bind(userId)
+      .run();
+
+    const claimedAt = new Date().toISOString();
+    await sqlite.db
+      .prepare('UPDATE user_invitations SET accepted_at = ? WHERE id = ?')
+      .bind(claimedAt, id)
+      .run();
+    const claimed = snapshot();
+    expect(
+      (await workspaceRouter.fetch(request(resend(userId), body), env)).status,
+    ).toBe(409);
+    expect(snapshot()).toEqual(claimed);
+
+    await sqlite.db
+      .prepare('UPDATE user_invitations SET accepted_at = NULL WHERE id = ?')
+      .bind(id)
+      .run();
+    await sqlite.db
+      .prepare(
+        "INSERT INTO webauthn_credentials (id,user_id,credential_id,public_key) VALUES ('enrolled',?,'fixture','fixture-key')",
+      )
+      .bind(userId)
+      .run();
+    const enrolled = snapshot();
+    expect(
+      (await workspaceRouter.fetch(request(resend(userId), body), env)).status,
+    ).toBe(409);
+    expect(snapshot()).toEqual(enrolled);
+
+    await sqlite.db
+      .prepare('DELETE FROM user_invitations WHERE id = ?')
+      .bind(id)
+      .run();
+    const revoked = snapshot();
+    expect(
+      (await workspaceRouter.fetch(request(resend(userId), body), env)).status,
+    ).toBe(409);
+    expect(snapshot()).toEqual(revoked);
+  });
+  it('claims once, sends only stored recipient and canonical link, and distinguishes pending from accepted', async () => {
+    const fixture = await invite();
+    const send = vi.fn(async () => new Response(null, { status: 202 }));
+    vi.stubGlobal('fetch', send);
+    const { userId, token } = fixture;
+    const body = { token };
+    const responses = await Promise.all([
+      workspaceRouter.fetch(request(endpoint(userId), body), configured()),
+      workspaceRouter.fetch(request(endpoint(userId), body), configured()),
+    ]);
+    expect(responses.map((r) => r.status)).toEqual([200, 200]);
+    expect(send).toHaveBeenCalledTimes(1);
+    const [url, init] = send.mock.calls[0]! as unknown as [string, RequestInit];
+    expect(url).toBe('https://api.sendgrid.com/v3/mail/send');
+    const mail = JSON.parse(String(init.body));
+    expect(mail.personalizations).toEqual([
+      { to: [{ email: 'invitee@example.invalid' }] },
+    ]);
+    expect(mail.content[0].value).toContain(
+      'https://app.greenput.com/accept-invite/' + token,
+    );
+    const status = async () =>
+      (await (
+        await workspaceRouter.fetch(request('/users/invitations'), env)
+      ).json()) as {
+        data: {
+          userId: string;
+          state: string;
+          claimedAt: string | null;
+          enrolledAt: string | null;
+          emailDelivery: string;
+        }[];
+      };
+    const pending = (await status()).data.find((x) => x.userId === userId);
+    expect(pending).toMatchObject({
+      state: 'pending',
+      claimedAt: null,
+      enrolledAt: null,
+      emailDelivery: 'accepted',
+    });
+    expect(JSON.stringify(pending)).not.toContain(token);
+    const time = '2026-12-28T15:30:00.000Z';
+    await sqlite.db
+      .prepare('UPDATE user_invitations SET accepted_at=? WHERE user_id=?')
+      .bind(time, userId)
+      .run();
+    expect(
+      (await status()).data.find((x) => x.userId === userId),
+    ).toMatchObject({
+      state: 'claimed',
+      claimedAt: time,
+      enrolledAt: null,
+      emailDelivery: 'accepted',
+    });
+    // An older credential is not evidence of enrollment from this claim.
+    await sqlite.db
+      .prepare(
+        'INSERT INTO webauthn_credentials (id,user_id,credential_id,public_key,created_at) VALUES (?,?,?,?,?)',
+      )
+      .bind(
+        'fixture-old',
+        userId,
+        'fixture-old-credential',
+        'fixture-key',
+        '2026-12-27 12:00:00',
+      )
+      .run();
+    expect(
+      (await status()).data.find((x) => x.userId === userId),
+    ).toMatchObject({ state: 'claimed', claimedAt: time, enrolledAt: null });
+    // SQLite credential timestamps are UTC and use second resolution.
+    await sqlite.db
+      .prepare(
+        'INSERT INTO webauthn_credentials (id,user_id,credential_id,public_key,created_at) VALUES (?,?,?,?,?)',
+      )
+      .bind(
+        'fixture-new',
+        userId,
+        'fixture-new-credential',
+        'fixture-key',
+        '2026-12-28 15:31:05',
+      )
+      .run();
+    expect(
+      (await status()).data.find((x) => x.userId === userId),
+    ).toMatchObject({
+      state: 'enrolled',
+      claimedAt: time,
+      enrolledAt: '2026-12-28T15:31:05.000Z',
+      emailDelivery: 'accepted',
+    });
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(endpoint(userId), body),
+          configured(),
+        )
+      ).status,
+    ).toBe(410);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+  it('fails closed without configuration, for cross-tenant or non-manager, arbitrary recipient, expired or revoked token', async () => {
+    const { userId, token } = await invite();
+    const send = vi.fn(async () => new Response(null, { status: 202 }));
+    vi.stubGlobal('fetch', send);
+    expect(
+      (await workspaceRouter.fetch(request(endpoint(userId), { token }), env))
+        .status,
+    ).toBe(503);
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(endpoint(userId), { token }, 'tech'),
+          configured(),
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request('/users/invitations', undefined, 'tech'),
+          env,
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(endpoint(userId), { token }, 'admin', 'other-workspace'),
+          configured(),
+        )
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(endpoint(userId), { token, to: 'other@example.invalid' }),
+          configured(),
+        )
+      ).status,
+    ).toBe(400);
+    await sqlite.db
+      .prepare('UPDATE user_invitations SET expires_at=? WHERE user_id=?')
+      .bind('2000-01-01T00:00:00.000Z', userId)
+      .run();
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(endpoint(userId), { token }),
+          configured(),
+        )
+      ).status,
+    ).toBe(410);
+    await sqlite.db
+      .prepare('DELETE FROM user_invitations WHERE user_id=?')
+      .bind(userId)
+      .run();
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(endpoint(userId), { token }),
+          configured(),
+        )
+      ).status,
+    ).toBe(404);
+    expect(send).not.toHaveBeenCalled();
+  });
+  it('rate limits a reissued invitation to the same teammate and caps workspace attempts', async () => {
+    const send = vi.fn(async () => new Response(null, { status: 202 }));
+    vi.stubGlobal('fetch', send);
+    const first = await invite();
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(endpoint(first.userId), { token: first.token }),
+          configured(),
+        )
+      ).status,
+    ).toBe(200);
+    const second = await invite();
+    expect(second.userId).toBe(first.userId);
+    expect(second.token).not.toBe(first.token);
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(endpoint(second.userId), { token: second.token }),
+          configured(),
+        )
+      ).status,
+    ).toBe(429);
+    const created = new Date().toISOString();
+    for (let i = 0; i < 9; i++)
+      await sqlite.db
+        .prepare(
+          `INSERT INTO activity_log (id,workspace_id,user_id,entity_type,entity_id,action,created_at) VALUES (?,?,?,'user',?,'invite_email_accepted',?)`,
+        )
+        .bind(`fixture-claim-${i}`, WS, OWNER, `fixture-target-${i}`, created)
+        .run();
+    const other = await workspaceRouter.fetch(
+      request('/users', {
+        firstName: 'Other',
+        lastName: 'Fixture',
+        email: 'other@example.invalid',
+      }),
+      env,
+    );
+    const value = (await other.json()) as {
+      data: { id: string };
+      share: { url: string };
+    };
+    expect(
+      (
+        await workspaceRouter.fetch(
+          request(endpoint(value.data.id), {
+            token: new URL(value.share.url).pathname.split('/').at(-1),
+          }),
+          configured(),
+        )
+      ).status,
+    ).toBe(429);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+  it('an ambiguous provider failure remains unconfirmed without automatic resend', async () => {
+    const { userId, token } = await invite();
+    const send = vi.fn(async () => new Response(null, { status: 500 }));
+    vi.stubGlobal('fetch', send);
+    for (let i = 0; i < 2; i++) {
+      const res = await workspaceRouter.fetch(
+        request(endpoint(userId), { token }),
+        configured(),
+      );
+      expect(await res.json()).toEqual({ data: { status: 'unconfirmed' } });
+    }
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+});
 describe('PATCH /api/workspace/users/:id', () => {
   it('returns 403 for non-owner role', async () => {
     const { env } = makeEnv();

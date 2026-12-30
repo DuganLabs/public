@@ -1155,7 +1155,7 @@ describe('every page carries the masthead', () => {
       assert.equal(brand.length, 2, 'one brand link in the rail, one in the phone bar');
       assert.match(
         html,
-        /<a href="https:\/\/github\.com\/DuganLabs\/BaseNative" aria-label="BaseNative on GitHub">/,
+        /<a href="https:\/\/github\.com\/DuganLabs\/public\/tree\/main\/apps\/basenative-framework\/workspace" aria-label="BaseNative on GitHub">/,
       );
     });
   }
@@ -1192,8 +1192,8 @@ describe('site footer is rendered from the nav model', () => {
     }
   });
 
-  it('links GitHub with the canonical casing', () => {
-    assert.ok(footer.includes('href="https://github.com/DuganLabs/BaseNative"'));
+  it('links to the BaseNative workspace in the canonical repository', () => {
+    assert.ok(footer.includes('href="https://github.com/DuganLabs/public/tree/main/apps/basenative-framework/workspace"'));
     assert.ok(!footer.includes('DuganLabs/basenative'));
   });
 

@@ -134,7 +134,9 @@ const CODE_BLOCK = /(<pre\b[^>]*>\s*<code\b[^>]*>)([\s\S]*?)(<\/code>\s*<\/pre>)
 export function highlightCodeBlocks(html) {
   return html.replace(CODE_BLOCK, (whole, open, inner, close) => {
     if (inner.includes('<')) return whole;
-    return open + codeLines(highlightCode(decodeEntities(inner), declaredLanguage(open))) + close;
+    // Match HTML newline handling before a token splits CRLF across two elements.
+    const code = decodeEntities(inner).replace(/\r\n?/g, '\n');
+    return open + codeLines(highlightCode(code, declaredLanguage(open))) + close;
   });
 }
 

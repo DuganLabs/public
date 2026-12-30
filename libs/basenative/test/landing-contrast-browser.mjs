@@ -27,7 +27,17 @@ function landing(siteId) {
 
 function measureLanding() {
   const root = document.documentElement;
-  const samples = Array.from(document.querySelectorAll('#lead input:placeholder-shown, .num'), el => {
+  const email = document.querySelector('#lead input[type=email]');
+  const action = document.querySelector('#lead button');
+  const status = document.querySelector('#lead .status');
+  email.focus();
+  const focus = getComputedStyle(email).outlineWidth;
+  const actionWidth = action.getBoundingClientRect().width;
+  email.setAttribute('aria-invalid', 'true');
+  status.classList.add('err');
+  status.textContent = 'Please enter a valid email address.';
+  const error = getComputedStyle(email).outlineColor;
+  const samples = Array.from(document.querySelectorAll('#lead input:placeholder-shown, .num, #lead .consent-text, #lead .status, #lead button'), el => {
     const placeholder = el.matches('input');
     const style = getComputedStyle(el, placeholder ? '::placeholder' : null);
     // The input is transparent and the badge has a translucent brand tint.
@@ -36,12 +46,21 @@ function measureLanding() {
       layers.unshift(getComputedStyle(node).backgroundColor);
       if (node === document.body) break;
     }
-    return { kind: placeholder ? 'placeholder' : 'badge', color: style.color, opacity: style.opacity, layers };
+    const kind = placeholder ? 'placeholder' : el.matches('.num') ? 'badge'
+      : el === action ? 'action' : el === status ? 'error' : 'consent';
+    return { kind, color: style.color, opacity: style.opacity, layers };
   });
-  return { overflow: root.scrollWidth - root.clientWidth, samples };
+  email.removeAttribute('aria-invalid');
+  status.classList.remove('err');
+  status.textContent = 'Requesting…';
+  action.disabled = true;
+  action.setAttribute('aria-busy', 'true');
+  const motion = getComputedStyle(status, '::before').animationName;
+  const shift = action.getBoundingClientRect().width - actionWidth;
+  return { overflow: root.scrollWidth - root.clientWidth, samples, focus, error, motion, shift };
 }
 
-test('landing placeholders and point badges meet AA without horizontal overflow', async t => {
+test('landing forms and badges meet AA with visible focus and motion-aware pending states', async t => {
   const browser = process.env.CHROMIUM_PATH
     ? await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
     : await launchBrowser(chromium);
@@ -54,11 +73,16 @@ test('landing placeholders and point badges meet AA without horizontal overflow'
     for (const width of [390, 1440]) for (const colorScheme of ['light', 'dark']) {
       const label = name + ' ' + width + ' ' + colorScheme;
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-      await page.emulateMedia({ colorScheme });
+      const reducedMotion = width === 390 ? 'reduce' : 'no-preference';
+      await page.emulateMedia({ colorScheme, reducedMotion });
       await page.setContent(html);
-      const { overflow, samples } = await page.evaluate(measureLanding);
+      const { overflow, samples, focus, error, motion, shift } = await page.evaluate(measureLanding);
       assert.ok(overflow <= 0, label + ' root overflow ' + overflow + 'px');
-      assert.deepEqual(samples.map(s => s.kind), ['badge', 'placeholder'], label);
+      assert.deepEqual(samples.map(s => s.kind), ['badge', 'placeholder', 'action', 'consent', 'error'], label);
+      assert.equal(focus, '2px', label + ' focuses the field independently');
+      assert.equal(error, samples.at(-1).color, label + ' marks the invalid field');
+      assert.equal(motion, reducedMotion === 'reduce' ? 'none' : 'spin', label + ' respects motion preference');
+      assert.equal(shift, 0, label + ' pending indicator does not resize submit');
       for (const { kind, color, opacity, layers } of samples) {
         assert.equal(opacity, '1', label + ' ' + kind + ' has additional opacity');
         let background;

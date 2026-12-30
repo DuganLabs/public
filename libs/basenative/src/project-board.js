@@ -8,6 +8,30 @@ import { ownerPage, mountPaths, OWNER_PATHS } from './render.js';
 const hidden = (name, value) => bnField({ type: 'hidden', name, value });
 const more = (href) => href ? bnButton({ href, label: 'Next page', variant: 'ghost' }) : '';
 
+// Keep long lanes reachable even when earlier columns occupy many screens.
+export function bnKanban({ id, columns }) {
+  return html`<div class="board" id="${id}" data-bn="kanban">
+    <nav class="nav-links" aria-label="Board columns">${columns.map(({ headingId, title }) =>
+      bnButton({ href: '#' + headingId, label: title, variant: 'navlink' }))}</nav>
+    <div class="lanes">${columns.map(({ headingId, title, count, owner, content }) =>
+      html`<section class="col" aria-labelledby="${headingId}">
+        <h3 id="${headingId}" tabindex="-1"><span>${title}</span><span>${count}</span></h3><p class="lane">${owner}</p>
+        ${content}</section>`)}</div>
+  </div>`;
+}
+
+export const KANBAN_CSS = String.raw`
+[data-bn="kanban"] .nav-links{margin-block-end:var(--spacing-3)}
+[data-bn="kanban"] .navlink[hidden]{display:none}
+[data-bn="kanban"] .lanes{display:flex;flex-wrap:wrap;gap:var(--spacing-3);align-items:flex-start}
+[data-bn="kanban"] .col{flex:1 1 20rem;min-inline-size:0;padding:var(--spacing-3);background:var(--color-background-grouped-2);border:var(--size-hairline) solid var(--color-border-separator);border-radius:var(--size-radius-container)}
+[data-bn="kanban"] .col h3{display:flex;justify-content:space-between;gap:var(--spacing-2);margin:0 var(--spacing-1);font:var(--font-footnote);font-weight:var(--font-weight-semibold);text-transform:uppercase;letter-spacing:.04em;scroll-margin-block-start:var(--spacing-12)}
+[data-bn="kanban"] .lane{margin:var(--spacing-1) var(--spacing-1) var(--spacing-3);font:var(--font-caption-1);color:var(--color-text-label-2)}
+[data-bn="kanban"] .col .item{grid-template-columns:minmax(0,1fr)}
+[data-bn="kanban"] .col .item .meta{grid-column:1}
+[data-bn="kanban"] .meta>*{min-inline-size:0;overflow-wrap:anywhere}
+`;
+
 function choices(id, name, legend, options, selected) {
   return html`<fieldset class="workspace-options"><legend>${legend}</legend><div>${options.map(({ value, label }) =>
     bnField({ id: id + '-' + value, name, label, type: 'radio', value, checked: value === selected }))}</div></fieldset>`;

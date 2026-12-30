@@ -65,6 +65,7 @@ crash.log
 skills-lock.json
 
 .nx/polygraph
+.vitest/
 .claude/worktrees
 .claude/settings.local.json
 

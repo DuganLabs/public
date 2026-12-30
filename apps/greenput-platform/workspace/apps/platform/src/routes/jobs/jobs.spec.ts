@@ -488,7 +488,7 @@ describe('renderJobsRoute', () => {
     ]);
   });
 
-  it('gives the seven-day calendar a named keyboard scroll region even without jobs', async () => {
+  it('names the focusable seven-day calendar even without jobs', async () => {
     const fake = createFakeFetch();
     stubSchedule(fake, []);
     fake.respond('/api/jobs', () =>
@@ -511,15 +511,16 @@ describe('renderJobsRoute', () => {
     ).click();
     await tick();
 
-    const calendar = view.element.querySelector<HTMLElement>(
-      '[data-bn="calendar"][role="region"]',
+    const frame = view.element.querySelector<HTMLElement>(
+      '#jobs-calendar[role="region"]',
     );
-    const title = view.element.querySelector('[data-bn-week-nav] h2');
-    expect(title?.id).toBeTruthy();
-    expect(calendar?.getAttribute('aria-labelledby')).toBe(title?.id);
-    expect(calendar?.tabIndex).toBe(0);
+    expect(frame?.getAttribute('aria-labelledby')).toBe('jobs-week-title');
     expect(
-      calendar?.querySelectorAll('[data-bn="calendar-day-column"]'),
+      view.element.querySelector('#jobs-week-title')?.textContent,
+    ).toBeTruthy();
+    expect(frame?.tabIndex).toBe(0);
+    expect(
+      frame?.querySelectorAll('[data-bn="calendar-day-column"]'),
     ).toHaveLength(7);
     expect(
       view.element.querySelector('[data-bn="calendar-empty"]')?.textContent,
@@ -1081,12 +1082,17 @@ describe('renderJobsRoute', () => {
   /* GP-062. The dashboard's "Week view" landed on the list, and there was no
      URL that opened the calendar at all. */
   describe('the view is addressable', () => {
-    function mount(url: string) {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function mount(url: string, fake = createFakeFetch()) {
       window.history.replaceState(null, '', url);
-      const fake = createFakeFetch();
       stubSchedule(fake, []);
       fake.respond('/api/jobs', () => jsonResponse(EMPTY_LIST));
       fake.respond('/api/opportunities', () => jsonResponse(EMPTY_LIST));
+      fake.respond('/api/customers', () => jsonResponse(EMPTY_LIST));
+      fake.respond('/api/workspace/users', () => jsonResponse({ data: [] }));
       const view = renderJobsRoute(buildTestDeps({ fetch: fake.fetch }));
       dispose = view.dispose;
       document.body.append(view.element);
@@ -1148,6 +1154,57 @@ describe('renderJobsRoute', () => {
           .querySelector('[data-bn="calendar-day-column"]')
           ?.getAttribute('data-date'),
       ).toBe('2026-03-01');
+    });
+
+    it('opens New job in the displayed future week and keeps that week on cancel', async () => {
+      vi.useFakeTimers({
+        toFake: ['Date'],
+        now: new Date(2026, 11, 29, 14, 35),
+      });
+      const fake = createFakeFetch();
+      const { element } = mount('/jobs', fake);
+      const click = async (id: string) => {
+        const button = element.querySelector<HTMLButtonElement>(
+          `[data-testid="${id}"]`,
+        );
+        if (!button) throw new Error(`Missing ${id}`);
+        button.click();
+        await tick();
+      };
+      const week = () =>
+        element.querySelector('[data-bn-week-nav] h2')?.textContent;
+      const times = () =>
+        Array.from(
+          element.querySelectorAll<HTMLInputElement>(
+            'input[type="datetime-local"]',
+          ),
+          (input) => input.value,
+        );
+      await click('jobs-view-calendar');
+      expect(week()).toBe('Dec 27 – Jan 2, 2027');
+      await click('jobs-next-week');
+      expect(week()).toBe('Jan 3 – Jan 9, 2027');
+      await click('jobs-new');
+      expect(document.activeElement).toBe(
+        element.querySelector('[data-testid="jobs-form-title"]'),
+      );
+      expect(times()).toEqual(['2027-01-03T09:00', '2027-01-03T11:00']);
+      const start = element.querySelector<HTMLInputElement>(
+        '[data-testid="jobs-form-scheduledStart"]',
+      );
+      if (!start) throw new Error('Missing start time');
+      start.value = '2027-01-06T11:30';
+      start.dispatchEvent(new Event('input', { bubbles: true }));
+      await click('panel-cancel');
+      expect(document.activeElement).toBe(
+        element.querySelector('[data-testid="jobs-new"]'),
+      );
+      expect(week()).toBe('Jan 3 – Jan 9, 2027');
+      await click('jobs-today');
+      await click('jobs-new');
+      expect(times()).toEqual(['2026-12-29T15:00', '2026-12-29T17:00']);
+      await click('panel-cancel');
+      expect(fake.calls.every((call) => call.method === 'GET')).toBe(true);
     });
 
     it('toggling the view rewrites the address in place', async () => {
@@ -1246,6 +1303,7 @@ describe('New job picks its opportunity and customer from selects', () => {
 
   let dispose: (() => void) | null = null;
   afterEach(() => {
+    vi.useRealTimers();
     dispose?.();
     dispose = null;
     window.history.replaceState(null, '', '/');
@@ -1310,7 +1368,63 @@ describe('New job picks its opportunity and customer from selects', () => {
     };
   }
 
-  it('opens at 9 to 11 local and refuses missing or reversed times before saving', async () => {
+  it.each([
+    [
+      '/jobs?view=calendar&week=2027-01-07',
+      '2026-12-29T23:45',
+      '2027-01-03T09:00',
+      '2027-01-03T11:00',
+    ],
+    [
+      '/jobs?view=calendar&week=2026-12-20',
+      '2026-12-29T09:00',
+      '2026-12-29T10:00',
+      '2026-12-29T12:00',
+    ],
+    [
+      '/jobs?week=2027-01-03',
+      '2026-12-29T16:59',
+      '2026-12-29T17:00',
+      '2026-12-29T19:00',
+    ],
+    ['/jobs', '2026-12-31T17:00', '2027-01-01T09:00', '2027-01-01T11:00'],
+    [
+      '/jobs?view=calendar',
+      '2026-03-07T23:50',
+      '2026-03-08T09:00',
+      '2026-03-08T11:00',
+    ],
+    ['/jobs', '2026-10-31T23:50', '2026-11-01T09:00', '2026-11-01T11:00'],
+  ])(
+    'offers a future local slot for %s at %s and sends the displayed instants',
+    async (url, now, start, end) => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(now) });
+      window.history.replaceState(null, '', url);
+      const panel = await openPanel(createFakeFetch());
+      expect(
+        panel.root.querySelector<HTMLInputElement>(
+          '[data-testid="jobs-form-scheduledStart"]',
+        )?.value,
+      ).toBe(start);
+      expect(
+        panel.root.querySelector<HTMLInputElement>(
+          '[data-testid="jobs-form-scheduledEnd"]',
+        )?.value,
+      ).toBe(end);
+      panel.title.value = 'Panel upgrade';
+      panel.title.dispatchEvent(new Event('input', { bubbles: true }));
+      choose(panel.opportunity, OPP_ID);
+      panel.submit.click();
+      await tick();
+      expect(panel.posted()?.body).toMatchObject({
+        scheduledStart: new Date(start).toISOString(),
+        scheduledEnd: new Date(end).toISOString(),
+      });
+    },
+  );
+
+  it('opens at 9 to 11 local before 9 and refuses missing or reversed times before saving', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 29, 8, 59) });
     const panel = await openPanel(createFakeFetch());
     const start = panel.root.querySelector<HTMLInputElement>(
       '[data-testid="jobs-form-scheduledStart"]',

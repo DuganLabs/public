@@ -11,6 +11,7 @@
 //   GET /scorecard.json  the same model as JSON (weekly roll-up for Chief / SEM)
 //   GET /scorecard.md    the weekly roll-up as Markdown
 import { layout, monogram } from '@duganlabs/basenative/render';
+import { METRIC_TABLE_CSS } from '@duganlabs/basenative/styles';
 import { html, raw } from '@duganlabs/basenative/escape';
 import { withBrand } from '@duganlabs/basenative/brand';
 import { hasMark, inlineMark } from '@duganlabs/basenative/logo';
@@ -193,11 +194,7 @@ export async function fetchLeadsScorecard(env) {
 const STATUS_TEXT = { pass: 'Pass', fail: 'Fail', unknown: 'Not enough data' };
 
 const SCORECARD_CSS = String.raw`
-.pm .scroll{overflow-x:auto;max-inline-size:100%}
-.pm table{border-collapse:collapse;width:100%;font-size:.875rem;font-variant-numeric:tabular-nums}
-.pm th,.pm td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-.pm th{color:var(--muted);font-weight:600}
-.pm td.num,.pm th.num{text-align:end}
+${METRIC_TABLE_CSS}
 .pm .gate{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .pm .gate li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;background:var(--bn-surface,var(--surface));border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .pm .gate .d{grid-column:2;color:var(--muted);font-size:.8125rem;overflow-wrap:anywhere}
@@ -247,9 +244,10 @@ export function scorecardPage(c, m, { nonce, home = '/', logout = '/logout' }) {
   ${m.gates.map((g) => html`<h3>${g.flow}: <span class="verdict ${g.pass ? 'v-pass' : 'v-fail'}">${g.pass ? 'PASS, may be offered to customers' : 'NOT PASSED, not offered to customers'}</span></h3>
   <ul class="gate" aria-labelledby="gate-h">${g.criteria.map((k) => html`<li data-criterion="${k.id}" data-status="${k.status}"><span class="verdict v-${k.status}">${STATUS_TEXT[k.status]}</span><span>${k.label}</span><span class="d">${k.detail}</span></li>`)}</ul>`)}
   <h2 id="domains-h">Per domain</h2>
-  <div class="scroll"><table aria-labelledby="domains-h">
-    <thead><tr><th scope="col">Domain</th><th scope="col">Migrated</th>${cols.map(([h]) => html`<th scope="col" class="num">${h}</th>`)}</tr></thead>
-    <tbody>${m.domains.length ? m.domains.map((d) => html`<tr data-domain="${d.domain}"><th scope="row">${d.domain}</th><td>${d.migrated ? 'yes' : 'no'}</td>${cols.map(([, f]) => html`<td class="num">${f(d)}</td>`)}</tr>`) : html`<tr><td colspan="${cols.length + 2}">No domains reported yet.</td></tr>`}</tbody>
+  <p class="sub" id="domains-help">Scroll sideways for more columns, or focus the table and use the left and right arrow keys.</p>
+  <div class="metric-table" role="region" aria-labelledby="domains-h" aria-describedby="domains-help" tabindex="0"><table aria-labelledby="domains-h">
+    <thead><tr><th scope="col">Domain</th><th scope="col">Migrated</th>${cols.map(([h]) => html`<th scope="col" class="metric-value">${h}</th>`)}</tr></thead>
+    <tbody>${m.domains.length ? m.domains.map((d) => html`<tr data-domain="${d.domain}"><th scope="row">${d.domain}</th><td>${d.migrated ? 'yes' : 'no'}</td>${cols.map(([, f]) => html`<td class="metric-value">${f(d)}</td>`)}</tr>`) : html`<tr><td colspan="${cols.length + 2}">No domains reported yet.</td></tr>`}</tbody>
   </table></div>
   <h2 id="migrated-h">Migrated domains (${m.migrated.count})</h2>
   <p>${m.migrated.domains.join(', ') || 'None.'}</p>
