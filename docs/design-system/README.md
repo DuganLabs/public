@@ -1,13 +1,32 @@
 # BaseNative design-system knowledge base
 
-This folder is the in-repo source of truth for how BaseNative looks and feels. It distils
-everything published in **`@basenative/platform@2.1.0`** (Apple iOS/iPadOS 27 and macOS 27 kit
-tokens plus 52 semantic-HTML kit controls) and **`@basenative/ios@2.3.2`** (the iOS foundation
-tokens, Liquid Glass materials, spring motion, and the foldable Duo posture standard) into docs
-that any agent can read and follow without installing either package.
+Use the [framework components](../../apps/basenative-framework/workspace/packages/components)
+and [shared site primitives](../../libs/basenative/src) for current behaviour. The platform and iOS
+kit extracts below preserve design provenance. Check the current source before adopting a kit value.
 
-The owner wants BaseNative to look basically like iOS. That iOS look is the foundation of
-BaseNative's styles, tokens, and design system. Everything here serves that goal.
+## From a component to a page
+
+| Layer | Put the decision here |
+|---|---|
+| Semantic tokens | BaseNative defines type, spacing, colour pairs and motion for both themes. |
+| Controls | One accessible button, field, picker or disclosure owns its keyboard, touch, form and focus behaviour. |
+| Composites | Reuse a filter toolbar, status panel, form group, inbox list or navigation bar across routes. |
+| Layout | The shell owns insets, columns, reflow and how navigation collapses. Avoid duplicating chrome inside content. |
+| Typed page template | A list or board keeps filters and view selection above loading, empty, error and populated results. A service chooser takes one catalog. |
+| Domain data | GreenPut supplies authorized records, enabled capabilities and published tenant configuration. Never infer services from lead history. |
+
+Apply the [Apple layout guidance](https://developer.apple.com/design/human-interface-guidelines/layout)
+by keeping related actions together and aligning them with their results. Let available space determine
+when controls wrap. Preserve reading order and use relative type sizes that respond to browser zoom.
+For [toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars), keep the primary
+action visible and move infrequent options into More. Follow the [accessibility guidance](https://developer.apple.com/design/human-interface-guidelines/accessibility)
+with semantic HTML, visible keyboard focus, labelled actions and support for reduced motion.
+
+Change the shared layer and remove the replaced path in the same PR. Check an affected consumer
+with synthetic data at phone and desktop widths. Include a build input for any dependency outside
+its Nx workspace. Verify the deployed route after merge. Code ships from main, package versions
+ship through the package release process, and tenant content uses GreenPut revisions. A docs deploy never
+authorizes changing or removing published packages.
 
 ## Quick index
 
@@ -36,10 +55,8 @@ BaseNative's styles, tokens, and design system. Everything here serves that goal
 
 ## iOS-inspired visual foundation rules
 
-1. **System typography.** Use the platform system font stack (`-apple-system, BlinkMacSystemFont,
-   "SF Pro Text"/"SF Pro Display"`, then `system-ui`). Set type with the eleven Dynamic Type text
-   styles (Large Title to Caption 2), each with its own size, leading, weight, and tracking. Body is
-   17pt (1.0625rem). Type is set in `rem` so browser text-size settings scale it.
+1. **Typography.** Use the shared type roles and system fallbacks. The docs use Alata for display,
+   Instrument Sans for body text and Red Hat Mono for code. Keep sizing in relative units.
 2. **Semantic colour roles, not raw colours.** Labels (primary, secondary, tertiary, quaternary,
    placeholder), backgrounds (plain and grouped, each primary/secondary/tertiary), fills (four
    translucency steps), separators (translucent and opaque), and one tint for interactive
@@ -63,8 +80,9 @@ BaseNative's styles, tokens, and design system. Everything here serves that goal
     20pt on wider layouts.
 11. **Light and dark are equals.** Every surface, label, and tint is defined for both schemes, and
     increased contrast raises label contrast and removes translucency.
-12. **No Apple assets.** No SF Symbols files, SF Pro files, or Apple artwork are shipped. Icon slots
-    use a glyph or a monogram; the font stack falls back to the system UI font.
+12. **Iconography.** Use [shared SVG symbols](../../libs/basenative/src/icons.js) for controls.
+    Hide decorative icons from assistive technology and name icon-only actions. Keep Apple artwork
+    and fonts out of shipped assets.
 
 ## Relationship to the repo and ADRs
 
@@ -104,8 +122,6 @@ BaseNative's styles, tokens, and design system. Everything here serves that goal
   increased contrast as `derived`; motion as `absent`; shadows as `per-component`.
 - `tokens.json` was generated from the two token sheets and data files. All 268 iOS declarations
   and all 2,962 platform declarations are preserved verbatim, in source order.
-- Both packages are planned for unpublishing from npm **only after** this knowledge base is
-  complete and merged to `main`. Do not unpublish before then.
 
 ## Known limits carried over from the sources
 
