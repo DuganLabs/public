@@ -1535,28 +1535,6 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
   let currentInvite: { userId: string; token: string } | null = null;
   let emailBusy = false;
   let generation = 0;
-  const deliveryStatus = el('output', {
-    role: 'status',
-    'aria-live': 'polite',
-    'data-testid': 'settings-invite-delivery-status',
-  });
-  const smsReason = el(
-    'p',
-    { id: 'settings-invite-sms-reason', 'data-bn-secondary': '' },
-    'Text invitations are unavailable. Each teammate must opt in to GreenPut invitation texts themselves. Use email or copy the link.',
-  );
-  const sendSmsBtn = el(
-    'button',
-    {
-      type: 'button',
-      'data-bn-button': '',
-      'data-bn-variant': 'secondary',
-      disabled: true,
-      'aria-describedby': smsReason.id,
-      'data-testid': 'settings-invite-send-sms',
-    },
-    'Send SMS',
-  );
   const emailBtn = el(
     'button',
     {
@@ -1568,17 +1546,16 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     'Email invite',
   ) as HTMLButtonElement;
   const delivery = el(
-    'section',
-    {
-      hidden: true,
-      'aria-label': 'Invitation delivery',
-      'data-bn-share-link': '',
-      'data-testid': 'settings-invite-delivery',
-    },
-    el('div', { 'data-bn-share-actions': '' }, emailBtn, sendSmsBtn),
-    smsReason,
-    deliveryStatus,
+    'div',
+    { hidden: true, 'data-testid': 'settings-invite-delivery' },
+    emailBtn,
+    el(
+      'p',
+      { 'data-bn-secondary': '' },
+      'Text invitations are unavailable. Each teammate must opt in to GreenPut invitation texts themselves.',
+    ),
   );
+  share.element.append(delivery);
   const refreshStatus = el(
     'button',
     {
@@ -1616,7 +1593,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     const version = generation;
     emailBusy = true;
     emailBtn.disabled = true;
-    deliveryStatus.textContent = 'Requesting invitation email…';
+    share.setInstructions('Requesting invitation email…');
     try {
       const res = await deps.workspace.emailInvitation(
         invite.userId,
@@ -1630,15 +1607,12 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
           : state === 'not_sent'
             ? 'Email was not sent because the invitation closed.'
             : state === 'pending'
-              ? 'Email request is pending. Delivery is not confirmed; refresh invitation status.'
-              : 'Email delivery could not be confirmed. No duplicate email will be sent; copy the link instead.';
-      deliveryStatus.textContent = message;
-      share.setInstructions(message + ' The link is available to copy.');
+              ? 'Email requested. Refresh invite status to check delivery.'
+              : 'Email delivery is unconfirmed. Copy the link instead of sending a second email.';
+      share.setInstructions(message);
       emailBtn.disabled = true;
     } catch {
       if (version !== generation) return;
-      deliveryStatus.textContent =
-        'Email is unavailable or could not be requested. Copy the link to share it yourself.';
       share.setInstructions(
         'Email delivery is not confirmed. Copy the link or message to share it yourself.',
       );
@@ -1659,7 +1633,6 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     generation++;
     emailBusy = false;
     currentInvite = null;
-    deliveryStatus.textContent = '';
     emailBtn.disabled = false;
     delivery.hidden = true;
     share.hide();
@@ -1668,7 +1641,6 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     generation++;
     emailBusy = false;
     currentInvite = null;
-    deliveryStatus.textContent = '';
     emailBtn.disabled = false;
     try {
       const value = new URL(url);
@@ -1992,7 +1964,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
   const canInvite = viewer?.role === 'owner' || viewer?.role === 'admin';
   if (canInvite && acceptedHost) {
     header.append(inviteBtn, refreshStatus);
-    node.append(statusNotice, invitePanel, share.element, delivery);
+    node.append(statusNotice, invitePanel, share.element);
   } else if (canInvite) {
     node.append(
       el(

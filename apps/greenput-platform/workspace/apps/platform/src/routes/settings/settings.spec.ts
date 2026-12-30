@@ -2014,17 +2014,18 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
     expect(emailPosts).toHaveLength(1);
     expect(JSON.parse(emailPosts[0]!)).toEqual({ token: 'tok-9' });
     expect(
-      q(view.element, 'settings-invite-delivery-status').textContent,
+      view.element.querySelector('#settings-invite-share-instructions')
+        ?.textContent,
     ).toContain('Email accepted by the delivery provider');
     expect(
       q<HTMLButtonElement>(view.element, 'settings-invite-send-email').disabled,
     ).toBe(true);
-    const sms = q<HTMLButtonElement>(view.element, 'settings-invite-send-sms');
-    expect(sms.disabled).toBe(true);
     expect(
-      view.element.querySelector('#' + sms.getAttribute('aria-describedby'))
-        ?.textContent,
-    ).toContain('Each teammate must opt in to GreenPut invitation texts');
+      view.element.querySelector('[data-testid="settings-invite-send-sms"]'),
+    ).toBeNull();
+    expect(q(view.element, 'settings-invite-delivery').textContent).toContain(
+      'Each teammate must opt in to GreenPut invitation texts',
+    );
     expect(view.element.querySelector('a[href^="sms:"]')).toBeNull();
     expect(
       q(view.element, 'settings-team-invitation-u2').textContent,

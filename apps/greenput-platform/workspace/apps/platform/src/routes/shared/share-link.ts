@@ -94,6 +94,7 @@ export function mountShareLink(options: ShareLinkOptions): ShareLinkMount {
     'Nothing has been sent. Copy the link or the message below and send it yourself.';
   const lede = el('p', {
     id: `${testId}-instructions`,
+    'aria-live': 'polite',
     'data-bn-secondary': '',
   });
   const urlInput = el('input', {
