@@ -25,6 +25,17 @@ quoted as **source names** (`--bn-plat-*`); new CSS uses the canonical names in
 - **Ids.** `nextId(prefix)` returns `bn-<prefix>-<n>`; call `resetIds()` at the start of each server
   render so hydration matches, or pass explicit `id`s.
 
+### Apple Human Interface Guidelines
+
+Use these design references alongside the shared BaseNative layers and semantic web guidance.
+[Design system overview](README.md) · [Modern web guidance](modern-web-guidance.md)
+
+- Compact tab navigation, wide sidebars, and reflow. [Layout](https://developer.apple.com/design/human-interface-guidelines/layout) · [Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars) · [Sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars)
+- Toolbars, primary actions, and search and view controls above results. [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars) · [Search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields) · [Segmented controls](https://developer.apple.com/design/human-interface-guidelines/segmented-controls)
+- Picker selection and focus return. [Pickers](https://developer.apple.com/design/human-interface-guidelines/pickers) · [Focus and selection](https://developer.apple.com/design/human-interface-guidelines/focus-and-selection)
+- Loading, success, and error feedback. [Feedback](https://developer.apple.com/design/human-interface-guidelines/feedback)
+- Adaptive materials, contrast, scalable type, and reduced motion. [Materials](https://developer.apple.com/design/human-interface-guidelines/materials) · [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility) · [Typography](https://developer.apple.com/design/human-interface-guidelines/typography) · [Motion](https://developer.apple.com/design/human-interface-guidelines/motion)
+
 ## 2. Shared control reset
 
 Buttons and button-like hosts (`bn-button`, `bn-popup-button`, `bn-pulldown-button`, `bn-action`,
