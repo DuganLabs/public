@@ -4407,6 +4407,7 @@
   }
 
   #site-tabs-more {
+    transform-origin: bottom right;
     max-inline-size: calc(100vi - var(--spacing-4));
     max-block-size: calc(100dvb - var(--inset-app-bar-menu-block-end) - var(--spacing-4));
     overflow: auto;
