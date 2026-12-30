@@ -22,7 +22,7 @@ function saleShareFacts(request) {
   return { gpc: Boolean(gpc), cmpDecided: choice !== null, saleShareOptOut: Boolean(gpc || cookieOptOut) };
 }
 import { guardMailer, isOneClickBody } from './unsubscribe.js';
-import { verificationEmail } from './email-template.js';
+import { greenPutWelcomeEmail, usablePostalAddress, verificationEmail } from './email-template.js';
 import { logMailEvent, mailErrorCode } from './mail-log.js';
 
 const EMAIL = /^[^\s@<>()[\]\\,;:"]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
@@ -56,7 +56,7 @@ export async function leadRoutes({ c, request, env, url, method, isRead, path, p
   const cm = doi.enabled && !ownerHost && env.LEADS ? path.match(/^\/confirm\/([A-Za-z0-9_.-]{10,400})(\/resend)?$/) : null;
   const um = doi.enabled && !ownerHost && env.LEADS ? path.match(/^\/unsubscribe\/([A-Za-z0-9_.-]{10,400})(\/resubscribe)?$/) : null;
   if (um?.[2] && c.signup?.unsubscribeOnly === true) return json({ error: 'not-found' }, 404);
-  if (doi.enabled && !ownerHost && env.LEADS && path === '/verify' && (isRead || method === 'POST')) return verifyRoute({ c, request, env, isRead, nonce, path, home, page });
+  if (doi.enabled && !ownerHost && env.LEADS && path === '/verify' && (isRead || method === 'POST')) return verifyRoute({ c, request, env, doi, isRead, nonce, path, home, page, mailer });
   if (um && (isRead ? !um[2] : method === 'POST')) return unsubscribeRoute({ c, request, env, doi, token: um[1], resubscribe: !!um[2], act: !isRead, mailer, nonce, path, home, page });
   if (cm && (isRead ? !cm[2] : method === 'POST')) return confirmRoute({ c, request, env, doi, token: cm[1], resend: !!cm[2], act: !isRead, mailer, nonce, path, home, page });
   if (c.leadForm && env.LEADS) {
@@ -120,6 +120,7 @@ async function confirmRoute({ c, request, env, doi, token, resend, act, mailer, 
   const send = async (b) => {
     const r = await env.LEADS.fetch('https://leads.internal/doi', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
       token, act, resend, source: c.source, doi: doiPayload(doi),
+      ...(act && acceptsGreenPutWelcome(c, request, env) ? { welcome: true } : {}),
       ip: request.headers.get('cf-connecting-ip') ?? '', ua: (request.headers.get('user-agent') ?? '').slice(0, 300), page: new URL(request.url).origin + '/', ...b,
     }) }).catch(() => null);
     return r ? r.json().catch(() => null) : null;
@@ -131,6 +132,7 @@ async function confirmRoute({ c, request, env, doi, token, resend, act, mailer, 
     const sent = await mailDoi({ c, request, env, doi, mailer, d });
     if (sent === 'failed') return page(message(c, { nonce, title: 'Try again later', text: 'We could not send the email. Please try again shortly.', status: 'Error', path, home }), 502, { cache: 'no-store' });
   }
+  if (act && d.ok && d.state === 'confirmed') await mailWelcome({ c, request, env, mailer, welcome: d.welcome });
   const v = CONFIRM_PAGES[key] ?? CONFIRM_PAGES.invalid;
   const action = key === 'ready' ? { href: '/confirm/' + token, label: 'Confirm my email' } : v.resend ? { href: '/confirm/' + token + '/resend', label: 'Send a new link' } : null;
   return page(actionPage(c, { nonce, title: v.title, text: v.text(c), path, home, action,
@@ -180,6 +182,36 @@ async function mailDoi({ c, request, env, doi, mailer, d }) {
   }
 }
 
+function acceptsGreenPutWelcome(c, request, env) {
+  return env.GREENPUT_WELCOME_EMAIL === 'true' && Boolean(usablePostalAddress(env.MAIL_POSTAL_ADDRESS))
+    && c.source === 'greenput' && c.domain === 'greenput.com'
+    && new URL(request.url).origin === 'https://greenput.com';
+}
+
+async function mailWelcome({ c, request, env, mailer, welcome }) {
+  if (!acceptsGreenPutWelcome(c, request, env) || !EMAIL.test(welcome?.email ?? '')
+      || typeof welcome?.unsub !== 'string' || !/^[\w-]+\.[\w-]+$/.test(welcome.unsub)) return;
+  try {
+    const guarded = guardMailer(mailer, async email => {
+      const check = await env.LEADS.fetch('https://leads.internal/doi/welcome-check', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email, token: welcome.unsub }),
+      });
+      return !check.ok || (await check.json()).allowed !== true;
+    });
+    const message = greenPutWelcomeEmail({
+      postalAddress: env.MAIL_POSTAL_ADDRESS,
+      unsubscribeUrl: 'https://greenput.com/unsubscribe/' + welcome.unsub,
+    });
+    const result = await guarded.send({ ...message, to: welcome.email });
+    const status = result.success ? 'sent' : result.error === 'suppressed' ? 'suppressed' : 'failed';
+    logMailEvent({ event: 'mail-send', status, template: 'waitlist-welcome', count: status === 'sent' ? 1 : 0 });
+  } catch {
+    // A welcome is best effort. Confirmation has committed and is never retried.
+    logMailEvent({ event: 'mail-send', status: 'failed', template: 'waitlist-welcome', count: 0 });
+  }
+}
+
 const CODE_ERRORS = {
   invalid: 'That code does not match. Check the latest email and try again.',
   expired: 'That code has expired or was tried too many times. Return to the signup form to request a new one.',
@@ -187,7 +219,7 @@ const CODE_ERRORS = {
 };
 
 /** /verify: GET shows the code form; POST checks the 6-digit code in dl-leads. Same answer for unknown and wrong. */
-async function verifyRoute({ c, request, env, isRead, nonce, path, home, page }) {
+async function verifyRoute({ c, request, env, doi, isRead, nonce, path, home, page, mailer }) {
   if (isRead) return page(codePage(c, { nonce, path, home, text: 'Enter the 6-digit code we emailed you.' }), 200, { cache: 'no-store' });
   let form;
   try { form = await request.formData(); } catch { form = new FormData(); }
@@ -199,11 +231,16 @@ async function verifyRoute({ c, request, env, isRead, nonce, path, home, page })
   if (address.length > 254 || !EMAIL.test(email)) return retry(ERRORS.email, 'email');
   if (!/^[0-9]{6}$/.test(code)) return retry('Enter all 6 digits from the email.', 'code');
   const r = await env.LEADS.fetch('https://leads.internal/doi/code', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
-    email, code, source: c.source, ip: request.headers.get('cf-connecting-ip') ?? '', ua: (request.headers.get('user-agent') ?? '').slice(0, 300), page: new URL(request.url).origin + '/verify',
+    email, code, source: c.source,
+    ...(acceptsGreenPutWelcome(c, request, env) ? { welcome: true, doi: doiPayload(doi) } : {}),
+    ip: request.headers.get('cf-connecting-ip') ?? '', ua: (request.headers.get('user-agent') ?? '').slice(0, 300), page: new URL(request.url).origin + '/verify',
   }) }).catch(() => null);
   const d = r ? await r.json().catch(() => null) : null;
   if (!d || r.status >= 500) return retry('We could not confirm your email. Try again in a few minutes.', null, 502);
-  if (d.ok) return page(actionPage(c, { nonce, title: CONFIRM_PAGES.confirmed.title, text: CONFIRM_PAGES.confirmed.text(c), path, home, links: enrollmentLinks(c, env) }), 200, { cache: 'no-store' });
+  if (d.ok) {
+    if (d.state === 'confirmed') await mailWelcome({ c, request, env, mailer, welcome: d.welcome });
+    return page(actionPage(c, { nonce, title: CONFIRM_PAGES.confirmed.title, text: CONFIRM_PAGES.confirmed.text(c), path, home, links: enrollmentLinks(c, env) }), 200, { cache: 'no-store' });
+  }
   const key = Object.hasOwn(CODE_ERRORS, d.code) ? d.code : 'invalid';
   if (key === 'expired') {
     return page(actionPage(c, {

@@ -103,6 +103,30 @@ function greenPutEmailHtml({ subject, body, footer = '' }) {
     greenPutParagraph(greenPutWordmark + ' · ' + greenPutDomain, 'mu') + footer + '</div></td></tr></table></td></tr></table></body></html>';
 }
 
+function greenPutUnsubscribeFooter(postalAddress, unsubscribeUrl) {
+  return greenPutParagraph(postalAddress, 'mu') +
+    '<p class="mu" style="margin:0;color:' + LIGHT.muted + ';font-size:16px;line-height:24px;"><a class="ln" style="color:' + LIGHT.text + ';text-decoration:underline;" href="' + esc(unsubscribeUrl) + '">Unsubscribe</a></p>';
+}
+
+export function greenPutWelcomeEmail({ postalAddress, unsubscribeUrl }) {
+  const postal = usablePostalAddress(postalAddress);
+  if (!postal) throw new Error('email: postal-address-missing');
+  if (!httpsUrl(unsubscribeUrl)) throw new Error('email: unsubscribe url must be https');
+  const subject = 'Welcome to the GreenPut waitlist';
+  const paragraphs = [
+    'Your email is confirmed. Welcome to the GreenPut waitlist.',
+    'GreenPut gives trade contractors one place to manage customer requests, visits, estimates, invoices, and messages.',
+    'We’ll email you when we have launch news or an invitation for you. Early access is by invitation. This signup does not create an account.',
+  ];
+  const html = greenPutEmailHtml({
+    subject,
+    body: paragraphs.map(text => greenPutParagraph(text)).join(''),
+    footer: greenPutUnsubscribeFooter(postal, unsubscribeUrl),
+  });
+  const text = [...paragraphs, greenPutWordmark + ' · ' + greenPutDomain, postal, 'Unsubscribe: ' + unsubscribeUrl].join('\n\n');
+  return { subject, text, html, headers: listUnsubscribeHeaders(unsubscribeUrl) };
+}
+
 export function greenPutVerificationMessage({ subject, code, ttlMinutes, link, postalAddress, unsubscribeUrl }) {
   const intro = 'Thanks for joining the GreenPut waitlist. Here’s your verification code:';
   const expires = 'Enter the code on greenput.com. It expires in ' + ttlMinutes + ' minutes.';
@@ -113,10 +137,7 @@ export function greenPutVerificationMessage({ subject, code, ttlMinutes, link, p
     greenPutParagraph(expires) +
     (fallback ? '<p class="tx" style="margin:0 0 16px;font-size:16px;line-height:24px;">Or <a class="ln" style="color:' + LIGHT.text + ';text-decoration:underline;" href="' + esc(fallback) + '">Confirm email</a>.</p>' : '') +
     greenPutParagraph(unexpected, 'mu');
-  const footer = postalAddress
-    ? greenPutParagraph(postalAddress, 'mu') +
-      '<p class="mu" style="margin:0;color:' + LIGHT.muted + ';font-size:16px;line-height:24px;"><a class="ln" style="color:' + LIGHT.text + ';text-decoration:underline;" href="' + esc(unsubscribeUrl) + '">Unsubscribe</a></p>'
-    : '';
+  const footer = postalAddress ? greenPutUnsubscribeFooter(postalAddress, unsubscribeUrl) : '';
   const text = [intro, String(code), expires, ...(fallback ? ['Or open this link: ' + fallback] : []), unexpected,
     greenPutWordmark + ' · ' + greenPutDomain,
     ...(postalAddress ? [postalAddress, 'Unsubscribe: ' + unsubscribeUrl] : [])].join('\n\n');
