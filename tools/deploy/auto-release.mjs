@@ -1,5 +1,6 @@
 import { readFileSync, mkdirSync, appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { digest, publish, receipt, review } from './release-receipt.mjs';
@@ -41,12 +42,61 @@ const code = /\.(?:[cm]?[jt]sx?|css|html|svg|json|webmanifest)$/i;
 const ordinaryPlatformView = /^apps\/platform\/src\/routes\/(?:activity\/activity|chat\/(?:chat|chat-list)|customers\/(?:customers|customer-detail)|dashboard\/dashboard|inventory\/inventory|reports\/reports|jobs\/jobs|opportunities\/opportunities|estimates\/estimates|shared\/field|not-found\/not-found)\.(?:ts|css|html)$/;
 const sharedAppearance = /^libs\/basenative\/src\/(?:appearance|components|danger|escape|icons|icon-reference|liquid-glass|native-controls|picker|standalone-appearance|temporal-picker)\.js$|^libs\/basenative\/src\/record-detail\.css$/;
 const evidence = /(?:^|\/)(?:test|tests|docs|pm)(?:\/|$)|\.(?:spec|test)\.[cm]?[jt]sx?$/i;
-export function eligible(target, files) {
+const waitlistPhotos = 'services/tenant-site/tenants/greenput/photos.json';
+const maxPhotoBytes = 239_999;
+const maxPhotoManifestBytes = 2 * (4 * Math.ceil(maxPhotoBytes / 3) + 80);
+
+// Accept only the two GreenPut showcase stills in the existing immutable
+// media URL format. Canonical JSON rejects duplicate and extra fields.
+function validWaitlistPhotos(raw) {
+  if (typeof raw !== 'string' || Buffer.byteLength(raw) > maxPhotoManifestBytes) return false;
+  let photos;
+  try { photos = JSON.parse(raw); } catch { return false; }
+  if (!photos || Array.isArray(photos) || typeof photos !== 'object'
+    || JSON.stringify(photos, null, 2) + '\n' !== raw) return false;
+  const entries = Object.entries(photos);
+  if (entries.length !== 2) return false;
+  const roles = new Set();
+  for (const [path, base64] of entries) {
+    const match = /^\/_bn\/media\/(business|customer)-([a-f0-9]{16})\.webp$/.exec(path);
+    if (!match || typeof base64 !== 'string') return false;
+    const [, role, hash] = match;
+    const bytes = Buffer.from(base64, 'base64');
+    const chunkSize = bytes.length >= 20 ? bytes.readUInt32LE(16) : 0;
+    // Plain, single-chunk VP8 keyframe. No animation, EXIF, XMP, or trailers.
+    if (bytes.length < 30 || bytes.length > maxPhotoBytes || bytes.toString('base64') !== base64
+      || bytes.toString('latin1', 0, 4) !== 'RIFF' || bytes.readUInt32LE(4) !== bytes.length - 8
+      || bytes.toString('latin1', 8, 16) !== 'WEBPVP8 '
+      || chunkSize < 10 || chunkSize + (chunkSize % 2) + 20 !== bytes.length
+      || (chunkSize % 2 && bytes.at(-1) !== 0)
+      || (bytes[20] & 1) || bytes.subarray(23, 26).toString('hex') !== '9d012a'
+      || (bytes.readUInt16LE(26) & 0x3fff) !== 1440 || (bytes.readUInt16LE(28) & 0x3fff) !== 960
+      || !createHash('sha256').update(bytes).digest('hex').startsWith(hash)) return false;
+    roles.add(role);
+  }
+  return roles.size === 2;
+}
+
+function exactWaitlistPhotos(source, git) {
+  if (!sha.test(source)) return;
+  const entry = git(['ls-tree', '--format=%(objectmode) %(objecttype) %(objectname)', source, '--', waitlistPhotos]).trim();
+  const blob = /^100644 blob ([a-f0-9]{40})$/.exec(entry)?.[1];
+  if (!blob) return;
+  const size = Number(git(['cat-file', '-s', blob]));
+  if (!Number.isSafeInteger(size) || size < 1 || size > maxPhotoManifestBytes) return;
+  return git(['cat-file', 'blob', blob]);
+}
+
+export function eligible(target, files, manifest) {
   check(['gp-tenant-site','greenput-api','greenput-app'].includes(target) && Array.isArray(files), 'Unknown release target');
   let changed = false;
   for (const file of files) {
     if (typeof file !== 'string' || !file || file.includes('\\') || file.startsWith('/')) return 'hold';
     if (evidence.test(file) || /\.md$/i.test(file)) continue;
+    if (target === 'gp-tenant-site' && file === waitlistPhotos && validWaitlistPhotos(manifest)) {
+      changed = true;
+      continue;
+    }
     // Root-wide build inputs and the reviewed target's build workflow require
     // separate release review, not inference from a changed runtime file.
     if (target === 'gp-tenant-site' && /^(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|nx\.json|\.nvmrc)$/.test(file)) return 'hold';
@@ -176,7 +226,7 @@ function presentationOnly(files) {
     && files.every(file => sharedAppearance.test(file) || evidence.test(file) || file.endsWith('.md'));
 }
 
-export async function runAutomatic({ context, mode, artifact, pin, changes, current, health, release, evidence, ancestor, schema }) {
+export async function runAutomatic({ context, mode, artifact, pin, changes, current, health, release, evidence, ancestor, schema, readWaitlistPhotos }) {
   check(mode === 'production', 'Unknown release mode');
   const result = [];
   const targets = context.root ? ['gp-tenant-site'] : ['greenput-api','greenput-app'];
@@ -218,9 +268,14 @@ export async function runAutomatic({ context, mode, artifact, pin, changes, curr
         continue;
       }
     }
-    const status = eligible(target, files);
+    let manifest;
+    if (target === 'gp-tenant-site' && files.includes(waitlistPhotos) && readWaitlistPhotos) {
+      try { manifest = await readWaitlistPhotos(context.source); }
+      catch { /* The file remains outside the code allowlist. */ }
+    }
+    const status = eligible(target, files, manifest);
     if (status === 'hold') {
-      item.inputs = files.filter(file => eligible(target, [file]) === 'hold')
+      item.inputs = files.filter(file => eligible(target, [file], manifest) === 'hold')
         .map(file => /^[a-zA-Z0-9._/@-]+$/.test(file) ? file : '(see source diff)');
       item.categories = [...new Set(item.inputs.map(file => operational.test(file) ? 'operational'
         : sensitive.test(file) ? 'sensitive' : 'outside code allowlist'))];
@@ -351,7 +406,8 @@ async function automatic(mode, env, event, record) {
     return JSON.parse(readFileSync(join(temp, 'serving.json'), 'utf8'));
   };
   record.targets = Object.fromEntries(Object.entries(plan.targets).filter(([, t]) => t.status !== 'queued'));
-  await runAutomatic({ context, mode, artifact, pin, changes, current, health, release, ancestor, schema, evidence: record.targets });
+  await runAutomatic({ context, mode, artifact, pin, changes, current, health, release, ancestor, schema,
+    readWaitlistPhotos: head => exactWaitlistPhotos(head, git), evidence: record.targets });
   const outcomes = Object.values(record.targets);
   record.status = outcomes.some(t => t.status === 'held' || t.status === 'manual') ? 'held'
     : outcomes.some(t => t.status === 'verified') ? 'verified' : 'no-op';

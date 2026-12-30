@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { autoContext, eligible, retainedArtifact, runAutomatic } from '../auto-release.mjs';
 const source = 'a'.repeat(40), previous = 'b'.repeat(40), archive = 'c'.repeat(64);
 const repo = 'DuganLabs/public';
@@ -118,4 +120,63 @@ test('actual serving source distinguishes unchanged, held changes and eligible m
   assert.deepEqual(await runAutomatic({...base,changes:async()=>['services/leads/migrations/0100.sql']}),[{target:'gp-tenant-site',status:'hold'}]);
   assert.deepEqual(await runAutomatic({...base,changes:async()=>['docs/test.md']}),[{target:'gp-tenant-site',status:'unchanged'}]);
   assert.deepEqual(await runAutomatic({...base,pin:async()=>({previous:'uuid',source}),changes:async()=>assert.fail('no diff')}),[{target:'gp-tenant-site',status:'unchanged'}]);
+});
+
+test('only the verified source’s two hash-bound GreenPut showcase stills qualify', async () => {
+  const path = 'services/tenant-site/tenants/greenput/photos.json';
+  // Real encoded stills, including on the commit before the artwork changes.
+  const raw = readFileSync(new URL('../../../' + path, import.meta.url), 'utf8')
+    .replaceAll('\r\n', '\n').replace('/field-', '/business-').replace('/doorstep-', '/customer-');
+  const photos = JSON.parse(raw);
+  const [business, customer] = Object.keys(photos).sort();
+  const encode = value => JSON.stringify(value, null, 2) + '\n';
+  const released = [], evidence = {};
+  const base = {
+    context: { source, root: true }, mode: 'production', evidence, current: async () => true,
+    pin: async () => ({ previous: 'a0000000-0000-0000-0000-000000000000', source: previous }),
+    artifact: async () => archive, health: async () => assert.fail('unexpected API check'),
+    release: async pins => {
+      released.push(pins);
+      return { status: 'verified', version: 'b0000000-0000-0000-0000-000000000000',
+        deployment: 'c0000000-0000-0000-0000-000000000000' };
+    },
+  };
+  function classify(manifest, files = [path]) {
+    return runAutomatic({ ...base, changes: async () => files,
+      readWaitlistPhotos: async head => { assert.equal(head, source); return manifest; } });
+  }
+  assert.equal(eligible('gp-tenant-site', [path]), 'hold');
+  assert.equal(eligible('gp-tenant-site', [path], true), 'hold');
+  assert.deepEqual(await runAutomatic({ ...base, changes: async () => [path],
+    readWaitlistPhotos: async () => raw, artifact: async () => null }),
+    [{ target: 'gp-tenant-site', status: 'held: eligible source has no verified artifact' }]);
+  assert.deepEqual(await classify(raw, ['services/tenant-site/src/showcase.js', path]),
+    [{ target: 'gp-tenant-site', status: 'verified' }]);
+  assert.equal(released.length, 1);
+  const changed = Buffer.from(photos[business], 'base64');
+  changed[changed.length - 2] ^= 1;
+  const wrongContainer = Buffer.from(photos[business], 'base64');
+  wrongContainer.write('XMP ', 12, 'ascii');
+  const newHash = bytes => path => path.replace(/[a-f0-9]{16}\.webp$/,
+    createHash('sha256').update(bytes).digest('hex').slice(0, 16) + '.webp');
+  const negative = [
+    undefined, '{}', raw.replace('  ', '\t'),
+    raw.replace('{\n', '{\n  ' + JSON.stringify(business) + ': "duplicate",\n'),
+    encode({ [business]: photos[business] }),
+    encode({ ...photos, '/_bn/media/extra-0000000000000000.webp': photos[business] }),
+    encode({ ...photos, [business]: changed.toString('base64') }),
+    encode({ ...photos, [business]: photos[business] + ' ' }),
+    encode({ [newHash(wrongContainer)(business)]: wrongContainer.toString('base64'), [customer]: photos[customer] }),
+    encode({ [business]: photos[business], [customer.replace('customer-', 'business-')]: photos[customer] }),
+  ];
+  for (const candidate of negative) {
+    assert.deepEqual(await classify(candidate), [{ target: 'gp-tenant-site', status: 'hold' }]);
+    assert.deepEqual(evidence['gp-tenant-site'].inputs, [path]);
+  }
+  for (const independent of ['services/tenant-site/tenants/basenative/photos.json',
+    'services/tenant-site/src/provider-grants.js', 'services/leads/migrations/0100.sql']) {
+    assert.deepEqual(await classify(raw, [path, independent]), [{ target: 'gp-tenant-site', status: 'hold' }]);
+    assert.deepEqual(evidence['gp-tenant-site'].inputs, [independent]);
+  }
+  assert.equal(released.length, 1);
 });
