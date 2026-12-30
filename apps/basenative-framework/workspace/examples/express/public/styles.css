@@ -18,6 +18,13 @@
     scroll-padding-block-start: calc(var(--size-page-nav-block) + var(--spacing-4));
   }
 
+  /* Browser focus and anchor scrolls stop above the phone's fixed tabs. */
+  @media (max-width: 47.9375rem) {
+    :root {
+      scroll-padding-block-end: calc(var(--size-target-min) + var(--spacing-6) + var(--spacing-safe-bottom));
+    }
+  }
+
   /* Below 64rem a searchable bar stacks the search over the links. */
   @media (max-width: 63.9375rem) {
     :root:has(aside[data-variant='subnav'] > header) {
@@ -2436,12 +2443,8 @@
     }
   }
 
-  /* Specimen staging: an open dialog, drawer, palette, or listbox is
-     staged in flow inside a preview instead
-     of escaping over the page. The listbox positions are the components'
-     own tokens, overridden here per the token contract; the dialog
-     position is the UA stylesheet's, which author CSS outranks — no
-     catalog sheet declares it. */
+  /* Keep inline previews in flow. A live showModal() needs the browser's
+     fixed positioning or focusing its first control scrolls the page. */
   [data-bn-component-preview] {
     --position-select-listbox: static;
     --position-combobox-listbox: static;
@@ -2456,7 +2459,7 @@
     --position-app-bar-menu: static;
     --position-tooltip-note: static;
 
-    & dialog {
+    & dialog:not(:modal) {
       position: static;
     }
   }
@@ -4220,12 +4223,14 @@
   }
 
   /* ── The app nav in the site's language ───────────────────────────── */
-  /* The bar's current destination is the tint, at tab-bar weight; the
-   rail's brand is the headline; the rail foot's action is a tinted
-   button like any other secondary action. The More sheet floats over
-   busy content, so it takes the thick glass — the bar keeps the
-   regular material a tab bar uses. The tokens are re-pointed on the
-   sheet element; the component reads its local values. */
+  /* Keep scrolling text from showing through short labels, even in
+     browsers that render the bar without backdrop blur. */
+  body > nav[data-variant='app-bar'] {
+    --material-regular-tint: var(--color-background-2);
+    @supports (color: color-mix(in srgb, black, white)) {
+      --material-regular-tint: color-mix(in srgb, var(--color-background-2) 72%, var(--material-thick-tint));
+    }
+  }
   [data-bn='app-nav-sheet'] {
     --site-material-bg: var(--material-thick-tint);
     --site-material-shadow: var(--material-thick-highlight), var(--material-thick-shadow);
@@ -4377,6 +4382,37 @@
    @basenative/builder's sheet sits directly in `components`, which
    outranks this site's `components.site` sub-layer. */
 @layer states {
+  main > aside[data-variant='subnav'] > header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  main > aside[data-variant='subnav'] search {
+    inline-size: 100%;
+    justify-self: stretch;
+  }
+
+  main > aside[data-variant='subnav'] search > input {
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: none;
+  }
+
+  main > aside[data-variant='subnav'] input::placeholder {
+    color: var(--color-text-label-2);
+    opacity: 1;
+  }
+
+  main > aside[data-variant='subnav'] nav ul:focus-within {
+    mask-image: none;
+  }
+
+  #site-tabs-more {
+    max-inline-size: calc(100vi - var(--spacing-4));
+    max-block-size: calc(100dvb - var(--inset-app-bar-menu-block-end) - var(--spacing-4));
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
   main section.bn-builder[data-bn='bn-window'] {
     background: var(--color-bkg-card);
     border: var(--size-border-card) var(--border-style-card) var(--color-border-card);

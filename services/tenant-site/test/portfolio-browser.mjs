@@ -9,6 +9,7 @@ import leads from '../../leads/src/index.js';
 import { d1 } from '../../leads/test/_d1.mjs';
 import { buildSeedSql, loadAllDomainConfigs } from '../../../tools/greenput/seed-all-domains.mjs';
 import { signOwnerSession, OWNER_SESSION_COOKIE } from '@duganlabs/basenative';
+import { greenputIconPath } from '@duganlabs/basenative/logo';
 import { TURNSTILE_WIDGETS } from '@duganlabs/greenput';
 import { CMP_COOKIE_NAME, encodeConsentCookieValue } from '@duganlabs/greenput/cmp';
 import { OWNER_MOUNTS } from '../src/private-hosts.js';
@@ -65,8 +66,9 @@ async function exercise(worker, workerSha256, browser, {width, colorScheme}, {sl
         return route.fulfill({contentType:'text/javascript', body:
           "window.turnstile={render(){return 1},getResponse(){return 'widget-" + widget + "'},reset(){}};window.__ts();"});
       }
+      const assetPath = slug === 'greenput' && !url.search ? greenputIconPath(url.pathname) : url.pathname;
       const asset = method === 'GET' && [origin,apex].includes(url.origin) &&
-        /^\/(?:owner\/)?(?:_bn\/(?:fonts|media)\/[\w.-]+|favicon(?:-(?:light|dark))?\.(?:ico|png|svg))$/.test(url.pathname);
+        /^\/(?:owner\/)?(?:_bn\/(?:fonts|media)\/[\w.-]+|favicon(?:-(?:light|dark))?\.(?:ico|png|svg))$/.test(assetPath);
       const path = url.origin + url.pathname;
       const read = method === 'GET' && [apex + '/', editor, preview, apex + '/verify'].includes(path);
       const write = method === 'POST' && [editor, apex + '/api/lead', apex + '/verify'].includes(path);

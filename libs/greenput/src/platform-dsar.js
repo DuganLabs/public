@@ -16,7 +16,7 @@ const proofOf = (entry) => entry?.source === 'greenput' && entry.intakeChannel =
 // A request-specific equality check catches an email change even when a
 // profile writer forgot to refresh the email verification timestamp.
 // It is pseudonymous case data, never an identity proof or an access token.
-async function accountCheck(uid, subject, email) {
+export async function accountCheck(uid, subject, email) {
   const value = JSON.stringify([uid, subject, email.trim().toLowerCase()]);
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');

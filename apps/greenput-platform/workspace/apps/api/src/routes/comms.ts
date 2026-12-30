@@ -16,11 +16,11 @@
  *      sends a transactional digest email exclusively via Twilio SendGrid.
  */
 
-import { IRequest, Router } from 'itty-router';
+import { Router, type IRequest } from 'itty-router';
 import { sendEmail } from '@greenput/shared/notifications';
 import type { Env } from '../env';
 import type { SessionUser } from '../middleware/auth';
-import { error, json, newId } from '../lib/response';
+import { error, json, newId, notFound } from '../lib/response';
 import {
   buildDeclarativePushPayload,
   dispatchWebPush,
@@ -45,6 +45,8 @@ function principal(req: IRequest): {
 }
 
 export const commsRouter = Router({ base: '/api/comms' });
+
+class CommsEventConflict extends Error {}
 
 export const UNREAD_DIGEST_DELAY_MS = 15 * 60 * 1000;
 
@@ -101,75 +103,60 @@ export async function appendCommsEvent(
   readonly event: ReturnType<typeof mapEventRow>;
   readonly deduplicated: boolean;
 }> {
-  const existing = await env.DB.prepare(
-    `SELECT id, room_id, seq, client_id, sender_id, sender_name, event_type, payload, created_at
-     FROM comms_events WHERE room_id = ? AND client_id = ?`,
-  )
-    .bind(input.roomId, input.clientId)
-    .first<CommsEventRow>();
-
-  if (existing) {
-    return { event: mapEventRow(existing), deduplicated: true };
-  }
-
-  const maxRow = await env.DB.prepare(
-    `SELECT COALESCE(MAX(seq), 0) AS max_seq FROM comms_events WHERE room_id = ?`,
-  )
-    .bind(input.roomId)
-    .first<{ max_seq: number }>();
-
-  const nextSeq = (maxRow?.max_seq ?? 0) + 1;
   const id = newId();
   const now = new Date().toISOString();
+  // Assign the sequence inside the INSERT. WebSocket and HTTP attempts can
+  // overlap, including retries after the response was lost.
+  const insert = env.DB.prepare(
+    `INSERT INTO comms_events (id, room_id, workspace_id, seq, client_id, sender_id, sender_name, event_type, payload, created_at)
+     SELECT ?, ?, ?, COALESCE(MAX(seq), 0) + 1, ?, ?, ?, ?, ?, ?
+     FROM comms_events WHERE room_id = ?
+     ON CONFLICT(room_id, client_id) DO NOTHING`,
+  ).bind(
+    id,
+    input.roomId,
+    input.workspaceId,
+    input.clientId,
+    input.senderId,
+    input.senderName,
+    input.eventType,
+    input.payload,
+    now,
+    input.roomId,
+  );
+  const statements = [insert];
 
-  const statements = [
-    env.DB.prepare(
-      `INSERT INTO comms_events (id, room_id, workspace_id, seq, client_id, sender_id, sender_name, event_type, payload, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(
-      id,
-      input.roomId,
-      input.workspaceId,
-      nextSeq,
-      input.clientId,
-      input.senderId,
-      input.senderName,
-      input.eventType,
-      input.payload,
-      now,
-    ),
-  ];
-
-  // Workspace staff users track unread cursors in `comms_cursors` (FK -> users.id).
-  // Consumer/homeowner senders use `customer:<id>` and skip the staff cursor table.
-  if (!input.senderId.startsWith('customer:')) {
+  // The cursor table references staff users, never portal identities.
+  if (
+    !input.senderId.startsWith('customer:') &&
+    !input.senderId.startsWith('consumer:')
+  ) {
     statements.push(
       env.DB.prepare(
         `INSERT INTO comms_cursors (room_id, user_id, last_acked_seq, last_digest_sent_seq, updated_at)
-         VALUES (?, ?, ?, ?, ?)
+         SELECT room_id, sender_id, seq, seq, created_at FROM comms_events WHERE id = ?
          ON CONFLICT(room_id, user_id) DO UPDATE SET
            last_acked_seq = MAX(comms_cursors.last_acked_seq, excluded.last_acked_seq),
            updated_at = excluded.updated_at`,
-      ).bind(input.roomId, input.senderId, nextSeq, nextSeq, now),
+      ).bind(id),
     );
   }
-
   await env.DB.batch(statements);
-
-  return {
-    event: {
-      id,
-      roomId: input.roomId,
-      seq: nextSeq,
-      clientId: input.clientId,
-      senderId: input.senderId,
-      senderName: input.senderName,
-      eventType: input.eventType,
-      payload: input.payload,
-      createdAt: now,
-    },
-    deduplicated: false,
-  };
+  const persisted = await env.DB.prepare(
+    `SELECT id, room_id, seq, client_id, sender_id, sender_name, event_type, payload, created_at
+     FROM comms_events WHERE room_id = ? AND client_id = ? AND workspace_id = ?`,
+  )
+    .bind(input.roomId, input.clientId, input.workspaceId)
+    .first<CommsEventRow>();
+  if (!persisted) throw new Error('Expected a persisted chat event');
+  if (
+    persisted.sender_id !== input.senderId ||
+    persisted.event_type !== input.eventType ||
+    persisted.payload !== input.payload
+  ) {
+    throw new CommsEventConflict();
+  }
+  return { event: mapEventRow(persisted), deduplicated: persisted.id !== id };
 }
 
 /**
@@ -411,6 +398,7 @@ commsRouter.post('/events', async (req: IRequest, env: Env) => {
   let body: {
     roomId?: unknown;
     clientId?: unknown;
+    senderId?: unknown;
     eventType?: unknown;
     payload?: unknown;
   };
@@ -437,18 +425,48 @@ commsRouter.post('/events', async (req: IRequest, env: Env) => {
     );
   }
 
-  const { event, deduplicated } = await appendCommsEvent(env, {
-    roomId,
-    workspaceId,
-    clientId,
-    senderId: userId,
-    senderName: name,
-    eventType,
-    payload,
-  });
+  if (body.senderId !== undefined && body.senderId !== userId) {
+    return error(
+      'Sign in as the sender to retry this message',
+      401,
+      'SEND_SESSION_CHANGED',
+    );
+  }
+  const room = await env.DB.prepare(
+    'SELECT id FROM chat_rooms WHERE id = ? AND workspace_id = ?',
+  )
+    .bind(roomId, workspaceId)
+    .first();
+  if (!room) return notFound('Chat room');
 
+  let result: Awaited<ReturnType<typeof appendCommsEvent>>;
+  try {
+    result = await appendCommsEvent(env, {
+      roomId,
+      workspaceId,
+      clientId,
+      senderId: userId,
+      senderName: name,
+      eventType,
+      payload,
+    });
+  } catch (cause) {
+    if (cause instanceof CommsEventConflict) {
+      return error(
+        'Message could not be confirmed',
+        409,
+        'COMMS_EVENT_CONFLICT',
+      );
+    }
+    throw cause;
+  }
+  const { event, deduplicated } = result;
   if (!deduplicated) {
-    await fanOutWebPush(env, workspaceId, userId, event);
+    // A push or live relay failure must not hide a committed event.
+    await Promise.allSettled([
+      relayCommsEvent(env, event),
+      fanOutWebPush(env, workspaceId, userId, event),
+    ]);
   }
 
   return json(
@@ -463,9 +481,20 @@ commsRouter.post('/events', async (req: IRequest, env: Env) => {
   );
 });
 
+export async function relayCommsEvent(
+  env: Env,
+  event: ReturnType<typeof mapEventRow>,
+): Promise<void> {
+  const stub = env.CHAT_ROOM.get(env.CHAT_ROOM.idFromName(event.roomId));
+  await stub.fetch('https://chat-room.internal/internal/events', {
+    method: 'POST',
+    body: JSON.stringify(event),
+  });
+}
+
 // ── POST /api/comms/ack ───────────────────────────────────────────────────
 commsRouter.post('/ack', async (req: IRequest, env: Env) => {
-  const { userId } = principal(req);
+  const { userId, workspaceId } = principal(req);
 
   let body: { roomId?: unknown; seq?: unknown };
   try {
@@ -479,6 +508,12 @@ commsRouter.post('/ack', async (req: IRequest, env: Env) => {
   if (!roomId || seq <= 0) {
     return error('roomId and positive seq are required', 400, 'INVALID_ACK');
   }
+  const acknowledged = await env.DB.prepare(
+    'SELECT seq FROM comms_events WHERE room_id = ? AND workspace_id = ? AND seq = ?',
+  )
+    .bind(roomId, workspaceId, seq)
+    .first();
+  if (!acknowledged) return notFound('Chat event');
 
   const now = new Date().toISOString();
   await env.DB.prepare(

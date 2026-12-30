@@ -1,6 +1,6 @@
 import type { Env } from '../env';
 import { newId } from './response';
-import { sendSms } from '@greenput/shared/notifications';
+import { sendSms, smsSenderConfigured } from '@greenput/shared/notifications';
 import {
   DEFAULT_USAGE_THRESHOLD_CENTS,
   DEFAULT_USAGE_TOPUP_CENTS,
@@ -35,8 +35,8 @@ import {
  *
  * Only production has a verified callback. Refuse contractor SMS elsewhere.
  * With no STRIPE_SECRET_KEY the billing check itself does not block a send.
- * With a Stripe key but no Twilio sender (account, token, or from-number
- * missing), the send is refused before any top-up or debit, so a paused
+ * Without a Twilio sender (account, token, or from-number missing),
+ * the send is refused before any top-up or debit, so a paused
  * Twilio registration cannot charge a card for a message that will not
  * go out. Callers that inject this function then fall back to email.
  * Account-recovery OTP does not call this module.
@@ -93,7 +93,11 @@ export type ContractorSmsResult =
   | { readonly ok: true; readonly sid: string | null }
   | {
       readonly ok: false;
-      readonly reason: 'USAGE_EXHAUSTED' | 'SEND_FAILED' | 'DELIVERY_DISABLED';
+      readonly reason:
+        | 'USAGE_EXHAUSTED'
+        | 'SEND_FAILED'
+        | 'DELIVERY_DISABLED'
+        | 'DELIVERY_UNCONFIRMED';
       readonly error?: string;
     };
 
@@ -133,27 +137,27 @@ export async function sendContractorSms(
     };
   }
 
-  if (!env.STRIPE_SECRET_KEY) {
-    const result = await sendSms(env, { to: params.to, body: params.body });
-    if (!result.success) {
-      return { ok: false, reason: 'SEND_FAILED', error: result.error };
-    }
-    return { ok: true, sid: result.sid ?? null };
-  }
-
-  // Stripe is on. Do not reserve balance or open a top-up PaymentIntent
-  // unless a message can actually be handed to Twilio. An empty
-  // TWILIO_FROM_NUMBER makes sendSms report success without a request.
-  if (
-    !env.TWILIO_ACCOUNT_SID ||
-    !env.TWILIO_AUTH_TOKEN ||
-    !env.TWILIO_FROM_NUMBER
-  ) {
+  // Do not report a send or reserve funds unless the sender is configured.
+  if (!smsSenderConfigured(env)) {
     return {
       ok: false,
       reason: 'SEND_FAILED',
       error: 'SMS is not configured.',
     };
+  }
+
+  if (!env.STRIPE_SECRET_KEY) {
+    const result = await sendSms(env, { to: params.to, body: params.body });
+    if (!result.success) {
+      return {
+        ok: false,
+        reason: result.deliveryUnconfirmed
+          ? 'DELIVERY_UNCONFIRMED'
+          : 'SEND_FAILED',
+        error: result.error,
+      };
+    }
+    return { ok: true, sid: result.sid ?? null };
   }
 
   if (await hasBlockingTopUp(env, params.workspaceId)) {
@@ -198,6 +202,10 @@ export async function sendContractorSms(
     body: params.body,
     statusCallback: callback ?? undefined,
   });
+  if (sent.deliveryUnconfirmed) {
+    // Keep the original reserve until the provider outcome can be reconciled.
+    return { ok: false, reason: 'DELIVERY_UNCONFIRMED', error: sent.error };
+  }
   if (!sent.success) {
     await reverseEstimate(env, params.workspaceId, cost);
     return { ok: false, reason: 'SEND_FAILED', error: sent.error };
@@ -352,6 +360,7 @@ export interface UsageLedgerEntry {
 }
 
 export interface UsageBalanceView {
+  readonly smsSenderConfigured: boolean;
   readonly balanceMicroUsd: number;
   readonly topupCents: number;
   readonly thresholdCents: number;
@@ -386,6 +395,8 @@ export async function readUsageBalance(
       created_at: string;
     }>();
   return {
+    smsSenderConfigured:
+      Boolean(twilioSmsStatusCallbackUrl(env)) && smsSenderConfigured(env),
     balanceMicroUsd: Number(workspace.usage_balance_micro_usd),
     topupCents: Number(workspace.usage_topup_cents),
     thresholdCents: Number(workspace.usage_topup_threshold_cents),

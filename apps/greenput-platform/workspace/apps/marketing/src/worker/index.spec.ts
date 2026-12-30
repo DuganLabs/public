@@ -14,6 +14,18 @@ const fetchUrl = (path: string): Promise<Response> =>
   handler.fetch(new Request(`https://greenput.com${path}`), env, ctx);
 
 describe('marketing worker', () => {
+  it('links the same versioned icons on the mounted marketing pages', async () => {
+    const html = await (await fetchUrl('/')).text();
+    expect(html).toContain('href="/favicon-gp-v1.svg"');
+    expect(html).toContain('href="/favicon-gp-v1.ico"');
+    expect(await (await fetchUrl('/favicon-gp-v1.svg')).text()).toContain(
+      '#6ee7b7',
+    );
+    expect((await fetchUrl('/favicon.ico')).headers.get('content-type')).toBe(
+      'image/x-icon',
+    );
+  });
+
   it('serves /robots.txt with the canonical Greenput sitemap pointer', async () => {
     const res = await fetchUrl('/robots.txt');
     expect(res.status).toBe(200);

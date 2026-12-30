@@ -73,6 +73,81 @@ export async function issueInvitation(
   return { token, expiresAt };
 }
 
+const RESEND_COOLDOWN_MS = 60_000;
+
+/** Replace only the exact unclaimed invitation named by Team settings. */
+export async function reissueTeamInvitation(
+  env: Env,
+  args: {
+    workspaceId: string;
+    userId: string;
+    invitationId: string;
+    actorId: string;
+  },
+  now = new Date(),
+): Promise<IssuedInvitation | null> {
+  const id = newId();
+  const token = newId();
+  const timestamp = now.toISOString();
+  const expiresAt = new Date(now.getTime() + INVITATION_TTL_MS).toISOString();
+  const cooldown = new Date(now.getTime() - RESEND_COOLDOWN_MS).toISOString();
+  const { workspaceId, userId, invitationId, actorId } = args;
+
+  // Changing the row ID with the token also defeats an accept that read the
+  // old token before this transaction and has yet to consume it by ID.
+  const [rotation] = await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE user_invitations
+       SET id = ?, token = ?, invited_by = ?, expires_at = ?, created_at = ?
+       WHERE id = ? AND workspace_id = ? AND user_id = ? AND accepted_at IS NULL
+         AND id = (SELECT i.id FROM user_invitations i WHERE i.workspace_id = ? AND i.user_id = ?
+                   ORDER BY i.created_at DESC, i.id DESC LIMIT 1)
+         AND EXISTS (SELECT 1 FROM users actor JOIN users recipient ON recipient.workspace_id = actor.workspace_id
+            WHERE recipient.id = ? AND actor.id = ? AND actor.workspace_id = ?
+              AND actor.id <> recipient.id AND (actor.role = 'owner' OR (actor.role = 'admin' AND recipient.role <> 'owner')))
+         AND NOT EXISTS (SELECT 1 FROM webauthn_credentials WHERE user_id = ?)
+         AND NOT EXISTS (SELECT 1 FROM activity_log
+            WHERE workspace_id = ? AND entity_type = 'user' AND entity_id = ?
+              AND (action = 'invite_link_renewed' OR action = 'invite_email_requested')
+              AND created_at > ?)`,
+    ).bind(
+      id,
+      token,
+      actorId,
+      expiresAt,
+      timestamp,
+      invitationId,
+      workspaceId,
+      userId,
+      workspaceId,
+      userId,
+      userId,
+      actorId,
+      workspaceId,
+      userId,
+      workspaceId,
+      userId,
+      cooldown,
+    ),
+    env.DB.prepare(
+      `INSERT INTO activity_log (id, workspace_id, user_id, entity_type, entity_id, action, meta, created_at)
+       SELECT ?, ?, ?, 'user', ?, 'invite_link_renewed', ?, ?
+       WHERE EXISTS (SELECT 1 FROM user_invitations WHERE id = ? AND workspace_id = ? AND user_id = ?)`,
+    ).bind(
+      newId(),
+      workspaceId,
+      actorId,
+      userId,
+      JSON.stringify({ previousInvitationId: invitationId, invitationId: id }),
+      timestamp,
+      id,
+      workspaceId,
+      userId,
+    ),
+  ]);
+  return (rotation?.meta?.changes ?? 0) === 1 ? { token, expiresAt } : null;
+}
+
 /** An invitation row joined to the user and workspace it admits. */
 export interface InvitationRow {
   id: string;

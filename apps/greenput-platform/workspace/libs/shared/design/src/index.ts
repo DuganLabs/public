@@ -5,6 +5,9 @@
  * Rationale and usage: `duganlabs-survey/greenput-visual-language.md`.
  */
 
+export { faviconLinks } from './favicon.generated.js';
+export { greenputFavicon } from './favicon.js';
+
 export {
   GP_BRAND_INK,
   GP_BRAND_LEAF,

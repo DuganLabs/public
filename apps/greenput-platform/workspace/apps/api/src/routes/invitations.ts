@@ -16,7 +16,7 @@ import type { InvitationPreview } from '@greenput/shared/models';
  * the whole problem this solves. Registered in apps/api/src/index.ts ahead
  * of the `/api/auth/*` catch-all.
  *
- * `accept` mints a session the same way `/api/auth/register` and
+ * `accept` claims the token and mints a session the same way `/api/auth/register` and
  * `/api/auth/otp/verify` do — a proven-possession door — and the platform's
  * accept screen runs passkey enrolment under it straight away. The token is
  * single-use: `consumeInvitation` stamps `accepted_at` conditionally, and a
@@ -108,7 +108,7 @@ invitationsRouter.post('/:token/accept', async (req: IRequest, env: Env) => {
     ),
     env.DB.prepare(
       `INSERT INTO activity_log (id, workspace_id, user_id, entity_type, entity_id, action, created_at)
-       VALUES (?, ?, ?, 'user', ?, 'invite_accepted', ?)`,
+       VALUES (?, ?, ?, 'user', ?, 'invite_claimed', ?)`,
     ).bind(newId(), row.workspace_id, row.user_id, row.user_id, now),
   ]);
 

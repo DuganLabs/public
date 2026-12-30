@@ -9,6 +9,7 @@ import {
   GP_TOKENS_CSS,
   SURFACE_CSS,
   brandAssetUrls,
+  faviconLinks,
   generatedIdentityFor,
   minifyCss,
   shareCardFactsFor,
@@ -46,6 +47,8 @@ export interface WorkspaceData {
   phone: string;
   email: string;
   logo_url: string | null;
+  /** Only on the first-party demo host, independent of slug or preview data. */
+  greenputIcons?: boolean;
   street: string;
   city: string;
   state: string;
@@ -491,7 +494,7 @@ let layoutTemplate = `
   <meta name="twitter:image" content="{{ shareImageUrl }}">
   <meta name="twitter:image:alt" content="{{ shareImageAlt }}">
 
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  {{ faviconHtml }}
   ${GP_FONT_HEAD_HTML}
   <link rel="stylesheet" href="__TENANT_CSS__">
   <!--__STRUCTURED_DATA__-->
@@ -841,6 +844,7 @@ function chromeRaw(
   workspace: WorkspaceData,
   options: { hasQuote: boolean; active: TenantChrome['active'] },
 ): {
+  faviconHtml: ReturnType<typeof raw>;
   headerHtml: ReturnType<typeof raw>;
   tabsHtml: ReturnType<typeof raw>;
   footerHtml: ReturnType<typeof raw>;
@@ -866,6 +870,11 @@ function chromeRaw(
     active: options.active,
   };
   return {
+    faviconHtml: raw(
+      workspace.greenputIcons
+        ? faviconLinks
+        : '<link rel="icon" type="image/svg+xml" href="/favicon.svg">',
+    ),
     headerHtml: raw(tenantHeaderHtml(chrome)),
     tabsHtml: raw(tenantTabsHtml(chrome)),
     footerHtml: raw(tenantFooterHtml(chrome)),

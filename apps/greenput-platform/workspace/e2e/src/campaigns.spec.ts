@@ -26,6 +26,25 @@ test.describe('Campaigns Page', () => {
     await mockApi(page, [['/api/campaigns', campaigns()]]);
   });
 
+  test('all channel filters fit on a phone and show keyboard focus', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 852 });
+    await page.goto('/campaigns');
+    const tabs = page.getByRole('tablist');
+    await expect(tabs.getByRole('tab')).toHaveCount(6);
+    await page.evaluate(() => document.fonts.ready);
+    expect(
+      await tabs.evaluate((track) => track.scrollWidth <= track.clientWidth),
+    ).toBe(true);
+    await page.getByTestId('campaigns-new').focus();
+    await page.keyboard.press('Tab');
+    const first = tabs.getByRole('tab').first();
+    await expect(first).toBeFocused();
+    await expect(first).toHaveCSS('outline-style', 'solid');
+    await expect(first).toHaveCSS('outline-offset', '-3px');
+  });
+
   test('should display the campaigns page with data', async ({ page }) => {
     await page.goto('/campaigns', { waitUntil: 'load', timeout: 30000 });
     await expect(page.locator('h1')).toContainText('Campaigns', {

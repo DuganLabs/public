@@ -155,6 +155,111 @@ describe('renderSettingsRoute', () => {
     });
   });
 
+  async function mountNotifications() {
+    const fake = createFakeFetch();
+    const path = '/api/notifications/preferences';
+    fake.respond('/api/workspace', () => jsonResponse({ data: WORKSPACE }));
+    fake.respond(path, () => jsonResponse({ data: [] }));
+    const puts: { body: unknown; reply: (response: Response) => void }[] = [];
+    const deps = buildTestDeps({
+      fetch: ((input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method !== 'PUT' || !String(input).endsWith(path))
+          return fake.fetch(input, init);
+        return new Promise<Response>((reply) => {
+          puts.push({ body: JSON.parse(String(init.body)), reply });
+        });
+      }) as typeof fetch,
+    });
+    const view = renderSettingsRoute(deps);
+    dispose = view.dispose;
+    const root = view.element;
+    document.body.append(root);
+    await tick();
+    const tab = root.querySelector<HTMLButtonElement>(
+      '[data-testid="settings-tab-notifications"]',
+    );
+    if (!tab) throw new Error('Missing notifications tab');
+    tab.click();
+    await tick();
+    const toggle = root.querySelector<HTMLInputElement>(
+      '[data-testid="settings-notif-new_lead-email"]',
+    );
+    const status = root.querySelector('output[role="status"]');
+    if (!toggle || !status) throw new Error('Missing notification controls');
+    return {
+      put(number: number) {
+        expect(puts).toHaveLength(number);
+        const request = puts[number - 1];
+        if (!request) throw new Error('Missing preference PUT');
+        return request;
+      },
+      toggle,
+      status,
+      error: () => root.querySelector('[role="alert"] p:not([hidden])'),
+    };
+  }
+
+  it('announces a delayed notification save and suppresses repeated PUTs', async () => {
+    const { toggle, status, put } = await mountNotifications();
+    toggle.click();
+    expect(toggle.disabled).toBe(true);
+    expect(toggle.getAttribute('aria-busy')).toBe('true');
+    expect(status.textContent).toBe('Saving preferences…');
+    toggle.click();
+    toggle.dispatchEvent(new Event('change', { bubbles: true }));
+    await tick();
+    const request = put(1);
+    expect(request.body).toEqual({
+      preferences: [{ eventType: 'new_lead', channel: 'email', enabled: true }],
+    });
+    expect(status.textContent).toBe('Saving preferences…');
+    request.reply(jsonResponse({ data: [] }));
+    await tick();
+    expect(toggle.disabled).toBe(false);
+    expect(toggle.hasAttribute('aria-busy')).toBe(false);
+    expect(toggle.checked).toBe(true);
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(status.textContent).toBe('Saved');
+  });
+
+  it('restores the last saved switch value after rejection and allows a retry', async () => {
+    const { toggle, status, put, error } = await mountNotifications();
+    toggle.click();
+    await tick();
+    put(1).reply(jsonResponse({ data: [] }));
+    await tick();
+    toggle.click();
+    await tick();
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    const failed = put(2);
+    failed.reply(
+      jsonResponse(
+        { error: { code: 'FAILED', message: 'Save failed' } },
+        { status: 400 },
+      ),
+    );
+    await tick();
+    expect(toggle.disabled).toBe(false);
+    expect(toggle.hasAttribute('aria-busy')).toBe(false);
+    expect(toggle.checked).toBe(true);
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(status.textContent).toBe('');
+    expect(error()?.textContent).toBe(
+      'Could not save New lead via email. Try again.',
+    );
+    toggle.click();
+    await tick();
+    expect(error()).toBeNull();
+    expect(status.textContent).toBe('Saving preferences…');
+    const retry = put(3);
+    expect(retry.body).toEqual(failed.body);
+    retry.reply(jsonResponse({ data: [] }));
+    await tick();
+    expect(toggle.checked).toBe(false);
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(status.textContent).toBe('Saved');
+  });
+
   it('renders API keys with a parsed scope list and the prefix', async () => {
     const fake = createFakeFetch();
     fake.respond('/api/workspace', () => jsonResponse({ data: WORKSPACE }));
@@ -1356,6 +1461,33 @@ describe('Settings → Billing (GP-048)', () => {
     });
   });
 
+  it.each([
+    [undefined, 'SMS sender configuration status is unavailable.'],
+    [
+      false,
+      'SMS unavailable: the platform sender is not configured for this environment.',
+    ],
+    [
+      true,
+      'SMS sender configured. Confirm carrier approval and delivery separately.',
+    ],
+  ])(
+    'shows the readiness status for sender value %s',
+    async (smsSenderConfigured, message) => {
+      const fake = createFakeFetch();
+      fake.respond('/api/billing/subscription', () =>
+        jsonResponse({ data: null }),
+      );
+      const { element } = await openBilling(fake, {
+        usage: () =>
+          jsonResponse({ data: { ...EMPTY_USAGE, smsSenderConfigured } }),
+      });
+      const status = q(element, 'settings-sms-readiness');
+      expect(status.getAttribute('role')).toBe('status');
+      expect(status.textContent).toBe(message);
+    },
+  );
+
   it('shows the SMS balance, the top-up defaults, and usage history', async () => {
     const fake = createFakeFetch();
     fake.respond('/api/billing/subscription', () =>
@@ -1791,12 +1923,108 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
     },
   );
 
-  it('shows the invite link and clears it before a later unavailable invitation', async () => {
+  it('resends the exact open invite and keeps the replacement link when email is rate-limited', async () => {
     const fake = createFakeFetch();
-    fake.respond('/api/workspace/users', () =>
-      jsonResponse({ data: [user({ id: 'u1' })] }),
+    const teammate = user({ id: 'u2', firstName: 'Bea', role: 'tech' });
+    fake.respond(/\/api\/workspace\/users$/, () =>
+      jsonResponse({ data: [teammate] }),
     );
-    fake.respond('/api/workspace', () => jsonResponse({ data: WORKSPACE }));
+    fake.respond(/\/api\/workspace$/, () => jsonResponse({ data: WORKSPACE }));
+    fake.respond('/api/workspace/users/invitations', () =>
+      jsonResponse({
+        data: [
+          {
+            userId: teammate.id,
+            invitationId: 'old-invite',
+            state: 'expired',
+            claimedAt: null,
+            enrolledAt: null,
+            expiresAt: '2000-01-01T00:00:00Z',
+            emailDelivery: 'not_requested',
+          },
+        ],
+      }),
+    );
+    const replacement = 'https://app.greenput.com/accept-invite/new-token';
+    fake.respond('/api/workspace/users/u2/invitation/resend', () =>
+      jsonResponse({
+        data: teammate,
+        share: { url: replacement, message: 'Invite link: ' + replacement },
+      }),
+    );
+    fake.respond('/api/workspace/users/u2/invitation/email', () =>
+      jsonResponse(
+        {
+          error: {
+            code: 'INVITE_EMAIL_LIMIT',
+            message: 'Daily invitation email limit reached.',
+          },
+        },
+        { status: 429 },
+      ),
+    );
+    const deps = buildTestDeps({ fetch: fake.fetch });
+    deps.auth.user.set({ ...user({}), workspaceId: WORKSPACE.id });
+    const view = renderSettingsRoute(deps);
+    dispose = view.dispose;
+    document.body.append(view.element);
+    await tick();
+    q(view.element, 'settings-tab-team').click();
+    await tick();
+    await tick();
+
+    const button = q<HTMLButtonElement>(
+      view.element,
+      'settings-team-resend-u2',
+    );
+    expect(fake.calls.some(({ method }) => method === 'POST')).toBe(false);
+    button.click();
+    button.click();
+    await tick();
+    await tick();
+    await tick();
+
+    const posts = fake.calls.filter(({ method }) => method === 'POST');
+    expect(posts.map(({ body }) => body)).toEqual([
+      { invitationId: 'old-invite' },
+      { token: 'new-token' },
+    ]);
+    expect(
+      q<HTMLInputElement>(view.element, 'settings-invite-share-url').value,
+    ).toBe(replacement);
+    expect(q(view.element, 'settings-invite-share').textContent).toContain(
+      'No email was sent',
+    );
+    expect(q(view.element, 'settings-invite-share-copy-url').textContent).toBe(
+      'Copy link',
+    );
+  });
+
+  it('emails by default with copy fallback and separately refreshes recipient acceptance', async () => {
+    const fake = createFakeFetch();
+    fake.respond(/\/api\/workspace\/users$/, () =>
+      jsonResponse({
+        data: [user({ id: 'u1' }), user({ id: 'u2', firstName: 'Bea' })],
+      }),
+    );
+    fake.respond(/\/api\/workspace$/, () => jsonResponse({ data: WORKSPACE }));
+    let invitedState: 'pending' | 'claimed' | 'enrolled' = 'pending';
+    fake.respond('/api/workspace/users/invitations', () =>
+      jsonResponse({
+        data: [
+          {
+            userId: 'u2',
+            state: invitedState,
+            claimedAt:
+              invitedState !== 'pending' ? '2026-09-19T12:00:00Z' : null,
+            enrolledAt:
+              invitedState === 'enrolled' ? '2026-09-19T12:01:00Z' : null,
+            expiresAt: '2026-09-20T00:00:00Z',
+            emailDelivery: 'accepted',
+          },
+        ],
+      }),
+    );
     // A POST to /api/workspace/users is the invite and answers with the
     // link; every GET is the list, which the fake above answers.
     const invitePost = () =>
@@ -1810,11 +2038,12 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
         share: {
           url: 'https://app.greenput.com/accept-invite/tok-9',
           message:
-            'Hi Bea, you have been invited to join Reed HVAC on Greenput. Open this link to create your passkey and sign in: https://app.greenput.com/accept-invite/tok-9 — it works once and expires on September 20.',
+            'Hi Bea, you have been invited to join Reed HVAC on GreenPut. Create your passkey to sign in: https://app.greenput.com/accept-invite/tok-9 This link works once and expires September 20, 2026 at 12:00:00 AM UTC.',
           expiresAt: '2026-09-20T00:00:00.000Z',
         },
       });
     const posts: string[] = [];
+    const emailPosts: string[] = [];
     const deps = buildTestDeps({
       fetch: ((input: RequestInfo | URL, init?: RequestInit) => {
         const url = typeof input === 'string' ? input : input.toString();
@@ -1836,6 +2065,15 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
             return Promise.resolve(jsonResponse({ data: user({ id: 'u3' }) }));
           return Promise.resolve(invitePost());
         }
+        if (
+          init?.method === 'POST' &&
+          url.endsWith('/api/workspace/users/u2/invitation/email')
+        ) {
+          emailPosts.push(String(init.body));
+          return Promise.resolve(
+            jsonResponse({ data: { status: 'accepted' } }),
+          );
+        }
         return fake.fetch(input, init);
       }) as typeof fetch,
     });
@@ -1852,7 +2090,7 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
     q(view.element, 'settings-invite-toggle').click();
     await tick();
     expect(q(view.element, 'settings-invite-submit').textContent).toBe(
-      'Create invite link',
+      'Create and email invite',
     );
     for (const [id, value] of [
       ['settings-invite-firstName', 'Bea'],
@@ -1877,6 +2115,39 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
 
     expect(posts).toHaveLength(1);
     expect(posts[0]).toContain('bea@example.com');
+    expect(emailPosts).toHaveLength(1);
+    expect(JSON.parse(emailPosts[0]!)).toEqual({ token: 'tok-9' });
+    expect(
+      view.element.querySelector('#settings-invite-share-instructions')
+        ?.textContent,
+    ).toContain('Email accepted by the delivery provider');
+    expect(
+      q<HTMLButtonElement>(view.element, 'settings-invite-send-email').disabled,
+    ).toBe(true);
+    expect(
+      view.element.querySelector('[data-testid="settings-invite-send-sms"]'),
+    ).toBeNull();
+    expect(q(view.element, 'settings-invite-delivery').textContent).toContain(
+      'Each teammate must opt in to GreenPut invitation texts',
+    );
+    expect(view.element.querySelector('a[href^="sms:"]')).toBeNull();
+    expect(
+      q(view.element, 'settings-team-invitation-u2').textContent,
+    ).toContain('Invite pending');
+    invitedState = 'claimed';
+    q(view.element, 'settings-invite-refresh').click();
+    await tick();
+    await tick();
+    expect(
+      q(view.element, 'settings-team-invitation-u2').textContent,
+    ).toContain('Passkey enrollment pending');
+    invitedState = 'enrolled';
+    q(view.element, 'settings-invite-refresh').click();
+    await tick();
+    await tick();
+    expect(
+      q(view.element, 'settings-team-invitation-u2').textContent,
+    ).toContain('Passkey enrolled');
     expect(posts[0]).toContain('office');
     expect(role.value).toBe('tech');
     const card = q(view.element, 'settings-invite-share');
@@ -1895,6 +2166,7 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
     q(view.element, 'settings-invite-toggle').click();
     await tick();
     expect(card.hidden).toBe(true);
+    expect(q(view.element, 'settings-invite-delivery').hidden).toBe(true);
     expect(
       q<HTMLInputElement>(view.element, 'settings-invite-share-url').value,
     ).toBe('');
@@ -1926,5 +2198,6 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
       ).toBe('sam@example.com');
     }
     expect(posts).toHaveLength(3);
+    expect(emailPosts).toHaveLength(1);
   });
 });

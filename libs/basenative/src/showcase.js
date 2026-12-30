@@ -184,6 +184,7 @@ main .btn[data-variant="ghost"]{color:var(--glass-ink);border:1px solid var(--gl
 [data-bn="feature-row"] .btn{margin-top:1.5rem;white-space:normal;max-inline-size:100%;text-align:center}
 .wrap>.signup{max-width:none;margin:0 auto 3rem;padding:clamp(1.25rem,4.5vw,4rem);background:var(--glass-grid);border-radius:1.75rem;border:1px solid var(--glass-rim);text-align:center}
 .wrap>.signup .lede{margin:1rem auto 1.75rem}
+.wrap:has(>.points)+.wrap>.signup{margin-block-start:clamp(2rem,5vw,4rem)}
 .wrap>.signup form{max-width:34rem;margin-inline:auto;text-align:start;scroll-margin-top:8rem}
 .wrap>.signup .consent{align-items:start;padding-inline:.5rem;color:var(--glass-muted);font:400 .9375rem/1.45 var(--glass-sans)}
 .wrap>.signup .field input::placeholder{color:var(--glass-muted);opacity:1}
@@ -191,9 +192,12 @@ main .btn[data-variant="ghost"]{color:var(--glass-ink);border:1px solid var(--gl
 .hero-ctas svg{width:1.2rem;height:1.2rem}
 @media(min-width:56rem){
   .hero{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
-  .hero [data-bn="photo"]{aspect-ratio:1.11;object-position:48% 35%}
   [data-bn="feature-row"]{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
   .points{grid-template-columns:repeat(3,minmax(0,1fr))}
+  @supports(grid-template-rows:subgrid){
+    .points:has(>.point:nth-child(3):last-child){row-gap:0}
+    .points>.point:has(>svg+h2+p){display:grid;grid-row:span 3;grid-template-rows:subgrid}
+  }
 }
 @media(max-width:55.99rem){
   .points{grid-template-columns:1fr}

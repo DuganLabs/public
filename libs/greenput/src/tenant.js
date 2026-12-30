@@ -44,6 +44,7 @@ export function validateTenant(t, options = {}) {
     if (fields?.includes('phone')) {
       const sc = lf.smsConsent;
       need(sc && typeof sc === 'object', 'leadForm.smsConsent: required when the form collects a phone number');
+      need(sc?.requireChoice === undefined || (t.privateForm === true && typeof sc.requireChoice === 'boolean'), 'leadForm.smsConsent.requireChoice: boolean on a private form');
       need(typeof sc?.version === 'string' && /^[a-z0-9-]{1,20}$/.test(sc.version), 'leadForm.smsConsent.version: 1-20 chars [a-z0-9-]');
       need(typeof sc?.text === 'string' && /STOP/.test(sc.text) && /rates/i.test(sc.text) && sc.text.length <= 500, 'leadForm.smsConsent.text: <= 500 chars, must mention message/data rates and STOP');
     } else {

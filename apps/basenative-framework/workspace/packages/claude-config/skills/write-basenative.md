@@ -15,7 +15,7 @@ The cheat sheet is `docs/llm/START.md`. The scorecard is the `/ai` page. `AGENTS
 2. Text `{{ count() }}`. Bindings `:value="name()"`. Events `@click="save($event)"`.
 3. Control flow on `<template @if>`, `<template @else>`, `<template @for="item of items; track item.id">`.
 4. `signal`, `computed`, `effect` from `@basenative/runtime`. `render` from `@basenative/server`. `hydrate` in the browser.
-5. Install from npmjs.org with no token. A single file can import `https://cdn.jsdelivr.net/npm/@basenative/runtime@2/+esm`.
+5. Install from npmjs.org with no token. A single file can import `https://cdn.jsdelivr.net/npm/@basenative/runtime@3/+esm`.
 
 ## Before handing it back
 

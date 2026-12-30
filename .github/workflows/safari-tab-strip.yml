@@ -1,0 +1,43 @@
+name: Safari tab strip evidence
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Exact reviewed main SHA for the T729415 loopback check
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  observe:
+    if: github.repository == 'DuganLabs/public' && github.ref == 'refs/heads/main' && github.actor_id == '23459839' && github.run_attempt == 1 && inputs.source == github.sha
+    runs-on: macos-15
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        appearance: [Light, Dark]
+        icons: [original, probe]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify the local fixture and native capture helper
+        run: |
+          node --test tools/brand/safari-tabs.test.mjs
+          xcrun swiftc -swift-version 5 -parse-as-library -target "$(uname -m)-apple-macosx15.0" tools/brand/safari-strip.swift -o "$RUNNER_TEMP/safari-strip"
+      - name: Attempt the isolated Safari observation
+        env:
+          SAFARI_RUNNER: ${{ runner.environment }}
+          APPEARANCE: ${{ matrix.appearance }}
+          ICON_MODE: ${{ matrix.icons }}
+        run: |
+          node tools/brand/safari-tabs.mjs
+          echo "T729415 requires visual review. Check the actual strip, appearance and mark. A request for an icon alone proves no rendering." >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/safari-result/receipt.json" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: safari-tab-strip-${{ matrix.appearance }}-${{ matrix.icons }}-${{ github.sha }}
+          path: ${{ runner.temp }}/safari-result/
+          if-no-files-found: error
+          retention-days: 3

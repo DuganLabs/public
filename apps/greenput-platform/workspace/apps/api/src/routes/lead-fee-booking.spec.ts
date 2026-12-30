@@ -11,6 +11,7 @@ import {
   type LeadFeeRefundReason,
 } from '../lib/lead-fee-billing';
 import { recordLeadMeter } from '../lib/lead-meter';
+import { deliverLead } from '../lib/schedule-delivery';
 import { jobsRouter } from './jobs';
 import { leadsRouter } from './leads';
 import { paymentsRouter } from './payments';
@@ -61,12 +62,17 @@ interface StripeCall {
   url: string;
   method: string;
   body: URLSearchParams;
+  key: string | null;
 }
 
 const stripeCalls: StripeCall[] = [];
+const providerRefunds = new Map<string, Record<string, unknown>>();
+let loseRefundResponse = false;
 
 function installStripeStub(): void {
   stripeCalls.length = 0;
+  providerRefunds.clear();
+  loseRefundResponse = false;
   piSeq = 0;
   vi.stubGlobal(
     'fetch',
@@ -76,7 +82,8 @@ function installStripeStub(): void {
       const body = new URLSearchParams(
         typeof init?.body === 'string' ? init.body : '',
       );
-      stripeCalls.push({ url, method, body });
+      const key = new Headers(init?.headers).get('Idempotency-Key');
+      stripeCalls.push({ url, method, body, key });
       const json = (payload: unknown, status = 200) =>
         new Response(JSON.stringify(payload), {
           status,
@@ -107,7 +114,21 @@ function installStripeStub(): void {
         });
       }
       if (method === 'POST' && url.endsWith('/refunds')) {
-        return json({ id: 're_1', status: 'succeeded' });
+        const requestKey = key ?? crypto.randomUUID();
+        if (!providerRefunds.has(requestKey)) {
+          providerRefunds.set(requestKey, {
+            id: `re_${providerRefunds.size + 1}`,
+            status: 'succeeded',
+            amount: Number(body.get('amount')),
+            currency: 'usd',
+            payment_intent: body.get('payment_intent'),
+          });
+        }
+        if (loseRefundResponse) {
+          loseRefundResponse = false;
+          throw new Error('Lost response');
+        }
+        return json(providerRefunds.get(requestKey));
       }
       return json(
         { error: { message: `unexpected ${method} ${url}`, code: 'test' } },
@@ -250,6 +271,7 @@ interface MeterRow {
   delivery_id: string | null;
   priority: number;
   refund_reason: string | null;
+  notes: string;
 }
 
 function meterRows(leadId?: string): MeterRow[] {
@@ -362,11 +384,16 @@ describe('FR-1.6: quote → book → fee (Stripe test mode)', () => {
     expect(meterRows()).toHaveLength(0);
   });
 
-  it('FR-1.2: no charge on a pool accept', async () => {
+  async function receiveLead() {
     const leadId = insertLead(WS_A, OWNER_A, 'ev-charger-install');
     sqlite.raw.exec(`
 INSERT INTO consent_records (id, workspace_id, lead_id, consumer_phone, consumer_email, fields, purpose, allow_network_reroute, source, consent_text, granted_at, created_at)
 VALUES ('grant-ws1', '${WS_A}', '${leadId}', '+19495550101', 'jane1@example.com', '["name","phone","email","job_details"]', 'quote-and-schedule', 1, 'public_form', 'form text', '2026-10-16T08:00:00.000Z', '2026-10-16T08:00:00.000Z');
+UPDATE consent_records SET reroute_to_workspace_id='${WS_B}',
+  reroute_verified_at=strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 minute'),
+  reroute_expires_at=strftime('%Y-%m-%dT%H:%M:%fZ','now','+1 hour'),
+  reroute_lead_version=(SELECT updated_at FROM leads WHERE id='${leadId}'),
+  reroute_wording_version='pool-reroute-v1' WHERE id='grant-ws1';
 `);
     const offered = await call(
       poolRouter as AnyRouter,
@@ -386,19 +413,153 @@ VALUES ('grant-ws1', '${WS_A}', '${leadId}', '+19495550101', 'jane1@example.com'
       {},
     );
     expect(accepted.status).toBe(200);
-    // The transfer happened — the lead is shop B's now — but a pool
-    // accept creates no job, no slot and no booking, so no fee. (The
-    // receiver's booking of a transferred lead is pinned at the meter
-    // layer below and in lead-meter.spec.ts: deliverLead currently
-    // refuses already-accepted leads, which pool accept stamps — the
-    // receiver booking path is a WS-2 gap, flagged in the WS-1 report.)
+    // Acceptance alone never creates a booking, slot, fee or charge.
     const lead = sqlite.raw
       .prepare('SELECT workspace_id FROM leads WHERE id = ?')
       .get(leadId) as { workspace_id: string };
     expect(lead.workspace_id).toBe(WS_B);
     expect(paymentIntentCalls()).toHaveLength(0);
     expect(meterRows()).toHaveLength(0);
+    expect(sqlite.rows('jobs')).toHaveLength(0);
+    return leadId;
+  }
+
+  const bookTransferred = (leadId: string, options: Partial<Env> = {}) =>
+    deliverLead(
+      {
+        ...env(),
+        ENVIRONMENT: 'staging',
+        POOL_BOOKING_WORKSPACE_ID: WS_B,
+        ...options,
+      },
+      { workspaceId: WS_B, actorUserId: OWNER_B, leadId, durationMinutes: 60 },
+    );
+
+  it('FR-1.2: no charge on a pool accept. Only the receiving shop can book that same lead once in an isolated rehearsal', async () => {
+    const leadId = await receiveLead();
+    await enroll(WS_B, OWNER_B, 'ev-charger-install');
+    expect((await deliver(WS_A, OWNER_A, leadId)).status).toBe(404);
+    expect((await deliver(WS_B, OWNER_B, leadId)).status).toBe(409);
+    for (const opts of [
+      { ENVIRONMENT: 'production' },
+      { POOL_BOOKING_WORKSPACE_ID: WS_A },
+      { STRIPE_SECRET_KEY: undefined },
+    ]) {
+      await expect(bookTransferred(leadId, opts)).rejects.toMatchObject({
+        code: 'ALREADY_ACCEPTED',
+      });
+    }
+    expect(sqlite.rows('jobs')).toHaveLength(0);
+    const booked = await bookTransferred(leadId);
+    expect(booked.delivered).toBe(true);
+    if (!booked.delivered) throw new Error('Expected delivery');
+    await expect(bookTransferred(leadId)).rejects.toMatchObject({
+      code: 'ALREADY_ACCEPTED',
+    });
+    expect(paymentIntentCalls()).toHaveLength(1);
+    expect(paymentIntentCalls()[0]?.body.get('customer')).toBe('cus_b');
+    expect(meterRows()).toMatchObject([
+      {
+        lead_id: leadId,
+        workspace_id: WS_B,
+        payment_status: 'paid',
+        job_id: booked.jobId,
+        delivery_id: booked.deliveryId,
+      },
+    ]);
+    expect(sqlite.rows('jobs')).toHaveLength(1);
+    expect(sqlite.rows('deposits')).toHaveLength(0);
+    expect(sqlite.rows('notification_log')).toHaveLength(0);
   });
+
+  it.each([
+    "UPDATE consent_records SET revoked_at=granted_at WHERE source='pool_offer'",
+    "UPDATE consent_records SET revoked_at=granted_at WHERE id='grant-ws1'",
+    'UPDATE leads SET withdrawn_at=updated_at',
+    "UPDATE leads SET street='different address'",
+    "UPDATE consent_records SET reroute_wording_version='other' WHERE source='pool_offer'",
+    "UPDATE consent_records SET consent_text='changed' ",
+    "UPDATE consent_records SET reroute_expires_at=granted_at WHERE id='grant-ws1'",
+  ])(
+    'rolls back an interrupted transfer booking when state changes before commit: %s',
+    async (sql) => {
+      const leadId = await receiveLead();
+      await enroll(WS_B, OWNER_B, 'ev-charger-install');
+      const batch = sqlite.db.batch.bind(sqlite.db);
+      sqlite.db.batch = async (statements) => {
+        sqlite.db.batch = batch;
+        sqlite.raw.exec(sql);
+        return batch(statements);
+      };
+      await expect(bookTransferred(leadId)).rejects.toMatchObject({
+        code: 'ALREADY_ACCEPTED',
+      });
+      for (const table of [
+        'jobs',
+        'customers',
+        'opportunities',
+        'lead_deliveries',
+        'job_slots',
+        'lead_meter_events',
+      ]) {
+        expect(sqlite.rows(table)).toHaveLength(0);
+      }
+      expect(paymentIntentCalls()).toHaveLength(0);
+    },
+  );
+
+  it('compares source evidence with the offered snapshot even when both grants were edited together', async () => {
+    const leadId = await receiveLead();
+    await enroll(WS_B, OWNER_B, 'ev-charger-install');
+    sqlite.raw.exec("UPDATE consent_records SET consent_text='changed'");
+    await expect(bookTransferred(leadId)).rejects.toMatchObject({
+      code: 'ALREADY_ACCEPTED',
+    });
+    expect(meterRows()).toHaveLength(0);
+    expect(paymentIntentCalls()).toHaveLength(0);
+  });
+
+  it('resolves simultaneous receiving bookings for one transferred lead with a single charge', async () => {
+    const leadId = await receiveLead();
+    await enroll(WS_B, OWNER_B, 'ev-charger-install');
+    const batch = sqlite.db.batch.bind(sqlite.db);
+    sqlite.db.batch = async (statements) => {
+      sqlite.db.batch = batch;
+      expect((await bookTransferred(leadId)).delivered).toBe(true);
+      return batch(statements);
+    };
+    expect((await bookTransferred(leadId)).delivered).toBe(false);
+    expect(sqlite.rows('jobs')).toHaveLength(1);
+    expect(sqlite.rows('lead_deliveries')).toHaveLength(1);
+    expect(meterRows(leadId)).toHaveLength(1);
+    expect(paymentIntentCalls()).toHaveLength(1);
+  });
+
+  it.each(["ABORT,'fee unavailable'", 'IGNORE'])(
+    'never commits a booking without its pending fee when the meter write fails with %s',
+    async (failure) => {
+      await enroll(WS_A, OWNER_A, 'ev-charger-install');
+      const leadId = insertLead(WS_A, OWNER_A, 'ev-charger-install');
+      sqlite.raw.exec(
+        `CREATE TRIGGER reject_fee BEFORE INSERT ON lead_meter_events BEGIN SELECT RAISE(${failure}); END`,
+      );
+      await expect(deliver(WS_A, OWNER_A, leadId)).rejects.toThrow(
+        /fee unavailable|NOT NULL constraint failed: activity_log.entity_id/,
+      );
+      for (const table of [
+        'jobs',
+        'opportunities',
+        'lead_deliveries',
+        'lead_meter_events',
+      ]) {
+        expect(sqlite.rows(table)).toHaveLength(0);
+      }
+      expect(paymentIntentCalls()).toHaveLength(0);
+      sqlite.raw.exec('DROP TRIGGER reject_fee');
+      expect((await deliver(WS_A, OWNER_A, leadId)).status).toBe(200);
+      expect(paymentIntentCalls()).toHaveLength(1);
+    },
+  );
 
   it('FR-1.2: a booking at a different shop bills that shop', async () => {
     await enroll(WS_A, OWNER_A, 'ev-charger-install');
@@ -540,6 +701,141 @@ describe('FR-1.4: refunds — fraud and platform fault only', () => {
     });
   });
 
+  it('claims a concurrent refund once and replays only the same result', async () => {
+    const { leadId, eventId } = await bookedAndPaid();
+    const calls = await Promise.allSettled([
+      refundLeadFee(env(), eventId, 'fraud'),
+      refundLeadFee(env(), eventId, 'fraud'),
+      refundLeadFee(env(), eventId, 'platform_fault'),
+    ]);
+    expect(calls[0]?.status).toBe('fulfilled');
+    expect(calls[2]?.status).toBe('rejected');
+    const replay = await refundLeadFee(env(), eventId, 'fraud');
+    expect(replay.stripeRefundId).toBe('re_1');
+    expect(refundCalls()).toHaveLength(1);
+    expect(meterRows(leadId)).toHaveLength(1);
+    expect(JSON.parse(meterRows(leadId)[0]!.notes)).toMatchObject({
+      stripeRefundId: 're_1',
+      attempt: null,
+    });
+    await expect(
+      refundLeadFee(env(), eventId, 'platform_fault'),
+    ).rejects.toMatchObject({
+      code: 'NOT_REFUNDABLE',
+    });
+  });
+
+  it('recovers a lost response under the original key and rejects changed inputs', async () => {
+    const { leadId, eventId } = await bookedAndPaid();
+    sqlite.raw.exec("UPDATE lead_meter_events SET notes='earlier history'");
+    loseRefundResponse = true;
+    await expect(refundLeadFee(env(), eventId, 'fraud')).rejects.toThrow(
+      'Lost response',
+    );
+    expect(meterRows(leadId)[0]?.status).toBe('invoiced');
+    await expect(
+      refundLeadFee(env(), eventId, 'platform_fault'),
+    ).rejects.toMatchObject({
+      code: 'NOT_REFUNDABLE',
+    });
+    sqlite.raw.exec('UPDATE lead_meter_events SET price_usd=45');
+    await expect(refundLeadFee(env(), eventId, 'fraud')).rejects.toMatchObject({
+      code: 'REFUND_RECONCILIATION_REQUIRED',
+    });
+    expect(refundCalls()).toHaveLength(1);
+    sqlite.raw.exec('UPDATE lead_meter_events SET price_usd=60');
+    const result = await refundLeadFee(env(), eventId, 'fraud');
+    expect(result.stripeRefundId).toBe('re_1');
+    expect(refundCalls().map((c) => [c.key, c.body.get('amount')])).toEqual([
+      [`lead-fee-refund-${eventId}`, '6000'],
+      [`lead-fee-refund-${eventId}`, '6000'],
+    ]);
+    expect(providerRefunds.size).toBe(1);
+    expect(JSON.parse(meterRows(leadId)[0]!.notes)).toMatchObject({
+      stripeRefundId: 're_1',
+      priorNotes: 'earlier history',
+    });
+  });
+
+  it('recovers one provider refund when the local settlement update fails', async () => {
+    const { leadId, eventId } = await bookedAndPaid();
+    sqlite.raw.exec(`
+      CREATE TEMP TRIGGER interrupt_settlement BEFORE UPDATE OF status ON lead_meter_events
+      WHEN NEW.status='refunded' BEGIN SELECT RAISE(ABORT, 'write interrupted'); END;
+    `);
+    await expect(refundLeadFee(env(), eventId, 'fraud')).rejects.toThrow(
+      'write interrupted',
+    );
+    expect(providerRefunds.size).toBe(1);
+    expect(meterRows(leadId)[0]?.status).toBe('invoiced');
+    sqlite.raw.exec('DROP TRIGGER interrupt_settlement');
+    const result = await refundLeadFee(env(), eventId, 'fraud');
+    expect(result.stripeRefundId).toBe('re_1');
+    expect(meterRows(leadId)[0]?.status).toBe('refunded');
+    expect(providerRefunds.size).toBe(1);
+    expect(refundCalls()).toHaveLength(2);
+    sqlite.raw.exec(
+      "UPDATE lead_meter_events SET stripe_payment_intent_id='pi_different'",
+    );
+    await expect(refundLeadFee(env(), eventId, 'fraud')).rejects.toMatchObject({
+      code: 'REFUND_RECONCILIATION_REQUIRED',
+    });
+    expect(refundCalls()).toHaveLength(2);
+  });
+
+  it('requires reconciliation after the provider retry window expires', async () => {
+    const { eventId } = await bookedAndPaid();
+    loseRefundResponse = true;
+    await expect(refundLeadFee(env(), eventId, 'fraud')).rejects.toThrow(
+      'Lost response',
+    );
+    sqlite.raw.exec(
+      "UPDATE lead_meter_events SET notes=json_set(notes, '$.startedAt', 1)",
+    );
+    await expect(refundLeadFee(env(), eventId, 'fraud')).rejects.toMatchObject({
+      code: 'REFUND_RECONCILIATION_REQUIRED',
+    });
+    expect(refundCalls()).toHaveLength(1);
+  });
+
+  it('does not reinterpret historical refunds as replayable receipts', async () => {
+    const { leadId, eventId } = await bookedAndPaid();
+    sqlite.raw.exec(
+      "UPDATE lead_meter_events SET status='refunded', refund_reason='fraud', notes='legacy'",
+    );
+    await expect(refundLeadFee(env(), eventId, 'fraud')).rejects.toMatchObject({
+      code: 'NOT_REFUNDABLE',
+    });
+    expect(meterRows(leadId)[0]?.notes).toBe('legacy');
+    expect(refundCalls()).toHaveLength(0);
+  });
+
+  it.each([
+    { amount: 5900 },
+    { currency: 'eur' },
+    { payment_intent: 'pi_wrong' },
+    { status: 'pending' },
+  ])('does not settle mismatched refund evidence %j', async (mismatch) => {
+    const { leadId, eventId } = await bookedAndPaid();
+    providerRefunds.set(`lead-fee-refund-${eventId}`, {
+      id: 're_1',
+      status: 'succeeded',
+      amount: 6000,
+      currency: 'usd',
+      payment_intent: 'pi_1',
+      ...mismatch,
+    });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await expect(
+        refundLeadFee(env(), eventId, 'fraud'),
+      ).rejects.toMatchObject({
+        code: 'REFUND_RECONCILIATION_REQUIRED',
+      });
+    }
+    expect(refundCalls()).toHaveLength(1);
+    expect(meterRows(leadId)[0]?.status).toBe('invoiced');
+  });
+
   it('any other reason is rejected loudly and nothing moves', async () => {
     const { leadId, eventId } = await bookedAndPaid();
     await expect(
@@ -567,6 +863,9 @@ describe('FR-1.4: refunds — fraud and platform fault only', () => {
       serviceType: 'ev-charger-install',
     });
     const result = await refundLeadFee(env(), meter.id, 'platform_fault');
+    expect(await refundLeadFee(env(), meter.id, 'platform_fault')).toEqual(
+      result,
+    );
     expect(result.stripeRefundId).toBeNull();
     expect(refundCalls()).toHaveLength(0);
     expect(paymentIntentCalls()).toHaveLength(0);

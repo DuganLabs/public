@@ -4,13 +4,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { landing } from '../src/render.js';
+import { landing, leadFormPage } from '../src/render.js';
 import { withBrand } from '../src/brand.js';
 
 const site = withBrand({ name: 'GreenPut', domain: 'greenput.com', source: 'greenput', headline: 'GreenPut', idea: 'x', brand: { primary: '#1d6b4f' } });
 
-function clientScript() {
-  const doc = String(landing(site, {}, { nonce: 'n' }));
+function clientScript(choices) {
+  const doc = choices ? String(leadFormPage({
+    ...site, privateForm: true, leadForm: { fields: ['phone'], smsConsent: { requireChoice: true, text: 'Text me.' } },
+  }, {}, { nonce: 'n', email: 'owner@example.com' })) : String(landing(site, {}, { nonce: 'n' }));
   const m = doc.match(/<script nonce="n">([\s\S]*?)<\/script>/);
   assert.ok(m, 'landing inlines the signup client script');
   const label = doc.match(/<button class="btn" type="submit"[^>]*>((?:[^<]|<(?!\/button>))*)<\/button>/);
@@ -65,11 +67,29 @@ function harness(respond, options = {}) {
   sandbox.window = sandbox;
   vm.runInNewContext(src, sandbox);
   const submit = () => form.fire('submit', { preventDefault() {} });
-  return { status, email, consent, button, label, submit, release, calls };
+  return { doc, form, status, email, consent, button, label, submit, release, calls };
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 10));
 const json = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
+
+test('invalid signup reveals a fitting form without pushing the focused field behind the header or keyboard', async () => {
+  const viewport = { height: 320 };
+  const h = harness(() => assert.fail('validation must stay local'), { visualViewport: viewport, innerHeight: 844 });
+  const scrolls = [];
+  h.doc.querySelector = () => ({ getBoundingClientRect: () => ({ height: 64 }) });
+  h.form.getBoundingClientRect = () => ({ height: 256 });
+  h.form.scrollIntoView = options => scrolls.push({ ...options });
+  h.email.value = '';
+  await h.submit();
+  assert.deepEqual(scrolls, [{ block: 'nearest', inline: 'nearest', behavior: 'instant' }]);
+  viewport.height--;
+  await h.submit();
+  assert.equal(scrolls.length, 1);
+  assert.equal(h.email.getAttribute('aria-invalid'), 'true');
+  assert.equal(h.status.getAttribute('role'), 'alert');
+  assert.equal(h.calls.length, 0);
+});
 
 for (const stage of ['request', 'response body']) {
   test('a stalled ' + stage + ' releases the form and never resends on its own', async () => {
@@ -169,8 +189,8 @@ test('a pending contact request has one submit and restores its own controls aft
 // client script against a mocked window.turnstile.
 const PROMPT = 'Complete the check above to continue.';
 
-function tsHarness({ late = false, ...options } = {}) {
-  const { src, label } = clientScript();
+function tsHarness({ late = false, choices, ...options } = {}) {
+  const { src, label } = clientScript(choices);
   const status = element({ className: 'status', textContent: '' });
   status.classList = { contains: (c) => String(status.className).split(/\s+/).includes(c) };
   const email = element({ value: 'synthetic+turnstile@example.com', checkValidity: () => true });
@@ -180,6 +200,10 @@ function tsHarness({ late = false, ...options } = {}) {
     email, consent, elements: {}, dataset: { sitekey: '1x00000000000000000000AA' }, action: '/api/lead',
     querySelector: (sel) => (sel === 'button[type="submit"]' ? button : null),
   });
+  if (choices) {
+    form.dataset.smsChoice = '';
+    form.elements.sms_consent = choices;
+  }
   form.replaceWith = () => {};
   const doc = {
     getElementById: (id) => ({ lead: form, status, 'joined-tpl': { content: { cloneNode: () => ({}) } } })[id] ?? null,
@@ -227,6 +251,158 @@ test('late widget load after the deadline waits for a new user submit', async ()
   assert.equal(h.calls.length, 0);
   await h.submit();
   assert.equal(h.calls.length, 1);
+});
+
+function requestHarness(choices, options = {}) {
+  return tsHarness({ choices, ...options, FormData: class extends FormData {
+    constructor(form) {
+      super();
+      if (form.consent.checked) this.set('consent', 'yes');
+      for (const option of choices) if (option.checked) this.append('sms_consent', option.value);
+    }
+  } });
+}
+
+for (const failure of ['render', 'read and reset']) {
+  test('private request recovers after the widget throws during ' + failure, { timeout: 3000 }, async () => {
+    let broken = true, renders = 0, reads = 0;
+    const h = requestHarness([element({ value: 'yes' }), element({ value: 'no', checked: true })], {
+      turnstile: {
+        render() {
+          renders++;
+          if (broken && failure === 'render') throw Error('widget unavailable');
+          return 0;
+        },
+        getResponse() {
+          reads++;
+          if (broken) throw Error('widget unavailable');
+          return 'fresh';
+        },
+        reset() { throw Error('widget unavailable'); },
+      },
+    });
+    await h.submit();
+    assert.equal(h.button.disabled, false);
+    assert.equal(h.button.getAttribute('aria-busy'), 'false');
+    assert.match(h.status.textContent, /confirm you are human/);
+    assert.equal(h.calls.length, 0);
+    broken = false;
+    await h.submit();
+    assert.equal(renders, 2);
+    assert.equal(reads, failure === 'render' ? 1 : 2);
+    assert.equal(h.calls.length, 1);
+    assert.equal(h.calls[0].token, 'fresh');
+  });
+}
+
+for (const outcome of ['server error', 'timeout']) {
+  test('private request announces each phase, blocks duplicates and recovers after ' + outcome, { timeout: 5000 }, async () => {
+    const choices = [element({ value: 'yes', checked: false }), element({ value: 'no', checked: true })];
+    const timers = new Map();
+    const fire = (ms) => {
+      const timer = [...timers].find(([, delay]) => delay === ms)?.[0];
+      assert.ok(timer, 'expected a pending timer for ' + ms);
+      timers.delete(timer);
+      timer();
+    };
+    const started = Promise.withResolvers();
+    const reply = Promise.withResolvers();
+    const motion = outcome === 'server error';
+    let count = 0, spins = 0;
+    const h = requestHarness(choices, {
+      setTimeout(fn, ms) { timers.set(fn, ms); return fn; },
+      clearTimeout(fn) { timers.delete(fn); },
+      matchMedia: (q) => ({ matches: motion && q === '(prefers-reduced-motion: no-preference)' }),
+      fetch(url, { method, signal, body }) {
+        count++;
+        started.resolve({ method, body });
+        if (count > 1) return json(200, { ok: true });
+        signal.addEventListener('abort', () => reply.reject(new Error('aborted')));
+        return reply.promise;
+      },
+    });
+    h.button.prepend = (spinner) => {
+      assert.equal(spinner.className, 'spin');
+      assert.equal(spinner.getAttribute('aria-hidden'), 'true');
+      spins++;
+    };
+    const pending = h.submit();
+    assert.equal(h.button.textContent, 'Verifying…');
+    assert.equal(h.button.disabled, true);
+    assert.equal(h.button.getAttribute('aria-busy'), 'true');
+    assert.equal(h.status.getAttribute('role'), 'status');
+    assert.equal(h.status.getAttribute('aria-live'), 'polite');
+    assert.match(h.status.textContent, /Verifying/);
+    await h.submit();
+    fire(7000);
+    assert.match(h.status.textContent, /Nothing has been sent/);
+    await sleep(15);
+    h.cb('before-interactive-callback');
+    assert.equal(h.status.textContent, PROMPT);
+    h.cb('after-interactive-callback');
+    assert.equal(h.button.textContent, 'Verifying…');
+    assert.equal(count, 0);
+    h.mock.response = 'fresh';
+    const { method, body } = await started.promise;
+    assert.equal(method, 'POST');
+    assert.equal(body.get('sms_consent'), 'no');
+    assert.equal(h.button.textContent, 'Sending request…');
+    assert.match(h.status.textContent, /Sending your request/);
+    assert.equal(spins, motion ? 2 : 0);
+    const controls = [h.button, h.email, h.consent, ...choices];
+    assert.ok(controls.every((el) => el.disabled));
+    await h.submit();
+    assert.equal(count, 1);
+    fire(7000);
+    assert.match(h.status.textContent, /Still waiting for confirmation/);
+    if (outcome === 'timeout') fire(30000);
+    else reply.resolve(json(503, { ok: false, message: 'Please try again.' }));
+    await pending;
+    assert.equal(count, 1);
+    assert.equal(h.status.getAttribute('role'), 'alert');
+    assert.match(h.status.textContent, outcome === 'timeout' ? /Check Leads before trying again/ : /Please try again/);
+    assert.equal(h.button.textContent, h.label);
+    assert.equal(h.button.getAttribute('aria-busy'), 'false');
+    assert.ok(controls.every((el) => !el.disabled));
+    assert.ok(choices[1].checked);
+    assert.equal(timers.size, 0);
+    h.mock.response = 'retry';
+    await h.submit();
+    assert.equal(count, 2);
+    assert.equal(timers.size, 0);
+  });
+}
+
+test('required text preference focuses an unanswered group and rejects edits while Turnstile waits', async () => {
+  let focused = false;
+  const yes = element({ value: 'yes', checked: false });
+  yes.focus = () => { focused = true; };
+  const no = element({ value: 'no', checked: false });
+  const choices = [yes, no];
+  const h = requestHarness(choices);
+  await h.submit();
+  assert.ok(focused);
+  assert.equal(h.status.getAttribute('role'), 'alert');
+  assert.match(h.status.textContent, /Choose Yes or No/);
+  for (const el of choices) assert.equal(el.getAttribute('aria-invalid'), 'true');
+  yes.checked = true;
+  await yes.fire('change');
+  for (const el of choices) assert.equal(el.getAttribute('aria-invalid'), null);
+  assert.equal(h.status.textContent, '');
+  await h.focus();
+  await flush();
+  const pending = h.submit();
+  await flush();
+  yes.checked = false;
+  no.checked = true;
+  h.mock.response = 'local';
+  await pending;
+  assert.match(h.status.textContent, /nothing was sent/i);
+  assert.equal(h.calls.length, 0);
+  h.mock.response = 'fresh';
+  await h.submit();
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0].token, 'fresh');
 });
 
 for (const field of ['email', 'consent']) {

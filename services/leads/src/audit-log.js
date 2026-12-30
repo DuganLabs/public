@@ -393,6 +393,18 @@ export async function commitAuditedConsent(env, rec, now, statements) {
   return writeAuditEntry(env, consentAuditBody(rec), now, statements);
 }
 
+// A reviewed erasure requires the append-only audit in the transaction. A
+// concurrent audit append retries the entire transaction using the new tip.
+export function commitReviewedErasure(env, { requestUid, reviewId, subjectId, actorId, policyVersion, accountCommitId }, now, statements) {
+  const eventAction = accountCommitId ? 'dsar_account_erasure_fulfilled'
+    : policyVersion ? 'dsar_account_leads_erased' : 'dsar_erasure_fulfilled';
+  return writeAuditEntry(env, {
+    eventCategory: 'dsar_step', eventAction, subjectId, actorType: 'owner', actorId, source: 'greenput',
+    details: { requestUid, reviewId, ...(policyVersion ? { policyVersion } : {}),
+      ...(accountCommitId ? { accountCommitId } : {}) },
+  }, now, statements);
+}
+
 function consentAuditBody(rec) {
   const eventCategory = CONSENT_EVENT_TO_CATEGORY[rec.eventType] ?? 'consent_revoke';
   const eventAction = rec.eventType === 'erasure'

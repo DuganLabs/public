@@ -410,7 +410,7 @@ const TEST_SIGNAL_ITEMS = [
 export const siteRoutes = [
   {
     path: '/',
-    pageSearch: { label: 'Search this page', placeholder: 'Search components and sections', items: '[data-bn-gallery] > li, main [data-bn-nav] > :not(h2, header, [data-bn-gallery])' },
+    pageSearch: { label: 'Search this page', placeholder: 'Search this page', items: '[data-bn-gallery] > li, main [data-bn-nav] > :not(h2, header, [data-bn-gallery])' },
     view: 'home.html',
     title: 'Apple-grade design system in plain HTML & CSS',
     description: DEFAULT_DESCRIPTION,
@@ -449,7 +449,7 @@ export const siteRoutes = [
   },
   {
     path: '/components',
-    pageSearch: { label: 'Search components', placeholder: 'Search components (e.g. button, dialog, tree…)', items: '[data-bn-component-card-host]', noun: ['component', 'components'] },
+    pageSearch: { label: 'Search components', placeholder: 'Search components', items: '[data-bn-component-card-host]', noun: ['component', 'components'] },
     view: 'components.html',
     title: 'Components',
     description: `${catalogEntries.length} semantic, server-rendered components built on native HTML primitives. No virtual DOM.`,
@@ -469,21 +469,21 @@ export const siteRoutes = [
   },
   {
     path: '/docs',
-    pageSearch: { label: 'Search the docs', placeholder: 'Search the API and tokens', items: 'main [data-bn-nav] > :not(h2, header)' },
+    pageSearch: { label: 'Search the docs', placeholder: 'Search docs', items: 'main [data-bn-nav] > :not(h2, header)' },
     view: 'docs.html',
     title: 'API Docs',
     description:
-      'API reference for the @basenative/runtime primitives (signal, computed, effect, hydrate), the template directives and @basenative/server render(), with links to the generated docs/api reference for router, forms, components and every other package.',
+      'Try form controls, then explore reactive HTML with @basenative/runtime and server rendering with @basenative/server. Includes examples and design tokens.',
     activePage: 'docs',
     // The design system's token reference renders as this page's Design
     // tokens section — same parser (design-system-data.js), same tables.
     ctx: () => ({ ...getDocsPageContext(), ...getDesignSystemContext() }),
     hero: (site, ctx) => ({
-      eyebrow: 'Docs',
+      eyebrow: `Runtime v${ctx.runtimeVersion}`,
       title: 'API reference',
       ledeHtml:
-        '<p>Everything you need to build with BaseNative: the signal runtime, the template directives, server rendering and the design tokens behind every component.</p>' +
-        `<p>Install the current release (<code>${ctx.runtimeVersion}</code>) from npm with <code>npm install @basenative/runtime</code>, or scaffold a project with <code>npx -p @basenative/cli bn create my-app</code>.</p>`,
+        '<p>Try the form controls below or <a href="/playground">open Playground</a> to experiment with signals.</p>' +
+        '<p><code>npm install @basenative/runtime</code></p>',
     }),
   },
   {
@@ -678,7 +678,7 @@ function renderHero(spec) {
     ...rest,
     headingLevel: heading === 'h2' ? 'h2' : 'h1',
     actionsHtml,
-    actionsLabel: label ?? 'Primary',
+    actionsLabel: label ?? 'Page actions',
     afterHtml: after ?? '',
   });
 }

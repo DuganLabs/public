@@ -7,7 +7,15 @@ import { verifiedServiceOperator } from './services';
 import { WIRE_WORKSPACE, WIRE_WORKSPACE_USER } from '@greenput/shared/models';
 import { inviteShareLink, maskPhone, toE164 } from '@greenput/shared/utils';
 import { NO_PASSWORD } from '../lib/password';
-import { credentialCount, issueInvitation } from '../lib/invitations';
+import {
+  credentialCount,
+  issueInvitation,
+  reissueTeamInvitation,
+} from '../lib/invitations';
+import {
+  emailTeamInvitation,
+  teamInvitationStatus,
+} from '../lib/invitation-email';
 import { appOrigin } from '../lib/origins';
 import { validate } from '../middleware/validate';
 import {
@@ -157,6 +165,13 @@ workspaceRouter.get('/users', async (req: IRequest, env: Env) => {
   return entityArray(WIRE_WORKSPACE_USER, rows.results);
 });
 
+function privateInvitationResponse(
+  ...args: Parameters<typeof entityShared>
+): Response {
+  const response = entityShared(...args);
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
+}
 // POST /api/workspace/users — invite a teammate: the user row AND the link.
 //
 // The row alone was a dead end (GP-008): sign-in is passkeys only, enrolment
@@ -248,7 +263,7 @@ workspaceRouter.post(
         .bind(workspaceId)
         .first<{ name: string }>();
 
-      return entityShared(
+      return privateInvitationResponse(
         WIRE_WORKSPACE_USER,
         row,
         workspace
@@ -317,7 +332,7 @@ workspaceRouter.post(
       .bind(workspaceId)
       .first<{ name: string }>();
 
-    return entityShared(
+    return privateInvitationResponse(
       WIRE_WORKSPACE_USER,
       created,
       workspace
@@ -330,6 +345,161 @@ workspaceRouter.post(
       {},
       201,
     );
+  },
+);
+
+// Only Team managers may read invitation lifecycle or request transactional email.
+// Never return the token or recipient from the status endpoint.
+workspaceRouter.get('/users/invitations', async (req: IRequest, env: Env) => {
+  const { workspaceId, user } = req as unknown as {
+    workspaceId: string;
+    user: { role: string };
+  };
+  if (user.role !== 'owner' && user.role !== 'admin') return forbidden();
+  const response = json({ data: await teamInvitationStatus(env, workspaceId) });
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
+});
+
+workspaceRouter.post(
+  '/users/:id/invitation/resend',
+  async (req: IRequest, env: Env) => {
+    const { workspaceId, user } = req as unknown as {
+      workspaceId: string;
+      user: { id: string; role: string };
+    };
+    if (user.role !== 'owner' && user.role !== 'admin') return forbidden();
+    const body: unknown = await req.json().catch(() => null);
+    if (
+      !body ||
+      typeof body !== 'object' ||
+      Object.keys(body).length !== 1 ||
+      !('invitationId' in body) ||
+      typeof body.invitationId !== 'string' ||
+      !/^[a-zA-Z0-9_-]{1,128}$/.test(body.invitationId)
+    ) {
+      return error(
+        'An exact invitation is required.',
+        400,
+        'INVALID_INVITATION',
+      );
+    }
+    const origin = appOrigin(env);
+    if (!origin)
+      return error(
+        'Team invitations are unavailable in this environment.',
+        503,
+        'INVITATION_UNAVAILABLE',
+      );
+
+    const id = req.params!['id'];
+    if (id === user.id) return forbidden();
+    const member = await env.DB.prepare(
+      `SELECT u.id, u.first_name, u.last_name, u.email, u.role, u.last_seen_at, u.created_at, u.updated_at,
+             w.name AS business_name
+       FROM users u JOIN workspaces w ON w.id = u.workspace_id
+      WHERE u.id = ? AND u.workspace_id = ?`,
+    )
+      .bind(id, workspaceId)
+      .first<
+        Record<string, unknown> & { first_name: string; business_name: string }
+      >();
+    if (!member) return notFound('Invitation');
+    if (user.role === 'admin' && member['role'] === 'owner') return forbidden();
+
+    const invitation = await reissueTeamInvitation(env, {
+      workspaceId,
+      userId: id,
+      actorId: user.id,
+      invitationId: body.invitationId,
+    });
+    if (!invitation) {
+      return error(
+        'This invitation changed, was claimed, or was updated recently. Refresh the invitation status before trying again.',
+        409,
+        'INVITE_CHANGED',
+      );
+    }
+    return privateInvitationResponse(
+      WIRE_WORKSPACE_USER,
+      member,
+      inviteShareLink(origin, invitation.token, {
+        businessName: member.business_name,
+        inviteeFirstName: member.first_name,
+        expiresAt: invitation.expiresAt,
+      }),
+    );
+  },
+);
+
+workspaceRouter.post(
+  '/users/:id/invitation/email',
+  async (req: IRequest, env: Env) => {
+    const { workspaceId, user } = req as unknown as {
+      workspaceId: string;
+      user: { id: string; role: string };
+    };
+    if (user.role !== 'owner' && user.role !== 'admin') return forbidden();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return error('Request body must be JSON.', 400, 'INVALID_BODY');
+    }
+    if (
+      !body ||
+      typeof body !== 'object' ||
+      Array.isArray(body) ||
+      Object.keys(body).length !== 1 ||
+      !('token' in body) ||
+      typeof body.token !== 'string' ||
+      !/^[a-zA-Z0-9_-]{1,128}$/.test(body.token)
+    ) {
+      return error(
+        'An exact invitation is required.',
+        400,
+        'INVALID_INVITATION',
+      );
+    }
+    const result = await emailTeamInvitation(env, {
+      workspaceId,
+      userId: req.params!['id'],
+      actorId: user.id,
+      token: body.token,
+    });
+    if (!result.ok) {
+      switch (result.reason) {
+        case 'NOT_FOUND':
+          return notFound('Invitation');
+        case 'CLOSED':
+          return error(
+            'This invitation is no longer open.',
+            410,
+            'INVITE_CLOSED',
+          );
+        case 'ENROLLED':
+          return error(
+            'This teammate already has a passkey.',
+            409,
+            'ALREADY_ENROLLED',
+          );
+        case 'UNAVAILABLE':
+          return error(
+            'Invitation email is unavailable. Copy the link to share it yourself.',
+            503,
+            'INVITE_EMAIL_UNAVAILABLE',
+          );
+        case 'RATE_LIMIT':
+          return error(
+            'Invitation email limit reached or invitation changed. Copy the link to share it yourself.',
+            429,
+            'INVITE_EMAIL_LIMIT',
+          );
+      }
+    }
+    const response = json({ data: { status: result.status } });
+    response.headers.set('Cache-Control', 'private, no-store');
+    return response;
   },
 );
 

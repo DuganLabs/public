@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
+import { createServer } from 'node:http';
 import assert from 'node:assert/strict';
 import { fixture, email } from './_signup.mjs';
 import { compiledWorker, fingerprint } from './_compiled-worker.mjs';
@@ -12,6 +13,152 @@ import { CMP_COOKIE_NAME, encodeConsentCookieValue } from '@duganlabs/greenput/c
 
 const { chromium } = createRequire(new URL('../../../tools/audit/package.json', import.meta.url))('playwright');
 const out = 'dist/audit/signup';
+
+test('waitlist cookie choices survive revalidation and stay editable by keyboard', async t => {
+  // Playwright routing disables the HTTP cache. Forward real conditional requests
+  // through loopback to the seeded Worker and block external resources instead.
+  const x = fixture(t);
+  let delayAccept;
+  const server = createServer(async (req, res) => {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const response = await x.dispatch(new Request('https://basenative.com' + req.url, {
+      method: req.method, headers: req.headers, body: chunks.length ? Buffer.concat(chunks) : undefined,
+    }));
+    if (delayAccept && req.url === '/api/consent/preferences' && JSON.parse(Buffer.concat(chunks)).action === 'accept') {
+      await delayAccept.promise;
+    }
+    res.writeHead(response.status, Object.fromEntries(response.headers));
+    res.end(Buffer.from(await response.arrayBuffer()));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  t.after(() => browser.close());
+  for (const [width, colorScheme, signal, storage] of [
+    [410, 'light', 'header'], [410, 'dark', 'navigator'], [1440, 'light'], [1440, 'dark', 'header'],
+    [410, 'dark', 'header', 'blocked'], [1440, 'light', '', 'throws'],
+  ]) {
+    await t.test([width, colorScheme, signal, storage].filter(Boolean).join('-'), async t => {
+      const page = await browser.newPage({
+        viewport: { width, height: width === 410 ? 844 : 900 }, colorScheme, serviceWorkers: 'block',
+        extraHTTPHeaders: signal === 'header' ? { 'Sec-GPC': '1' } : {},
+      });
+      t.after(() => page.close());
+      page.setDefaultTimeout(5000);
+      page.setDefaultNavigationTimeout(20000);
+      const session = await page.context().newCDPSession(page);
+      await session.send('Network.enable');
+      await session.send('Network.setBlockedURLs', { urls: ['https://*'] });
+      await page.addInitScript(({ signal, storage }) => {
+        Object.defineProperty(navigator, 'globalPrivacyControl', { value: signal === 'navigator' });
+        if (storage) Object.defineProperty(document, 'cookie', {
+          get() { if (storage === 'throws') throw new DOMException('Blocked'); return ''; },
+          set() { if (storage === 'throws') throw new DOMException('Blocked'); },
+        });
+      }, { signal, storage });
+      const errors = [];
+      page.on('pageerror', e => errors.push(e.message));
+      const banner = page.locator('#dl-cmp-banner');
+      const modal = page.getByRole('dialog');
+      const settings = page.getByRole('link', { name: 'Cookie settings', exact: true });
+      const focused = locator => locator.evaluate(el => el === document.activeElement);
+      const state = async (decided, analytics = false, ads = false) => {
+        const actual = await page.evaluate(() => window.__dlCmp.getState());
+        assert.equal(actual.gpc, Boolean(signal));
+        assert.equal(actual.decided, decided);
+        assert.equal(await banner.isVisible(), !decided);
+        assert.deepEqual(actual.categories, { necessary: true, analytics, advertising: ads, personalization: ads });
+        if (!analytics && !ads) {
+          assert.ok(Object.values(actual.signals).every(s => s === 'denied'));
+          assert.equal(await page.evaluate(() => ['analytics','advertising','personalization'].some(cat =>
+            window.__dlCmp.loadOptionalTag(cat, () => true).loaded)), false);
+        }
+      };
+      await page.goto(origin + '/#lead');
+      await state(false);
+      assert.equal(await banner.locator('[data-cmp-gpc-notice]').isVisible(), Boolean(signal));
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await banner.scrollIntoViewIfNeeded();
+      const capture = async stage => page.screenshot({
+        path: out + '/cmp-' + t.name + '-' + stage + '.png', scale: 'css', animations: 'disabled',
+      });
+      await capture('banner');
+      const customize = banner.getByText('Customize');
+      await customize.press('Enter');
+      const close = modal.locator('[data-cmp-close]');
+      assert.ok(await focused(close));
+      await page.keyboard.press('Shift+Tab');
+      assert.ok(await focused(modal.getByText('Save choices')));
+      await page.keyboard.press('Tab');
+      assert.ok(await focused(close));
+      await page.keyboard.press('Escape');
+      assert.ok(await focused(customize));
+      await state(false);
+      await banner.getByText('Reject all').press('Space');
+      assert.ok(await focused(settings));
+      await state(true);
+      const live = page.locator('[data-cmp-live]');
+      await live.filter({ hasText: storage ? /applies to this page/ : /preferences saved/ }).waitFor({ state: 'attached' });
+      if (storage) assert.ok(await live.isVisible());
+      assert.deepEqual((await page.context().cookies(origin)).map(c => [c.name, c.value]),
+        storage ? [] : [[CMP_COOKIE_NAME, encodeConsentCookieValue({})]]);
+      await capture('rejected');
+      await page.reload();
+      await state(!storage);
+      if (!storage) {
+        await page.goto(origin + '/privacy');
+        await state(true);
+        await page.goBack();
+        await state(true);
+        await settings.press('Enter');
+        await modal.waitFor();
+        await capture('reopened');
+        for (const id of ['analytics', 'advertising', 'personalization']) {
+          const box = modal.locator('[data-cmp-toggle="' + id + '"]');
+          assert.equal(await box.isChecked(), false);
+          assert.equal(await box.isDisabled(), Boolean(signal) && id !== 'analytics');
+        }
+        await modal.getByText('Accept all').press('Enter');
+        assert.ok(await focused(settings));
+        await page.reload();
+        await state(true, true, !signal);
+        await settings.press('Enter');
+        const analytics = modal.getByRole('checkbox', { name: 'Analytics' });
+        assert.ok(await analytics.isChecked());
+        await analytics.press('Space');
+        await modal.getByText('Save choices').press('Enter');
+        assert.ok(await focused(settings));
+        await page.reload();
+        await state(true, false, !signal);
+        await page.goto(origin + '/privacy');
+        await state(true, false, !signal);
+        await settings.press('Enter');
+        await modal.getByText('Reject all').press('Enter');
+        await page.goBack();
+        await state(true);
+        await page.reload();
+        await state(true);
+        if (!signal) {
+          // Simulate an earlier accept finishing after the user withdraws it.
+          delayAccept = Promise.withResolvers();
+          const late = page.waitForResponse(r => r.url().endsWith('/api/consent/preferences') &&
+            r.request().postDataJSON().action === 'accept');
+          try {
+            await page.evaluate(() => { window.__dlCmp.acceptAll(); window.__dlCmp.rejectAll(); });
+          } finally {
+            delayAccept.resolve();
+          }
+          assert.equal((await late).status(), 200);
+          await page.reload();
+          await state(true);
+        }
+      }
+      assert.deepEqual(errors, []);
+    });
+  }
+});
 
 test('keyboard signup, verification and invitation notice at three widths in both themes', {timeout: 60000}, async (t) => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
@@ -23,7 +170,7 @@ test('keyboard signup, verification and invitation notice at three widths in bot
         const x = fixture(t);
         const page = await browser.newPage({
           viewport: { width, height: width === 390 ? 844 : 900 },
-          deviceScaleFactor: width === 390 ? 3 : 1, colorScheme, serviceWorkers: 'block', offline: true, bypassCSP: false,
+          deviceScaleFactor: width === 390 ? 3 : 1, hasTouch: width === 390, colorScheme, serviceWorkers: 'block', offline: true, bypassCSP: false,
         });
         t.after(() => page.close());
         page.setDefaultTimeout(5000);
@@ -59,13 +206,45 @@ test('keyboard signup, verification and invitation notice at three widths in bot
         const choice = colorScheme === 'light' ? 'accept' : 'reject';
         await page.locator('[data-cmp-action="' + choice + '"]:visible').first().click();
         await capture('empty');
+        const layout = await page.evaluate(() => {
+          const box = selector => document.querySelector(selector).getBoundingClientRect();
+          const introduction = box('.hero.solo'), panel = box('main>.wrap>.signup');
+          return {
+            aligned: Math.abs(box('.nav .brand').left - introduction.left) <= 1,
+            stacked: introduction.bottom <= panel.top && Math.abs(introduction.left - panel.left) <= 1,
+            paired: introduction.right < panel.left && panel.bottom <= innerHeight
+              && Math.abs(introduction.top + introduction.bottom - panel.top - panel.bottom) <= 2,
+          };
+        });
+        assert.deepEqual(layout, { aligned: true, stacked: width < 1024, paired: width >= 1024 });
+        // The unmodified signup form fits a short screen, but browser focus
+        // alone leaves its validation message below the fold. Check before
+        // any screenshot helper scrolls the page back to the top.
+        const checkValidation = async field => {
+          for (const selector of ['#lead-default-' + field + ':focus', '#status[role=alert]']) {
+            assert.ok(await page.locator(selector).evaluate(el => {
+              const { top, bottom } = el.getBoundingClientRect();
+              const header = document.querySelector('.nav-chrome,.bar')?.getBoundingClientRect().bottom ?? 0;
+              return top >= header && bottom <= innerHeight && bottom > top;
+            }), selector);
+          }
+        };
+        if (width === 390) {
+          await page.setViewportSize({ width, height: 568 });
+          await page.locator('#lead button[type=submit]').tap();
+          await checkValidation('email');
+          await page.setViewportSize({ width, height: 844 });
+        }
         await page.locator('#lead-default-email').press('Enter');
         await page.locator('#status[role=alert]').waitFor();
-        assert.ok(await page.locator('#lead-default-email:focus').count());
+        await checkValidation('email');
         await capture('invalid');
+        if (width === 390) await page.setViewportSize({ width, height: 480 });
         await page.locator('#lead-default-email').fill(email);
         await page.locator('#lead-default-email').press('Enter');
         await page.locator('#lead-default-consent:focus').waitFor();
+        await checkValidation('consent');
+        if (width === 390) await page.setViewportSize({ width, height: 844 });
         await page.keyboard.press('Space');
         await page.locator('#lead button[type=submit]').press('Enter');
         try {
@@ -320,7 +499,8 @@ test('expired code to a fresh touch signup at 320px with doubled text', { timeou
       t.after(() => page.close());
       page.setDefaultTimeout(6000);
       const session = await page.context().newCDPSession(page);
-      await session.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+      const doubleText = () => session.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+      await doubleText();
       await page.context().addCookies([{ url: base + '/', name: CMP_COOKIE_NAME, value: encodeConsentCookieValue({}), secure: true }]);
       const errors = [], posts = [];
       page.on('pageerror', e => errors.push(e.name));
@@ -367,6 +547,10 @@ test('expired code to a fresh touch signup at 320px with doubled text', { timeou
       assert.equal(page.url(), base + '/');
       await reflow('fresh');
       await page.screenshot({ path: out + '/' + slug + '-320-' + colorScheme + '-fresh.png', fullPage: true, animations: 'disabled' });
+      // Full-page capture can reset Chromium's text-size emulation in this
+      // document. Restore and verify it before interacting with the form.
+      await doubleText();
+      await reflow('before validation');
       await page.locator('#lead-default-email').fill(email);
       await page.locator('#lead button[type=submit]').tap();
       await page.locator('#lead-default-consent:focus').waitFor();

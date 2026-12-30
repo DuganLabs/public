@@ -16,7 +16,7 @@
         "{workspaceRoot}/apps/duganlabs/pm/usage/plan-limits.md"
       ],
       "options": {
-        "command": "node --test 'libs/plan-limits/test/*.test.mjs'"
+        "command": "node --test \"libs/plan-limits/test/*.test.mjs\""
       }
     },
     "check": {

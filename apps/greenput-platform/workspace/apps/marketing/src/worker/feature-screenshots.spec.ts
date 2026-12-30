@@ -9,8 +9,7 @@ import { featuresContext } from './page-data.js';
  * from apps/marketing/assets/screens (wrangler.toml `[assets]`). Two ways
  * that goes wrong silently: a tile that points at a file the deploy does not
  * carry (a broken image on the marketing page), and a screenshot with no
- * alt. Both are pinned here; the pixels themselves come from
- * scripts/screenshots/capture.mjs.
+ * alt. Both are pinned here; the capture recipe lives in scripts/screenshots/README.md.
  */
 const ASSETS = resolve(__dirname, '..', '..', 'assets', 'screens');
 
@@ -32,10 +31,10 @@ describe('/features product screenshots', () => {
       expect(feature.screenshotAlt.length).toBeGreaterThan(20);
     }
     expect(html).not.toContain('screenshot-label');
-    // The hero adds the customers and invoicing screens beside the one
+    // The Today hero appears beside the one
     // image each feature row already carries.
     expect(html.match(/<img[^>]*\/screens\//g)).toHaveLength(
-      featuresContext.features.length + 2,
+      featuresContext.features.length + 1,
     );
   });
 
@@ -47,7 +46,7 @@ describe('/features product screenshots', () => {
       expect(head.startsWith('RIFF'), feature.id).toBe(true);
       expect(head.slice(8, 12), feature.id).toBe('WEBP');
     }
-    // The <img> declares 1600x1000 so the layout never shifts; the tile is
+    // Each <img> declares its image dimensions so the layout never shifts. The tile is
     // aspect-ratio 16 / 10, so a capture of any other shape would be cropped.
     expect(html).toContain('width="1600" height="1000"');
   });

@@ -1,8 +1,8 @@
 import {
   aiContext,
-  featuresContext,
   investorsContext,
   pricingContext,
+  shot,
   type PricingPlan,
 } from './page-data.js';
 import {
@@ -32,19 +32,6 @@ function esc(text: string): string {
 
 function icon(id: string): string {
   return `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
-}
-
-/** A real capture from /screens. Alt text is the one /features already publishes for that file. */
-function shot(
-  id: string,
-  priority: 'high' | 'lazy',
-  file = `${id}.webp`,
-): string {
-  const feature = featuresContext.features.find((item) => item.id === id);
-  if (!feature) throw new Error(`unknown screen ${id}`);
-  const loading =
-    priority === 'high' ? 'fetchpriority="high"' : 'loading="lazy"';
-  return `<img src="/screens/${file}" alt="${esc(feature.screenshotAlt)}" width="1600" height="1000" ${loading} decoding="async">`;
 }
 
 function hero(options: {
@@ -110,7 +97,7 @@ export const pricingTemplate = `${hero({
   headingId: 'pricing-heading',
   title: 'Know when a booking is billable',
   lead: pricingContext.description,
-  figure: shot('scheduling', 'high', 'scheduling-week.webp'),
+  figure: shot('scheduling-week', 'high'),
 })}
 <section data-density="spacious" aria-labelledby="pricing-plans"><header><h2 id="pricing-plans">Pricing plans</h2></header>${pricingPlans}</section>
 ${prose(
@@ -230,7 +217,7 @@ export const technologyTemplate = `${hero({
     '<menu><li><a href="{{ demoUrl }}" variant="accent" rel="noopener noreferrer">View the Live Reference Site</a></li></menu>',
   figure: shot('portal', 'high'),
 })}
-<section data-density="spacious"><figure>${shot('portal', 'lazy')}</figure><article variant="flat"><p>This is <strong>Rivertown Electric</strong> — a fictional residential electrician built entirely on the same tenant-site platform every Greenput contractor gets. It’s clearly labelled as a demo and kept out of search results (see Methodology below for why), but the HTML, CSS, and server it runs on are exactly what a paying customer’s site runs on.</p>
+<section data-density="spacious"><article variant="flat"><p>This is <strong>Rivertown Electric</strong> — a fictional residential electrician built entirely on the same tenant-site platform every Greenput contractor gets. It’s clearly labelled as a demo and kept out of search results (see Methodology below for why), but the HTML, CSS, and server it runs on are exactly what a paying customer’s site runs on.</p>
 <p>We ran it — and two publicly available alternatives contractors are commonly sold today — through Google Lighthouse, on both mobile and desktop, on {{ measuredOn }}.</p></article></section>
 <section data-density="spacious" aria-labelledby="tech-scores-heading"><header><h2 id="tech-scores-heading">Lighthouse scores (mobile)</h2></header>
 <ul>
@@ -329,7 +316,7 @@ export const aiTemplate = `${hero({
   title:
     'The assistant can book the job. Only the customer can share the details.',
   lead: 'A homeowner asks ChatGPT or Claude for an electrician. The way that assistant would find a verified contractor, start a quote, and hand off a booking is specified, and a prototype of it runs on mock data. It is not listed in the ChatGPT or Claude directories, and nothing on this page is a live shop. Nothing about a customer moves until they grant the share: field by field, to one shop, for one purpose, with a receipt they keep.',
-  figure: shot('scheduling', 'high', 'scheduling-week.webp'),
+  figure: shot('scheduling-week', 'high'),
 })}
 <section data-density="spacious" aria-labelledby="ai-grant-heading"><header><h2 id="ai-grant-heading">Sharing is a grant, not a checkbox</h2><p>Booking shares data — and only under an explicit grant, the way a GitHub App install makes you pick the org and the repos before anything is shared. There is no bundled consent and no pre-approved version of it.</p></header><ul><li><article variant="plain">${icon('i-lock')}<h3>Per shop, per field</h3><p>A grant names one shop and the exact fields it may receive: name, phone, email, service address, job details, photos. Fields the customer did not grant are dropped, even if the assistant sends them.</p></article></li><li><article variant="plain">${icon('i-flag')}<h3>One purpose</h3><p>“quote-and-schedule” is the only purpose in v1. A grant cannot be repurposed for marketing or anything else.</p></article></li><li><article variant="plain">${icon('i-loop')}<h3>Rerouting needs its own yes</h3><p>If the picked shop cannot take the job, handing it to another shop is a new share. The grant carries an allow_network_reroute flag; without it, the booking stays with the shop the customer chose.</p></article></li><li><article variant="plain">${icon('i-receipt')}<h3>Every share is receipted</h3><p>The booking returns a sharing receipt: a grant id, who received what, for what purpose, and when. The customer keeps the proof, can revoke the grant, and can cancel, switch shops, and port their data at any time.</p></article></li></ul><p>For the customer, that is control they can point to instead of a privacy policy they have to trust. For the contractor, it is the other half of the same deal: the booking that arrives is consented, qualified, and priced — not a scraped lead sold to five shops at once.</p></section>
 <section data-density="spacious" aria-labelledby="ai-demo-heading"><header><h2 id="ai-demo-heading">One booking, start to finish</h2><p>This is the designed flow, drawn the way the customer experiences it — an illustrated walkthrough, not screenshots and not a protocol log. The shops, the name and the prices are illustrative examples; the real directory opens with the first verified cohort. What is not illustrative is the order: verified results first, a quote before any commitment, the grant before anything is shared, and a receipt after.</p><p>Illustrated walkthrough · Demo data</p></header>
@@ -389,7 +376,7 @@ export const investorsTemplate = `${hero({
   lead:
     CANONICAL_ONE_SENTENCE +
     ' Greenput is raising $1M on a standard YC post-money SAFE: cap-only, $8M cap, no discount, no MFN.',
-  figure: `<figure>${shot('leads', 'high')}</figure><figure>${shot('scheduling', 'lazy', 'scheduling-week.webp')}</figure>`,
+  figure: `<figure>${shot('leads', 'high')}</figure><figure>${shot('scheduling-week', 'lazy')}</figure>`,
 })}
 <section data-density="spacious" aria-labelledby="investors-opening-heading"><header><h2 id="investors-opening-heading">The wedge: the directory stops at the phone number</h2><p>Tesla’s certified installer program counts 7,000+ installers in 35+ countries, with 1M+ installations behind it — the largest trained installer network in home electrification. When a customer finds a shop through it, the directory hands them a business name, a phone number, and a website, and stops.</p><p>Everything after that click — the quote, the scheduling, the completion, the payment — is unowned. The shop runs it on phone calls and callbacks; the customer waits. That unowned stretch, from first click to payment, is the business Greenput is. Tesla One handles Tesla product ordering and quoting; Greenput runs all of the shop’s work, Tesla and non-Tesla, from first click to payment.</p></header><figure>${shot('portal', 'lazy')}</figure></section>
 <section data-density="spacious" aria-labelledby="investors-model-heading"><header><h2 id="investors-model-heading">The model</h2><p>Everything a contractor pays Greenput sits in four rules:</p></header>

@@ -11,6 +11,10 @@
 import { iso, sha256, hashEmail, seal, unseal } from './ledger.js';
 import { subjectIdFor, eraseConsentSubject } from './consent-ledger.js';
 import { recordDsarStepAudit } from './audit-log.js';
+import { leadScrubFields, PSEUDONYM_PREFIX } from './dsar-erasure-sql.js';
+import { reviewedErasureRoute } from './reviewed-dsar-erasure.js';
+import { LEADS_EXPORT_VERSION, leadsExportFields, leadsSubjectExportFields } from '../../../libs/greenput/src/account-export-contract.js';
+import { readBoundedText } from '../../../libs/greenput/src/tenant-request.js';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const GDPR_DEADLINE_DAYS = 30;
@@ -23,7 +27,7 @@ export const VERIFICATION_TTL_MS = 15 * 60 * 1000; // 15 minutes
 export const MAX_VERIFICATION_ATTEMPTS = 5;
 export const DEFAULT_EXPORT_TTL_SECONDS = 3600; // 1 hour
 export const MAX_EXPORT_TTL_SECONDS = 7 * 24 * 3600; // 7 days
-export const PSEUDONYM_PREFIX = 'erased:';
+export { PSEUDONYM_PREFIX };
 
 export const DSAR_REQUEST_TYPES = Object.freeze(['access', 'export', 'correction', 'erasure']);
 export const DSAR_JURISDICTIONS = Object.freeze(['gdpr', 'ccpa', 'both']);
@@ -669,7 +673,7 @@ async function subjectInquiries(env, subjectId) {
 /**
  * Gather all records across every store in DSAR_DATA_MAP for a subject.
  */
-export async function gatherSubjectData(env, { subjectId, contact = null, contactChannel = 'email', contactHash = null }) {
+export async function gatherSubjectData(env, { subjectId, contact = null, contactChannel = 'email', contactHash = null, strict = false }) {
   const norm = contact ? normalizeContact(contact) : null;
   const leads = norm ? await findSubjectLeads(env, { contact: norm.value, contactChannel: norm.channel }) : [];
   const leadIds = leads.map((l) => l.id);
@@ -713,6 +717,7 @@ export async function gatherSubjectData(env, { subjectId, contact = null, contac
     ? await hashEmail(env, norm.value)
     : (contactChannel === 'email' ? contactHash : null);
 
+  const read = statement => strict ? statement.all() : statement.all().catch(() => ({ results: [] }));
   const [clRes, pcRes, audRes, noticeRes, suppRes, dncRes] = await Promise.all([
     env.DB.prepare(
       `SELECT id, subject_id, channel, purpose, seller_id, event_type, disclosure_version_id,
@@ -720,14 +725,16 @@ export async function gatherSubjectData(env, { subjectId, contact = null, contac
               capture_method, source, reason
        FROM consent_ledger WHERE subject_id = ? ORDER BY id ASC`,
     ).bind(subjectId).all(),
-    env.DB.prepare(
+    strict ? env.DB.prepare(`SELECT d.channel,d.decision,d.reasons AS reason,d.evaluated_at AS recorded_at,l.source
+      FROM precontact_decisions d JOIN leads l ON l.id=d.lead_id WHERE lower(l.email)=? ORDER BY d.id`)
+      .bind(norm?.value ?? null).all() : read(env.DB.prepare(
       `SELECT id, subject_id, channel, decision, reason, recorded_at, source
        FROM precontact_decisions WHERE subject_id = ? ORDER BY id ASC`,
-    ).bind(subjectId).all().catch(() => ({ results: [] })),
-    env.DB.prepare(
+    ).bind(subjectId)),
+    read(env.DB.prepare(
       `SELECT id, event_category, event_action, subject_id, actor_type, channel, source, recorded_at
        FROM compliance_audit_log WHERE subject_id = ? ORDER BY id ASC`,
-    ).bind(subjectId).all().catch(() => ({ results: [] })),
+    ).bind(subjectId)),
     env.DB.prepare(
       `SELECT id, request_id, contractor_id, notice_type, status, sent_at, acknowledged_at
        FROM dsar_contractor_notices WHERE subject_id = ? ORDER BY id ASC`,
@@ -787,6 +794,60 @@ export async function gatherSubjectData(env, { subjectId, contact = null, contac
       contractor_notices: noticeRes.results ?? [],
     },
   };
+}
+
+// Read projection for the synthetic compound export. The account store owns
+// review and delivery. This binding issues no Leads token and sends no mail.
+async function isolatedExportSnapshot(request, env, requestUid, checkOnly) {
+  if (env.DSAR_EXPORT_SCOPE !== 'isolated-synthetic' || new URL(request.url).origin !== 'https://leads.internal') {
+    return jsonRes({ error: 'not-found' }, 404);
+  }
+  if (request.method !== 'POST') return jsonRes({ error: 'method-not-allowed' }, 405);
+  if (request.headers.get('content-type')?.split(';')[0].trim() !== 'application/json') return jsonRes({ error: 'json-required' }, 415);
+  let input;
+  try { input = JSON.parse(await readBoundedText(request, 512)); }
+  catch { return jsonRes({ error: 'invalid-export-scope' }, 400); }
+  if (!UID_RE.test(requestUid) || typeof input?.subjectId !== 'string' || !/^sub_[0-9a-f]{64}$/.test(input.subjectId)
+    || typeof input.receivedAt !== 'string' || typeof input.accountCheck !== 'string' || !/^[0-9a-f]{64}$/.test(input.accountCheck)
+    || Object.keys(input).length !== 3) return jsonRes({ error: 'invalid-export-scope' }, 400);
+  const db = env.DB;
+  const readCase = () => db.prepare(`SELECT * FROM dsar_requests WHERE request_uid=? AND subject_id=? AND received_at=?
+    AND request_type IN ('access','export') AND status IN ('verified','in_progress','fulfilled')
+    AND source='greenput' AND intake_channel='web_form' AND verification_method='email_code' AND contact_channel='email'`)
+    .bind(requestUid, input.subjectId, input.receivedAt).first();
+  const row = await readCase();
+  if (!row || !(Date.parse(row.verified_at) >= Date.parse(row.received_at))) return jsonRes({ error: 'review-required' }, 409);
+  const email = await unseal(env, row.contact_enc).catch(() => null);
+  if (!/^synthetic\+[a-z0-9-]{1,64}@example\.com$/.test(email ?? '') || await subjectIdFor(env, email) !== row.subject_id
+    || await sha256(JSON.stringify([requestUid, row.subject_id, email])) !== input.accountCheck) {
+    return jsonRes({ error: 'review-required' }, 409);
+  }
+  const receipt = { version: LEADS_EXPORT_VERSION, requestUid, subjectId: row.subject_id, receivedAt: row.received_at,
+    requestType: row.request_type };
+  if (checkOnly) return jsonRes(receipt);
+  // Refuse a populated domain that is outside this rehearsal's declared map.
+  const supplemental = Object.entries(leadsSubjectExportFields);
+  const catalog = await db.prepare("SELECT name FROM sqlite_schema WHERE type='table'").all();
+  const tables = new Set(catalog.results.map(x => x.name));
+  if ([...DSAR_DATA_MAP.stores.map(x => x.table), ...Object.keys(leadsSubjectExportFields), 'twilio_inbound_events']
+    .some(table => !tables.has(table))) return jsonRes({ error: 'coverage-review-required' }, 409);
+  const unresolved = await db.batch([
+    db.prepare(`SELECT 1 FROM precontact_decisions d WHERE NOT EXISTS (SELECT 1 FROM leads l WHERE l.id=d.lead_id) LIMIT 1`),
+    db.prepare('SELECT 1 FROM twilio_inbound_events LIMIT 1'),
+  ]);
+  if (unresolved.some(r => r.results.length)) return jsonRes({ error: 'coverage-review-required' }, 409);
+  const { stores } = await gatherSubjectData(env, { subjectId: row.subject_id, contact: email, contactHash: row.contact_hash, strict: true });
+  const extras = await db.batch(supplemental.map(([table, fields]) => db.prepare(`SELECT ${fields}
+    FROM ${table} WHERE subject_id=? ORDER BY ${fields} LIMIT 501`).bind(row.subject_id)));
+  for (const [i, [table]] of supplemental.entries()) stores[table] = extras[i].results;
+  const current = await readCase();
+  if (current?.verified_at !== row.verified_at || current.contact_enc !== row.contact_enc
+    || Object.keys(leadsExportFields).some(table => !Array.isArray(stores[table]) || stores[table].length > 500)) {
+    return jsonRes({ error: 'coverage-review-required' }, 409);
+  }
+  const projection = Object.fromEntries(Object.entries(leadsExportFields).map(([table, fields]) => [table,
+    stores[table].map(item => Object.fromEntries(fields.split(',').map(field => [field, item[field] ?? null])))]));
+  return jsonRes({ ...receipt, stores: projection });
 }
 
 function csvCell(v) {
@@ -1052,10 +1113,7 @@ export async function applyDsarCorrection(env, requestUid, body = {}, now = Date
 
 // ---- Erasure / Pseudonymization + Legal Exceptions + Contractor Notices ----
 
-const LEAD_SCRUB_SQL =
-  "UPDATE leads SET email = '" + PSEUDONYM_PREFIX + "' || id," +
-  ' name = NULL, phone = NULL, zip = NULL, interest = NULL, ip_hash = NULL, user_agent = NULL, host = NULL,' +
-  " doi_nonce = NULL, doi_code_hash = NULL, doi_code_expires_at = NULL WHERE id = ? AND email NOT LIKE '" + PSEUDONYM_PREFIX + "%'";
+const LEAD_SCRUB_SQL = `UPDATE leads SET ${leadScrubFields} WHERE id = ? AND email NOT LIKE '${PSEUDONYM_PREFIX}%'`;
 
 /**
  * Execute DSAR erasure:
@@ -1480,6 +1538,13 @@ export async function handleDsarRoute(request, env, url, now = Date.now()) {
   const reqMatch = url.pathname.match(/^\/dsar\/requests\/([^/]+)(?:\/([^/]+))?$/);
   if (reqMatch) {
     const [, uid, action] = reqMatch;
+    if (action === 'reviewed-erasure') return reviewedErasureRoute(request, env, uid, now);
+    if (action === 'account-erasure-plan') return reviewedErasureRoute(request, env, uid, now, 'plan');
+    if (action === 'account-erasure-apply') return reviewedErasureRoute(request, env, uid, now, 'apply');
+    if (action === 'account-erasure-finish') return reviewedErasureRoute(request, env, uid, now, 'finish');
+    if (action === 'export-snapshot' || action === 'export-snapshot-check') {
+      return isolatedExportSnapshot(request, env, uid, action === 'export-snapshot-check');
+    }
     if (!action) {
       if (!isRead) return jsonRes({ error: 'method-not-allowed' }, 405);
       const r = await getDsarRequest(env, uid, now);
@@ -1510,6 +1575,7 @@ export async function handleDsarRoute(request, env, url, now = Date.now()) {
       return jsonRes(r.body, r.status);
     }
     if (action === 'erase') {
+      if (env.DSAR_ERASURE_SCOPE === 'isolated-synthetic') return jsonRes({ error: 'review-required' }, 409);
       const r = await executeDsarErasure(env, uid, body, now);
       return jsonRes(r.body, r.status);
     }

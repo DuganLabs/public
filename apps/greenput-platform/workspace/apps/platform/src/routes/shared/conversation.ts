@@ -13,6 +13,7 @@
 import type { ChatRoom } from '@greenput/shared/models';
 import type { PlatformDeps } from '../../deps.js';
 import { el, on, type Cleanup } from '../../lib/dom.js';
+import { bindPendingButton } from './pending.js';
 
 export type ConversationEntityType = 'customer' | 'job';
 
@@ -62,13 +63,13 @@ export function messageAction(options: MessageActionOptions): MessageAction {
     },
     'Message',
   );
+  const pending = bindPendingButton(button, 'Opening…');
   let busy = false;
 
   async function open(): Promise<void> {
     if (busy) return;
     busy = true;
-    button.disabled = true;
-    button.setAttribute('aria-busy', 'true');
+    pending(true);
     try {
       const room = await findOrCreateRoom(deps, subject);
       void deps.router.navigate(`/chat/${room.id}`);
@@ -80,8 +81,7 @@ export function messageAction(options: MessageActionOptions): MessageAction {
       );
     } finally {
       busy = false;
-      button.disabled = false;
-      button.removeAttribute('aria-busy');
+      pending(false);
     }
   }
 

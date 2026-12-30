@@ -33,6 +33,7 @@
       "Other"
     ],
     "smsConsent": {
+      "requireChoice": true,
       "version": "sms-v1",
       "text": "Text me about my request at the number above. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is not a condition of service."
     }
