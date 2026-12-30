@@ -325,38 +325,40 @@ ${quotes}
 </div></section>`;
 }
 
+// Both the storefront and the intake index start the same published service.
+// A link preview or crawler must never start a quote session.
+export function serviceChoices(services: readonly ServiceCard[]): string {
+  return `<ul data-bn="bn-card-grid">${services
+    .map((service) => {
+      const name = esc(service.name);
+      const details = service.description
+        ? `<p>${esc(service.description)}</p>`
+        : '';
+      return `<li data-bn="bn-panel"><h2>${name}</h2>${details}<form method="post" action="/quote/start" aria-label="Estimate for ${name}"><input type="hidden" name="flow" value="${esc(service.slug)}">${renderBnButton('Check pricing', { type: 'submit', variant: 'prominent', size: 'large' })}</form></li>`;
+    })
+    .join('')}</ul>`;
+}
+
 export function servicesPage(p: TenantPages): string {
-  const cards =
-    p.serviceTypes.length > 0
-      ? `<ul data-bn="bn-card-grid">${p.serviceTypes
-          .map((svc) => {
-            const details = svc.description
-              ? `<p>${esc(svc.description)}</p>`
-              : '';
-            const intro = `<h2>${esc(svc.name)}</h2>${details}`;
-            // One click into the first real question: a POST, because a
-            // GET (crawlers, link previews) must never create a session.
-            return `<li data-bn="bn-info-card">${intro}<form method="post" action="/quote/start"><input type="hidden" name="flow" value="${esc(svc.slug)}">${renderBnButton('Price this now', { type: 'submit', variant: 'bordered', size: 'large' })}</form></li>`;
-          })
-          .join('')}</ul>`
-      : `<p>No services are listed yet. Tell us about your job to ask what the business can offer.</p>${priceOrQuote(p, 'Get a price', 'Get in touch')}`;
+  const listed = p.serviceTypes.length > 0;
   const licensed = p.license
-    ? `<li data-bn="bn-info-card"><h3>Licensed</h3><p>Licence ${esc(p.license)}. Ask to see the paperwork any time.</p></li>`
+    ? `<p>Licence ${esc(p.license)}. Ask to see the paperwork any time.</p>`
     : '';
   return `${renderPageHero({
     id: 'services',
     kicker: 'Services',
-    headingHtml: `What ${esc(p.workspaceName)} does`,
-    lead: `Browse listed services or contact the business about your job.`,
+    headingHtml: listed
+      ? `What ${esc(p.workspaceName)} does`
+      : 'Ask about your job',
+    lead: listed
+      ? 'Choose a service to check pricing online.'
+      : 'No services are listed yet. Contact the business to ask about your job and availability.',
   })}
-<section data-bn="bn-section"><div data-bn-column>${cards}</div></section>
-<section data-bn="bn-section" aria-labelledby="areas-heading"><div data-bn-column>
-  <p data-bn="bn-kicker">The deal</p>
-  <h2 id="areas-heading" data-bn="bn-large-title">What you get either way</h2>
-  <ul data-bn="bn-card-grid">
-    ${licensed}
-    <li data-bn="bn-info-card"><h3>Ask about your job</h3><p>Contact the business to confirm what it can offer, pricing and availability.</p></li>
-  </ul>
+<section data-bn="bn-section"><div data-bn-column>
+  ${listed ? serviceChoices(p.serviceTypes) : ''}
+  ${listed ? '<p>Need something else?</p>' : ''}
+  ${button('Get in touch', '/contact', listed ? 'bordered' : 'prominent')}
+  ${licensed}
 </div></section>`;
 }
 

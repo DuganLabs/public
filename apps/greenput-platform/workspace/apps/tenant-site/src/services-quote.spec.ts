@@ -77,7 +77,7 @@ describe('the same published catalog drives the storefront and intake', () => {
     const services = await fetchPage(host + '/services');
     expect(services.status).toBe(200);
     const card = (await services.text())
-      .split('<li data-bn="bn-info-card">')
+      .split('<li data-bn="bn-panel">')
       .find((part) => part.startsWith('<h2>' + ev.name + '</h2>'))
       ?.split('</li>')[0];
     expect(card).toContain('<form method="post" action="/quote/start"');

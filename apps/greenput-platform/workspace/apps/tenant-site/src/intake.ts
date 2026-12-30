@@ -1,3 +1,4 @@
+import { serviceChoices } from './surface-pages';
 import {
   renderAccordion,
   renderAlert,
@@ -409,19 +410,7 @@ export function renderIntakeIndexPage(
           '<h2>No online estimates yet</h2>',
           `<p>No services are available for online estimates. <a href="/contact">Ask about your job</a>.</p>`,
         )
-      : `<ul data-bn="bn-card-grid">${flows
-          .map(
-            (flow) =>
-              `<li data-bn="bn-info-card"><header><h2>${escapeHtml(flow.name)}</h2></header>` +
-              (flow.description
-                ? `<p>${escapeHtml(flow.description)}</p>`
-                : '') +
-              `<form method="post" action="/quote/start">` +
-              `<input type="hidden" name="flow" value="${escapeHtml(flow.slug)}">` +
-              bnButton('Get a price', { type: 'submit' }) +
-              `</form></li>`,
-          )
-          .join('')}</ul>` +
+      : serviceChoices(flows) +
         (options.showAllLink
           ? `<p><a href="/quote">See every instant price</a></p>`
           : '');
