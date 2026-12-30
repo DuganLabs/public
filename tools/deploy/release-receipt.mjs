@@ -25,11 +25,19 @@ export function publish(record, env = process.env) {
     '### Release · ' + record.mode + ' · ' + record.status.toUpperCase(),
     record.reason,
     'Build [' + record.run + '](https://github.com/DuganLabs/public/actions/runs/' + record.run + ') · ' + record.source,
+    ...Object.entries(record.artifacts ?? {}).map(([name, artifact]) =>
+      '- Archive [' + name + '](https://github.com/DuganLabs/public/actions/runs/' + record.run + '/artifacts/' + artifact.id + ') · `' + artifact.sha256 + '`'),
     ...Object.entries(record.targets ?? {}).map(([target, item]) =>
       '- **' + target + '** · ' + item.status + ' · ' + item.reason +
+      (item.phase ? ' · ' + item.phase : '') +
+      (item.archive ? ' · Archive digest `' + item.archive + '`' : '') +
       (item.appliedSchema ? ' · [060–061 verified](https://github.com/DuganLabs/public/actions/runs/' + item.appliedSchema.run + ')' : '') +
+      (item.previous ? ' · Previous pin `' + item.previous + '`' : '') +
+      (item.deployment ? ' · Deployment `' + item.deployment + '`' : '') +
       (item.version ? ' · serving ' + item.version : '') +
-      (item.inputs?.length ? ' · ' + item.inputs.slice(0, 6).join(', ') : '')),
+      (item.smoke ? ' · Smoke checks ' + item.smoke : '') +
+      (item.inputs?.length ? ' · ' + item.inputs.slice(0, 6).join(', ') : '') +
+      (item.next ? '\n  ' + item.next : '')),
     'Card closure remains pending. See the retained JSON for scope, pins and evidence.',
   ];
   appendFileSync(env.GITHUB_STEP_SUMMARY, lines.join('\n\n') + '\n');
@@ -43,7 +51,7 @@ export function serving(result) {
   const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
   const version = result.version ?? result.deployment;
   if (!uuid.test(version) || !uuid.test(result.deployment)) throw new Error('Missing serving identity');
-  return { version, deployment: result.deployment, status: 'verified', reason: 'Serving identity and postchecks passed.' };
+  return { version, deployment: result.deployment, status: 'verified', smoke: 'passed', reason: 'Serving identity and postchecks passed.' };
 }
 
 if (import.meta.main) {
@@ -53,8 +61,13 @@ if (import.meta.main) {
     run: /^[1-9]\d*$/.test(env.RUN_ID) ? env.RUN_ID : 'unknown',
   }, env.TARGET === 'gp-tenant-site-staging' ? 'staging' : 'production');
   record.target = env.TARGET;
-  record.reason = env.ARCHIVE_RESULT === 'success'
-    ? 'Manual promotion or postcheck failed. Reconcile serving and rollback state.'
-    : 'Manual build or archive verification incomplete. No activation authorized.';
+  const archiveVerified = env.ARCHIVE_RESULT === 'success';
+  record.reason = archiveVerified ? 'Manual promotion or postcheck failed.' : 'Manual build or archive verification incomplete.';
+  record.targets = { [env.TARGET]: { status: record.status, reason: record.reason,
+    phase: archiveVerified ? 'Manual promotion and smoke checks' : 'Archive verification',
+    smoke: archiveVerified ? 'unconfirmed' : 'not run',
+    ...(/^[a-f0-9]{64}$/.test(env.ARCHIVE) ? { archive: env.ARCHIVE } : {}),
+    next: archiveVerified ? 'Check the active deployment and any rollback before retrying.' : 'Check the selected build run and its archive receipt.',
+  } };
   publish(record);
 }
