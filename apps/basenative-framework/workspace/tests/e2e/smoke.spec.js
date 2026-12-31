@@ -142,7 +142,14 @@ test.describe('Static /components tasks demo', () => {
 
   test('hydrates the Pages task list in place and keeps edits local', async ({ page }) => {
     const apiRequests = [];
-    page.on('request', request => { if (new URL(request.url()).pathname.startsWith('/api/')) apiRequests.push(request.url()); });
+    const versionedScripts = new Map();
+    page.on('request', request => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith('/api/')) apiRequests.push(url.href);
+      if (['/components-tasks.js', '/task-state.js'].includes(url.pathname)) {
+        versionedScripts.set(url.pathname, url.searchParams.get('v'));
+      }
+    });
     let resume;
     const waitForScript = new Promise(resolve => { resume = resolve; });
     await page.route('**/components-tasks.js?*', async route => {
@@ -164,8 +171,10 @@ test.describe('Static /components tasks demo', () => {
       resume();
     }
     await expect(add).toBeEnabled();
+    expect(versionedScripts.get('/components-tasks.js')).toMatch(/^[0-9a-f]+$/);
+    expect(versionedScripts.get('/task-state.js')).toBe(versionedScripts.get('/components-tasks.js'));
     await expect(seeded).toHaveAttribute('data-ssr-identity', 'present');
-    await expect(page.locator('[data-task-guidance]')).toContainText(/never to a server/i);
+    await expect(page.locator('[data-task-guidance]')).toContainText(/not sent to a server/i);
     const appLink = page.getByRole('link', { name: 'App demo', exact: true });
     await appLink.focus();
     await appLink.press('Enter');

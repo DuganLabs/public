@@ -331,7 +331,7 @@ export function renderPage(viewFile, ctx, opts) {
  * specifier for every module on the page, so one deploy is one version.
  */
 export function importMapJson(version = getAssetVersion()) {
-  const imports = Object.fromEntries(['/basenative.js', '/task-state.js'].map(path => [path, path + '?v=' + version]));
+  const imports = { '/basenative.js': `/basenative.js?v=${version}` };
   return JSON.stringify({ imports });
 }
 

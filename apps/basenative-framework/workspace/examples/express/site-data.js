@@ -343,7 +343,7 @@ function taskRow(task) {
     '<li data-task-id="' + task.id + '" data-status="' + task.status + '">',
     '<label data-task-completion><input type="checkbox" aria-label="Complete ' + name + '" disabled' +
       (task.status === 'done' ? ' checked' : '') + '></label>',
-    '<span data-task-details><span data-task-title>' + title + '</span>' + badge + '</span>',
+    '<p data-task-details><b data-task-title>' + title + '</b>' + badge + '</p>',
     '<button type="button" data-task-remove data-variant="ghost" aria-label="Remove ' + name + '" disabled>' +
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><use href="#bn-icon-close"/></svg></button>',
     '</li>',

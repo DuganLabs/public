@@ -1540,7 +1540,7 @@
   @container card (max-width: 17rem) {
     [data-task-details] { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 0; }
   }
-  [data-task-title] { min-inline-size: 0; overflow-wrap: anywhere; }
+  [data-task-title] { min-inline-size: 0; overflow-wrap: anywhere; font-weight: inherit; }
   [data-task-list] :is([data-task-completion], [data-task-remove]) {
     display: grid;
     place-items: center;

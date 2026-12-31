@@ -1,5 +1,8 @@
 import { effect, signal } from '/basenative.js';
-import { taskStatus, taskSummary } from '/task-state.js';
+// Keep this dependency on the same version as the demo module's script URL.
+const taskState = new URL('./task-state.js', import.meta.url);
+taskState.search = new URL(import.meta.url).search;
+const { taskStatus, taskSummary } = await import(taskState.href);
 
 const app = document.querySelector('[data-tasks]');
 const list = app.querySelector('[data-task-list]');
