@@ -16,6 +16,8 @@ import { engineeringRoute } from './engineering.js';
 import { studioRoute } from './studio-routes.js';
 import { publicationRoute, preview } from './publication.js';
 import { publicationAuthority, releasePolicy } from './publication-access.js';
+import { releasedInformation } from './information-pages.js';
+import { authorizeSiteOwner, describeSites } from './site-directory.js';
 import { articleCollections, collectionManifest, editorialRecord, editorialFeed, isEditorialSite, articleView, publicationChannels } from '@duganlabs/greenput/editorial-collections';
 import { createExperienceRegistry, TENANT_EXPERIENCES } from '@duganlabs/greenput/experiences';
 import { publicArchive } from './archive.js';
@@ -550,12 +552,13 @@ export function createTenantSiteWorker({
 
       const hostname = normalizeHostname(url.hostname);
       const store = resolveStore(injectedStore, env);
+      const scopedPublisher = authorizePublishing ?? (env.SITE_GRANTS ? authorizeSiteOwner : undefined);
       const authorize = entry => publicationAuthority(request, env, entry, {
-        authorizePublishing,
+        authorizePublishing: scopedPublisher,
         legacyHost: portfolioContent,
       });
       const editorFor = async tenant => {
-        if (!authorizePublishing && !releasePolicy(env, tenant.siteId).configured) return null;
+        if (!scopedPublisher && !releasePolicy(env, tenant.siteId).configured) return null;
         try {
           const host = 'private.' + tenant.domain;
           const entry = await store.getActiveByHostname(host);
@@ -729,14 +732,23 @@ export function createTenantSiteWorker({
       let editor;
       if (enablePrivateApps && ownerHost) {
         const publication = await publicationRoute(request, env, entry, branded, nonce, {
-          registry, authorize, scoped: Boolean(authorizePublishing),
+          registry, authorize, scoped: Boolean(scopedPublisher),
         });
         if (publication) return publication;
         const mount = OWNER_MOUNTS[siteId] ?? '';
         const hubPath = pathname.replace(/\/+$/, '') || '/';
         if (isRead && [mount || '/', mount + '/app'].includes(hubPath) &&
-            url.origin === 'https://' + entry.hostname && await authorize(entry)) {
-          editor = { href: mount + '/publish', title: 'Site publishing', text: 'Edit, preview and restore revisions' };
+            url.origin === 'https://' + entry.hostname) {
+          if (await authorize(entry)) {
+            editor = { href: mount + '/publish', title: 'Site publishing', text: 'Edit, preview and restore revisions' };
+          } else if ((await requireOwner(request, env)).role === 'owner') {
+            // A hub login may navigate to GreenPut. It cannot enable the editor.
+            editor = {
+              href: 'https://app.greenput.com/settings?tab=sites&site=' + encodeURIComponent(siteId),
+              title: 'Publishing access',
+              text: 'The editor is unavailable here. Check site access in GreenPut.',
+            };
+          }
         }
         const privateEnv = editor ? { ...env, [ownerPublishingLink]: editor } : env;
         const privateRes = await handlePrivateHost(siteId, request, privateEnv, ctx);
@@ -987,9 +999,13 @@ export function createTenantSiteWorker({
       try {
         // A newly published product page must not open a public route during prelaunch.
         // Dedicated consent, verification and owner handlers have already run.
-        // Only an explicitly enabled, published plain article can leave the
-        // prelaunch allowlist. Neither flag is set by the Worker configuration.
+        // Editorial content and information pages have separate release gates.
         const release = releasePolicy(env, siteId);
+        const pageRequest = pathname.startsWith('/pages/') &&
+          (portfolio || manifest.pages.some(page => page.path === pathname && page.meta.kind === 'information'));
+        const information = portfolio && (waitlist || pageRequest) && env.TENANT_PAGES_SITE === siteId
+          ? await releasedInformation(request, env, entry) : null;
+        if (pageRequest && !information?.page) throw new Error('Information page unavailable');
         const releasedSite = isRead && !ownerHost && entry.role === 'public_apex' && release.configured &&
           release.launch && entry.config.status === 'published' && isEditorialSite(siteId);
         const now = Date.now();
@@ -1029,14 +1045,14 @@ export function createTenantSiteWorker({
         }
         const releasedCollection = archive?.shelf || publishedCollections.get(pathname) || (releasedSite && /^\/(authors|categories)\//.test(pathname) ? collectionManifest(manifest,pathname,{registry,now}) : null);
         const releasedArticle = releasedSite && editorialRecord(manifest.pages.find(page => page.path === pathname), siteId, { now, manifest });
-        if (portfolio && !waitlist && !contact && !releasedArticle && !releasedCollection && !(notice && manifest.pages.some(page =>
+        if (portfolio && !waitlist && !contact && !information?.page && !releasedArticle && !releasedCollection && !(notice && manifest.pages.some(page =>
           page.path === pathname && page.template === 'LegalProsePage'))) {
           throw new Error('Unavailable during prelaunch');
         }
-        editorialPage = Boolean(releasedCollection || releasedArticle);
+        editorialPage = Boolean(releasedCollection || releasedArticle || information?.page);
         listedEditorial = Boolean(releasedCollection || releasedArticle && !releasedArticle.unlisted && !manifest.pages.find(page=>page.path==='/')?.meta?.noindex);
         directoryFilter = Boolean(releasedCollection && ((pathname === '/directory' && siteId === 'visitnorthwood') || (pathname === '/articles' && siteId === 'boxsized')));
-        let published = contact ? greenputContact(manifest) : releasedCollection || (releasedArticle ? articleView(manifest,pathname,{now}) : null) || (waitlist
+        let published = contact ? greenputContact(manifest) : information?.page || releasedCollection || (releasedArticle ? articleView(manifest,pathname,{now}) : null) || (waitlist
           ? waitlistManifest(manifest, homePage, tenantDescriptor.consentText.signup, showcase)
           : notice ? { ...manifest, header: { links: [] }, footer: {} } : manifest);
         const publishChannels=channels && (listedEditorial || waitlist);
@@ -1054,11 +1070,15 @@ export function createTenantSiteWorker({
             return [section];
           })}:page)};
         }
-        if(listedEditorial) publicationLink='<'+url.origin+pathname+'>; rel="canonical"';
+        if(listedEditorial || information) publicationLink='<'+url.origin+pathname+'>; rel="canonical"';
         if(publishChannels) publicationLink='<'+url.origin+pathname+'>; rel="canonical", <'+url.origin+'/feed.xml>; rel="alternate"; type="application/rss+xml"';
         if (publishedCollections.size && (waitlist || editorialPage)) {
           published = { ...published, header: { ...published.header, links: [...publishedCollections.keys()].map(path =>
             ({ href: path, label: path === '/articles' ? 'Articles' : choices.find(choice => choice.path === path).title })) } };
+        }
+        if (information) {
+          const links = [...(published.header?.links ?? []), ...information.links.filter(link => link.href !== pathname)];
+          published = { ...published, header: { ...published.header, links } };
         }
         if(archive?.hasApproved && (pathname==='/timeline' || archive.shelf || archive.documentFigure)) published={...published,header:{...published.header,links:[...(published.header?.links??[]).filter(link=>link.href!=='/archive'),{href:'/archive',label:'Archive'}]}};
         rendered = renderSitePage(published, pathname, {
@@ -1121,3 +1141,10 @@ export function createTenantSiteWorker({
 }
 
 export default createTenantSiteWorker();
+
+// A named service binding only. No route in the public fetch handler.
+export const SiteDirectory = {
+  fetch(request, env) {
+    return describeSites(request, env, createD1TenantConfigStore(env.DB));
+  },
+};

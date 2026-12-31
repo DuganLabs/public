@@ -19,6 +19,18 @@ export const routes = [
   { path: "/admin",    name: "admin"    },
 ];
 
+// These links have an action as well as a real URL. Handle a plain click
+// once, without also pushing it through the document router. Keep native
+// behavior when opening a game document in a new tab or window.
+export function followGameLink(action) {
+  return event => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    action();
+  };
+}
+
 /** @param {string} pathname @returns {RouteName} */
 export function matchRoute(pathname) {
   const norm = pathname.endsWith("/") && pathname !== "/"

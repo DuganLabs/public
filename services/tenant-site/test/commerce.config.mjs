@@ -7,6 +7,6 @@ export default {
   test: {
     ...platform.test,
     root: fileURLToPath(new URL('.', import.meta.url)),
-    include: ['commercial-journey.spec.mjs'],
+    include: ['commercial-journey.spec.mjs', 'site-management.spec.mjs'],
   },
 };

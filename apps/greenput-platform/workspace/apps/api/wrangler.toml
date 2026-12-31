@@ -3,6 +3,13 @@ main = "src/index.ts"
 compatibility_date = "2026-04-23"
 compatibility_flags = ["nodejs_compat"]
 
+# Enable only after the approved site management rehearsal and schema checks.
+# See docs/architecture/greenput-site-management.md in the repository root.
+# [[services]]
+# binding = "SITE_DIRECTORY"
+# service = "gp-tenant-site"
+# entrypoint = "SiteDirectory"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "greenput"

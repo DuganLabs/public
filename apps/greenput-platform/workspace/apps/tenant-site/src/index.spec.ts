@@ -1020,12 +1020,40 @@ describe('tenant-site reserved subdomains', () => {
   afterEach(() => sqlite.close());
 
   // A reserved hostname must never serve a tenant, whatever a workspace row
-  // claims. Since this Worker took the `*.greenput.com/*` wildcard there are
-  // two correct ways to honour that: 404, or hand the request to the service
-  // that really owns the hostname. `app` is the second kind — it is the
-  // sign-in door, and a 404 there is an outage — so it is asserted separately
-  // below rather than loosened here.
-  const RESERVED_404 = [...RESERVED_SUBDOMAINS].filter((r) => r !== 'app');
+  // claims. The app hands off to Pages and the two account entry points
+  // serve only public navigation. Check each behavior separately.
+  const RESERVED_404 = [...RESERVED_SUBDOMAINS].filter(
+    (r) => r !== 'app' && r !== 'admin',
+  );
+
+  it.each([
+    ['account', 'https://app.greenput.com/portal/login', '/reader'],
+    ['admin', 'https://app.greenput.com/settings?tab=sites', '/provision'],
+  ])(
+    'serves only the public entry on %s without granting access',
+    async (host, destination, protectedPath) => {
+      sqlite.raw.exec(
+        `UPDATE workspaces SET slug = '${host}' WHERE slug = 'demo'`,
+      );
+      const visit = (path: string, method = 'GET') =>
+        handler.fetch(
+          new Request('https://' + host + '.greenput.com' + path, { method }),
+          env,
+        );
+      const result = await visit(
+        '/?next=https://untrusted.example.com&slug=demo',
+      );
+      expect(result.status).toBe(200);
+      const body = await result.text();
+      expect(body).toContain(destination);
+      expect(body).not.toMatch(/untrusted|Rivertown Electric|<form|<script/);
+      expect(result.headers.has('set-cookie')).toBe(false);
+      expect((await visit('/', 'HEAD')).body).toBeNull();
+      expect((await visit('/', 'POST')).status).toBe(405);
+      expect((await visit(protectedPath)).status).toBe(404);
+      expect((await visit('/brand.css')).status).toBe(200);
+    },
+  );
 
   it.each(RESERVED_404)(
     'refuses to resolve a tenant at %s.greenput.com even when a workspace claims it',

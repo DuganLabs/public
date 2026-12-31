@@ -54,11 +54,19 @@ async function importHmacKey(secret) {
   );
 }
 
-export async function signOwnerSession(email, secret, nowMs = Date.now()) {
+// Scope a reviewed grant to one asserted key and exact HTTPS origin. Do not
+// send the credential ID, identity email or cookie to a grant service.
+export async function passkeySubject(origin, rpId, credentialId) {
+  const input = JSON.stringify(['owner-passkey-v1', origin, rpId, credentialId]);
+  return b64urlEncode(await crypto.subtle.digest('SHA-256', enc.encode(input)));
+}
+
+export async function signOwnerSession(email, secret, nowMs = Date.now(), assertion) {
   const payload = b64urlEncode(
     enc.encode(
       JSON.stringify({
         email: String(email).toLowerCase().trim(),
+        ...(assertion ? { assertion } : {}),
         iat: Math.floor(nowMs / 1000),
         exp: Math.floor(nowMs / 1000) + SESSION_TTL_SECONDS,
       }),

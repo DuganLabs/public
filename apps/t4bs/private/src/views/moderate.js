@@ -1,6 +1,7 @@
 /* The server and client share the BaseNative review layout, approved
    catalogue and queue. Only the client binds the review actions. */
 import { signal, effect } from "@basenative/runtime";
+import { followGameLink } from "../bn/route-table.js";
 import { bnOperationsHeading, bnOperationsSearch } from "../../../../../libs/basenative/src/operations.js";
 import { createOperatorFooter } from "../lib/operator-footer.js";
 import { bnAlert, bnButton, h } from "../lib/dom.js";
@@ -9,7 +10,7 @@ import { api, errorMessage } from "../lib/api.js";
 import { groupCatalogue, renderCatalogueShelf } from "../lib/game.js";
 import { bindReviewQueue, renderQueue } from "../lib/review-queue.js";
 
-export function createModerate({ initial, toaster, goHome, onPreview }) {
+export function createModerate({ initial, toaster, goHome, onPreview, homeHref, previewHref }) {
   const list      = signal(null);
   const catalogue = signal(null);
   const err       = signal(null);
@@ -68,7 +69,7 @@ export function createModerate({ initial, toaster, goHome, onPreview }) {
     const preview = rows === null && !!initial?.catalogue?.length;
     catalogueHost.inert = preview;
     catalogueHost.setAttribute("aria-busy", String(preview));
-    if (preview) { catalogueHost.innerHTML = renderCatalogueShelf(groupCatalogue(initial.catalogue)); return; }
+    if (preview) { catalogueHost.innerHTML = renderCatalogueShelf(groupCatalogue(initial.catalogue), previewHref); return; }
     if (rows === null) {
       catalogueHost.replaceChildren(
         h("p", { "data-bn-region": "status", role: "status", "aria-live": "polite" }, "Loading the catalogue…"),
@@ -86,7 +87,7 @@ export function createModerate({ initial, toaster, goHome, onPreview }) {
         "No matching phrases. Try another category or phrase."));
       return;
     }
-    catalogueHost.innerHTML = renderCatalogueShelf(groupCatalogue(matches));
+    catalogueHost.innerHTML = renderCatalogueShelf(groupCatalogue(matches), previewHref);
     if (term) catalogueHost.querySelector("details").open = true;
   });
   catalogueHost.addEventListener("click", (e) => {
@@ -94,9 +95,7 @@ export function createModerate({ initial, toaster, goHome, onPreview }) {
     if (!a) return;
     const id = Number(a.dataset.puzzleId);
     if (!Number.isFinite(id)) return;
-    e.preventDefault();
-    e.stopPropagation();
-    onPreview(id);
+    followGameLink(() => onPreview(id))(e);
   });
 
   const search = h("div", { html: bnOperationsSearch("find-phrases", "Find phrases", "Find a phrase or category") });
@@ -120,6 +119,6 @@ export function createModerate({ initial, toaster, goHome, onPreview }) {
       "Review new phrases and preview the approved catalogue.") }),
     error, decision,
     h("div", { "data-bn": "review-layout", hidden: () => !!err() }, pendingSection, catalogueSection),
-    createOperatorFooter("moderation", goHome),
+    createOperatorFooter("moderation", goHome, homeHref),
   );
 }

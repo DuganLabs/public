@@ -2,6 +2,8 @@
 
 **Planning only.** Audited main `aa672fd1`, 2026-12-28; 11 branded tenant public sites and the GreenPut portal/API have been deployed. This does not prove usable customer, invited-member, publishing, provider, payment or production operator journeys. P0 implementation acceptance remains separate from T940103 (release verification) and T940205 (hosted identity, delivery and privacy). This plan does not change P0 statuses, entitlement, route bindings, deployment flags, credentials or production records.
 
+For the current T971006–T971009 work, see the [eleven-domain routing audit](greenput-site-routing.md) and [site management implementation and activation plan](greenput-site-management.md). The local rehearsal covers one workspace and multiple domains. Hosted acceptance remains open.
+
 ## Architecture: one factory, not eleven applications
 
 The prior [ADR 0008](../adr/0008-basenative-greenput-boundary.md), [ADR 0012](../adr/0012-basenative-builder-greenput-multitenant.md) and [delivery matrix](ecosystem.md) remain authoritative. GreenPut owns tenant data, authorization, lifecycle and integrations; BaseNative owns pure validated composition, components, semantic assets and themes. DuganLabs uses the same products internally; no bespoke tenant folders, Workers, markup/CSS or duplicate registration system.
@@ -75,4 +77,4 @@ BaseNative owns reusable authentication, session and WebAuthn primitives and com
 
 The source adapter uses BaseNative's Access token verifier and requires a distinct reviewed application audience for each exact HTTPS origin. GreenPut matches the verified issuer and subject to a current reviewed owner or editor `site:publish` grant for that origin, audience, tenant ID, site ID and canonical hosts. The authority supplies current grant records on every request so revocation and duplicate mappings fail closed. Studio and GreenPut directory origins can discover the editor after their existing host checks. The owner origin handles publication writes.
 
-Hosted wiring requires the approved origin-to-application mappings, a current GreenPut grant source and the publication approval migration. The source candidate verifies synthetic grant records and leaves the adapter unconfigured in the default worker. Review the hosted owner journey with T940103 and T940205.
+The Access adapter remains an explicit integration and requires approved origin-to-application mappings. The default Worker can instead verify a private-domain owner passkey against a current GreenPut management grant through a named service binding. Both paths require the publication approval migration. The default deployment has no management binding. Review the hosted owner journey with T940103 and T940205.

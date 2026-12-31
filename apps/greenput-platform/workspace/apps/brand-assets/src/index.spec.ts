@@ -68,6 +68,48 @@ describe('the brand-assets Worker', () => {
     expect(res.headers.get('Cache-Control')).toBe('no-store');
   });
 
+  it('offers only first-party icon downloads at the root without looking up a workspace', async () => {
+    const env = envWith({ 'reed-hvac': REED });
+    const prepare = vi.spyOn(env.DB, 'prepare');
+    const get = (path: string, method = 'GET') =>
+      handleRequest(req(path, { method }), env, undefined, deps);
+    const index = await get('/');
+    expect(index.status).toBe(200);
+    expect(index.headers.get('Content-Type')).toContain('text/html');
+    expect(index.headers.get('Content-Security-Policy')).toContain(
+      "default-src 'none'; style-src 'self'; img-src 'self'; frame-ancestors 'none'",
+    );
+    const html = await index.text();
+    expect(html).toContain('GreenPut brand assets');
+    expect(html).toContain('data-bn="bn-large-title"');
+    expect(html).toContain('https://app.greenput.com/settings?tab=branding');
+    expect(html).not.toMatch(/<script|reed-hvac|card\.png|mark\.png/i);
+    expect(await (await get('/?slug=reed-hvac')).text()).toBe(html);
+
+    for (const [path, type] of [
+      ['/', 'text/html'],
+      ['/brand.css', 'text/css'],
+      ['/favicon.svg', 'image/svg+xml'],
+      ['/favicon.ico', 'image/x-icon'],
+    ]) {
+      if (path !== '/') {
+        expect(html).toContain(`href="${path}"`);
+        const asset = await get(path);
+        expect(asset.status).toBe(200);
+        expect(asset.headers.get('Content-Type')).toContain(type);
+        expect((await asset.arrayBuffer()).byteLength).toBeGreaterThan(0);
+      }
+      const head = await get(path, 'HEAD');
+      expect(head.status).toBe(200);
+      expect(head.headers.get('Content-Type')).toContain(type);
+      expect(head.body).toBeNull();
+      expect((await get(path, 'POST')).status).toBe(405);
+    }
+    expect((await get('/reed-hvac')).status).toBe(404);
+    expect(prepare).not.toHaveBeenCalled();
+    expect(deps.rasterize).not.toHaveBeenCalled();
+  });
+
   it('serves the card with the headers a crawler on any origin needs', async () => {
     const res = await handleRequest(
       req(CARD),
@@ -77,6 +119,9 @@ describe('the brand-assets Worker', () => {
     );
     expect(res.status).toBe(200);
     expect(res.headers.get('Content-Type')).toBe('image/png');
+    expect(res.headers.get('Content-Security-Policy')).toBe(
+      "default-src 'none'; frame-ancestors 'none'",
+    );
     expect(res.headers.get('Cross-Origin-Resource-Policy')).toBe(
       'cross-origin',
     );

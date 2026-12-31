@@ -40,7 +40,8 @@ import { createSessionState, shareGrid } from "../../lib/session-state.js";
    raw). Lazy-loading them shaves the eager chunk for the
    solve-the-daily journey that 95%+ of visitors take. */
 import { decidePlayBoot, withTimeout, isResumable } from "./play-boot.js";
-import { routes, routeToView } from "../route-table.js";
+import { gameRouting } from "../private-routing.js";
+import { routeToView } from "../route-table.js";
 
 /** @typedef {import("../route-table.js").RouteName} RouteName */
 
@@ -112,11 +113,14 @@ const toaster = makeToaster(toast);
 /* ── Router ────────────────────────────────────────────────────────── */
 /* The same table the SSR worker matched against — one list, not a
    second copy that can drift. */
-const router = createRouter([...routes]);
+const game = gameRouting(window.location);
+const currentPath = () => game.localPath(window.location.pathname);
+const router = createRouter(game.documents);
+const navigate = (path, options) => router.navigate(game.href(path), options);
 // The owner hub shares this origin but serves its own documents. Only
 // intercept registered game paths, including puzzle previews with queries.
 interceptLinks(document, router, {
-  selector: routes.map(({ path }) => `a[href="${path}"], a[href^="${path}?"]`).join(", "),
+  selector: game.documents.map(({ path }) => `a[href="${path}"], a[href^="${path}?"]`).join(", "),
 });
 installSkipLinkFocus(document);
 
@@ -155,7 +159,7 @@ effect(() => {
    The bounce REPLACES the history entry instead of pushing one, so the
    Back button does not lead straight back into the bounce. */
 function leavePlay() {
-  if (window.location.pathname === "/play") router.navigate("/", { replace: true });
+  if (currentPath() === "/play") navigate("/", { replace: true });
   view.set(session() ? "playing" : "home");
 }
 
@@ -228,7 +232,7 @@ function loadCategories() {
   try {
     const saved = await progress.loadSession().catch(() => null);
     await dailyReady;
-    const intent = decidePlayBoot(window.location, saved, daily());
+    const intent = decidePlayBoot({ pathname: currentPath() ?? "", search: window.location.search }, saved, daily());
 
     /* Routes other than /play and / never touch session start/resume —
        decidePlayBoot returns "ignore" for them so e.g. a moderator
@@ -260,12 +264,12 @@ function loadCategories() {
            resumes there if it IS today's daily; a preview, or yesterday's
            unfinished daily, is dropped so the page shows the day's game
            rather than whatever was open last. /play resumes anything. */
-        const onHome = window.location.pathname === "/";
+        const onHome = currentPath() === "/";
         const isTodaysDaily = s?.mode === "daily" && s?.day === daily()?.day;
         if (isResumable(s) && (!onHome || isTodaysDaily)) {
           hydrateSession(s);
           const wanted = s.mode === "daily" ? "/" : "/play";
-          if (window.location.pathname !== wanted) router.navigate(wanted, { replace: true });
+          if (currentPath() !== wanted) navigate(wanted, { replace: true });
           if (!onHome || !isTodaysDaily) toaster("RESUMED — pick up where you left off", "good");
           return;
         }
@@ -280,7 +284,7 @@ function loadCategories() {
     /* A resume that failed or expired on "/" falls through to today's
        puzzle, exactly as a fresh visit would; on /play there is nothing
        left to show. */
-    if (window.location.pathname === "/") {
+    if (currentPath() === "/") {
       const d = daily();
       if (d?.puzzleId && !d.playedToday) { await startDaily(); return; }
     }
@@ -305,7 +309,7 @@ async function startDaily() {
     if (s.daily) daily.set(s.daily);
     hydrateSession(s);
     await progress.saveSession(s.sessionId);
-    if (window.location.pathname !== "/") router.navigate("/", { replace: true });
+    if (currentPath() !== "/") navigate("/", { replace: true });
   } catch (e) {
     const err = /** @type {{ data?: { daily?: unknown }, message?: string }} */ (e);
     if (err?.data?.daily) daily.set(err.data.daily);
@@ -321,7 +325,7 @@ async function start(puzzleId) {
     const s = await withTimeout(api.startSession(puzzleId), RESUME_TIMEOUT_MS, "start-timeout");
     hydrateSession(s);
     await progress.saveSession(s.sessionId);
-    if (window.location.pathname !== "/play") router.navigate("/play");
+    if (currentPath() !== "/play") navigate("/play");
   } catch (e) {
     error.set(String(/** @type {Error} */ (e)?.message || e));
     /* Don't strand the user on /play with no session — surface the
@@ -396,11 +400,12 @@ if (!root) throw new Error("missing #app — SSR shell broken");
 
 const header = createHeader({
   view, user, score, lives, tokens,
-  onLogo:   () => router.navigate("/"),
+  href: game.href,
+  onLogo:   () => navigate("/"),
   onHelp:   () => helpOpen.set(true),
   onAuth:   () => signIn(),
-  onMod:    () => router.navigate("/moderate"),
-  onAdmin:  () => router.navigate("/admin"),
+  onMod:    () => navigate("/moderate"),
+  onAdmin:  () => navigate("/admin"),
   onLogout: () => signOut(),
 });
 
@@ -534,7 +539,7 @@ function mountNotice(title, message, opts = {}) {
       h("p", { "data-bn-region": "sticky", "data-bn-variant": "narrow" }, title),
       alert.el,
       ...signInLink,
-      h("a", { href: "/", "data-bn-action": "gate-home" }, "Play today's puzzle"),
+      h("a", { href: game.href("/"), "data-bn-action": "gate-home" }, "Play today's puzzle"),
     ),
   ));
 }
@@ -579,7 +584,7 @@ function finishRound() {
     round.clear();
     view.set("home");
   });
-  if (window.location.pathname !== "/") router.navigate("/");
+  if (currentPath() !== "/") navigate("/");
 }
 
 effect(() => {
@@ -587,11 +592,12 @@ effect(() => {
   if (v === "home") {
     mount(viewSlot, createHome({
       daily, error,
+      submitHref: game.href("/submit"),
       starting: playLoading,
       onShareLast: null,
       onSubmit: () => {
-        if (user()) router.navigate("/submit");
-        else signIn("/submit");
+        if (user()) navigate("/submit");
+        else signIn(game.href("/submit"));
       },
     }));
   } else if (v === "submit") {
@@ -599,15 +605,16 @@ effect(() => {
     loadCategories();
     mountLazy("submit", () => import("../../views/submit.js"), (mod) => mod.createSubmit({
       existingCategories: knownCategories,
-      onCancel: () => router.navigate("/"),
-      onSubmitted: () => router.navigate("/"),
+      onCancel: () => navigate("/"),
+      onSubmitted: () => navigate("/"),
       toaster,
     }), () => bnSkeleton({ height: "3rem", count: 4 }));
   } else if (v === "moderate") {
     if (!canEnter("moderate")) return;
     mountLazy("moderate", () => import("../../views/moderate.js"), (mod, initial) => mod.createModerate({
       initial, toaster,
-      goHome: () => router.navigate("/"),
+      homeHref: game.href("/"), previewHref: game.href("/play"),
+      goHome: () => navigate("/"),
       onPreview: (id) => start(id),
     }), () => bnSkeleton({ height: "4rem", count: 3 }));
   } else if (v === "admin") {
@@ -615,14 +622,16 @@ effect(() => {
     mountLazy("admin", () => import("../../views/admin.js"), (mod, initial) => mod.createAdmin({
       initial, currentHandle: user()?.handle,
       toaster,
-      goLobby: () => router.navigate("/"),
+      homeHref: game.href("/"),
+      goLobby: () => navigate("/"),
     }), () => bnSkeleton({ height: "2.5rem", count: 4 }));
   } else if (v === "playing") {
     if (!session()) {
       if (playLoading()) {
         /* On "/" the SSR board is already painted under us; keep the
            frame (streak strip + skeleton) rather than a bare spinner. */
-        mount(viewSlot, createHome({ daily, error, starting: playLoading, onShareLast: null, onSubmit: () => router.navigate("/submit") }));
+        mount(viewSlot, createHome({ daily, error, starting: playLoading, onShareLast: null,
+          submitHref: game.href("/submit"), onSubmit: () => navigate("/submit") }));
       } else {
         mount(viewSlot);
         leavePlay();

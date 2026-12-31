@@ -10,7 +10,8 @@
    any SSR exception used to drop the user onto the static index.html,
    which then wasn't initialized for deep routes. */
 
-import { matchRoute }   from "../../src/bn/route-table.js";
+import { gameRouting } from "../../src/bn/private-routing.js";
+import { matchRoute } from "../../src/bn/route-table.js";
 import { renderPage }   from "../../src/bn/server/render.js";
 import { loadAssets }   from "../../src/bn/server/manifest.js";
 import { createEngine } from "../../shared/engine.js";
@@ -30,9 +31,9 @@ import { dailyStatus } from "./game.js";
  * @param {{ request: Request, env: any }} args
  * @returns {Promise<Response>}
  */
-export async function renderSsr({ request, env }) {
+export async function renderSsr({ request, env }, game = gameRouting(new URL(request.url))) {
   const url = new URL(request.url);
-  const route = matchRoute(url.pathname);
+  const route = matchRoute(game.localPath(url.pathname) ?? "");
 
   /* Run the user lookup, the route-specific data fetch, and the asset
      manifest read in parallel — they're all independent on a cold
@@ -139,7 +140,7 @@ export async function renderSsr({ request, env }) {
   };
 
   const assets = await assetsPromise;
-  const html = renderPage(ctx, assets, !!env.PLAY_USER);
+  const html = renderPage(ctx, assets, !!env.PLAY_USER, game);
 
   /* `private` keeps shared caches (CDN, ISP) out so per-user content
      (the header, the streak, today's played-or-not) stays user-private;

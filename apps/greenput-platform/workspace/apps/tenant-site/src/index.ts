@@ -13,7 +13,11 @@ import {
   tenantScript,
 } from './render';
 import { renderProposalPage } from './proposal';
-import { greenputFavicon, minifyCss } from '@greenput/shared/design';
+import {
+  greenputFavicon,
+  minifyCss,
+  platformEntry,
+} from '@greenput/shared/design';
 import {
   DEPOSIT_PATH,
   INVOICE_PATH,
@@ -82,25 +86,13 @@ const RESERVED_ORIGINS: Record<string, string> = {
   app: 'greenput-app.pages.dev',
 };
 
-interface WorkspaceRow {
-  id: string;
-  name: string;
-  slug: string;
-  trade: string;
-  phone: string;
-  email: string;
-  logo_url: string | null;
-  street: string;
-  city: string;
-  state: string;
-  zip: string;
-  license_num: string | null;
-  custom_hostname: string | null;
-  custom_domain_status: string | null;
-}
-
-const WORKSPACE_COLUMNS =
-  'id, name, slug, trade, phone, email, logo_url, street, city, state, zip, license_num, custom_hostname, custom_domain_status';
+// Join through the resolved workspace id, never through branding.custom_domain.
+// Only the public type and color tokens belong in the site renderer.
+const WORKSPACE_SELECT = `SELECT w.id, w.name, w.slug, w.trade, w.phone, w.email,
+  w.logo_url, w.street, w.city, w.state, w.zip, w.license_num, w.custom_hostname,
+  w.custom_domain_status, b.primary_color AS primaryColor, b.secondary_color AS secondaryColor,
+  b.accent_color AS accentColor, b.font_family AS fontFamily
+  FROM workspaces w LEFT JOIN branding b ON b.workspace_id = w.id`;
 
 /** One `workspace_availability` row as D1 returns it (schema.sql, GP-101). */
 interface AvailabilityRow {
@@ -562,6 +554,23 @@ const site = {
     resetIds();
     const url = new URL(request.url);
     const pathname = url.pathname;
+    // The wildcard reaches these two first-party hosts today. Present the
+    // existing sign-in choices only. Dedicated protected subroutes require
+    // their own reviewed bindings and must never fall through to a workspace.
+    const entry =
+      url.origin === 'https://account.greenput.com'
+        ? 'account'
+        : url.origin === 'https://admin.greenput.com'
+          ? 'admin'
+          : null;
+    if (entry)
+      return (
+        platformEntry(request, entry) ??
+        new Response(null, {
+          status: 404,
+          headers: { 'Cache-Control': 'no-store' },
+        })
+      );
     // Per-request nonce for the page's inline JSON-LD.
     const nonce = crypto.randomUUID().replace(/-/g, '');
 
@@ -681,11 +690,11 @@ const site = {
       // custom_domain_status = 'active'. Anything else (no row, or still
       // pending/verifying/failed) is treated as unresolved.
       workspace = await env.DB.prepare(
-        `SELECT ${WORKSPACE_COLUMNS} FROM workspaces
+        `${WORKSPACE_SELECT}
          WHERE custom_hostname = ? AND custom_domain_status = 'active' LIMIT 1`,
       )
         .bind(url.hostname)
-        .first<WorkspaceRow>();
+        .first<WorkspaceData>();
 
       if (!workspace) {
         return notFoundPage('Not Found', 'This site could not be found.');
@@ -737,10 +746,10 @@ const site = {
       }
 
       workspace = await env.DB.prepare(
-        `SELECT ${WORKSPACE_COLUMNS} FROM workspaces WHERE slug = ? LIMIT 1`,
+        `${WORKSPACE_SELECT} WHERE slug = ? LIMIT 1`,
       )
         .bind(slug)
-        .first<WorkspaceRow>();
+        .first<WorkspaceData>();
 
       if (!workspace) {
         return notFoundPage(

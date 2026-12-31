@@ -93,7 +93,10 @@ export async function requireOwner(request, env) {
     if (sessionToken) {
       const claims = await verifyOwnerSession(sessionToken, env.OWNER_AUTH_SECRET);
       if (claims?.email && owners.includes(claims.email.toLowerCase())) {
-        return { email: claims.email, method: 'passkey', role: 'owner' };
+        const assertion = claims.assertion;
+        if (assertion && assertion.origin !== url.origin) return { deny: 'wrong-origin' };
+        return { email: claims.email, method: 'passkey', role: 'owner',
+          ...(assertion ? { assertion, expiresAt: claims.exp * 1000 } : {}) };
       }
       if (claims?.email && readers.includes(claims.email.toLowerCase())) {
         if (request.method !== 'GET' && request.method !== 'HEAD') return { deny: 'read-only' };

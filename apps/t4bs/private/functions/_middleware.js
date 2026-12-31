@@ -6,11 +6,12 @@
    policy and the reasoning behind each source live. This file only
    decides what gets rendered; it no longer hand-rolls a header set. */
 
+import { gameRouting } from "../src/bn/private-routing.js";
 import { shouldRenderSsr } from "../src/bn/route-table.js";
 import { renderSsr } from "./_shared/ssr.js";
 import { harden } from "./_shared/security.js";
 import { tenantPlay } from "./_shared/tenant-play.js";
-import { ownerLoginUrl } from "./_shared/owner-session.js";
+import { ownerLoginUrl, probeOwner } from "./_shared/owner-session.js";
 
 export const onRequest = async (ctx) => {
   if (new URL(ctx.request.url).hostname !== "play.t4bs.com") return renderRequest(ctx);
@@ -28,6 +29,20 @@ export const onRequest = async (ctx) => {
 const renderRequest = async (ctx) => {
   const { request, next } = ctx;
   const url = new URL(request.url);
+  const game = gameRouting(url);
+  if (game.mounted) {
+    // Never rewrite a child to /api, /owner, or a static SPA fallback.
+    // Only a valid session on this private host can enter the mount.
+    // SSR and the game APIs keep their own actor and role checks.
+    const deny = (status, headers = {}) => harden(new Response(null, {
+      status, headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex", ...headers },
+    }), { request });
+    if (!game.localPath(url.pathname) || url.searchParams.has("legacy")) return deny(404);
+    if (request.method !== "GET" && request.method !== "HEAD") return deny(405, { Allow: "GET, HEAD" });
+    if (!await probeOwner(request, ctx.env)) {
+      return deny(302, { Location: ownerLoginUrl(url.pathname + url.search) });
+    }
+  }
 
   // /login (t4bs/T7, brief pendingbusiness/F5): the game's own sign-in (the
   // passkey modal and /api/auth/login-*) is retired. The one sign-in on this
@@ -46,7 +61,7 @@ const renderRequest = async (ctx) => {
   // route saw a different resource than the GET that followed it.
   if ((request.method === "GET" || request.method === "HEAD") && shouldRenderSsr(url.pathname, url.searchParams)) {
     try {
-      return withoutBody(harden(await renderSsr(ctx), { request }), request.method);
+      return withoutBody(harden(await renderSsr(ctx, game), { request }), request.method);
     } catch (err) {
       // Surface the error in logs so it can actually be debugged. The
       // user reported reload as broken because the previous middleware
@@ -81,7 +96,7 @@ async function renderError(ctx, err) {
     submit: { existingCategories: [] },
     moderate: { pending: null, forbidden: false },
     admin: { elevated: null, currentHandle: null, forbidden: false },
-  }, assets, !!ctx.env.PLAY_USER);
+  }, assets, !!ctx.env.PLAY_USER, gameRouting(url));
   return new Response(html, {
     status: 500,
     headers: {

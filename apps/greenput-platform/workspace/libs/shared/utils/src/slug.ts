@@ -21,3 +21,22 @@ export function isValidSlug(slug: string): boolean {
   }
   return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug);
 }
+
+// This is the wildcard Worker's refusal list for existing URLs. Additional
+// names protected only at allocation time live in workspace-slug.ts.
+export const RESERVED_SUBDOMAINS: ReadonlySet<string> = new Set([
+  'api',
+  'app',
+  'admin',
+  'www',
+  'mail',
+  'staging',
+  'marketing',
+  'fallback',
+  'greenput',
+  'brand',
+]);
+
+export function isReservedSlug(slug: string): boolean {
+  return RESERVED_SUBDOMAINS.has(slug.trim().toLowerCase());
+}

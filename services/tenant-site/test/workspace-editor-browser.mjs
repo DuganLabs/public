@@ -148,3 +148,75 @@ test('actual private editor and populated leads retain native focus, values and 
   assert.ok(calls.every(url=>new URL(url).searchParams.get('source')==='hipowerinc'));
   assert.equal(db.prepare('SELECT SUM(site_generation) AS edits FROM tenants').get().edits,baseline);
 });
+
+test('owner can save branding, build a page and preview the persisted revision', async t => {
+  const browser = process.env.CHROMIUM_PATH ? await chromium.launch({ executablePath: process.env.CHROMIUM_PATH }) : await launchBrowser(chromium);
+  t.after(() => browser.close());
+  for (const width of [390, 1440]) for (const colorScheme of ['light', 'dark']) {
+    await t.test(width + '-' + colorScheme, async t => {
+      const { db, DB } = d1();
+      db.exec(buildSeedSql());
+      t.after(() => db.close());
+      const env = { DB, OWNER_AUTH_SECRET: crypto.randomUUID(), OWNER_EMAILS: 'owner@example.com', TENANT_PUBLICATION_SITE: 'hipowerinc' };
+      const touch = width === 390;
+      const page = await browser.newPage({ offline: true, serviceWorkers: 'block', colorScheme, reducedMotion: 'reduce',
+        hasTouch: touch, viewport: { width, height: touch ? 844 : 900 }, deviceScaleFactor: touch ? 3 : 1 });
+      t.after(() => page.close());
+      page.setDefaultTimeout(4500);
+      await page.context().addCookies([{ name: OWNER_SESSION_COOKIE, url: origin,
+        value: await signOwnerSession(env.OWNER_EMAILS, env.OWNER_AUTH_SECRET), secure: true, httpOnly: true }]);
+      const worker = createTenantSiteWorker();
+      // Intercept every hop, including the native 303 follow-up after a save.
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Fetch.enable');
+      cdp.on('Fetch.requestPaused', async ({ requestId, request }) => {
+        const url = new URL(request.url);
+        if (url.origin !== origin) return cdp.send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' });
+        const response = await worker.fetch(new Request(url, {
+          method: request.method, headers: request.headers, body: request.postData,
+        }), env);
+        await cdp.send('Fetch.fulfillRequest', {
+          requestId, responseCode: response.status,
+          responseHeaders: Array.from(response.headers, ([name, value]) => ({ name, value })),
+          body: Buffer.from(await response.arrayBuffer()).toString('base64'),
+        });
+      });
+      const activate = async (role, name) => {
+        const target = page.getByRole(role, { name, exact: true });
+        if (touch) await target.tap();
+        else await target.press('Enter');
+      };
+      const fit = async key => {
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+        if (process.env.EDITOR_SCREENSHOTS) await page.screenshot({
+          path: process.env.EDITOR_SCREENSHOTS + '/' + key + '-' + width + '-' + colorScheme + '.png', fullPage: true, scale: 'css',
+        });
+      };
+      await page.goto(origin + '/publish');
+      await page.getByLabel('Display name').fill('Sample Workshop');
+      await page.getByLabel('Primary color').fill('#27644D');
+      await activate('button', 'Save brand');
+      await page.waitForURL(origin + '/publish?result=brand');
+      await page.reload();
+      assert.equal(await page.getByLabel('Display name').inputValue(), 'Sample Workshop');
+      await fit('brand');
+      await activate('link', 'New page');
+      await page.getByLabel('URL ending').fill('our-team');
+      await page.getByLabel('Page title').fill('Our team');
+      await page.getByLabel('Introduction').fill('Meet the people behind the work.');
+      await page.getByLabel('Highlight 1 heading').fill('In the workshop');
+      await page.getByLabel('Highlight 1 description').fill('Our first project.');
+      await activate('button', 'Save page');
+      await page.waitForURL(origin + '/publish/pages?result=page&edit=our-team');
+      await page.reload();
+      assert.equal(await page.getByLabel('Page title').inputValue(), 'Our team');
+      await fit('page');
+      await activate('link', 'Preview saved page');
+      await page.waitForURL(origin + '/preview/pages/our-team?revision=3');
+      await page.getByText('Our first project.', { exact: true }).waitFor();
+      assert.match(await page.locator('header').innerText(), /Sample Workshop/);
+      assert.equal(await page.locator('form,script').count(), 0);
+      await fit('preview');
+    });
+  }
+});

@@ -2,11 +2,11 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { createSqliteD1, type SqliteD1 } from '@greenput/shared/testing';
+import { isValidSlug } from '@greenput/shared/utils';
 import {
   UNAVAILABLE_WORKSPACE_SLUGS,
-  isValidSlug,
   isWorkspaceSlugUnavailable,
-} from '@greenput/shared/utils';
+} from '../../../../libs/shared/utils/src/workspace-slug';
 import { authRouter } from './auth';
 
 // Against a real SQLite database, not a mocked one: /register's collision
@@ -274,6 +274,20 @@ describe.each(SHAPES)(
       expect(new Set(h.slugs()).size).toBe(2);
     });
 
+    it('preserves a pre-existing workspace at a newly protected label', async () => {
+      h.sqlite.raw
+        .prepare(
+          'INSERT INTO workspaces (id, name, slug, created_at) VALUES (?, ?, ?, ?)',
+        )
+        .run('existing', 'Legacy', 'private', '2026-01-01');
+      const result = await h.register('Private', 'new@example.com');
+      expect(result.status).toBe(201);
+      expect(result.slug).toMatch(/^private-[a-z0-9]+$/);
+      expect(h.sqlite.rows<WorkspaceRow>('workspaces')).toContainEqual(
+        expect.objectContaining({ id: 'existing', slug: 'private' }),
+      );
+    });
+
     it('recovers when the slug is claimed between the check and the insert', async () => {
       await h.register('Acme Electric', 'one@example.com');
       withStaleTakenCheck(h);
@@ -323,10 +337,8 @@ describe.each(SHAPES)(
     it.each([...UNAVAILABLE_WORKSPACE_SLUGS])(
       'never hands out %s, even to a company of that name',
       async (unavailable) => {
-        // The infrastructure hostnames apps/tenant-site refuses to resolve,
-        // plus `demo` (Greenput's showcase tenant, the one tenant hostname
-        // bound in production) and `greenput` (what the tenant Worker derives
-        // for a request to greenput.com).
+        // Covers platform infrastructure, the demo workspace and named
+        // portfolio routes even when no matching workspace row exists.
         const { status, slug } = await h.register(
           unavailable,
           `${unavailable}@example.com`,

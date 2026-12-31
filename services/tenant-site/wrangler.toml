@@ -63,6 +63,13 @@ binding = "GAME_DB"
 database_name = "tabs-db"
 database_id = "390583c4-e2b5-434b-8939-6f69d842b1af"
 
+# Site management is inactive until both named exports and schemas are ready.
+# See docs/architecture/greenput-site-management.md for activation and rollback.
+# [[services]]
+# binding = "SITE_GRANTS"
+# service = "greenput-api"
+# entrypoint = "PublicationGrants"
+
 [[services]]
 binding = "LEADS"
 service = "dl-leads"

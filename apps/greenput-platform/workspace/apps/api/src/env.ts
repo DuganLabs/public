@@ -3,6 +3,8 @@ export interface Env {
   SESSIONS: KVNamespace;
   CHAT_ROOM: DurableObjectNamespace;
   ENVIRONMENT: string;
+  // Private named entrypoint on the serving Worker. Never a public fallback.
+  SITE_DIRECTORY?: Fetcher;
 
   // Opt-in isolated staging proof only. Both Workers must use the same
   // reviewed workspace and database. Absent from committed deployments.

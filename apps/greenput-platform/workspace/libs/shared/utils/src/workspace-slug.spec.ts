@@ -1,10 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { isValidSlug } from './slug';
+import { isValidSlug, isReservedSlug, RESERVED_SUBDOMAINS } from './slug';
 import {
   MAX_WORKSPACE_SLUG_BASE,
-  RESERVED_SUBDOMAINS,
   UNAVAILABLE_WORKSPACE_SLUGS,
-  isReservedSlug,
   isWorkspaceSlugUnavailable,
   workspaceSlugBase,
   workspaceSlugCandidates,
@@ -60,13 +59,42 @@ describe('UNAVAILABLE_WORKSPACE_SLUGS', () => {
     expect(isWorkspaceSlugUnavailable('acme-electric')).toBe(false);
   });
 
-  // Load-bearing, not tidiness: every suffixed candidate contains a hyphen, and
-  // that is the whole argument for why a suffixed candidate can never be an
-  // unavailable name.
-  it('contains no entry with a hyphen', () => {
-    for (const name of UNAVAILABLE_WORKSPACE_SLUGS) {
-      expect(name).not.toContain('-');
-      expect(isValidSlug(name)).toBe(true);
+  it('protects named GreenPut routes even without workspace rows', () => {
+    const routes = readFileSync(
+      new URL(
+        '../../../../../../../services/tenant-site/wrangler.toml',
+        import.meta.url,
+      ),
+      'utf8',
+    );
+    const labels = Array.from(
+      routes.matchAll(
+        /pattern\s*=\s*"([a-z0-9-]+)\.greenput\.com(?:\/[^"]*)?"/g,
+      ),
+      (match) => match[1],
+    );
+    expect(labels).toContain('private');
+    expect(labels).toContain('duganlabs');
+    for (const label of [...labels, 'account']) {
+      expect(isWorkspaceSlugUnavailable(label), label).toBe(true);
+      expect(workspaceSlugCandidates(label.toUpperCase(), ID)).not.toContain(
+        label,
+      );
+    }
+  });
+
+  it('keeps allocation separate from existing URLs and other zones', () => {
+    for (const label of ['demo', 'private', 'account', 'duganlabs']) {
+      expect(isReservedSlug(label)).toBe(false);
+      expect(workspaceSlugCandidates(label, ID)[0]).toBe(
+        `${label}-${SUFFIXES[0]}`,
+      );
+    }
+    expect(workspaceSlugCandidates('ＰＲＩＶＡＴＥ', ID)[0]).toBe(
+      `private-${SUFFIXES[0]}`,
+    );
+    for (const label of ['docs', 'play', 'duganlabs-electric']) {
+      expect(workspaceSlugCandidates(label, ID)[0]).toBe(label);
     }
   });
 });

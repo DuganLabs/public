@@ -887,3 +887,20 @@ export interface InstalledPlugin extends PluginInstallation {
 }
 
 export { TWILIO_US_SMS_SEGMENT_MICRO_USD } from './sms-rate.mjs';
+
+/** Site-level controls are independent of a workspace's CRM branding. */
+export interface ManagedSite {
+  siteId: string;
+  apex: string;
+  editor: string | null;
+  hosts: { hostname: string; role: string; catalogTls: string | null }[];
+  revisions: {
+    visible: number;
+    comingSoon: boolean;
+    draft: number | null;
+    approved: boolean;
+    marketing: number | null;
+  } | null;
+  canPlanDns: boolean;
+  plan: { hostname: string; revision: number } | null;
+}

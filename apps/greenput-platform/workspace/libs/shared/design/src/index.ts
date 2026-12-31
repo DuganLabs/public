@@ -7,6 +7,7 @@
 
 export { faviconLinks } from './favicon.generated.js';
 export { greenputFavicon } from './favicon.js';
+export { platformEntry } from './platform-entry.js';
 
 export {
   GP_BRAND_INK,
@@ -98,6 +99,7 @@ export {
   GP_PLAT_TINT_TEXT,
   GP_PLAT_TINT_TEXT_DARK,
   renderBnButton,
+  workspaceBrandCss,
   type BnButtonOptions,
 } from './platform.js';
 export { initPlatform } from './platform-browser.js';

@@ -1,61 +1,18 @@
-import { generateSlug } from './slug';
+import { TENANT_EXPERIENCES } from '../../../../../../../libs/greenput/src/experiences.js';
+import { generateSlug, RESERVED_SUBDOMAINS } from './slug';
 
-/**
- * Subdomains of `greenput.com` that `apps/tenant-site` must refuse to resolve
- * as a tenant.
- *
- * This is the Worker's refusal list, nothing more. It is deliberately NOT the
- * list of slugs allocation may hand out — see `UNAVAILABLE_WORKSPACE_SLUGS`.
- * The two are different sets and conflating them breaks a live site: `demo` is
- * a real tenant (`demo.greenput.com`, seeded by CI), so adding `demo` here
- * would 404 the only tenant micro-site that resolves today, while `demo` still
- * must never be handed to a contractor.
- *
- * `fallback` is the Cloudflare for SaaS fallback origin every contractor custom
- * domain CNAMEs at (see apps/api/src/lib/cloudflare-saas.ts).
- */
-export const RESERVED_SUBDOMAINS: ReadonlySet<string> = new Set([
-  'api',
-  'app',
-  'admin',
-  'www',
-  'mail',
-  'staging',
-  'marketing',
-  'fallback',
-  // Greenput's own name. Never a tenant hostname: since #147 the tenant Worker
-  // holds *.greenput.com, so a workspace that somehow carried this slug would
-  // serve greenput.greenput.com as a contractor micro-site. UNAVAILABLE_
-  // WORKSPACE_SLUGS below already refuses to ALLOCATE it; this refuses to
-  // RESOLVE it (GP-005).
-  'greenput',
-  // brand.greenput.com — apps/brand-assets, the Worker that draws every
-  // tenant's share card and mark (GP-108). Bound as a Custom Domain plus an
-  // exact route, so the tenant wildcard never sees it; reserved here so no
-  // contractor is handed the slug either.
-  'brand',
-]);
-
-/**
- * Every slug allocation must never hand to a new workspace: the hostnames
- * infrastructure owns, plus the names the platform has already spoken for.
- *
- * A superset of `RESERVED_SUBDOMAINS`:
- * - `demo` is Greenput's showcase tenant. It IS a workspace (slug `demo` on
- *   both live databases, seeded by .github/workflows/ci.yml) and it is the one
- *   tenant hostname bound in apps/tenant-site/wrangler.toml, so the Worker must
- *   keep resolving it — but a contractor named "Demo Electric" must not be able
- *   to claim it. Before this list existed, `workspaceSlugCandidates('Demo', id)`
- *   offered the bare `demo` and only a SELECT stood in the way.
- * - `greenput` is what apps/tenant-site derives as the slug for a request to
- *   `greenput.com` / `greenput.site` (it takes `hostname.split('.')[0]` for any
- *   host that is not `*.workers.dev`). Marketing owns that host today, so it is
- *   unreachable — but the platform owns the name either way.
- */
+// New workspace addresses share the greenput.com namespace with the
+// portfolio. Reserve only direct labels under that zone. This does not
+// change how existing workspaces (including demo) resolve or grant access.
+const portfolioLabels = Object.values(TENANT_EXPERIENCES).flatMap((tenant) =>
+  tenant.routes.flatMap(({ hostname }) => {
+    const match = /^([a-z0-9-]+)\.greenput\.com$/.exec(hostname);
+    return match ? [match[1]] : [];
+  }),
+);
 export const UNAVAILABLE_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   ...RESERVED_SUBDOMAINS,
-  'demo',
-  'greenput',
+  ...portfolioLabels,
 ]);
 
 /**
@@ -78,11 +35,6 @@ export const MIN_WORKSPACE_SLUG_BASE = 3;
  * transliterate. Always used with a uniqueness suffix, never bare.
  */
 export const WORKSPACE_SLUG_FALLBACK_BASE = 'site';
-
-/** Is this slug one of the subdomains `apps/tenant-site` refuses to resolve? */
-export function isReservedSlug(slug: string): boolean {
-  return RESERVED_SUBDOMAINS.has(slug.trim().toLowerCase());
-}
 
 /** Is this slug one allocation must never hand to a new workspace? */
 export function isWorkspaceSlugUnavailable(slug: string): boolean {
@@ -216,9 +168,8 @@ function suffixesFrom(id: string): string[] {
  * Guarantees about the returned list:
  * - never empty;
  * - every entry satisfies `isValidSlug`;
- * - no entry is in `UNAVAILABLE_WORKSPACE_SLUGS` (a bare base that is
- *   unavailable is skipped, and every suffixed candidate contains a hyphen,
- *   which no unavailable name does);
+ * - no entry is in `UNAVAILABLE_WORKSPACE_SLUGS`, including future
+ *   hyphenated portfolio labels;
  * - entries are distinct.
  */
 export function workspaceSlugCandidates(name: string, id: string): string[] {
@@ -229,7 +180,11 @@ export function workspaceSlugCandidates(name: string, id: string): string[] {
 
   const candidates = bareIsUsable ? [base] : [];
   for (const suffix of suffixesFrom(id)) {
-    const candidate = `${prefix}-${suffix}`;
+    const proposed = `${prefix}-${suffix}`;
+    let candidate = proposed;
+    let n = 1;
+    while (isWorkspaceSlugUnavailable(candidate))
+      candidate = `${proposed}-${n++}`;
     if (!candidates.includes(candidate)) candidates.push(candidate);
   }
   return candidates;

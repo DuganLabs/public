@@ -1,12 +1,49 @@
 import { describe, expect, it } from 'vitest';
 import { GP_BRAND_LEAF } from './tokens.js';
-import { GP_PLATFORM_ACCENT_CSS, renderBnButton } from './platform.js';
+import {
+  GP_PLATFORM_ACCENT_CSS,
+  renderBnButton,
+  workspaceBrandCss,
+} from './platform.js';
+import { contrastRatio } from './contrast.js';
 import {
   PLATFORM_COMPONENTS_CSS,
   PLATFORM_TOKENS_CSS,
 } from './platform-sheet.js';
 
 describe('embedded platform sheet', () => {
+  it('shares the same readable button palette between preview and public pages', () => {
+    for (const primaryColor of ['#ffffff', '#123456', '#777777', '#000000']) {
+      const brand = {
+        primaryColor,
+        secondaryColor: primaryColor,
+        accentColor: '#eeeeee',
+      };
+      const css = workspaceBrandCss(brand, 'site');
+      expect(workspaceBrandCss(brand, 'preview').split('{')[1]).toBe(
+        css.split('{')[1],
+      );
+      const ink = css.match(/--gp-button-fg:(#[0-9a-f]{6})/i)?.[1];
+      const hover = css.match(/--gp-button-fill-hover:(#[0-9a-f]{6})/i)?.[1];
+      if (!ink || !hover) throw new Error('Missing button tokens');
+      expect(contrastRatio(primaryColor, ink)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(hover, ink)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('leaves absent or malformed stored tokens out of the public stylesheet', () => {
+    expect(workspaceBrandCss({}, 'site')).toBe('');
+    expect(
+      workspaceBrandCss(
+        {
+          primaryColor: '#123456;display:none',
+          fontFamily: 'Inter</style>',
+        },
+        'site',
+      ),
+    ).toBe('');
+  });
+
   it('declares canonical unprefixed tokens with zero --bn-* or raw hex literals', () => {
     expect(PLATFORM_TOKENS_CSS).toContain('--color-background:');
     expect(PLATFORM_TOKENS_CSS).toContain('--color-accent:');

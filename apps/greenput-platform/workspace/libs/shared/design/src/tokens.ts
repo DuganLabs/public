@@ -23,6 +23,9 @@
 export const GP_BRAND_INK = '#0F0E0C';
 /** `#4EAF7C` — the org's brand accent, the leaf in the mark. */
 export const GP_BRAND_LEAF = '#4EAF7C';
+/** Contrast endpoints shared by the base palette and user-selected fills. */
+export const GP_PAPER = '#FFFFFF';
+export const GP_BLACK = '#000000';
 
 /**
  * Archivo: an American-gothic grotesque. One variable file (weights 400-800,
@@ -81,7 +84,7 @@ export const GP_TOKENS_CSS = `:root {
   --gp-ink-100: #EDE8DE;
   --gp-ink-50:  #F6F3EC;
   --gp-ink-25:  #FBF9F5;
-  --gp-paper:   #FFFFFF;
+  --gp-paper:   ${GP_PAPER};
 
   /* ── Green: the leaf ${GP_BRAND_LEAF} is step 400. It is a fill and a mark,
      never body text on paper (2.7:1). Text and buttons use 600/700. */
@@ -158,7 +161,7 @@ export const GP_TOKENS_CSS = `:root {
   --gp-primary-fg: var(--gp-ink-900);
   --gp-button-fill: var(--gp-green-600);
   --gp-button-fill-hover: var(--gp-green-700);
-  --gp-button-fg: #FFFFFF;
+  --gp-button-fg: ${GP_PAPER};
   --gp-primary-text: var(--gp-green-600);
   --gp-primary-tint: var(--gp-green-50);
   --gp-primary-on-ink: var(--gp-green-300);

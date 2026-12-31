@@ -28,7 +28,7 @@ function bnRevisionVisibility({ visibility, version }, published, comingSoon) {
 }
 
 export function bnRevisionEditor({ state, limits, previewHref, previewPath = path => previewHref + path,
-  action, token, launchEnabled, approvalRequired, pauseEnabled = true }) {
+  action, token, launchEnabled, approvalRequired, pauseEnabled = true, pagesPath, pages, brandLimits, brandFields, invalidField }) {
   const { generation, draft, published, comingSoon, history = [], older, newer, cursor, review } = state;
   const fields = html`${hidden('generation', generation)}${hidden('token', token)}`;
   const submit = (command, label, description, version) => html`
@@ -42,7 +42,9 @@ export function bnRevisionEditor({ state, limits, previewHref, previewPath = pat
       <p>First published on ${review.publishedAt.slice(0, 10)} (UTC).</p>
       <h3>${review.headline}</h3>
       <p>${review.summary}</p>
+      <p>Site header · ${review.displayName} · ${review.primary}</p>
       <p>This revision contains ${review.pages} saved ${review.pages === 1 ? 'page' : 'pages'}.</p>
+      ${review.information?.length ? bnGroupedList({ ariaLabel: 'Information pages in this revision', items: review.information }) : ''}
       ${review.holds ? html`<p>Articles on hold in this revision - ${review.holds}</p>` : ''}
       ${review.articles ? html`
         <h3>Articles in this revision</h3>
@@ -72,6 +74,21 @@ export function bnRevisionEditor({ state, limits, previewHref, previewPath = pat
         ${draft ? bnButton({ href: previewPath(''), label: 'Preview revision ' + draft, variant: 'ghost' }) : ''}
       </div>
     </form>`);
+  const brand = !brandFields || state.invalidDraft ? '' : bnWorkspaceSection('Site branding', html`
+    <p id="brand-help">Customize the marketing header and primary color. Your domain, logo and account name stay the same.</p>
+    <form aria-label="Site branding" method="post" action="${action}">
+      ${fields}
+      ${bnField({ id: 'displayName', name: 'displayName', label: 'Display name', required: true,
+        value: brandFields.displayName ?? state.manifest.siteName ?? state.siteId, maxlength: brandLimits.displayName,
+        ariaDescribedBy: 'brand-help', ariaInvalid: invalidField === 'displayName' })}
+      ${bnField({ id: 'primary', name: 'primary', label: 'Primary color', required: true,
+        hint: 'Use a six-digit hex color, including the # sign.', value: brandFields.primary,
+        maxlength: brandLimits.primary, pattern: '#[0-9a-fA-F]{6}', spellcheck: false, ariaInvalid: invalidField === 'primary' })}
+      ${bnButton({ type: 'submit', name: 'action', value: 'brand', label: 'Save brand' })}
+    </form>`);
+  const directory = !pages || state.invalidDraft ? '' : bnWorkspaceSection('Information pages', html`
+    ${pages.length ? bnGroupedList({ ariaLabel: 'Edit a page', items: pages }) : ''}
+    ${bnButton({ href: pagesPath, label: 'New page', variant: 'ghost' })}`);
   const visibility = bnWorkspaceSection('Public site', html`
     <p id="visibility-help">${comingSoon ? 'Visitors see the coming-soon page.' : 'Visitors see revision ' + published + '.'}</p>
     ${comingSoon && state.invalidDraft ? '' : comingSoon && !launchEnabled ? html`<p>Launch is disabled for this site.</p>`
@@ -99,7 +116,39 @@ export function bnRevisionEditor({ state, limits, previewHref, previewPath = pat
       ${newer ? bnButton({ href: action + '?history=newer-' + newer + '#history', label: 'Newer revisions', variant: 'ghost' }) : ''}
       ${older ? bnButton({ href: action + '?history=older-' + older + '#history', label: 'Older revisions', variant: 'ghost' }) : ''}
     </nav>` : ''}`, { target: 'history' }) : '';
-  return { content: html`${copy}${revisions}`, sidebar: html`${visibility}${publishing}` };
+  return { content: html`${copy}${directory}${brand}${revisions}`, sidebar: html`${visibility}${publishing}` };
+}
+
+function bnPageEditor({ state, pageFields, pageLimits, action, token, pages, previewPath, invalidField }) {
+  const { editing } = pageFields;
+  const field = (name, label, options = {}) => bnField({
+    id: name, name, label, value: pageFields[name], maxlength: pageLimits[name],
+    ...(invalidField === name ? { ariaInvalid: true, ariaDescribedBy: 'revision-error', attrs: { autofocus: true } } : {}),
+    ...options,
+  });
+  return {
+    content: bnWorkspaceSection(editing ? 'Edit page' : 'New page', html`
+      <form aria-label="Information page" method="post" action="${action}">
+        ${hidden('generation', state.generation)}${hidden('token', token)}
+        ${editing ? html`${hidden('editing', editing)}${hidden('slug', editing)}<p>Page URL · /pages/${editing}</p>`
+          : field('slug', 'URL ending', { required: true, pattern: '[a-z0-9]+(-[a-z0-9]+)*', autocapitalize: 'none', spellcheck: false,
+            hint: 'For /pages/about-us, enter about-us. The URL stays fixed.' })}
+        ${field('title', 'Page title', { required: true })}
+        ${field('summary', 'Introduction', { required: true, multiline: true, rows: 4 })}
+        <p>Optionally add up to three highlights. Give each one a heading and a short description.</p>
+        ${[1, 2, 3].map(n => html`
+          ${field('title' + n, 'Highlight ' + n + ' heading')}
+          ${field('body' + n, 'Highlight ' + n + ' description', { multiline: true, rows: 3 })}`)}
+        <p>Saving creates a private revision. Publishing includes this page in the revision. Public access requires a separate release.</p>
+        <div class="workspace-actions">
+          ${bnButton({ type: 'submit', name: 'action', value: 'page', label: 'Save page' })}
+          ${editing ? bnButton({ href: previewPath('/pages/' + editing), label: 'Preview saved page', variant: 'ghost' }) : ''}
+        </div>
+      </form>`),
+    sidebar: bnWorkspaceSection('Information pages', html`
+      ${pages.length ? bnGroupedList({ ariaLabel: 'Edit a page', items: pages }) : html`<p>Saved pages will appear here.</p>`}
+      ${editing ? bnButton({ href: action, label: 'New page', variant: 'ghost' }) : ''}`),
+  };
 }
 
 function bnArticleEditor({ state, article, limits, action, previewHref, previewPath = path => previewHref + path,
@@ -188,11 +237,13 @@ function bnArticleEditor({ state, article, limits, action, previewHref, previewP
   };
 }
 export function revisionEditor(c, options) {
-  const { state, action, article, notice, error, articlesHref } = options;
-  const title = article ? 'Articles' : state.review ? 'Review revision ' + state.review.version : 'Site publishing';
-  const { content, sidebar } = article ? bnArticleEditor(options) : bnRevisionEditor(options);
+  const { state, action, article, notice, error, articlesHref, pageFields, editorPath } = options;
+  const title = pageFields ? 'Pages' : article ? 'Articles' : state.review ? 'Review revision ' + state.review.version : 'Site publishing';
+  const { content, sidebar } = pageFields ? bnPageEditor(options) : article ? bnArticleEditor(options) : bnRevisionEditor(options);
   return ownerPage(c, { ...options, title, path: action, picker: Boolean(article && !options.profileKind), content: html`
     <div class="owner-heading"><h1>${title}</h1>
+      ${options.directoryHref ? bnButton({ href: options.directoryHref, label: 'Back to sites', variant: 'ghost' }) : ''}
+      ${pageFields ? bnButton({ href: editorPath, label: 'Site publishing', variant: 'ghost' }) : ''}
       ${articlesHref ? bnButton({ href: articlesHref, label: article ? 'Site publishing' : 'Articles', variant: 'ghost' }) : ''}
     </div>
     ${error ? bnAlert({ id: 'revision-error', message: error, role: 'alert', tone: 'danger' }) : notice ? bnAlert({ message: notice, role: 'status' }) : ''}

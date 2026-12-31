@@ -10,19 +10,14 @@ export {
 
 export { normalizePhone, formatPhone, toE164, maskPhone } from './phone';
 
-export { generateSlug, isValidSlug } from './slug';
-
+// The API imports workspace-slug directly. Browser and wildcard consumers
+// need only the format helpers and the existing hostname refusal policy.
 export {
+  generateSlug,
+  isValidSlug,
   RESERVED_SUBDOMAINS,
-  UNAVAILABLE_WORKSPACE_SLUGS,
-  MAX_WORKSPACE_SLUG_BASE,
-  MIN_WORKSPACE_SLUG_BASE,
-  WORKSPACE_SLUG_FALLBACK_BASE,
   isReservedSlug,
-  isWorkspaceSlugUnavailable,
-  workspaceSlugBase,
-  workspaceSlugCandidates,
-} from './workspace-slug';
+} from './slug';
 
 export { clampPage, buildMeta, parseListParams } from './pagination';
 export type { PaginationMeta, ListParams } from './pagination';

@@ -103,7 +103,7 @@ test('BaseNative owner hub links once to the native Pages home and retains gated
     for (const session of [null, wrongOwner]) {
       const denied = await get(path, 'GET', session);
       assert.equal(denied.status, 302, path);
-      assert.equal(denied.headers.get('location'), '/login', path);
+      assert.equal(denied.headers.get('location'), path === '/docs/' ? '/login?next=%2Fdocs%2F' : '/login', path);
     }
   }
   assert.equal((await get('/site', 'POST', null)).status, 403);
@@ -114,8 +114,9 @@ test('BaseNative owner hub links once to the native Pages home and retains gated
   assert.match(hub.headers.get('cache-control'), /no-store/);
   const shortcuts = await hub.text();
   assert.equal((shortcuts.match(/href="\/site"/g) ?? []).length, 1);
-  assert.match(shortcuts, /BaseNative docs and tools/);
-  assert.doesNotMatch(shortcuts, /href="\/docs\/?"/);
+  assert.match(shortcuts, /BaseNative tools/);
+  assert.match(shortcuts, /BaseNative docs/);
+  assert.equal((shortcuts.match(/href="\/docs\/"/g) ?? []).length, 1);
   assert.match(shortcuts, /href="\/pm"/);
   assert.equal(calls.length, 0);
 

@@ -15,7 +15,7 @@ import { error, json, newId } from '../lib/response';
 import { createSession } from '../lib/session';
 import { NO_PASSWORD } from '../lib/password';
 import { computeTrialEndsAt } from '../lib/billing';
-import { workspaceSlugCandidates } from '@greenput/shared/utils';
+import { workspaceSlugCandidates } from '../../../../libs/shared/utils/src/workspace-slug';
 import { DEFAULT_BRAND_PRIMARY_COLOR } from '@greenput/shared/models';
 
 export const oauthRouter = Router({ base: '/api/auth/oauth' });

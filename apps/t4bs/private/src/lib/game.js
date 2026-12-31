@@ -156,12 +156,12 @@ export function groupCatalogue(rows) {
  * The phrases inside one category.
  * @param {{ category: string, puzzles: { id: number, phrase: string, submittedBy: string }[] }} group
  */
-export function renderCataloguePhrases(group) {
+export function renderCataloguePhrases(group, preview = "/play") {
   const rows = group.puzzles.map((p) =>
     `<li data-bn="row" data-bn-region="phrase-row">`
     + `<span data-bn-cell="phrase">${escapeText(p.phrase)}</span>`
     + `<small>#${escapeText(String(p.id))} · by ${escapeText(p.submittedBy || "?")}</small>`
-    + `<a href="/play?play=${escapeAttr(String(p.id))}" data-bn-action="preview" data-puzzle-id="${escapeAttr(String(p.id))}"`
+    + `<a href="${escapeAttr(preview)}?play=${escapeAttr(String(p.id))}" data-bn-action="preview" data-puzzle-id="${escapeAttr(String(p.id))}"`
     + ` aria-label="${escapeAttr(`Preview ${group.category}: ${p.phrase}. Does not count toward a streak.`)}">Preview</a>`
     + `</li>`).join("");
   return `<ul role="list" data-bn-region="phrases">${rows}</ul>`;
@@ -175,14 +175,14 @@ export function renderCataloguePhrases(group) {
  * makes the sections mutually exclusive.
  * @param {ReturnType<typeof groupCatalogue>} groups
  */
-export function renderCatalogueShelf(groups) {
+export function renderCatalogueShelf(groups, preview = "/play") {
   const cats = groups || [];
   return renderAccordion({
     id: "mod-catalogue",
     attrs: 'data-bn-region="catalogue"',
     items: cats.map((g) => ({
       title: `${g.category} · ${g.puzzles.length} ${g.puzzles.length === 1 ? "phrase" : "phrases"}`,
-      content: renderCataloguePhrases(g),
+      content: renderCataloguePhrases(g, preview),
     })),
   });
 }

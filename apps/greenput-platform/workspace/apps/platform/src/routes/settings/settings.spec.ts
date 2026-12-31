@@ -57,7 +57,7 @@ describe('renderSettingsRoute', () => {
     dispose = null;
   });
 
-  it('renders 10 tab buttons with Workspace selected by default', async () => {
+  it('renders 11 tab buttons with Workspace selected by default', async () => {
     const fake = createFakeFetch();
     fake.respond('/api/workspace', () => jsonResponse({ data: WORKSPACE }));
     const deps = buildTestDeps({ fetch: fake.fetch });
@@ -68,7 +68,7 @@ describe('renderSettingsRoute', () => {
     await tick();
 
     const tabs = view.element.querySelectorAll('[data-bn-settings-tab]');
-    expect(tabs).toHaveLength(10);
+    expect(tabs).toHaveLength(11);
     expect(
       view.element
         .querySelector('[data-testid="settings-tab-workspace"]')
@@ -382,6 +382,37 @@ describe('renderSettingsRoute', () => {
     const rows = view.element.querySelectorAll('[data-bn-team-row]');
     expect(rows).toHaveLength(2);
     expect(rows[0]?.textContent).toMatch(/Alex Reed/);
+  });
+
+  it('prevents an unanswered branding read from saving the default palette', async () => {
+    const fake = createFakeFetch();
+    fake.respond('/api/workspace', () => jsonResponse({ data: WORKSPACE }));
+    fake.respond('/api/custom-domain', () => jsonResponse({}, { status: 503 }));
+    fake.respond('/api/branding', () => jsonResponse({}, { status: 503 }));
+    const view = renderSettingsRoute(buildTestDeps({ fetch: fake.fetch }));
+    dispose = view.dispose;
+    document.body.append(view.element);
+    view.element
+      .querySelector<HTMLElement>('[data-testid="settings-tab-branding"]')
+      ?.click();
+    await tick();
+    await tick();
+    const save = view.element.querySelector<HTMLButtonElement>(
+      '[data-testid="settings-branding-save"]',
+    );
+    if (!save) throw new Error('Missing branding form');
+    expect(save.disabled).toBe(true);
+    expect(
+      view.element
+        .querySelector('[data-testid="settings-custom-domain-empty"]')
+        ?.hasAttribute('hidden'),
+    ).toBe(true);
+    expect(view.element.querySelector('[role="alert"]')?.textContent).toMatch(
+      /could not load workspace branding/i,
+    );
+    save.form?.dispatchEvent(new Event('submit', { cancelable: true }));
+    await tick();
+    expect(fake.calls.some((call) => call.method === 'PATCH')).toBe(false);
   });
 
   it('shows the empty state and no recheck button when no custom domain is configured', async () => {
@@ -1613,6 +1644,7 @@ describe('Settings → Billing (GP-048)', () => {
 
 describe('readSettingsTab', () => {
   it('opens the tab the URL names', () => {
+    expect(readSettingsTab('sites')).toBe('sites');
     expect(readSettingsTab('availability')).toBe('availability');
     expect(readSettingsTab('security')).toBe('security');
   });
