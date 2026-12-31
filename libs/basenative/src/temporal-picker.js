@@ -373,6 +373,8 @@ export const TEMPORAL_PICKER_CSS = `
   inline-size:min(19.25rem,100%);margin-inline:auto;min-inline-size:0;color:var(--tp-label);
   font-size:1rem;line-height:1.3;font-variant-numeric:tabular-nums;
 }
+[data-bn="picker-panel"][role="dialog"][data-compact-calendar] {padding-inline:0}
+[data-compact-calendar] [data-bn="temporal-picker"] > :not(table) {margin-inline:.375rem}
 [data-bn="temporal-picker"] :is(button,input) {
   box-sizing:border-box;display:grid;place-items:center;align-content:center;
   border:1px solid transparent;border-radius:var(--size-radius-sm,.6rem);
@@ -401,7 +403,7 @@ export const TEMPORAL_PICKER_CSS = `
 [data-bn="temporal-picker"] th {
   font-size:.8125rem;font-weight:500;color:var(--tp-muted);padding-block:.25rem;
 }
-[data-bn="temporal-picker"] [data-day] {min-block-size:clamp(2.5rem,11vw,2.75rem);border-radius:50%}
+[data-bn="temporal-picker"] [data-day] {min-block-size:max(44px,2.75rem);border-radius:50%}
 [data-bn="temporal-picker"] [data-adjacent] {color:var(--tp-muted)}
 [data-bn="temporal-picker"] [aria-current="date"] {border-color:var(--tp-tint);font-weight:700}
 [data-bn="temporal-picker"] button:is(:disabled,[aria-disabled="true"]) {
@@ -458,14 +460,14 @@ export const TEMPORAL_PICKER_CSS = `
 /* A six-week month and the clock fit beside each other on short screens.
    Preserve the day targets and the scrollable single column at higher zoom. */
 @media(min-width:35.5rem) and (max-height:36rem) {
-  [data-bn="picker-panel"][role="dialog"][data-date-time] {
+  [data-bn="picker-panel"][role="dialog"][data-date-time]:not([data-compact-calendar]) {
     inline-size:36rem;padding:.375rem;
   }
-  [data-bn="picker-panel"][data-date-time] [data-bn="temporal-picker"] {
+  [data-bn="picker-panel"][data-date-time]:not([data-compact-calendar]) [data-bn="temporal-picker"] {
     inline-size:100%;grid-template-columns:19.25rem minmax(0,1fr);
     gap:0 .875rem;align-items:center;
   }
-  [data-date-time] [data-bn="temporal-picker"] table[role="grid"] {grid-column:1;grid-row:1/6}
+  [data-date-time]:not([data-compact-calendar]) [data-bn="temporal-picker"] table[role="grid"] {grid-column:1;grid-row:1/6}
   [data-date-time] [data-bn="temporal-picker"] [data-picker-actions] button {
     padding-inline:.5rem;
   }

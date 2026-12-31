@@ -136,8 +136,13 @@ function position({panel,input,trigger}){
     close();return;
   }
   const b=trigger.getBoundingClientRect(), v=window.visualViewport;
-  const x=(v?.offsetLeft||0)+8,y=(v?.offsetTop||0)+8;
-  const width=(v?.width||innerWidth)-16, height=(v?.height||innerHeight)-16;
+  const viewportWidth=v?.width||innerWidth;
+  // Seven 44px days need 308px before adding panel padding, border and viewport gutters.
+  const compactCalendar=(input.type==='date'||input.type==='datetime-local')&&viewportWidth<350;
+  panel.toggleAttribute('data-compact-calendar',compactCalendar);
+  const inlineGutter=compactCalendar?4:8;
+  const x=(v?.offsetLeft||0)+inlineGutter,y=(v?.offsetTop||0)+8;
+  const width=viewportWidth-2*inlineGutter, height=(v?.height||innerHeight)-16;
   const style=panel.style;
   style.left='';style.top='';style.maxWidth=width+'px';
   if(input.tagName==='SELECT'){
