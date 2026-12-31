@@ -147,7 +147,7 @@ function patterns(slug,domain) {
   const mount = ['pendingbusiness','t4bs'].includes(slug) ? '/owner' : '';
   for (const suffix of ['/pm','/pm/briefs/:id']) {
     const path = slug==='duganlabs' && suffix!=='/pm' ? suffix.replace('/pm','/pm/duganlabs') : suffix;
-    routes.push({pattern:'private.'+domain+mount+path,kind:'owner',source:ref('services/tenant-site/src/private-hosts.js',slug+': () =>')});
+    routes.push({pattern:'private.'+domain+mount+path,kind:'owner',source:ref('services/tenant-site/src/private-hosts.js','  '+slug+': (')});
   }
   return routes;
 }

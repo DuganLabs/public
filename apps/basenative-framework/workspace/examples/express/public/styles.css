@@ -1524,10 +1524,10 @@
     flex-wrap: wrap;
     gap: var(--spacing-2);
   }
-  [data-task-form] input { flex: 1 1 8rem; min-inline-size: 0; }
+  [data-task-form] input { flex: 1 1 calc(4 * var(--spacing-7)); min-inline-size: 0; }
   [data-task-toolbar] { justify-content: space-between; }
   [data-task-reset] { margin-inline-start: auto; }
-  [data-task-filters] button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: .2em; }
+  [data-task-filters] button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: var(--spacing-1); }
   [data-task-details] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
