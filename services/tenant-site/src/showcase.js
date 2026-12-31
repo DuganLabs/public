@@ -9,10 +9,10 @@ const greenput = {
   photos,
   showcase: {
     category: 'Coming soon',
-    hero: { src: '/_bn/media/business-e9a9c90403280526.webp', alt: 'Sample workday with scheduled visits on the dashboard and job details on a phone' },
+    hero: { src: '/_bn/media/business-507679747a742c18.webp', alt: 'Sample Rivertown Electric dashboard with scheduled visits and a mobile job list' },
     icons: ['inbox', 'calendar', 'card'],
     feature: {
-      src: '/_bn/media/customer-1e4cc9eb95e46f32.webp', alt: 'Sample conversation with an electrician alongside a visit, an estimate and an invoice',
+      src: '/_bn/media/customer-d52aefab3fb6cb2c.webp', alt: 'Sample Rivertown Electric customer portal with messages, a scheduled visit, an estimate and an invoice',
       category: 'For homeowners', title: 'Your job, in one place.',
       text: 'Message your contractor and see scheduled visits, estimates and invoices in one place. Access is by invitation.',
       link: waitlist,
