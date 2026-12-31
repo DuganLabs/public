@@ -1,3 +1,4 @@
+import { DEMO_WORKSPACE_NAME } from '../../../../libs/shared/models/src/demo-workspace.js';
 import {
   DEFAULT_USAGE_THRESHOLD_CENTS,
   DEFAULT_USAGE_TOPUP_CENTS,
@@ -250,7 +251,7 @@ const screens = {
   'scheduling-week': [
     1280,
     800,
-    'Sample Jobs calendar with scheduled service work and unscheduled deals',
+    'Sample Jobs calendar with scheduled visits and availability',
   ],
   customers: [
     1280,
@@ -260,7 +261,7 @@ const screens = {
   invoicing: [
     1600,
     1000,
-    'Sample Northline Electric invoice with two line items, a $1,288.00 total, and a print button',
+    `Sample ${DEMO_WORKSPACE_NAME} invoice with line items, a $290.00 total, and a print button`,
   ],
   'customer-portal': [
     1600,
@@ -270,12 +271,12 @@ const screens = {
   'signup-confirmation': [
     1600,
     1000,
-    'Sample Northline Electric signup confirmation email with a verification code and confirm button',
+    `Sample ${DEMO_WORKSPACE_NAME} signup confirmation email with a verification code and confirm button`,
   ],
   portal: [
     1600,
     1000,
-    'Sample Rivertown Electric proposal with line items, tax, total, and acceptance status',
+    `Sample ${DEMO_WORKSPACE_NAME} proposal with line items, tax, total, and acceptance status`,
   ],
 } as const;
 

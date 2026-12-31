@@ -1,6 +1,51 @@
 // This function also ships in the standalone browser bundle. Keep its helpers
 // inside the source literal so server minification cannot introduce dependencies.
-export const TEMPORAL_PICKER_SOURCE = String.raw`function renderTemporalPicker({ input, panel, commit, cancel, icon }) {
+export const TEMPORAL_PICKER_SOURCE = String.raw`function temporalFormatting(input) {
+  const hasDate = input.type !== 'time';
+  const hasTime = input.type !== 'date';
+  const timePart = value => value.split('T').at(-1) || '';
+  const step = Number(input.step) > 0 ? Number(input.step) : 60;
+  const bounds = [input.min, input.max].filter(Boolean).map(timePart);
+  const boundFractions = input.step === 'any' || step % 1 !== 0 || bounds.some(value => value.includes('.'));
+  const boundSeconds = boundFractions || step % 60 !== 0 || bounds.some(value => value.split(':').length === 3);
+  const [, , savedSeconds = ''] = timePart(input.value).split(':');
+  const fractions = hasTime && (boundFractions || savedSeconds.includes('.'));
+  const seconds = hasTime && (fractions || boundSeconds || !!savedSeconds);
+  const language = input.closest('[lang]')?.lang || undefined;
+  const localized = options => {
+    try { return new Intl.DateTimeFormat(language, { calendar: 'gregory', ...options, timeZone: 'UTC' }); }
+    catch { return new Intl.DateTimeFormat(undefined, { calendar: 'gregory', ...options, timeZone: 'UTC' }); }
+  };
+  const requested = input.getAttribute('data-bn-hour-cycle');
+  const hourCycle = requested === 'h12' || requested === 'h23' ? requested :
+    localized({ hour: 'numeric' }).resolvedOptions().hour12 ? 'h12' : 'h23';
+  const formatValue = value => {
+    if (!value) return '';
+    const [date, time] = value.split('T');
+    const [hours, minutes, seconds = 0, fraction = ''] = (time ?? date).split(/[:.]/);
+    const showFraction = hasTime && (boundFractions || Number(fraction) > 0);
+    const showSeconds = hasTime && (showFraction || boundSeconds || Number(seconds) > 0);
+    // UTC coordinates format the components without interpreting local time as an instant.
+    const stamp = new Date(0);
+    if (hasDate) {
+      const [y, m, d] = date.split('-').map(Number);
+      stamp.setUTCFullYear(y, m - 1, d);
+    }
+    if (hasTime) stamp.setUTCHours(Number(hours), Number(minutes), Number(seconds), Number(fraction.padEnd(3, '0')));
+    if (!Number.isFinite(+stamp)) return value;
+    return localized({
+      ...(hasDate ? { year: 'numeric', month: 'long', day: 'numeric' } : {}),
+      ...(hasTime ? { hourCycle, hour: hourCycle === 'h12' ? 'numeric' : '2-digit', minute: '2-digit' } : {}),
+      ...(showSeconds ? { second: '2-digit' } : {}),
+      ...(showFraction ? { fractionalSecondDigits: 3 } : {}),
+    }).format(stamp);
+  };
+  const period = pm => localized({ hour: 'numeric', hourCycle }).formatToParts(new Date((pm ? 13 : 1) * 3600000))
+    .find(part => part.type === 'dayPeriod')?.value || (pm ? 'PM' : 'AM');
+  return { formatValue, localized, timePart, step, seconds, fractions, twelveHour: hourCycle === 'h12', period };
+}
+
+function renderTemporalPicker({ input, panel, commit, cancel, icon }) {
   // Older engines may expose a requested date or time control as plain text.
   // The host leaves those fields unenhanced so their wire values stay intact.
   if (!['date', 'time', 'datetime-local'].includes(input.type)) return null;
@@ -20,7 +65,9 @@ export const TEMPORAL_PICKER_SOURCE = String.raw`function renderTemporalPicker({
     el.addEventListener('click', action);
     return el;
   };
+  const formatting = temporalFormatting(input);
   const body = make('div', { 'data-bn': 'temporal-picker' });
+  const preview = make('output', { role: 'status', 'aria-label': 'Selected value preview', 'data-temporal-preview': '' });
   const error = make('div', { role: 'alert' });
   const tell = message => { error.textContent = message; };
   const probe = input.cloneNode(false);
@@ -32,6 +79,8 @@ export const TEMPORAL_PICKER_SOURCE = String.raw`function renderTemporalPicker({
   let chosen = hasDate ? parts[0] : '';
   let focusTarget;
   const clocks = [];
+  let dayPeriod = 0;
+  let periodButtons = [];
   panel.append(body);
 
   if (hasDate) {
@@ -59,19 +108,19 @@ export const TEMPORAL_PICKER_SOURCE = String.raw`function renderTemporalPicker({
     let cursor = chosen ? parse(chosen) : today;
     if (!chosen && min && cursor < min) cursor = min;
     if (!chosen && max && cursor > max) cursor = max;
-    const format = options => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...options });
-    const monthName = format({ month: 'long', year: 'numeric' });
-    const fullDate = format({ weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    const monthName = formatting.localized({ month: 'long', year: 'numeric' });
+    const fullDate = formatting.localized({ weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    const weekdayName = formatting.localized({ weekday: 'long' });
+    const weekdayShort = formatting.localized({ weekday: 'short' });
     const title = make('strong', { 'aria-live': 'polite', 'aria-atomic': 'true' });
     const previous = button('Previous month', () => move(page(-1)), 'left');
     const next = button('Next month', () => move(page(1)), 'right');
-    const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const weekdays = Array.from({ length: 7 }, (_, i) => day(2024, 0, 7 + i));
     const rows = make('tbody');
     const table = make('table', { role: 'grid' },
-      make('thead', {}, make('tr', {}, ...weekdays.map(name =>
-        make('th', { scope: 'col', 'aria-label': name }, name.slice(0, 2))))), rows);
-    const pending = make('small', { role: 'status' });
-    body.append(make('div', { 'data-calendar-nav': '' }, previous, title, next), table, pending);
+      make('thead', {}, make('tr', {}, ...weekdays.map(date =>
+        make('th', { scope: 'col', 'aria-label': weekdayName.format(date) }, weekdayShort.format(date))))), rows);
+    body.append(make('div', { 'data-calendar-nav': '' }, previous, title, next), table);
 
     function page(delta) {
       const year = cursor.getUTCFullYear(), month = cursor.getUTCMonth() + delta;
@@ -89,10 +138,6 @@ export const TEMPORAL_PICKER_SOURCE = String.raw`function renderTemporalPicker({
       const heading = monthName.format(cursor);
       if (title.textContent !== heading) title.textContent = heading;
       table.setAttribute('aria-label', heading);
-      // Arrow navigation changes the focused day, never the selected value.
-      // Keep an off-screen selection explicit to avoid applying the wrong day.
-      const elsewhere = chosen && monthName.format(parse(chosen)) !== heading;
-      pending.textContent = elsewhere ? 'Selected ' + fullDate.format(parse(chosen)) : '';
       previous.disabled = !(page(-1).getUTCFullYear() > 0);
       next.disabled = !(page(1).getUTCFullYear() > 0);
       const offset = day(year, month, 1).getUTCDay();
@@ -118,6 +163,7 @@ export const TEMPORAL_PICKER_SOURCE = String.raw`function renderTemporalPicker({
           }
           chosen = key;
           tell('');
+          previewDraft();
           move(date, true);
         });
         select.setAttribute('aria-label', fullDate.format(date));
@@ -157,37 +203,65 @@ export const TEMPORAL_PICKER_SOURCE = String.raw`function renderTemporalPicker({
   }
 
   if (hasTime) {
-    const timePart = value => value.split('T').at(-1) || '';
+    const { timePart, step, seconds: showSeconds, fractions, twelveHour, period } = formatting;
     const time = timePart(input.value || input.min);
-    const [hours = '00', minutes = '00', seconds = '00', millis = ''] = time.split(/[:.]/);
-    const step = Number(input.step) > 0 ? Number(input.step) : 60;
-    const precision = [input.value, input.min, input.max].map(timePart);
-    const fractions = input.step === 'any' || step % 1 !== 0 || precision.some(v => v.includes('.'));
-    const showSeconds = fractions || step % 60 !== 0 || precision.some(v => v.split(':').length === 3);
-    const group = make('fieldset', {}, make('legend', {}, 'Time (24-hour)'));
+    const [hours = 0, minutes = 0, seconds = 0, millis = ''] = time.split(/[:.]/).map((value, i) => i === 3 ? value : Number(value));
+    const group = make('fieldset', {}, make('legend', {}, 'Time'));
     const controls = make('div', { 'data-clock': '' });
-    group.append(controls);
+    const layout = make('div', { 'data-time-fields': '' }, controls);
+    group.append(layout);
     body.append(group);
-    function segment(name, value, limit, increment) {
-      const digits = String(limit - 1).length;
-      const field = make('input', {
-        type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: digits,
-        role: 'spinbutton', 'aria-valuemin': 0, 'aria-valuemax': limit - 1,
+
+    const unit = (amount, range) => Number.isInteger(amount) && amount > 0 && range % amount === 0 && amount < range ? amount : 1;
+    segment('Hours', twelveHour ? hours % 12 || 12 : hours, twelveHour ? 1 : 0, twelveHour ? 12 : 23, twelveHour ? 1 : 2, unit(step / 3600, 24) * 3600000);
+    segment('Minutes', minutes, 0, 59, 2, unit(step / 60, 60) * 60000);
+    if (showSeconds) segment('Seconds', seconds, 0, 59, 2, unit(step, 60) * 1000);
+    if (fractions) segment('Millis', Number(millis.padEnd(3, '0')), 0, 999, 3, unit(step * 1000, 1000));
+    if (twelveHour) {
+      const options = make('div', { role: 'radiogroup', 'aria-label': 'Day period', 'data-day-period': '' });
+      if (!showSeconds) layout.setAttribute('data-compact-period', '');
+      periodButtons = [0, 1].map(index => {
+        const choice = button(period(index), () => selectPeriod(index));
+        choice.setAttribute('role', 'radio');
+        choice.addEventListener('keydown', event => {
+          if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+          event.preventDefault();
+          selectPeriod(1 - index);
+          periodButtons[1 - index].focus();
+        });
+        options.append(choice);
+        return choice;
       });
-      field.value = value;
-      const valid = () => /^\d+$/.test(field.value) && Number(field.value) < limit;
+      layout.append(options);
+      selectPeriod(Number(hours >= 12));
+    }
+
+    function segment(name, value, min, max, digits, increment) {
+      const field = make('input', {
+        type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: String(max).length,
+        role: 'spinbutton', 'aria-valuemin': min, 'aria-valuemax': max,
+      });
+      field.value = pad(value, digits);
+      const valid = () => /^\d+$/.test(field.value) && Number(field.value) >= min && Number(field.value) <= max;
       const update = () => {
         if (valid()) field.setAttribute('aria-valuenow', Number(field.value));
         else field.removeAttribute('aria-valuenow');
         field.removeAttribute('aria-invalid');
-        tell('');
       };
-      const spin = n => {
-        field.value = pad(((n % limit) + limit) % limit, digits);
+      const edit = () => {
         update();
+        tell('');
+        previewDraft();
       };
-      const change = direction => spin((valid() ? Number(field.value) : 0) + direction * increment);
-      field.addEventListener('input', update);
+      const change = direction => {
+        if (clocks.every(clock => clock.valid())) {
+          setClock(clockValue() + direction * increment);
+        } else {
+          field.value = pad(min, digits);
+          edit();
+        }
+      };
+      field.addEventListener('input', edit);
       field.addEventListener('focus', () => field.select());
       field.addEventListener('blur', () => {
         if (valid()) field.value = pad(Number(field.value), digits);
@@ -195,9 +269,10 @@ export const TEMPORAL_PICKER_SOURCE = String.raw`function renderTemporalPicker({
       field.addEventListener('keydown', event => {
         if (event.key === 'ArrowUp') change(1);
         else if (event.key === 'ArrowDown') change(-1);
-        else if (event.key === 'Home') spin(0);
-        else if (event.key === 'End') spin(limit - 1);
-        else if (event.key === 'Enter') apply();
+        else if (event.key === 'Home' || event.key === 'End') {
+          field.value = pad(event.key === 'Home' ? min : max, digits);
+          edit();
+        } else if (event.key === 'Enter') apply();
         else return;
         event.preventDefault();
       });
@@ -206,14 +281,57 @@ export const TEMPORAL_PICKER_SOURCE = String.raw`function renderTemporalPicker({
         button('Increase ' + name.toLowerCase(), () => change(1), 'up'),
         make('label', {}, field, name),
         button('Decrease ' + name.toLowerCase(), () => change(-1), 'down')));
-      clocks.push({ field, valid, name, limit, digits });
+      clocks.push({ field, valid, name, min, max, digits, update });
       focusTarget ??= field;
     }
-    const unit = (amount, range) => Number.isInteger(amount) && amount > 0 && range % amount === 0 && amount < range ? amount : 1;
-    segment('Hours', hours, 24, unit(step / 3600, 24));
-    segment('Minutes', minutes, 60, unit(step / 60, 60));
-    if (showSeconds) segment('Seconds', seconds, 60, unit(step, 60));
-    if (fractions) segment('Millis', millis.padEnd(3, '0'), 1000, unit(step * 1000, 1000));
+  }
+
+  function selectPeriod(index) {
+    dayPeriod = index;
+    periodButtons.forEach((choice, i) => {
+      choice.setAttribute('aria-checked', String(i === index));
+      choice.tabIndex = i === index ? 0 : -1;
+    });
+    tell('');
+    previewDraft();
+  }
+
+  function clockValue() {
+    const [h, m, s = 0, f = 0] = clocks.map(({ field }) => Number(field.value));
+    const hour = formatting.twelveHour ? h % 12 + dayPeriod * 12 : h;
+    return ((hour * 60 + m) * 60 + s) * 1000 + f;
+  }
+
+  function clockParts(value) {
+    return [Math.floor(value / 3600000), Math.floor(value / 60000) % 60,
+      Math.floor(value / 1000) % 60, value % 1000];
+  }
+
+  function setClock(value) {
+    const day = 86400000;
+    const parts = clockParts((value % day + day) % day);
+    const hour = parts[0];
+    if (formatting.twelveHour) parts[0] = hour % 12 || 12;
+    clocks.forEach(({ field, digits, update }, i) => {
+      field.value = pad(parts[i], digits);
+      update();
+    });
+    selectPeriod(Number(hour >= 12));
+  }
+
+  function draftValue() {
+    if (hasDate && !chosen || clocks.some(clock => !clock.valid())) return '';
+    if (!hasTime) return chosen;
+    const [hours, minutes, seconds, millis] = clockParts(clockValue());
+    const time = pad(hours) + ':' + pad(minutes) + (formatting.seconds ? ':' + pad(seconds) : '') +
+      (formatting.fractions ? '.' + pad(millis, 3) : '');
+    return hasDate ? chosen + 'T' + time : time;
+  }
+
+  function previewDraft() {
+    const value = draftValue();
+    const text = formatting.formatValue(value);
+    if (preview.textContent !== text) preview.textContent = text;
   }
 
   function apply() {
@@ -222,19 +340,14 @@ export const TEMPORAL_PICKER_SOURCE = String.raw`function renderTemporalPicker({
       focusTarget.focus();
       return;
     }
-    let value = chosen;
-    for (const [index, { field, valid, name, limit, digits }] of clocks.entries()) {
-      if (!valid()) {
-        field.setAttribute('aria-invalid', 'true');
-        tell('Enter ' + name.toLowerCase() + ' from 0 to ' + (limit - 1) + '.');
-        field.focus();
-        return;
-      }
-      if (index === 0 && hasDate) value += 'T';
-      if (index > 0) value += index === 3 ? '.' : ':';
-      value += pad(Number(field.value), digits);
+    const invalid = clocks.find(clock => !clock.valid());
+    if (invalid) {
+      invalid.field.setAttribute('aria-invalid', 'true');
+      tell('Enter ' + invalid.name.toLowerCase() + ' from ' + invalid.min + ' to ' + invalid.max + '.');
+      invalid.field.focus();
+      return;
     }
-    probe.value = value;
+    probe.value = draftValue();
     if (!probe.value || !probe.validity.valid) {
       tell(probe.validationMessage || 'Choose a value that meets the required range and interval.');
       return;
@@ -244,7 +357,8 @@ export const TEMPORAL_PICKER_SOURCE = String.raw`function renderTemporalPicker({
   const actions = make('div', { 'data-picker-actions': '' });
   if (!input.required) actions.append(button('Clear', () => commit('')));
   actions.append(button('Cancel', cancel), button('Apply', apply));
-  body.append(error, actions);
+  body.append(preview, error, actions);
+  previewDraft();
   return focusTarget;
 }`;
 
@@ -259,6 +373,8 @@ export const TEMPORAL_PICKER_CSS = `
   inline-size:min(19.25rem,100%);margin-inline:auto;min-inline-size:0;color:var(--tp-label);
   font-size:1rem;line-height:1.3;font-variant-numeric:tabular-nums;
 }
+[data-bn="picker-panel"][role="dialog"][data-compact-calendar] {padding-inline:0}
+[data-compact-calendar] [data-bn="temporal-picker"] > :not(table) {margin-inline:.375rem}
 [data-bn="temporal-picker"] :is(button,input) {
   box-sizing:border-box;display:grid;place-items:center;align-content:center;
   border:1px solid transparent;border-radius:var(--size-radius-sm,.6rem);
@@ -287,7 +403,7 @@ export const TEMPORAL_PICKER_CSS = `
 [data-bn="temporal-picker"] th {
   font-size:.8125rem;font-weight:500;color:var(--tp-muted);padding-block:.25rem;
 }
-[data-bn="temporal-picker"] [data-day] {min-block-size:clamp(2.5rem,11vw,2.75rem);border-radius:50%}
+[data-bn="temporal-picker"] [data-day] {min-block-size:max(44px,2.75rem);border-radius:50%}
 [data-bn="temporal-picker"] [data-adjacent] {color:var(--tp-muted)}
 [data-bn="temporal-picker"] [aria-current="date"] {border-color:var(--tp-tint);font-weight:700}
 [data-bn="temporal-picker"] button:is(:disabled,[aria-disabled="true"]) {
@@ -307,6 +423,20 @@ export const TEMPORAL_PICKER_CSS = `
 [data-bn="temporal-picker"] [data-clock] {
   display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:.5rem;
 }
+[data-bn="temporal-picker"] [data-time-fields] {display:grid;gap:.375rem;align-items:center}
+[data-bn="temporal-picker"] [data-compact-period] {grid-template-columns:minmax(0,1fr) auto}
+[data-bn="temporal-picker"] [data-day-period] {
+  display:flex;justify-self:end;gap:.125rem;padding:.125rem;
+  border:1px solid var(--color-border-separator-opaque,var(--tp-muted));
+  border-radius:var(--size-radius-sm,.6rem);
+}
+[data-bn="temporal-picker"] [data-day-period] button {
+  min-inline-size:2.75rem;padding-inline:.25rem;font-size:.875rem;font-weight:600;
+}
+[data-bn="temporal-picker"] [data-day-period] [aria-checked="true"] {
+  background:var(--tp-tint);color:var(--color-text-on-tint,#fff);
+}
+[data-bn="temporal-picker"] [data-day-period] [aria-checked="true"]:focus-visible {outline-color:currentColor}
 [data-bn="temporal-picker"] [data-clock] label {
   display:grid;gap:.25rem;text-align:center;color:var(--tp-muted);
   font-size:.8125rem;overflow-wrap:anywhere;
@@ -317,7 +447,7 @@ export const TEMPORAL_PICKER_CSS = `
   text-align:center;font-size:1.25rem;font-weight:600;
 }
 [data-bn="temporal-picker"] [role="alert"] {font-size:.875rem;color:var(--color-danger-strong,var(--tp-label))}
-[data-bn="temporal-picker"] [role="status"] {font-size:.875rem;color:var(--tp-muted)}
+[data-bn="temporal-picker"] [data-temporal-preview] {font-size:.875rem;font-weight:600;color:var(--tp-label)}
 [data-bn="temporal-picker"] :is([role="alert"],[role="status"]):empty {display:none}
 [data-bn="temporal-picker"] [data-picker-actions] {
   display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.375rem;
@@ -330,20 +460,20 @@ export const TEMPORAL_PICKER_CSS = `
 /* A six-week month and the clock fit beside each other on short screens.
    Preserve the day targets and the scrollable single column at higher zoom. */
 @media(min-width:35.5rem) and (max-height:36rem) {
-  [data-bn="picker-panel"][role="dialog"][data-date-time] {
+  [data-bn="picker-panel"][role="dialog"][data-date-time]:not([data-compact-calendar]) {
     inline-size:36rem;padding:.375rem;
   }
-  [data-bn="picker-panel"][data-date-time] [data-bn="temporal-picker"] {
+  [data-bn="picker-panel"][data-date-time]:not([data-compact-calendar]) [data-bn="temporal-picker"] {
     inline-size:100%;grid-template-columns:19.25rem minmax(0,1fr);
     gap:0 .875rem;align-items:center;
   }
-  [data-date-time] [data-bn="temporal-picker"] table[role="grid"] {grid-column:1;grid-row:1/6}
+  [data-date-time]:not([data-compact-calendar]) [data-bn="temporal-picker"] table[role="grid"] {grid-column:1;grid-row:1/6}
   [data-date-time] [data-bn="temporal-picker"] [data-picker-actions] button {
     padding-inline:.5rem;
   }
 }
 @media(forced-colors:active) {
-  [data-bn="temporal-picker"] [aria-selected="true"] button {border:3px solid Highlight}
+  [data-bn="temporal-picker"] :is([aria-selected="true"] button,[data-day-period] [aria-checked="true"]) {border:3px solid Highlight}
   [data-bn="temporal-picker"] :is(button,input):is(:focus-visible,[data-keyboard-open]:focus) {outline:2px dashed ButtonText}
 }
 `;

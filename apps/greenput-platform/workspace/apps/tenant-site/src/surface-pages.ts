@@ -6,6 +6,7 @@
  */
 import {
   HOUSE_LINE_SVG,
+  platformName,
   renderBnButton,
   renderFaqList,
   renderFloatingTabs,
@@ -230,7 +231,7 @@ export function tenantFooterHtml(c: TenantChrome): string {
       </ul>
     </nav>
   </section>
-  <p data-bn-column>Powered by <a href="https://greenput.com" rel="noopener noreferrer">Greenput</a></p>
+  <p data-bn-column>Powered by <a href="https://greenput.com" rel="noopener noreferrer">${platformName}</a></p>
 </footer>`;
 }
 
@@ -438,14 +439,14 @@ ${nudge}
     </div>
     <div data-bn="bn-field-row">
       <label data-bn="bn-field"><span>Email</span><input type="email" name="email" autocomplete="email" placeholder="jane@example.com"${invalid('email')}></label>
-      <label data-bn="bn-field"><span>Phone</span><input type="tel" name="phone" autocomplete="tel" placeholder="(555) 123-4567"${invalid('phone')}></label>
+      <label data-bn="bn-field"><span>Phone</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" data-bn-phone="US" placeholder="(555) 123-4567"${invalid('phone')}></label>
     </div>
     <p data-bn="bn-note">Give us whichever one you would rather be contacted on.</p>
     <label data-bn="bn-field"><span>What do you need?</span><select name="serviceType" autocomplete="off"${invalid('serviceType')}><option value="">Choose the closest thing…</option>${options}<option value="Other">Something else / not sure</option></select></label>
     <label data-bn="bn-field"><span>Anything else we should know?</span><textarea name="notes" rows="4" placeholder="When it started, what you have tried, when suits you…"${invalid('notes')}></textarea></label>
     <div data-bn="hp-field" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
     <label data-bn="bn-field"><span><input type="checkbox" name="consent" value="yes"> I agree that this business may contact me about my request by phone, text message, and email. Message and data rates may apply. Reply STOP to opt out of texts. Consent is not a condition of purchase.</span></label>
-    <label data-bn="bn-field"><span><input type="checkbox" name="consentReroute" value="yes"> If this business cannot take my job, Greenput may share my request with another local business that can. (Optional — off unless you tick it.)</span></label>
+    <label data-bn="bn-field"><span><input type="checkbox" name="consentReroute" value="yes"> If this business cannot take my job, ${platformName} may share my request with another local business that can. (Optional — off unless you tick it.)</span></label>
     <button type="submit" data-bn="bn-button" data-variant="prominent" data-size="large">Send it to ${esc(p.workspaceName)}</button>
     <p data-bn="bn-note">This goes straight to ${esc(p.workspaceName)} and is used to answer your question. Nothing is sold on.</p>
   </form>

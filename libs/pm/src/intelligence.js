@@ -180,7 +180,7 @@ function project(s,q,history,events,live) {
   ])]);
 }
 
-export async function intelligence(request,db,brand,nonce) {
+export async function intelligence(request,db,brand,nonce,navigation) {
   const headers=htmlHeaders(nonce,{allowFonts:true,allowScript:true,extra:{
     'cache-control':'private, no-store, no-transform','referrer-policy':'no-referrer','x-robots-tag':'noindex, nofollow, noarchive',
   }});
@@ -188,9 +188,9 @@ export async function intelligence(request,db,brand,nonce) {
   const query=new URL(request.url).searchParams;
   if ([...query.keys()].some(key=>!['revision','view','site','route','layer','issue','definition','offset'].includes(key) || query.getAll(key).length!==1) ||
       (query.has('revision') && !/^[0-9a-f]{40}$/.test(query.get('revision')))) return new Response(null,{status:404,headers});
-  const links=[{label:'Portfolio',href:'/pm'}];
+  const links=[];
   const page=(v,status=200,context='Owner · Read only')=>new Response(request.method==='HEAD'?null:
-    projectBoardPage(brand,{...v,nonce,links,context}),{headers,status});
+    projectBoardPage(brand,{...v,nonce,links,context,navigation,path:root}),{headers,status});
   try {
     const revision=query.get('revision');
     const result=await (revision?db.prepare('SELECT snapshot FROM ei_source WHERE source=?').bind(revision):
@@ -208,6 +208,6 @@ export async function intelligence(request,db,brand,nonce) {
     const output=project(s,query,history,events,live);
     return output?page(output,200,'Read only · '+short(s.source)):new Response(null,{status:404,headers});
   } catch {
-    return page(view('Experience Intelligence',[group('Evidence unavailable',[],'No verified snapshot could be read. Return to Portfolio to view the boards.')]),503);
+    return page(view('Experience Intelligence',[group('Evidence unavailable',[],'No verified snapshot could be read. Return to PM Boards to view the boards.')]),503);
   }
 }

@@ -272,8 +272,36 @@ describe('coerceScreenAnswers', () => {
         first_name: 'Dana',
         last_name: '',
         email: '',
-        phone: '512-555-0134',
+        phone: '+15125550134',
       },
+    });
+
+    const valid = { service_zip: '78704', first_name: 'Dana' };
+    expect(
+      coerceScreenAnswers(group, { ...valid, phone: '+47 555 01 234' }),
+    ).toMatchObject({
+      ok: true,
+      answers: { phone: '+4755501234' },
+    });
+    const excess = { ...valid, phone: '+1234567890123456' };
+    expect(coerceScreenAnswers(group, excess)).toMatchObject({
+      ok: false,
+      errors: [{ key: 'phone' }],
+    });
+    expect(
+      coerceScreenAnswers(group, excess, { historical: true }),
+    ).toMatchObject({
+      ok: true,
+      answers: { phone: excess.phone },
+    });
+    expect(
+      coerceScreenAnswers(group, {
+        ...valid,
+        phone: ['5125550134', '5125550142'],
+      }),
+    ).toMatchObject({
+      ok: false,
+      errors: [{ key: 'phone' }],
     });
 
     const bad = coerceScreenAnswers(group, {

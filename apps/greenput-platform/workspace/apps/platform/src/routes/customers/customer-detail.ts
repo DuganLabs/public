@@ -41,7 +41,8 @@ import {
   type DetailEditForm,
   type DetailField,
 } from '../shared/detail.js';
-import { field as formField } from '../shared/field.js';
+import { field as formField, INVALID_PHONE_HELP } from '../shared/field.js';
+import { optionalE164 } from '@greenput/shared/utils';
 import { messageAction } from '../shared/conversation.js';
 import {
   fill,
@@ -360,7 +361,15 @@ function buildCustomerForm(customer: Customer): DetailEditForm<CustomerDraft> {
         input?.focus();
         throw new Error('First and last name are required.');
       }
-      return { ...draft };
+      if (draft.phone === customer.contact.phone) return { ...draft };
+      const phone = optionalE164(draft.phone);
+      if (phone === null) {
+        const input = inputs.get('phone');
+        input?.setAttribute('aria-invalid', 'true');
+        input?.focus();
+        throw new Error(INVALID_PHONE_HELP);
+      }
+      return { ...draft, phone };
     },
     dispose: () => {
       for (const fn of cleanups) fn();

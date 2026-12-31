@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
 // Specimen behaviour, proven in a browser: every interactive catalog
@@ -406,6 +407,101 @@ test.describe('Specimens — virtualizer and form', () => {
     await page.locator(`${PREVIEW} form button[data-variant="primary"]`).click();
     await page.waitForTimeout(250);
     expect(page.url()).toContain('/components/form');
+  });
+});
+
+test.describe('Specimens — telephone and native constraints', () => {
+  for (const width of [390, 1280]) {
+    test(`phone editing and native constraints at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 850 });
+      await mounted(page, '/components/input');
+
+      const phone = page.getByRole('textbox', { name: 'Phone' });
+      await expect(phone).toHaveAttribute('autocomplete', 'tel');
+      await phone.pressSequentially('2025');
+      await expect(phone).toHaveValue('(202) 5');
+      await phone.pressSequentially('550110');
+      await expect(phone).toHaveValue('(202) 555-0110');
+      await phone.pressSequentially('777');
+      await expect(phone).toHaveValue('(202) 555-0110');
+      await phone.evaluate((input) => input.setSelectionRange(6, 7));
+      await phone.press('8');
+      await expect(phone).toHaveValue('(202) 855-0110');
+      await phone.evaluate((input) => input.setSelectionRange(5, 5));
+      await phone.press('Backspace');
+      await expect(phone).toHaveValue('(208) 550-110');
+
+      await phone.fill('+12025550110');
+      await expect(phone).toHaveValue('+1 (202) 555-0110');
+      await phone.fill('+44 20 7946 0100');
+      await expect(phone).toHaveValue('+44 20 7946 0100');
+      await phone.fill('20255501109');
+      await expect(phone).toHaveValue('20255501109');
+
+      await phone.evaluate((input) => {
+        input.dispatchEvent(new CompositionEvent('compositionstart'));
+        input.value = '202';
+        input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+      });
+      await expect(phone).toHaveValue('202');
+      await phone.dispatchEvent('compositionend');
+      await expect(phone).toHaveValue('(202');
+      const box = await phone.boundingBox();
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+
+      const date = page.getByLabel('Appointment date');
+      await expect(date).toHaveAttribute('min', '2026-11-02');
+      await expect(date).toHaveAttribute('max', '2026-11-30');
+      await expect(date).toHaveAttribute('step', '2');
+      await date.fill('2026-11-03');
+      expect(await date.evaluate((input) => input.validity.stepMismatch)).toBe(true);
+
+      const time = page.getByLabel('Start time');
+      await expect(time).toHaveAttribute('min', '09:00');
+      await expect(time).toHaveAttribute('max', '17:00');
+      await expect(time).toHaveAttribute('step', '900');
+      await time.fill('17:15');
+      expect(await time.evaluate((input) => input.validity.rangeOverflow)).toBe(true);
+
+      await mounted(page, '/components/field');
+      const zip = page.getByLabel('ZIP code');
+      await expect(zip).toHaveAttribute('minlength', '5');
+      await expect(zip).toHaveAttribute('maxlength', '5');
+      await zip.fill('12X45');
+      expect(await zip.evaluate((input) => input.validity.patternMismatch)).toBe(true);
+      const crew = page.getByLabel('Crew size');
+      await expect(crew).toHaveAttribute('min', '1');
+      await expect(crew).toHaveAttribute('max', '12');
+      await crew.fill('2.5');
+      expect(await crew.evaluate((input) => input.validity.stepMismatch)).toBe(true);
+    });
+  }
+  test('reset restores a hydrated telephone default and submitted value', async ({ page }) => {
+    await mounted(page, '/components/input');
+    const template = readFileSync(
+      new URL('../../packages/components/src/input/index.html', import.meta.url),
+      'utf8',
+    ).replace(/<\/?template>/g, '');
+
+    await page.evaluate(async (markup) => {
+      const { hydrate, input } = await import('/basenative.js');
+      const form = document.createElement('form');
+      form.innerHTML = markup + '<button type="reset">Reset telephone</button>';
+      document.querySelector('main').prepend(form);
+      hydrate(form, input.create({
+        id: 'fixture-phone', name: 'phone', type: 'tel',
+        phoneCountry: 'US', value: '2025550110',
+      }));
+    }, template);
+
+    const phone = page.locator('#fixture-phone');
+    await phone.fill('2125550115');
+    await expect(phone).toHaveValue('(212) 555-0115');
+    await page.getByRole('button', { name: 'Reset telephone' }).click();
+    await expect(phone).toHaveValue('(202) 555-0110');
+    expect(await phone.evaluate((input) => new FormData(input.form).get('phone')))
+      .toBe('(202) 555-0110');
   });
 });
 

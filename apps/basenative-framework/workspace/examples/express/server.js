@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { hmrMiddleware } from '@basenative/hmr';
 import {
+  pickerDemoAssets,
   renderRoute,
   renderComponentPage,
   renderNotFoundPage,
@@ -53,6 +54,9 @@ app.use(express.json());
 app.get('/site.css', (req, res) => {
   res.type('css').send(siteBundleCss());
 });
+for (const [file, bytes] of Object.entries(pickerDemoAssets)) {
+  app.get('/' + file, (_req, res) => res.type(file.endsWith('.css') ? 'css' : 'js').send(bytes));
+}
 app.use(express.static(join(__dirname, 'public')));
 app.get('/bn-css/trinity.css', (req, res) => {
   res.type('css').send(trinitySiteCss());

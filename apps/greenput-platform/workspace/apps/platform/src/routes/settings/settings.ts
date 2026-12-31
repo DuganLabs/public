@@ -29,7 +29,12 @@ import {
   withTimeout,
 } from '@basenative/auth-webauthn';
 import { TWILIO_US_SMS_SEGMENT_MICRO_USD } from '@greenput/shared/models';
-import { tenantDomainForHostname, toE164 } from '@greenput/shared/utils';
+import {
+  formatPhone,
+  optionalE164,
+  tenantDomainForHostname,
+  toE164,
+} from '@greenput/shared/utils';
 import {
   DEFAULT_BRAND_ACCENT_COLOR,
   DEFAULT_BRAND_PRIMARY_COLOR,
@@ -68,7 +73,11 @@ import {
   mountConfirmDialog,
   type ConfirmDialogMount,
 } from '../shared/dialog.js';
-import { field as formField, focusField } from '../shared/field.js';
+import {
+  field as formField,
+  focusField,
+  INVALID_PHONE_HELP,
+} from '../shared/field.js';
 import { bindPendingButton } from '../shared/pending.js';
 import {
   actionButton,
@@ -607,7 +616,7 @@ function renderWorkspacePanel(deps: PlatformDeps): {
   fields.append(
     make('Name', 'name'),
     make('Trade', 'trade'),
-    make('Phone', 'phone'),
+    make('Phone', 'phone', { type: 'tel' }),
     make('Email', 'email'),
     make('Street', 'street'),
     make('City', 'city'),
@@ -656,7 +665,8 @@ function renderWorkspacePanel(deps: PlatformDeps): {
             : String(ws.serviceRadiusMiles),
       };
       form.set(next);
-      for (const [key, input] of inputs) input.value = next[key];
+      for (const [key, input] of inputs)
+        input.value = key === 'phone' ? formatPhone(next[key]) : next[key];
     }).dispose,
   );
 
@@ -713,15 +723,26 @@ function renderWorkspacePanel(deps: PlatformDeps): {
     on(formEl, 'submit', async (event) => {
       event.preventDefault();
       if (saving.peek()) return;
+      const f = form.peek();
+      const currentPhone = resource.data()?.data?.phone ?? '';
+      const phoneChanged = f.phone !== currentPhone;
+      const phone = phoneChanged ? optionalE164(f.phone) : currentPhone;
+      const phoneInput = inputs.get('phone');
+      phoneInput?.removeAttribute('aria-invalid');
+      if (phone === null) {
+        error.set(INVALID_PHONE_HELP);
+        phoneInput?.setAttribute('aria-invalid', 'true');
+        phoneInput?.focus();
+        return;
+      }
       saving.set(true);
       saved.set(false);
       error.set(null);
       try {
-        const f = form.peek();
         await deps.workspace.update({
           name: f.name,
           trade: f.trade,
-          phone: f.phone,
+          ...(phoneChanged ? { phone } : {}),
           email: f.email,
           address: {
             street: f.street,
@@ -3891,9 +3912,12 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
   const configured = signal<boolean | null>(null);
   const stage = signal<'idle' | 'code'>('idle');
   const busy = signal(false);
+  const recoveryNumber = signal<string | null>(null);
   type Notice = 'success' | 'error' | 'notice';
   const message = signal<{ kind: Notice; text: string } | null>(null);
   let pendingPhone = '';
+  const invalidPhoneMessage =
+    'Enter a complete mobile number. For an international number, include + and the country code, for example +1 949 555 0199 or +44 20 7946 0958.';
 
   const summary = el('p', {
     'data-bn-secondary': '',
@@ -3902,12 +3926,14 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
 
   const phoneInput = el('input', {
     type: 'tel',
+    name: 'recovery-phone',
     autocomplete: 'tel',
     inputmode: 'tel',
     placeholder: '(949) 555-0199',
     'data-bn-input': '',
     size: '14',
     'data-testid': 'settings-recovery-phone',
+    'aria-describedby': 'settings-recovery-phone-hint',
   }) as HTMLInputElement;
 
   const codeInput = el('input', {
@@ -3954,6 +3980,12 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
   ) as HTMLButtonElement;
 
   const phoneField = formField('Personal mobile number', phoneInput);
+  const phoneHint = el(
+    'p',
+    { id: 'settings-recovery-phone-hint', 'data-bn-secondary': '' },
+    'For international numbers, include + and the country code.',
+  );
+  phoneField.append(phoneHint);
   const codeField = formField('Six-digit code', codeInput);
   codeField.hidden = true;
   confirmBtn.hidden = true;
@@ -4026,7 +4058,9 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
     effect(() => {
       const working = busy();
       phoneInput.readOnly = working;
-      for (const b of [sendBtn, confirmBtn, removeBtn]) b.disabled = working;
+      sendBtn.disabled = working || recoveryNumber() === null;
+      confirmBtn.disabled = working;
+      removeBtn.disabled = working;
     }).dispose,
   );
 
@@ -4045,21 +4079,43 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
     }).dispose,
   );
 
+  function readPhone(): void {
+    const phone = toE164(phoneInput.value);
+    recoveryNumber.set(phone);
+    if (phone || !phoneInput.value.trim()) {
+      if (phoneInput.hasAttribute('aria-invalid')) message.set(null);
+      phoneInput.removeAttribute('aria-invalid');
+      phoneHint.hidden = false;
+    }
+    if (pendingPhone && phone !== pendingPhone) {
+      clearPendingCode();
+      message.set(null);
+    }
+  }
+
   cleanups.push(
-    on(phoneInput, 'input', () => {
-      if (pendingPhone && toE164(phoneInput.value) !== pendingPhone) {
-        clearPendingCode();
-        message.set(null);
+    on(phoneInput, 'input', readPhone),
+    on(phoneInput, 'change', readPhone),
+    on(phoneInput, 'blur', () => {
+      const invalid =
+        Boolean(phoneInput.value.trim()) && toE164(phoneInput.value) === null;
+      if (invalid) {
+        phoneInput.setAttribute('aria-invalid', 'true');
+        phoneHint.hidden = true;
+        say(
+          'error',
+          (phoneInput.value.match(/[0-9]/g)?.length ?? 0) > 15
+            ? 'Phone numbers can contain up to 15 digits. Check the number you entered.'
+            : invalidPhoneMessage,
+        );
       }
     }),
     on(sendBtn, 'click', () => {
       void (async () => {
+        if (busy.peek()) return;
         const phone = toE164(phoneInput.value);
         if (!phone) {
-          say(
-            'error',
-            'That does not look like a phone number. Include the country code: +1 949 555 0199, or +44 20 7946 0958.',
-          );
+          say('error', invalidPhoneMessage);
           return;
         }
         busy.set(true);
@@ -4115,6 +4171,9 @@ function renderRecoveryPhoneSection(deps: PlatformDeps): {
           masked.set(res.data.masked);
           clearPendingCode();
           phoneInput.value = '';
+          recoveryNumber.set(null);
+          phoneInput.removeAttribute('aria-invalid');
+          phoneHint.hidden = false;
           say('success', 'Recovery number saved.');
         } catch (err) {
           if (recoveryUnavailable(err)) return explainUnavailable();

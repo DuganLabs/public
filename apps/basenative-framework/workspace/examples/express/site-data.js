@@ -7,13 +7,14 @@ import { escapeAttr, escapeText, raw } from '@basenative/runtime/shared/escape';
 import { computeCompareStats } from '../../scripts/compare-stats.js';
 import { getCompareTables } from './compare-tables.js';
 import { renderHomeGallery } from './home-gallery.js';
+import { taskStatus, taskSummary } from './public/task-state.js';
 
 export const REPO_URL =
   'https://github.com/DuganLabs/public/tree/main/apps/basenative-framework/workspace';
 const sourceUrl = REPO_URL.replace('/tree/', '/blob/');
 const siteDir = dirname(fileURLToPath(import.meta.url));
 
-function pkgVersion(name) {
+export function pkgVersion(name) {
   return JSON.parse(readFileSync(join(siteDir, '../../packages', name, 'package.json'), 'utf8'))
     .version;
 }
@@ -333,39 +334,28 @@ export function getHomePageContext() {
   };
 }
 
-// Status → badge variant for the tasks app's list, following the page's own
-// status language (the mark[data-status] rules group active with done).
-const TASK_STATUS_VARIANT = { done: 'success', active: 'success', pending: 'default' };
+function taskRow(task) {
+  const { label, variant } = taskStatus[task.status];
+  const badge = renderTrinity('badge', { label, variant });
+  const title = escapeText(task.title);
+  const name = escapeAttr(task.title);
+  return [
+    '<li data-task-id="' + task.id + '" data-status="' + task.status + '">',
+    '<label data-task-completion><input type="checkbox" aria-label="Complete ' + name + '" disabled' +
+      (task.status === 'done' ? ' checked' : '') + '></label>',
+    '<p data-task-details><b data-task-title>' + title + '</b>' + badge + '</p>',
+    '<button type="button" data-task-remove data-variant="ghost" aria-label="Remove ' + name + '" disabled>' +
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><use href="#bn-icon-close"/></svg></button>',
+    '</li>',
+  ].join('');
+}
 
-export function getTasksPageContext(tasks, hasApi = true) {
-  // The server-rendered list is the catalog list-group: the title in a
-  // paragraph, the status as the catalog badge pinned to the row's end.
-  // The client script in components.html (the app demo section) keeps
-  // this list in sync in the same shape as the signals move.
-  const taskList = renderTrinity('list-group', {
-    items: tasks.length
-      ? tasks.map((task) => ({
-          contentHtml: `<p><strong>${escapeText(task.title)}</strong></p>`,
-          trailingHtml: renderTrinity('badge', {
-            label: task.status,
-            variant: TASK_STATUS_VARIANT[task.status] || 'default',
-          }),
-        }))
-      : [{ contentHtml: '<p>No tasks yet — add one below</p>' }],
-  });
+export function getTasksPageContext() {
+  // Each visitor starts from the same server-rendered demo and edits a browser-local copy.
   return {
-    tasks,
-    taskList: raw(taskList),
-    tasksJson: JSON.stringify(tasks),
-    hasApi,
-    // The static build has no API: the demo keeps tasks in the browser
-    // there, and the section says so up front (the dev server, with a
-    // live API, shows no notice).
-    tasksNotice: hasApi
-      ? ''
-      : raw(
-          '<p data-tasks-static-notice>This is the static demo — tasks you add are kept in your browser and are not saved to a server.</p>',
-        ),
+    taskRows: raw(staticTasks.map(taskRow).join('')),
+    taskRowTemplate: raw('<template data-task-row-template>' + taskRow({ id: 0, title: '', status: 'active' }) + '</template>'),
+    taskSummary: taskSummary(staticTasks),
   };
 }
 

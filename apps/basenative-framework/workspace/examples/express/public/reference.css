@@ -74,14 +74,7 @@
     font: var(--spacing-3)/1.4 var(--font-family-mono);
   }
 
-  [data-reference-mark] {
-    display: grid;
-    place-items: center;
-    inline-size: var(--spacing-7);
-    block-size: var(--spacing-7);
-    background: var(--site-reference-ink);
-    color: var(--site-reference-surface);
-  }
+  body > footer > img { margin-inline-start: auto; }
 
   [data-reference-primary] {
     display: flex;
@@ -114,14 +107,17 @@
     cursor: pointer;
   }
 
-  [data-reference-docs] {
+  [data-reference-more] {
     isolation: isolate;
-    anchor-name: --site-reference-docs;
+    anchor-name: --site-reference-more;
     border: 0;
     background: transparent;
   }
 
-  [data-reference-docs]::before {
+  [data-reference-primary] > [aria-current], [data-reference-more][data-active],
+  #reference-more-links a[aria-current] { font-weight: 700; }
+  [data-reference-primary] > [aria-current] { isolation: isolate; }
+  [data-reference-primary] > [aria-current]::before, [data-reference-more][data-active]::before {
     position: absolute;
     z-index: -1;
     inset: var(--site-reference-action-gap) 0;
@@ -131,12 +127,12 @@
   }
 
   [data-reference-primary] > a:hover,
-  #reference-docs-links a:hover,
+  #reference-more-links a:hover,
   [data-reference-rail] a:hover {
     background: var(--site-reference-panel);
   }
 
-  #reference-docs-links {
+  #reference-more-links {
     position: fixed;
     inset: var(--site-reference-menu-offset) auto auto max(var(--spacing-4), calc(50vi - var(--site-reference-menu-shift)));
     z-index: 1;
@@ -151,20 +147,20 @@
   }
 
   @supports (top: anchor(bottom)) {
-    #reference-docs-links {
-      position-anchor: --site-reference-docs;
+    #reference-more-links {
+      position-anchor: --site-reference-more;
       inset: calc(anchor(bottom) + var(--site-reference-action-gap)) auto auto anchor(left);
     }
   }
 
-  #reference-docs-links ul,
+  #reference-more-links ul,
   [data-reference-rail] ul {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  #reference-docs-links a {
+  #reference-more-links a {
     display: flex;
     align-items: center;
     min-block-size: var(--size-target-min);
@@ -577,8 +573,16 @@
   body[data-active='docs'] aside[data-variant='subnav'] nav section > p { display: none; }
 
   @media (width >= 64rem) {
-    body[data-active='docs'] > header:not([data-reference-header]),
-    body[data-active='docs'] > aside[data-variant='sidebar'] { display: none; }
+    body[data-active] > header:not([data-reference-header]),
+    body[data-active] > aside[data-variant='sidebar'] { display: none; }
+    body[data-active]:not([data-active='docs']) > :is(main, footer)[data-variant='default'] {
+      margin-inline: auto;
+      inline-size: 100%;
+      max-inline-size: calc(var(--size-inline-max) + 2 * var(--spacing-app-shell-main-padding-inline));
+      padding-inline: var(--spacing-app-shell-main-padding-inline);
+    }
+    body[data-active] > main > aside[data-variant='subnav'] { inset-block-start: var(--spacing-20); }
+    html:has(body[data-active]) { scroll-padding-block-start: calc(2 * var(--spacing-20)); }
     [data-reference-header] {
       display: grid;
       position: sticky;
@@ -597,10 +601,7 @@
       padding-inline: var(--spacing-2) var(--spacing-6);
       padding-block-start: var(--spacing-2);
     }
-    body[data-active='docs'] > main > aside[data-variant='subnav'] {
-      inset-block-start: var(--spacing-20);
-    }
-    html:has(body[data-active='docs']) { scroll-padding-block-start: calc(2 * var(--spacing-20)); }
+
   }
   @media (width >= 74rem) {
     html:has(body[data-active='docs']) { scroll-padding-block-start: calc(var(--spacing-20) + var(--spacing-4)); }

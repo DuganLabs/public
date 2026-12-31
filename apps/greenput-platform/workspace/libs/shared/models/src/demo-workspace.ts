@@ -8,6 +8,8 @@
  * (lead-meter.ts recordLeadMeter) and its fee charge (lead-fee-billing.ts).
  */
 export const DEMO_WORKSPACE_SLUG = 'demo';
+// Display name only. Billing decisions must keep using the workspace slug.
+export const DEMO_WORKSPACE_NAME = 'Rivertown Electric';
 
 export function isDemoWorkspaceSlug(slug: string | null | undefined): boolean {
   return slug === DEMO_WORKSPACE_SLUG;

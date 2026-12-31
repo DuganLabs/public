@@ -7,8 +7,12 @@
  */
 
 import { el } from '../../lib/dom.js';
+import { bindPhoneInput } from '@greenput/shared/utils';
 
 let uid = 0;
+
+export const INVALID_PHONE_HELP =
+  'Enter a complete phone number. For an international number, include + and the country code.';
 
 export function field(
   label: string,
@@ -17,6 +21,10 @@ export function field(
 ): HTMLElement {
   const inputId = id || input.id || `field-${(uid += 1)}`;
   input.id = inputId;
+  if (input instanceof HTMLInputElement && input.type === 'tel') {
+    if (!input.autocomplete) input.autocomplete = 'tel';
+    bindPhoneInput(input);
+  }
   return el(
     'div',
     { 'data-bn-field': '' },

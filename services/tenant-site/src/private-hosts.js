@@ -9,6 +9,7 @@ import { withProductHome } from './product-home.js';
 import { createPrivateGate, originUpstream, serviceUpstream } from '@duganlabs/basenative';
 import { ownerSessionProbe, OWNER_SESSION_PROBE_PATH } from '@duganlabs/basenative/auth/session-probe';
 import { json } from '@duganlabs/basenative/headers';
+import { COMING_SOON_FAVICON } from '@duganlabs/basenative/logo';
 import { createTenant } from '@duganlabs/greenput';
 import { ADMIN_LINK, adminRoute } from '@duganlabs/greenput/admin';
 import { auditLogRoute } from '@duganlabs/greenput/audit-log';
@@ -19,8 +20,8 @@ import { envMailer } from '@duganlabs/greenput/mailer';
 import { mailTestRoute } from '@duganlabs/greenput/mailtest';
 import { preferencesRoute } from '@duganlabs/greenput/preferences';
 import { mountPmBoard, pmLoginLocation } from '@duganlabs/pm';
-import { portfolioUpstream, PORTFOLIO_LINK } from '@duganlabs/pm/portfolio';
-import { withScorecard, SCORECARD_LINK } from '@duganlabs/pm/scorecard';
+import { portfolioUpstream, ownerViews } from '@duganlabs/pm/portfolio';
+import { withScorecard } from '@duganlabs/pm/scorecard';
 import { withGamePasskeys } from './game-passkeys.js';
 import { invitedMember } from './invited-members.js';
 
@@ -103,6 +104,8 @@ const brands = new Map([
 const iconKeys = new Map([
   ['/favicon.ico', 'faviconIco'], ['/favicon-light.png', 'faviconLight'],
   ['/favicon-dark.png', 'faviconDark'], ['/apple-touch-icon.png', 'appleTouchIcon'],
+  [COMING_SOON_FAVICON.png, 'comingSoonFaviconPng'],
+  [COMING_SOON_FAVICON.ico, 'comingSoonFaviconIco'],
 ]);
 export function siteIcon(siteId, path) {
   const key = iconKeys.get(path);
@@ -185,42 +188,45 @@ export function handleInternalProbe(request, env) {
   return res;
 }
 
+const ownerContent = (content, siteIconMode, siteIconPrefix = '') => ({
+  ...content, siteIconMode, siteIconPrefix,
+});
+
 const PRIVATE_HANDLERS = {
-  boxsized: () => mountPmBoard({
-    content: boxsizedContent,
+  boxsized: (siteIconMode) => mountPmBoard({
+    content: ownerContent(boxsizedContent, siteIconMode),
     brandAssets: boxsizedBrand,
     pm: boxsizedPm,
     createSite: createTenant,
   }),
-  hipowerinc: () => mountPmBoard({
-    content: hipowerincContent,
+  hipowerinc: (siteIconMode) => mountPmBoard({
+    content: ownerContent(hipowerincContent, siteIconMode),
     brandAssets: hipowerincBrand,
     pm: hipowerincPm,
     createSite: createTenant,
   }),
-  theduganhouse: () => mountPmBoard({
-    content: theduganhouseContent,
+  theduganhouse: (siteIconMode) => mountPmBoard({
+    content: ownerContent(theduganhouseContent, siteIconMode),
     brandAssets: theduganhouseBrand,
     pm: theduganhousePm,
     createSite: createTenant,
   }),
-  visitnorthwood: () => mountPmBoard({
-    content: visitnorthwoodContent,
+  visitnorthwood: (siteIconMode) => mountPmBoard({
+    content: ownerContent(visitnorthwoodContent, siteIconMode),
     brandAssets: visitnorthwoodBrand,
     pm: visitnorthwoodPm,
     createSite: createTenant,
   }),
-  warrenmd: () => mountPmBoard({
-    content: warrenmdContent,
+  warrenmd: (siteIconMode) => mountPmBoard({
+    content: ownerContent(warrenmdContent, siteIconMode),
     brandAssets: warrenmdBrand,
     pm: warrenmdPm,
     createSite: createTenant,
   }),
-  duganlabs: () => createPrivateGate(
-    createTenant(duganlabsContent, duganlabsBrand, {
+  duganlabs: (siteIconMode) => createPrivateGate(
+    createTenant(ownerContent(duganlabsContent, siteIconMode), duganlabsBrand, {
+      ownerNavigation: ownerViews,
       links: [
-        PORTFOLIO_LINK,
-        SCORECARD_LINK,
         { href: '/site', icon: 'layers', title: 'DuganLabs blog and legacy site', text: 'Legacy site · behind the same login' },
       ],
     }),
@@ -228,41 +234,40 @@ const PRIVATE_HANDLERS = {
       domain: duganlabsContent.domain,
       upstream: withScorecard(
         portfolioUpstream({
-          content: duganlabsContent,
+          content: ownerContent(duganlabsContent, siteIconMode),
           apps: PORTFOLIO_APPS,
           epics,
           next: serviceUpstream('UPSTREAM_DUGANLABS'),
         }),
         {
-          content: duganlabsContent,
+          content: ownerContent(duganlabsContent, siteIconMode),
           tenants: PORTFOLIO_APPS,
           boards: PORTFOLIO_APPS.filter((a) => a.app === 'greenput' || a.app === 'basenative'),
         },
       ),
     },
   ),
-  warrendugan: () => mountPmBoard({
-    content: warrenduganContent,
+  warrendugan: (siteIconMode) => mountPmBoard({
+    content: ownerContent(warrenduganContent, siteIconMode),
     brandAssets: warrenduganBrand,
     pm: warrenduganPm,
     createSite: createTenant,
     links: [{ href: '/site', icon: 'layers', title: 'WarrenDugan.com (legacy site)', text: 'Legacy site · behind the same login' }],
     next: serviceUpstream('UPSTREAM_WARRENDUGAN'),
   }),
-  basenative: () => mountPmBoard({
-    content: basenativeContent,
+  basenative: (siteIconMode) => mountPmBoard({
+    content: ownerContent(basenativeContent, siteIconMode),
     brandAssets: basenativeBrand,
     pm: basenativePm,
     createSite: createTenant,
     links: [
-      { href: privateMounts.basenative.path, icon: 'layers', title: 'BaseNative docs', text: 'API reference and guides' },
-      { href: '/site', icon: 'layers', title: 'BaseNative tools', text: 'Components, builder and playground' },
+      { href: privateMounts.basenative.path, icon: 'layers', title: 'BaseNative docs and tools', text: 'API reference, guides, components, builder and playground' },
     ],
     next: originUpstream('https://basenative-docs.pages.dev'),
   }),
-  greenput: () => {
+  greenput: (siteIconMode) => {
     const site = mountPmBoard({
-      content: greenputContent,
+      content: ownerContent(greenputContent, siteIconMode),
       brandAssets: greenputBrand,
       pm: greenputPm,
       createSite: createTenant,
@@ -280,9 +285,9 @@ const PRIVATE_HANDLERS = {
       },
     };
   },
-  pendingbusiness: () => {
+  pendingbusiness: (siteIconMode) => {
     const hub = mountPmBoard({
-      content: pendingbusinessContent,
+      content: ownerContent(pendingbusinessContent, siteIconMode, '/owner'),
       brandAssets: pendingbusinessBrand,
       pm: pendingbusinessPm,
       createSite: createTenant,
@@ -298,9 +303,9 @@ const PRIVATE_HANDLERS = {
       }, ctx),
     };
   },
-  t4bs: () => {
+  t4bs: (siteIconMode) => {
     const hub = withGamePasskeys(mountPmBoard({
-      content: t4bsContent,
+      content: ownerContent(t4bsContent, siteIconMode, '/owner'),
       brandAssets: t4bsBrand,
       pm: t4bsPm,
       createSite: createTenant,
@@ -318,13 +323,13 @@ const PRIVATE_HANDLERS = {
 
 const handlerCache = new Map();
 
-export function getPrivateHandler(siteId) {
-  const factory = PRIVATE_HANDLERS[siteId];
-  if (!factory) return null;
-  let handler = handlerCache.get(siteId);
+export function getPrivateHandler(siteId, siteIconMode) {
+  if (!Object.hasOwn(PRIVATE_HANDLERS, siteId)) return null;
+  const key = siteId + ':' + (siteIconMode ?? '');
+  let handler = handlerCache.get(key);
   if (!handler) {
-    handler = factory();
-    handlerCache.set(siteId, handler);
+    handler = PRIVATE_HANDLERS[siteId](siteIconMode);
+    handlerCache.set(key, handler);
   }
   return handler;
 }
@@ -333,8 +338,8 @@ export function getPrivateHandler(siteId) {
  * Dispatch a private.<domain> request for one of the 11 hosted domains.
  * Returns null if siteId is a dynamically onboarded tenant without a static handler.
  */
-export async function handlePrivateHost(siteId, request, env, ctx) {
-  const handler = getPrivateHandler(siteId);
+export async function handlePrivateHost(siteId, request, env, ctx, siteIconMode) {
+  const handler = getPrivateHandler(siteId, siteIconMode);
   if (!handler) return null;
   const result = fontResponse(request, OWNER_MOUNTS[siteId] ?? '') ?? await handler.fetch(request, env, ctx);
   // Keep the gate's decision and the docs site's native child path. A

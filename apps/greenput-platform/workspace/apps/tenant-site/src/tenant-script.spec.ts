@@ -85,6 +85,20 @@ afterEach(() => {
 });
 
 describe('the contact form submit (GP-043)', () => {
+  it('keeps an overlong number visible and prevents submission even with an email present', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    loadContactPage();
+    fillIn();
+    const phone = field('phone');
+    phone.value = '+1234567890123456';
+    phone.dispatchEvent(new Event('input', { bubbles: true }));
+    await submit();
+    expect(phone.value).toBe('+1234567890123456');
+    expect(phone.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(phone);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
   it('re-enables the button with its own label after a successful send', async () => {
     const fetchMock = vi
       .fn()

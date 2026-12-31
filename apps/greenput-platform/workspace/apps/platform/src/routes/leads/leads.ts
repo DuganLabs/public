@@ -31,7 +31,8 @@ import { adoptSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
 import { badgeVariant, statusBadge } from '../shared/badge.js';
-import { field as formField } from '../shared/field.js';
+import { field as formField, INVALID_PHONE_HELP } from '../shared/field.js';
+import { optionalE164 } from '@greenput/shared/utils';
 import {
   mountPipeline,
   onCardAction,
@@ -350,12 +351,21 @@ export function renderLeadsRoute(deps: PlatformDeps): RouteView {
       const f = form();
       panel.inputs.get('firstName')?.removeAttribute('aria-invalid');
       panel.inputs.get('lastName')?.removeAttribute('aria-invalid');
+      const phoneInput = panel.inputs.get('phone');
+      phoneInput?.removeAttribute('aria-invalid');
       if (!f.firstName.trim() || !f.lastName.trim()) {
         submitError.set('First and last name are required.');
         const invalidKey = !f.firstName.trim() ? 'firstName' : 'lastName';
         const invalidInput = panel.inputs.get(invalidKey);
         invalidInput?.setAttribute('aria-invalid', 'true');
         invalidInput?.focus();
+        return;
+      }
+      const phone = optionalE164(f.phone);
+      if (phone === null) {
+        submitError.set(INVALID_PHONE_HELP);
+        phoneInput?.setAttribute('aria-invalid', 'true');
+        phoneInput?.focus();
         return;
       }
       submitting.set(true);
@@ -366,7 +376,7 @@ export function renderLeadsRoute(deps: PlatformDeps): RouteView {
           lastName: f.lastName,
           contact: {
             email: f.email,
-            phone: f.phone,
+            phone,
             preferredContact: f.preferredContact,
           },
           serviceType: f.serviceType,

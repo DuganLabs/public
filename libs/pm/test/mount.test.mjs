@@ -232,9 +232,9 @@ test('each domain worker is wired once on gp-tenant-site, and duganlabs does not
     assert.match(privateHosts, new RegExp(`UPSTREAM_${app.toUpperCase()}`), app);
   }
   for (const app of mounted) {
-    assert.match(privateHosts, new RegExp(`${app}:\\s*\\(\\)\\s*=>[\\s\\S]*?ownerMount: '/owner'`), app);
+    assert.match(privateHosts, new RegExp(`${app}:\\s*\\(siteIconMode\\)\\s*=>[\\s\\S]*?ownerMount: '/owner'`), app);
   }
-  assert.match(privateHosts, /duganlabs: \(\) => createPrivateGate\(/);
+  assert.match(privateHosts, /duganlabs: \(siteIconMode\) => createPrivateGate\(/);
   assert.match(privateHosts, /serviceUpstream\('UPSTREAM_DUGANLABS'\)/);
 });
 

@@ -117,7 +117,7 @@ export function bnProjectBoard(options) {
 export function projectBoardPage(c, options) {
   const { nonce, title, context, household, links = [], error, notice, state } = options;
   const { content, sidebar } = state ? bnProjectBoard(state) : options;
-  return ownerPage(c, { nonce, title, context, paths: household ? { ...mountPaths('/owner'), hub: '/projects' } : OWNER_PATHS, path: '/projects', content: html`
+  return ownerPage(c, { nonce, title, context, paths: household ? { ...mountPaths('/owner'), hub: '/projects' } : OWNER_PATHS, path: options.path ?? '/projects', navigation: options.navigation, content: html`
     <div class="owner-heading"><h1>${title}</h1>
       ${links.length ? html`<nav class="workspace-actions" aria-label="Project views">${links.map(({ href, label }) => bnButton({href, label, variant: 'ghost'}))}</nav>` : ''}
     </div>

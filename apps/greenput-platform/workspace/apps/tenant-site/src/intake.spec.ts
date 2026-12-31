@@ -250,7 +250,9 @@ describe('renderIntakeScreenPage', () => {
     });
     expect(html).toContain('name="service_zip"');
     expect(html).toContain('name="first_name"');
-    expect(html).toContain('name="phone"');
+    expect(html).toMatch(
+      /<input[^>]+type="tel"[^>]+name="phone"[^>]+autocomplete="tel" inputmode="tel" data-bn-phone="US"/,
+    );
     expect(html).toContain('autocomplete="postal-code"');
     expect(html).toContain('autocomplete="tel"');
     // The grouped choice fields are still radio groups.

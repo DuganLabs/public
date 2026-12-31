@@ -2,14 +2,15 @@ import { html, raw, esc } from './escape.js';
 import { CSS, PAGE_CSS } from './styles.js';
 import { icon, iconSprite, pickerIcons } from './icons.js';
 import { bnPickerSource, PICKER_CSS } from './picker.js';
+import { phoneInputSource } from './phone-input.js';
 import { withIconSprite } from './document-icons.js';
 import { iconReference } from './icon-reference.js';
 import { bnAccordion } from './accordion.js';
 import { bnAppearance, APPEARANCE_CSS, PAGE_APPEARANCE_CSS, bnAppearanceScript } from './appearance.js';
-import { OWNER_PORTAL_CSS } from './owner-portal.js';
+import { OWNER_NAVIGATION_CSS, OWNER_PORTAL_CSS } from './owner-portal.js';
 import { GLASS_CSS, glassFontCss } from './liquid-glass.js';
 import { themeColors, emitBrandCss } from './brand.js';
-import { hasMark, inlineMark, GREENPUT_ICON_LINKS } from './logo.js';
+import { hasMark, inlineMark, GREENPUT_ICON_LINKS, COMING_SOON_FAVICON, BASENATIVE_FAVICON } from './logo.js';
 import { PRIVATE_FORM_PATH } from './auth/gate.js';
 import {
   bnNavbar,
@@ -90,12 +91,28 @@ export const siteIconLinks = html`<link rel="icon" href="/favicon.svg" type="ima
 <link rel="alternate icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">`;
 
-export const iconLinksFor = c => c.brand?.mark === 'greenput'
-  ? html`${raw(GREENPUT_ICON_LINKS)}
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">`
-  : siteIconLinks;
+export function iconLinksFor(c, mode = c.siteIconMode) {
+  const baseNative = c.brand?.mark === 'basenative';
+  if (mode === 'lock') return html`<link rel="icon" href="${COMING_SOON_FAVICON.ico}" type="image/x-icon">
+<link rel="icon" href="${COMING_SOON_FAVICON.png}" type="image/png" sizes="32x32">
+<link rel="icon" href="${baseNative ? BASENATIVE_FAVICON.lock : COMING_SOON_FAVICON.svg}" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-brand-v2.png">`;
+  if (mode === 'none') return '';
+  if (mode === 'fallback') return html`<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">`;
+  if (mode === 'legacy') return siteIconLinks;
+  if (c.brand?.mark === 'greenput') {
+    return html`${raw(GREENPUT_ICON_LINKS)}
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">`;
+  }
+  const prefix = c.siteIconPrefix ?? '';
+  return mode === 'brand' ? html`<link rel="icon" href="${prefix}/favicon-brand-v2.ico" type="image/x-icon">
+<link rel="icon" href="${prefix}/favicon-brand-v2.png" type="image/png" sizes="32x32">
+<link rel="icon" href="${prefix}${baseNative ? BASENATIVE_FAVICON.brand : '/favicon-brand-v2.svg'}" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="${prefix}/apple-touch-brand-v2.png">` : siteIconLinks;
+}
 
-export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false, minimal = false, mountedOwner = false, pageOnly = false, picker = false, pickerSymbolsIncluded = false }) {
+export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false, minimal = false, mountedOwner = false, pageOnly = false, picker = false, pickerSymbolsIncluded = false, ownerNavigation = false }) {
   // canonicalHost (t4bs/T763800): the host the page's own URL is named on; default the apex (c.domain).
   const pageUrl = `https://${canonicalHost || c.domain}${path}`;
   const ogUrl = `https://${c.domain}${ogPath(path, c)}`;
@@ -126,7 +143,7 @@ ${noindex && !canonicalOnNoindex ? '' : html`<link rel="canonical" href="${pageU
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${description}">
 <meta name="twitter:image" content="${ogUrl}">`}
-<style nonce="${nonce}">${raw(pageOnly ? PAGE_CSS + PAGE_APPEARANCE_CSS + emitBrandCss(c.brand, c.domain, { pageAppearance: true }) : CSS + themeVars(c.theme))}${bodyClass === 'owner-portal' ? raw(APPEARANCE_CSS + glassFontCss(mountedOwner) + GLASS_CSS + OWNER_PORTAL_CSS) : ''}${picker ? raw(PICKER_CSS) : ''}</style>
+<style nonce="${nonce}">${raw(pageOnly ? PAGE_CSS + PAGE_APPEARANCE_CSS + emitBrandCss(c.brand, c.domain, { pageAppearance: true }) : CSS + themeVars(c.theme))}${bodyClass === 'owner-portal' ? raw(APPEARANCE_CSS + glassFontCss(mountedOwner) + GLASS_CSS + OWNER_PORTAL_CSS + (ownerNavigation ? OWNER_NAVIGATION_CSS : '')) : ''}${picker ? raw(PICKER_CSS) : ''}</style>
 ${minimal || pageOnly ? '' : raw(orgJsonLd(c))}
 </head>
 <body${bodyClass ? html` class="${bodyClass}"` : ''}>
@@ -271,13 +288,16 @@ function smsChoice(sms, invalid, site) {
 }
 
 /** Pilot lead form (name, phone, service, ZIP, optional SMS opt-in). Same Turnstile + /api/lead flow as the email form. */
+const US_PHONE_PATTERN = String.raw`(?:\+?1[ .\-]?)?(?:[2-9][0-9]{2}|\([2-9][0-9]{2}\))[ .\-]?[0-9]{3}[ .\-]?[0-9]{4}`;
+const hasLeadPhone = c => c.leadForm?.fields?.includes('phone') === true;
+
 function leadForm(c, env, state, { cta, consent, err, emailInvalid, consentInvalid, priv = false }) {
   const lf = c.leadForm;
   const has = (f) => lf.fields.includes(f);
   const sms = lf.smsConsent;
   return html`<form id="lead" class="signup lf" method="post" action="/api/lead" data-sitekey="${env.TURNSTILE_SITE_KEY ?? ''}"${sms?.requireChoice ? raw(' data-sms-choice') : raw(' novalidate')}>
   ${has('name') ? bnField({ id: 'name', name: 'name', label: 'Name', type: 'text', autocomplete: 'name', enterkeyhint: 'next', required: true, maxlength: 120, ariaInvalid: state.error === 'name' }) : ''}
-  ${has('phone') ? bnField({ id: 'phone', name: 'phone', label: 'Mobile phone', type: 'tel', inputmode: 'tel', autocomplete: 'tel', enterkeyhint: 'next', required: true, maxlength: 20, ariaInvalid: state.error === 'phone' }) : ''}
+  ${has('phone') ? bnField({ id: 'phone', name: 'phone', label: 'Mobile phone', type: 'tel', phoneFormat: 'US', pattern: US_PHONE_PATTERN, enterkeyhint: 'next', required: true, ariaInvalid: state.error === 'phone' }) : ''}
   ${bnField({ id: 'email', name: 'email', label: 'Email', type: 'email', inputmode: 'email', autocomplete: 'email', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'next', placeholder: c.placeholder ?? 'you@example.com', required: true, maxlength: 254, ariaDescribedBy: 'status', ariaInvalid: emailInvalid })}
   ${has('service') ? bnField({ id: 'service', name: 'service', label: 'Service needed', type: 'select', required: true, ariaInvalid: state.error === 'service', options: [{ value: '', label: 'Choose a service' }, ...lf.services.map((x) => ({ value: x, label: x }))] }) : ''}
   ${has('zip') ? bnField({ id: 'zip', name: 'zip', label: 'ZIP code', type: 'text', inputmode: 'numeric', pattern: '[0-9]{5}', autocomplete: 'postal-code', enterkeyhint: 'done', required: true, maxlength: 5, ariaInvalid: state.error === 'zip' }) : ''}
@@ -339,8 +359,8 @@ export function codePage(c, { nonce, path = '/verify', home = '/', title = 'Ente
 
 // The builder and the original tenant template share one signup client and
 // code entry form. The caller supplies only confirmation copy, never script.
-export function signupEnhancement(joinedNote) {
-  return html`<template id="joined-tpl">${joined({ joinedNote })}</template><script data-bn="signup">${raw(CLIENT)}</script>`;
+export function signupEnhancement(joinedNote, { phone = false } = {}) {
+  return html`<template id="joined-tpl">${joined({ joinedNote })}</template><script data-bn="signup">${raw(phone ? PHONE_CLIENT : CLIENT)}</script>`;
 }
 
 function joined(c, priv = false) {
@@ -430,6 +450,7 @@ function signinHero(c) {
 
 export function landing(c, env, { nonce, state = {}, analytics = '' }) {
   const signin = c.signup?.signin;
+  const signup = hasLeadPhone(c) && !c.privateForm ? PHONE_CLIENT : CLIENT;
   if (signin && !c.todo) {
     const { h1, sub } = signinHero(c);
     const hero = bnHero({
@@ -452,7 +473,7 @@ ${footer(c)}`;
       body,
       path: '/',
       noindex: !!c.noindex,
-      scripts: (c.form !== false ? `<script nonce="${esc(nonce)}">${CLIENT}</script>` : '') + beaconTag(analytics, nonce),
+      scripts: (c.form !== false ? `<script nonce="${esc(nonce)}">${signup}</script>` : '') + beaconTag(analytics, nonce),
     });
   }
   const todo = !!c.todo;
@@ -501,7 +522,7 @@ ${footer(c)}`;
     body,
     path: '/',
     noindex: todo || !!c.noindex,
-    scripts: (hasForm ? `<script nonce="${esc(nonce)}">${CLIENT}</script>` : '') + beaconTag(analytics, nonce),
+    scripts: (hasForm ? `<script nonce="${esc(nonce)}">${signup}</script>` : '') + beaconTag(analytics, nonce),
   });
 }
 
@@ -701,13 +722,21 @@ export const mountPaths = (prefix) => {
 const ownerIcons = ['inbox', 'lock', 'layers', 'spark', 'trend', 'shield', 'calendar', 'clock', 'card', 'check', 'outward', 'arrow', 'back', 'down', 'system', 'light', 'dark'];
 const ownerIcon = (name, size) => iconReference(ownerIcons.includes(name) ? name : 'spark', size);
 
-export function ownerPage(c, { nonce, email, context, paths, title, path, content, pageOnly = false, picker = false }) {
+export function bnOwnerNavigation(items, path) {
+  const active = items.filter(i=>path===i.href || (i.href!=='/' && path.startsWith(i.href+'/')))
+    .sort((a,b)=>b.href.length-a.href.length)[0];
+  return html`<nav data-bn="owner-navigation" aria-label="Owner navigation">${items.map(i=>
+    html`<a href="${i.href}"${i===active ? html` aria-current="${i.href===path?'page':'location'}"` : ''}>${i.title}</a>`)}</nav>`;
+}
+
+export function ownerPage(c, { nonce, email, context, paths, title, path, content, pageOnly = false, picker = false, scripts, navigation = paths.navigation, mainClass, actionsUrl }) {
   const body = html`${raw(iconSprite(picker ? [...ownerIcons, ...pickerIcons] : ownerIcons))}
     ${ownerBar(c, null, paths)}
-    <main id="main" tabindex="-1" class="wrap page">${content}</main>
+    <main id="main" tabindex="-1" class="wrap page${mainClass ? ' '+mainClass : ''}"${actionsUrl ? html` data-actions-url="${actionsUrl}"` : ''}>
+      ${navigation?.length ? bnOwnerNavigation(navigation,path) : ''}${content}</main>
     ${bnFooter({ className: 'owner-footer', content: html`<span>${context ?? html`Signed in as <bdi>${email}</bdi>`}</span>${bnAppearance(pageOnly)}` })}`;
   return layout(c, { title: `${title} · ${c.name}`, description: 'Private area.', nonce, body, path,
-    bodyClass: 'owner-portal', noindex: true, mountedOwner: paths.hub === '/owner', pageOnly, picker, pickerSymbolsIncluded: picker });
+    bodyClass: 'owner-portal', scripts, noindex: true, mountedOwner: paths.hub === '/owner', pageOnly, picker, pickerSymbolsIncluded: picker, ownerNavigation: !!navigation?.length });
 }
 
 export function hub(c, { nonce, email, total, stats, links = [], paths = LEGACY_PATHS }) {
@@ -743,7 +772,7 @@ export function hub(c, { nonce, email, total, stats, links = [], paths = LEGACY_
   ${bnSection({
     variant: 'hub',
     content: html`${c.form === false && !c.privateForm && c.leadsScope !== 'all' ? '' : card(paths.leads, 'inbox', 'Leads', 'Review signups, search contacts and export CSV')}
-    ${c.privateForm && paths === OWNER_PATHS ? card(PRIVATE_FORM_PATH, 'spark', 'Pilot lead form', 'Send a test lead through the live pipeline') : ''}
+    ${c.privateForm && paths.hub === OWNER_PATHS.hub ? card(PRIVATE_FORM_PATH, 'spark', 'Pilot lead form', 'Send a test lead through the live pipeline') : ''}
     ${links.map((l) => card(l.href, l.icon ?? 'layers', l.title, l.text))}
     ${c.privateUrl && paths === LEGACY_PATHS ? card(c.privateUrl, 'lock', `Open ${c.privateLabel ?? 'the current site'}`, new URL(c.privateUrl).host + ' · behind the same login', true) : ''}`,
   })}`;
@@ -759,7 +788,7 @@ ${ownerBar(c, email, paths)}
   <p class="sub">Only you can see this form. Submitting creates a real lead. Use an address you control. <a href="${paths.hub}">Back to the hub</a></p>
   ${signupForm(c, env, state, true)}
 </main></div>`;
-  return layout(c, { title: `Pilot lead form · ${c.name}`, description: 'Private area.', nonce, body, path: PRIVATE_FORM_PATH, noindex: true, scripts: `<script nonce="${esc(nonce)}">${signupClient({ requireChoice: c.leadForm?.smsConsent?.requireChoice, request: true })}</script>` });
+  return layout(c, { title: `Pilot lead form · ${c.name}`, description: 'Private area.', nonce, body, path: PRIVATE_FORM_PATH, noindex: true, scripts: `<script nonce="${esc(nonce)}">${signupClient({ requireChoice: c.leadForm?.smsConsent?.requireChoice, request: true, phone: hasLeadPhone(c) })}</script>` });
 }
 
 const signupDate = new Intl.DateTimeFormat('en-US', {
@@ -1022,7 +1051,8 @@ const progress=(text,detail)=>{
 const verifying=()=>progress(VERIFY,inter?MSG.verifyPrompt:'Verifying your request before sending.');
 `;
 
-const signupClient = ({ requireChoice = false, request = false } = {}) => `(()=>{const f=document.getElementById('lead');const MSG=${JSON.stringify(requireChoice ? ERRORS : SIGNUP_ERRORS)};if(!f)return;f.noValidate=true;const s=document.getElementById('status');const em=f.email;const co=f.consent;const key=f.dataset.sitekey;let wid,ready,inter=false,tsErr=false,waiting=false,tsBad=false,abortWait=null,btn=null,btnLabel='';const BUSY='${request ? 'Sending request…' : 'Requesting…'}',VERIFY='Verifying…';${request ? REQUEST_FEEDBACK : 'const label=(t)=>{if(btn)btn.textContent=t};'}const reserve=()=>{if(!btn||!btn.style||btn.style.minWidth||typeof btn.cloneNode!=='function'||!f.parentNode||typeof getComputedStyle!=='function')return;const c=btn.cloneNode(true);const cs=getComputedStyle(btn);c.removeAttribute('id');c.style.cssText='position:absolute;visibility:hidden;pointer-events:none;min-width:0;width:auto';c.style.font=cs.font;c.style.letterSpacing=cs.letterSpacing;c.style.padding=cs.padding;c.style.border=cs.border;let w=0;for(const t of [btnLabel,VERIFY,BUSY]){c.textContent=t;f.parentNode.append(c);w=Math.max(w,c.getBoundingClientRect().width)}c.remove();if(w>0)btn.style.minWidth='min(100%,'+Math.ceil(w)+'px)'};const restore=()=>{if(!btn)return;btn.disabled=false;btn.setAttribute('aria-busy','false');label(btnLabel)};const promptCheck=()=>{if(waiting&&inter){label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)}};const tsFail=()=>{if(!waiting)return;tsBad=true;if(abortWait)abortWait()};
+const phoneClient = phoneInputSource + `for(const el of f.querySelectorAll('input[type="tel"][data-bn-phone="US"]'))bindPhoneInput(el);`;
+const signupClient = ({ requireChoice = false, request = false, phone = false } = {}) => `(()=>{const f=document.getElementById('lead');const MSG=${JSON.stringify(requireChoice ? ERRORS : SIGNUP_ERRORS)};if(!f)return;${phone ? phoneClient : ''}f.noValidate=true;const s=document.getElementById('status');const em=f.email;const co=f.consent;const key=f.dataset.sitekey;let wid,ready,inter=false,tsErr=false,waiting=false,tsBad=false,abortWait=null,btn=null,btnLabel='';const BUSY='${request ? 'Sending request…' : 'Requesting…'}',VERIFY='Verifying…';${request ? REQUEST_FEEDBACK : 'const label=(t)=>{if(btn)btn.textContent=t};'}const reserve=()=>{if(!btn||!btn.style||btn.style.minWidth||typeof btn.cloneNode!=='function'||!f.parentNode||typeof getComputedStyle!=='function')return;const c=btn.cloneNode(true);const cs=getComputedStyle(btn);c.removeAttribute('id');c.style.cssText='position:absolute;visibility:hidden;pointer-events:none;min-width:0;width:auto';c.style.font=cs.font;c.style.letterSpacing=cs.letterSpacing;c.style.padding=cs.padding;c.style.border=cs.border;let w=0;for(const t of [btnLabel,VERIFY,BUSY]){c.textContent=t;f.parentNode.append(c);w=Math.max(w,c.getBoundingClientRect().width)}c.remove();if(w>0)btn.style.minWidth='min(100%,'+Math.ceil(w)+'px)'};const restore=()=>{if(!btn)return;btn.disabled=false;btn.setAttribute('aria-busy','false');label(btnLabel)};const promptCheck=()=>{if(waiting&&inter){label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)}};const tsFail=()=>{if(!waiting)return;tsBad=true;if(abortWait)abortWait()};
 const say=(msg,isErr)=>{${request ? 'if(msg&&s.textContent===msg)return;' : ''}s.className=isErr?'status err':'status';s.setAttribute('role',isErr?'alert':'status');s.setAttribute('aria-live',isErr?'assertive':'polite');s.textContent=msg${request ? ';positionFeedback(msg,isErr)' : ''}};
 const load=()=>ready||(ready=new Promise((res,rej)=>{if(!key){res();return}window.__ts=()=>{${request ? 'try{' : ''}wid=turnstile.render('#ts',{sitekey:key,action:'lead',appearance:'interaction-only','before-interactive-callback':()=>{${request ? 'if(btn.disabled&&!waiting)return;' : ''}inter=true;if(waiting)label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)},'after-interactive-callback':()=>{inter=false;if(waiting){${request ? 'verifying()' : 'label(BUSY);say(BUSY,false)'}}},'error-callback':()=>{tsErr=true;tsFail();return true},'expired-callback':()=>{tsFail()},'timeout-callback':()=>{tsFail()}});res()${request ? "}catch{widgetFailed();rej(new Error('verify'))}" : ''}};const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__ts&render=explicit';sc.async=true;sc.onerror=()=>{ready=null;rej(new Error('verify'))};document.head.append(sc)}));
 const token=()=>new Promise((res,rej)=>{if(!key){res('');return}let n=0;let t;if(tsBad){rej(new Error('verify'));return}const stop=()=>{clearInterval(t);abortWait=null};abortWait=()=>{stop();rej(new Error('verify'))};t=setInterval(()=>{const v=${request ? 'readToken()' : 'turnstile.getResponse(wid)'};if(v){stop();res(v)}else if(tsErr||tsBad||++n>(inter?1200:150)){stop();rej(new Error('verify'))}else promptCheck()},100);promptCheck()});
@@ -1031,7 +1061,8 @@ co.addEventListener('change',()=>{co.removeAttribute('aria-invalid');if(s.classL
 f.addEventListener('focusin',()=>{load().catch(()=>{})},{once:true});btn=f.querySelector('button[type="submit"]');btnLabel=btn?btn.textContent:'';const arm=()=>{try{reserve()}catch{}};if(document.fonts&&document.fonts.ready)document.fonts.ready.then(arm);else arm();
 ${requireChoice ? SMS_VALIDATION : request ? '' : SIGNUP_VISIBILITY}f.addEventListener('submit',async(e)=>{e.preventDefault();if(btn.disabled)return;em.removeAttribute('aria-invalid');co.removeAttribute('aria-invalid');say('',false);
 if(!em.value||!em.checkValidity()){em.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.email)},true);em.focus();${request ? '' : 'reveal();'}return}
-for(const n of ['name','phone','service','zip']){const el=f.elements[n];if(!el)continue;el.removeAttribute('aria-invalid');const v=el.value.trim();const d=v.replace(/\\D/g,'');const ok=n==='phone'?${request ? '/^1?[2-9]\\d{9}$/.test(d)' : "(d.length===10||(d.length===11&&d[0]==='1'))"}:n==='zip'?/^\\d{5}$/.test(v):!!v;if(!ok){el.setAttribute('aria-invalid','true');say(MSG[n],true);el.focus();return}}
+const canonicalPhone=${phone ? "normalizePhoneNumber(f.elements.phone?.value||'')" : 'null'};
+for(const n of ['name','phone','service','zip']){const el=f.elements[n];if(!el)continue;el.removeAttribute('aria-invalid');const v=el.value.trim();const ok=n==='phone'?canonicalPhone?.startsWith('+1'):n==='zip'?/^\\d{5}$/.test(v):!!v;if(!ok){el.setAttribute('aria-invalid','true');say(MSG[n],true);el.focus();return}}
 if(!co.checked){co.setAttribute('aria-invalid','true');say(${JSON.stringify(ERRORS.consent)},true);co.focus();${request ? '' : 'reveal();'}return}
 ${requireChoice ? 'if(!checkChoice(new FormData(f)))return;\n' : ''}const b=f.querySelector('button[type="submit"]');const bl=b.textContent;btn=b;btnLabel=bl;reserve();b.disabled=true;b.setAttribute('aria-busy','true');${request ? 'verifying();' : `if(inter){label(VERIFY);say(${JSON.stringify(ERRORS.verifyPrompt)},false)}else{label(BUSY);say(BUSY,false)}`}waiting=true;tsBad=false;
 const fields=[em,co,...['name','phone','service','zip'${requireChoice ? '' : ",'sms_consent'"}].map(n=>f.elements[n])${requireChoice ? ',...sms' : ''}].filter(el=>el&&!el.disabled);
@@ -1045,7 +1076,7 @@ try{
   if(fields.some((el,i)=>el.value!==values[i][0]||el.checked!==values[i][1])){
     reset();say(MSG.edited,true);return
   }
-${request ? '' : '  label(BUSY);say(BUSY,false);\n'}  const addr=em.value;const fd=new FormData(f);if(tk)fd.set('cf-turnstile-response',tk);
+${request ? '' : '  label(BUSY);say(BUSY,false);\n'}  const addr=em.value;const fd=new FormData(f);if(canonicalPhone)fd.set('phone',canonicalPhone);if(tk)fd.set('cf-turnstile-response',tk);
 ${requireChoice ? '  if(!checkChoice(fd)){reset();return}\n' : ''}  sending=true;
 ${request ? "  progress(BUSY,'Sending your request. Please keep this page open.');\n" : ''}  for(const el of fields)el.disabled=true;
   const request=new AbortController();
@@ -1070,3 +1101,4 @@ ${request ? "  progress(BUSY,'Sending your request. Please keep this page open.'
   restore()${request ? ';restoreFocus()' : ''}
 }});})();`;
 const CLIENT = signupClient();
+const PHONE_CLIENT = signupClient({ phone: true });

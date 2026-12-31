@@ -14,16 +14,19 @@ describe('renderDatepicker', () => {
     assert.ok(html.includes('Birthday'));
   });
 
-  it('supports min/max constraints', () => {
-    const html = renderDatepicker({ name: 'date', min: '2024-01-01', max: '2024-12-31' });
+  it('supports date bounds and step in days', () => {
+    const html = renderDatepicker({ name: 'date', min: '2024-01-01', max: '2024-12-31', step: 2 });
     assert.ok(html.includes('min="2024-01-01"'));
     assert.ok(html.includes('max="2024-12-31"'));
+    assert.ok(html.includes('step="2"'));
+    assert.ok(renderDatepicker({ step: 'any' }).includes('step="any"'));
   });
 
-  it('omits min and max attributes when not provided', () => {
+  it('omits min, max, and step attributes when not provided', () => {
     const html = renderDatepicker({ name: 'date' });
     assert.ok(!html.includes('min='));
     assert.ok(!html.includes('max='));
+    assert.ok(!html.includes('step='));
   });
 
   it('includes required attribute when required=true', () => {

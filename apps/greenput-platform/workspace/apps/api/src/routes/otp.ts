@@ -64,10 +64,9 @@ import {
   SetRecoveryPhoneSchema,
   ConfirmRecoveryPhoneSchema,
 } from '@greenput/shared/validators';
-import { toE164, maskPhone } from '@greenput/shared/utils';
+import { toE164, maskPhone, normalizeUsMobile } from '@greenput/shared/utils';
 import {
   checkTwilioVerification,
-  normalizeUsMobileE164,
   otpTransport,
   phoneVerificationMode,
   startTwilioVerification,
@@ -653,7 +652,7 @@ otpRouter.post('/verify/start', async (req: IRequest, env: Env) => {
   }
 
   const rawPhone = typeof body.phone === 'string' ? body.phone : '';
-  const phone = normalizeUsMobileE164(rawPhone);
+  const phone = normalizeUsMobile(rawPhone);
   if (!phone) {
     return error(
       'Enter a valid 10-digit U.S. mobile phone number.',
@@ -701,7 +700,7 @@ otpRouter.post('/verify/check', async (req: IRequest, env: Env) => {
   }
 
   const rawPhone = typeof body.phone === 'string' ? body.phone : '';
-  const phone = normalizeUsMobileE164(rawPhone);
+  const phone = normalizeUsMobile(rawPhone);
   const code = typeof body.code === 'string' ? body.code.trim() : '';
   if (!phone || !/^\d{6}$/.test(code)) {
     return error(

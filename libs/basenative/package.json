@@ -24,6 +24,10 @@
     "./styles": "./src/styles.js",
     "./brand": "./src/brand.js",
     "./icons": "./src/icons.js",
+    "./phone-input": {
+      "types": "./src/phone-input.d.ts",
+      "default": "./src/phone-input.js"
+    },
     "./logo": "./src/logo.js",
     "./token-map": "./src/token-map.js",
     "./marks/*": "./src/marks/*.js",

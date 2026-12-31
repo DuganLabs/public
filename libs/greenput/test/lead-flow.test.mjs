@@ -118,6 +118,14 @@ test('leadForm POST: validates server-side, normalises phone, sets sms consent v
   assert.deepEqual([ok.body.phone, ok.body.service, ok.body.zip, ok.body.smsConsent, ok.body.smsConsentVersion], ['+12025550143', 'Lighting', '92101', true, 'sms-v1']);
   const no = await post({});
   assert.equal(no.body.smsConsent, undefined, 'unticked box = no SMS opt-in');
+  const legacy = await post({ phone: '12025550143' });
+  assert.equal(legacy.body.phone, '+12025550143');
+  for (const phone of ['2025550143note', '202555014312', '+442079460018']) {
+    const x = await post({ phone });
+    assert.equal(x.r.status, 400);
+    assert.equal((await x.r.json()).error, 'phone');
+    assert.equal(x.body, null, 'invalid numbers never reach the lead store');
+  }
   for (const [bad, code] of [[{ name: ' ' }, 'name'], [{ phone: '123' }, 'phone'], [{ service: 'Hacking' }, 'service'], [{ zip: '9210' }, 'zip']]) {
     const x = await post(bad);
     assert.equal(x.r.status, 400);

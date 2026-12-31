@@ -10,6 +10,7 @@ import {
   SURFACE_CSS,
   brandAssetUrls,
   faviconLinks,
+  platformName,
   generatedIdentityFor,
   minifyCss,
   shareCardFactsFor,
@@ -19,6 +20,7 @@ import {
 import {
   displayTrade,
   formatPhone,
+  phoneInputSource,
   type WeekdayHours,
 } from '@greenput/shared/utils';
 import { renderBnButton } from '@greenput/shared/design';
@@ -228,8 +230,7 @@ export function shareImageContextFor(
   }
   return {
     shareImageUrl: GP_GENERIC_SHARE_IMAGE,
-    shareImageAlt:
-      'Greenput — websites and lead capture for home-service contractors',
+    shareImageAlt: `${platformName} — websites and lead capture for home-service contractors`,
     ...sized,
   };
 }
@@ -484,7 +485,7 @@ let layoutTemplate = `
   <section data-bn="bn-page">
   <template @if="isDemo">
     <p data-bn="demo-banner" data-bn-column role="note">
-      Demo site — this showcases the Greenput platform. It is not a real business.
+      Demo site — this showcases the ${platformName} platform. It is not a real business.
     </p>
   </template>
   {{ headerHtml }}
@@ -494,7 +495,7 @@ let layoutTemplate = `
   {{ footerHtml }}
   </section>
   {{ tabsHtml }}
-  <script src="/js/app.js" defer></script>
+  <script src="__TENANT_JS__" defer></script>
 </body>
 </html>
 `;
@@ -675,9 +676,39 @@ p[data-bn="bn-cluster"] > [data-bn="bn-button"] {
 const tenantScript = `
 (function(){
   'use strict';
-  // Phone nav is the rail plus the floating tab bar. No drawer script.
+  ${phoneInputSource}
+  var phoneSelector='input[type="tel"][data-bn-phone="US"]';
+  document.querySelectorAll(phoneSelector).forEach(function(input){bindPhoneInput(input);});
+  var quote=document.querySelector('form[data-bn="quote-form"]');
+  var phones=quote?.querySelectorAll(phoneSelector);
+  if(phones?.length){
+    phones.forEach(function(input){
+      input.addEventListener('input',function(){input.setCustomValidity('');});
+    });
+    quote.addEventListener('submit',function(e){
+      var button=e.submitter;
+      if(button&&(button.name==='nav'||button.name==='skip'))return;
+      for(var input of phones){
+        if(input.value.trim()&&!normalizePhoneNumber(input.value)){
+          e.preventDefault();
+          input.setCustomValidity(${JSON.stringify(LEAD_FORM_ERRORS.phone)});
+          input.scrollIntoView({block:'center'});
+          input.reportValidity();
+          return;
+        }
+      }
+    });
+    quote.addEventListener('formdata',function(e){
+      for(var input of phones){
+        if(!e.formData.has(input.name))continue;
+        var canonical=normalizePhoneNumber(input.value);
+        if(canonical)e.formData.set(input.name,canonical);
+      }
+    });
+  }
   var form=document.getElementById('lead-form');
   if(form){
+    var phone=form.querySelector(phoneSelector);
     form.addEventListener('submit',async function(e){
       e.preventDefault();
       var btn=form.querySelector('[type=submit]');
@@ -700,6 +731,15 @@ const tenantScript = `
       try{
         var fd=new FormData(form);
         if((fd.get('website')||'').toString().trim()){return;}
+        if(phone&&phone.value.trim()){
+          var canonical=normalizePhoneNumber(phone.value);
+          if(!canonical){
+            var invalid=new Error(${JSON.stringify(LEAD_FORM_ERRORS.phone)});
+            invalid.field='phone';
+            throw invalid;
+          }
+          fd.set(phone.name,canonical);
+        }
         var res=await fetch('/leads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(fd))});
         if(!res.ok){
           var d=null;try{d=await res.json();}catch(parseErr){d=null;}
@@ -1276,6 +1316,9 @@ export function renderTenantPage(
  *  the source above, not on the homeowner's connection. */
 const tenantStylesMin = minifyCss(tenantStyles);
 const tenantCssHref = `/css/styles.css?v=${stylesheetVersion(tenantStylesMin)}`;
-layoutTemplate = layoutTemplate.replaceAll('__TENANT_CSS__', tenantCssHref);
+const tenantScriptHref = `/js/app.js?v=${stylesheetVersion(tenantScript)}`;
+layoutTemplate = layoutTemplate
+  .replaceAll('__TENANT_CSS__', tenantCssHref)
+  .replaceAll('__TENANT_JS__', tenantScriptHref);
 
 export { tenantStyles, tenantStylesMin, tenantCssHref, tenantScript };

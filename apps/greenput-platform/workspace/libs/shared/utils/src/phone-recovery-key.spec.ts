@@ -27,11 +27,9 @@ import { toE164 } from './phone';
  * the last line, and this is a test of the last line.
  *
  * NOTE ON SCOPE. This proves the index is enforceable for the class of
- * spellings `toE164` accepts. It does NOT prove no two accounts can ever bind
- * one handset: `phone.spec.ts` pins two spellings that still produce two keys
- * (a trunk zero kept after the country code) and one pair of different handsets
- * that still produce one key (a 10-digit non-NANP number read as NANP). Neither
- * is fixable without a country-code table.
+ * spellings `toE164` accepts. The canonical helper distinguishes explicit
+ * international numbers from the domestic default. It does not establish
+ * whether a carrier has allocated a number.
  */
 const SCHEMA = resolve(
   dirname(fileURLToPath(import.meta.url)),

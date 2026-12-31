@@ -33,7 +33,7 @@ function renderPaletteHTML(palette, query) {
             `<li class="bn-palette__item">` +
             `<button type="button" draggable="true" data-bn="bn-palette-item" data-bn-palette-type="${escapeHtml(def.type)}" class="bn-palette__btn" aria-label="Add ${escapeHtml(def.label)}">` +
             `<span class="bn-palette__label">${escapeHtml(def.label)}</span>` +
-            `<span class="bn-palette__type">${escapeHtml(def.type)}</span>` +
+            (def.label.toLowerCase() === def.type.toLowerCase() ? '' : `<span class="bn-palette__type">${escapeHtml(def.type)}</span>`) +
             `</button>` +
             `</li>`
           );

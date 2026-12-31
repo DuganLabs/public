@@ -1,10 +1,10 @@
 import { escapeText } from '@basenative/runtime/shared/escape';
-import { REPO_URL } from './site-data.js';
+import { BRAND_MARK, MOBILE_PRIMARY } from './shell.js';
+import { getAppNavItems, REPO_URL } from './site-data.js';
 
 const RELEASES_URL = 'https://github.com/DuganLabs/public/releases';
 
 const symbols = {
-  brand: '<path d="m12 4 7 5-7 5-7-5 7-5Zm-7 9 7 5 7-5"/>',
   code: '<path d="m8 6-6 6 6 6m8-12 6 6-6 6"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
   moon: '<path d="M20.8 14.4A9 9 0 0 1 9.6 3.2 9 9 0 1 0 20.8 14.4Z"/>',
@@ -49,48 +49,30 @@ export function icon(name, size = 16) {
   );
 }
 
-const docsLinks = [
-  ['/docs/', 'Reference'],
-  ['/compare/', 'Compare'],
-  ['/playground/', 'Playground'],
-  ['/builder/', 'Builder'],
-];
-
-export function renderReferenceHeader(version) {
+// Use the same ordering, labels and active destination as the phone bar.
+export function renderReferenceHeader(version, activePage) {
+  const items = getAppNavItems(activePage);
+  const main = MOBILE_PRIMARY.map(href => items.find(item => item.href === href));
+  const more = items.filter(item => !MOBILE_PRIMARY.includes(item.href));
+  function link({ href, label, current }) {
+    const path = href === '/' ? '/' : href + '/';
+    return '<a href="' + path + '"' + (current ? ' aria-current="page"' : '') + '>' + escapeText(label) + '</a>';
+  }
   return (
     '<header data-reference-header>' +
-    '<a data-reference-brand href="/" rel="home">' +
-    // Frame the decorative mark inside the home link.
-    '<span data-reference-mark>' +
-    icon('brand', 20) +
-    '</span>' +
-    // Stack the product name and version as one inline label.
-    '<span><strong>BaseNative</strong><small>v' +
+    '<a data-reference-brand href="/" rel="home">' + BRAND_MARK +
+    '<strong>BaseNative<small>v' +
     escapeText(version) +
-    ' · Liquid Glass</small></span>' +
-    '</a>' +
+    ' · Liquid Glass</small></strong></a>' +
     '<nav data-reference-primary aria-label="Documentation navigation">' +
-    '<button type="button" data-reference-docs popovertarget="reference-docs-links" aria-controls="reference-docs-links">Docs' +
+    main.map(link).join('') +
+    '<button type="button" data-reference-more popovertarget="reference-more-links" aria-controls="reference-more-links"' +
+    (more.some(item => item.current) ? ' data-active' : '') + '>More' +
     icon('chevron-down', 14) +
     '</button>' +
-    '<nav id="reference-docs-links" popover aria-label="Docs destinations"><ul>' +
-    docsLinks
-      .map(
-        ([href, label], index) =>
-          '<li><a href="' +
-          href +
-          '"' +
-          (index === 0 ? ' aria-current="page"' : '') +
-          '>' +
-          label +
-          '</a></li>',
-      )
-      .join('') +
-    '</ul></nav>' +
-    '<a href="/components/">Components</a>' +
-    '<a href="/docs/#design-tokens">Tokens</a>' +
-    '<a href="/ai/">For AI</a>' +
-    '</nav>' +
+    '<nav id="reference-more-links" popover aria-label="More destinations"><ul>' +
+    more.map(item => '<li>' + link(item) + '</li>').join('') +
+    '<li><a href="/docs/#design-tokens">Tokens</a></li></ul></nav></nav>' +
     // Keep independent header actions together outside the navigation links.
     '<div data-reference-actions>' +
     '<a href="' +

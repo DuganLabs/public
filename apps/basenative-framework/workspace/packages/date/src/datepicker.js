@@ -14,6 +14,7 @@ import { escapeAttr, escapeText } from '@basenative/runtime/shared/escape';
  * @param {string} [options.value]
  * @param {string} [options.min]
  * @param {string} [options.max]
+ * @param {number | 'any'} [options.step] Step in days, or any date in range.
  * @param {boolean} [options.required]
  * @param {boolean} [options.disabled]
  * @param {string} [options.id]
@@ -29,6 +30,7 @@ export function renderDatepicker(options = {}) {
     value = '',
     min,
     max,
+    step,
     required = false,
     disabled = false,
     id = `bn-date-${name || ++nextDateId}`,
@@ -39,11 +41,12 @@ export function renderDatepicker(options = {}) {
   const dis = disabled ? ' disabled' : '';
   const minAttr = min ? ` min="${escapeAttr(min)}"` : '';
   const maxAttr = max ? ` max="${escapeAttr(max)}"` : '';
+  const stepAttr = step == null ? '' : ` step="${escapeAttr(step)}"`;
   const safeId = escapeAttr(id);
 
   return `<div data-bn="datepicker">
   ${label ? `<label for="${safeId}" data-bn="label">${escapeText(label)}</label>` : ''}
-  <input type="date" id="${safeId}" name="${escapeAttr(name ?? '')}" value="${escapeAttr(value)}"${minAttr}${maxAttr}${req}${dis} data-bn="datepicker-input"${attrs ? ' ' + attrs : ''}>
+  <input type="date" id="${safeId}" name="${escapeAttr(name ?? '')}" value="${escapeAttr(value)}"${minAttr}${maxAttr}${stepAttr}${req}${dis} data-bn="datepicker-input"${attrs ? ' ' + attrs : ''}>
 </div>`;
 }
 

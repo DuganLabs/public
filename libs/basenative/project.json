@@ -7,12 +7,19 @@
     "scope:basenative",
     "type:kit"
   ],
+  "namedInputs": {
+    "default": [
+      "{projectRoot}/**/*",
+      "sharedGlobals",
+      "{workspaceRoot}/apps/basenative-framework/workspace/packages/runtime/src/shared/phone-input.js"
+    ]
+  },
   "targets": {
     "check": {
       "executor": "nx:run-commands",
       "cache": true,
       "inputs": [
-        "{projectRoot}/**/*"
+        "default"
       ],
       "options": {
         "command": "node libs/basenative/scripts/check-boundaries.mjs"
@@ -22,7 +29,7 @@
       "executor": "nx:run-commands",
       "cache": true,
       "inputs": [
-        "{projectRoot}/**/*"
+        "default"
       ],
       "options": {
         "command": "node --test \"libs/basenative/test/*.test.mjs\""

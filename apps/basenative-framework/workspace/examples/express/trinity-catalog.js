@@ -367,6 +367,42 @@ export const trinityCopy = {
 const D = (title, html, note) => ({ title, html, ...(note ? { note } : {}) });
 const labelled = (title, controlId, html) => ({ title, controlId, html });
 
+function sharedPickerDemo(r) {
+  const fields = [
+    {
+      label: 'Service date', type: 'date', name: 'service_date',
+      value: '2027-01-14', min: '2027-01-11', max: '2027-01-29',
+    },
+    {
+      label: 'Arrival time', type: 'time', name: 'arrival_time',
+      value: '09:00', min: '08:00', max: '17:00', step: 900,
+    },
+    {
+      label: 'Follow-up date and time', type: 'datetime-local', name: 'follow_up',
+      value: '2027-01-14T09:30', min: '2027-01-11T08:00', max: '2027-01-29T17:00', step: 900,
+    },
+  ];
+  const form = r('form', {
+    fieldsHtml: fields.map(({ label, ...control }) => {
+      const id = 'shared-picker-' + control.name;
+      return r('field', {
+        label,
+        controlId: id,
+        controlHtml: r('input', { ...control, id, required: true }),
+      });
+    }).join('') + '<output aria-live="polite" hidden></output>',
+    actionsHtml: r('button', { type: 'submit', variant: 'primary', label: 'Show form values', disabled: true }),
+  });
+  return {
+    ...D(
+      'Shared date and time pickers',
+      form,
+      'Apply a selection, then show the three values this form would submit. The date and time fields keep their native ranges and increments.',
+    ),
+    sharedPicker: true,
+  };
+}
+
 const leadColumns = [
   ['lead', 'Lead'],
   ['service', 'Service'],
@@ -449,6 +485,7 @@ export const trinityDemos = {
     ),
   ],
   input: (r) => [
+    sharedPickerDemo(r),
     labelled('Email', 'demo-email', r('input', { id: 'demo-email', type: 'email', value: '' })),
     labelled(
       'Search',
@@ -481,23 +518,46 @@ export const trinityDemos = {
     D(
       'Native types',
       [
-        r('input', {
-          id: 'demo-input-tel',
-          type: 'tel',
-          value: '',
-          autocomplete: 'tel',
-          placeholder: '(555) 010-0199',
+        r('field', {
+          label: 'Phone',
+          controlId: 'demo-input-tel',
+          hint: 'For international numbers, include the country code.',
+          controlHtml: r('input', {
+            id: 'demo-input-tel',
+            type: 'tel',
+            name: 'phone',
+            phoneCountry: 'US',
+            autocomplete: 'tel',
+            placeholder: '(202) 555-0110',
+          }),
         }),
-        r('input', {
-          id: 'demo-input-url',
-          type: 'url',
-          value: '',
-          placeholder: 'https://example.com',
+        r('field', {
+          label: 'Website',
+          controlId: 'demo-input-url',
+          controlHtml: r('input', {
+            id: 'demo-input-url',
+            type: 'url',
+            placeholder: 'https://example.com',
+          }),
         }),
-        r('input', { id: 'demo-input-date', type: 'date', value: '2026-11-02' }),
-        r('input', { id: 'demo-input-time', type: 'time', value: '09:30' }),
+        r('field', {
+          label: 'Appointment date',
+          controlId: 'demo-input-date',
+          controlHtml: r('input', {
+            id: 'demo-input-date', type: 'date', name: 'date', value: '2026-11-02',
+            min: '2026-11-02', max: '2026-11-30', step: 2,
+          }),
+        }),
+        r('field', {
+          label: 'Start time',
+          controlId: 'demo-input-time',
+          controlHtml: r('input', {
+            id: 'demo-input-time', type: 'time', name: 'time', value: '09:30',
+            min: '09:00', max: '17:00', step: 900,
+          }),
+        }),
       ].join('\n'),
-      'tel, url, date and time bring the platform keyboard and picker; the picker follows the theme.',
+      'Phone uses the telephone keyboard and formats US numbers as you edit. Date and time keep their native pickers, bounds and increments.',
     ),
   ],
   field: (r) => [
@@ -529,6 +589,8 @@ export const trinityDemos = {
             value: '',
             inputmode: 'numeric',
             pattern: '[0-9]{5}',
+            minlength: 5,
+            maxlength: 5,
             required: true,
             title: 'Enter a five-digit ZIP code.',
           }),
@@ -543,8 +605,9 @@ export const trinityDemos = {
             value: '2',
             min: 1,
             max: 12,
+            step: 1,
           }),
-          hint: 'From 1 to 12.',
+          hint: 'Use a whole number from 1 to 12.',
         }),
       ].join('\n'),
       'The browser’s constraint validation is the source: required, type, pattern, min and max.',

@@ -36,6 +36,8 @@ on:
       - 'libs/basenative/src/icons.js'
       - 'libs/basenative/src/liquid-glass.js'
       - 'libs/basenative/src/native-controls.js'
+      - 'libs/basenative/src/phone-input.js'
+      - 'apps/basenative-framework/workspace/packages/runtime/src/shared/phone-input.js'
       - 'libs/basenative/src/picker.js'
       - 'libs/basenative/src/record-detail.css'
       - 'libs/basenative/src/standalone-appearance.js'
@@ -67,6 +69,8 @@ on:
       - 'libs/basenative/src/icons.js'
       - 'libs/basenative/src/liquid-glass.js'
       - 'libs/basenative/src/native-controls.js'
+      - 'libs/basenative/src/phone-input.js'
+      - 'apps/basenative-framework/workspace/packages/runtime/src/shared/phone-input.js'
       - 'libs/basenative/src/picker.js'
       - 'libs/basenative/src/record-detail.css'
       - 'libs/basenative/src/standalone-appearance.js'
@@ -224,7 +228,11 @@ jobs:
           if ! git diff --quiet "origin/$BASE_REF...HEAD" -- ':(top)libs/basenative/src/standalone-document.js'; then
             invoice_projects=$(pnpm exec nx show projects --affected --with-target test --exclude=greenput --files=libs/shared/documents/src/invoice.ts --json)
           fi
-          selection=$(PROJECTS="$projects" INVOICE_PROJECTS="$invoice_projects" node -e 'console.log([...new Set([...JSON.parse(process.env.PROJECTS), ...JSON.parse(process.env.INVOICE_PROJECTS)])].join(","))')
+          phone_projects='[]'
+          if ! git diff --quiet "origin/$BASE_REF...HEAD" -- ':(top)libs/basenative/src/phone-input.js' ':(top)apps/basenative-framework/workspace/packages/runtime/src/shared/phone-input.js'; then
+            phone_projects=$(pnpm exec nx show projects --affected --with-target test --exclude=greenput --files=libs/shared/utils/src/phone.ts --json)
+          fi
+          selection=$(PROJECTS="$projects" PHONE_PROJECTS="$phone_projects" INVOICE_PROJECTS="$invoice_projects" node -e 'console.log([...new Set([...JSON.parse(process.env.PROJECTS), ...JSON.parse(process.env.INVOICE_PROJECTS), ...JSON.parse(process.env.PHONE_PROJECTS)])].join(","))')
           if [[ -n "$selection" ]]; then pnpm exec nx run-many --target=test --projects="$selection" --exclude=greenput; fi
 
       - name: Upload coverage report

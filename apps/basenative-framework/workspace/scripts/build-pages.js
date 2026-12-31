@@ -7,7 +7,9 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   OG_CARDS,
+  getAssetVersion,
   SITE_URL,
+  pickerDemoAssets,
   renderComponentPage,
   renderNotFoundPage,
   renderPlaygroundPreview,
@@ -123,6 +125,7 @@ console.log('  404.html');
 
 // Copy & minify static assets
 writeFileSync(join(dist, 'site.css'), siteBundleCss());
+for (const [file, bytes] of Object.entries(pickerDemoAssets)) writeFileSync(join(dist, file), bytes);
 writeFileSync(
   join(dist, 'styles.css'),
   minifyStylesheet(readFileSync(join(express, 'public', 'styles.css'), 'utf8')),
@@ -137,7 +140,9 @@ cpSync(join(express, 'public', 'more-menu.js'), join(dist, 'more-menu.js'));
 cpSync(join(express, 'public', 'specimens.js'), join(dist, 'specimens.js'));
 cpSync(join(express, 'public', 'hero-demo.js'), join(dist, 'hero-demo.js'));
 cpSync(join(express, 'public', 'copy-code.js'), join(dist, 'copy-code.js'));
-cpSync(join(express, 'public', 'components-tasks.js'), join(dist, 'components-tasks.js'));
+for (const module of ['components-tasks.js', 'task-state.js']) {
+  cpSync(join(express, 'public', module), join(dist, module));
+}
 cpSync(join(express, 'public', 'basenative.js'), join(dist, 'basenative.js'));
 cpSync(join(express, 'public', 'builder.js'), join(dist, 'builder.js'));
 cpSync(join(express, 'public', 'compare.js'), join(dist, 'compare.js'));
@@ -160,16 +165,20 @@ writeFileSync(join(dist, 'playground', 'preview', 'index.html'), renderPlaygroun
 // Brand assets — favicon bundle (bn-favicon, preset `basenative`) + OG card
 for (const file of [
   'favicon.svg',
+  'logo-basenative.svg',
   'favicon.ico',
   'apple-touch-icon.png',
   'icon-192.png',
   'icon-512.png',
   'maskable.png',
-  'manifest.json',
   'og-default.png',
 ]) {
   cpSync(join(express, 'public', file), join(dist, file));
 }
+// A refreshed manifest must also invalidate each installed icon's URL.
+const manifest = JSON.parse(readFileSync(join(express, 'public', 'manifest.json'), 'utf8'));
+for (const icon of manifest.icons) icon.src += '?v=' + getAssetVersion();
+writeFileSync(join(dist, 'manifest.json'), JSON.stringify(manifest));
 cpSync(join(express, 'public', 'avatar-eve.svg'), join(dist, 'avatar-eve.svg'));
 // Social cards, one per route (scripts/og-cards.mjs). A route whose card
 // is missing would advertise a 404 image on every share.

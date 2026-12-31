@@ -113,6 +113,24 @@ test('bnField renders input, select, textarea, checkbox, switch, hidden, and inl
   assert.equal(hid, '<input type="hidden" name="v" value="1">');
 });
 
+test('bnField applies native constraints to the corresponding input types', () => {
+  const number = String(bnField({ type: 'number', min: 0, max: 4, step: 0.5, pattern: 'x', maxlength: 5 }));
+  assert.match(number, /min="0" max="4" step="0.5"/);
+  assert.doesNotMatch(number, /pattern=|maxlength=/);
+  const date = String(bnField({ type: 'date', min: '2027-01-01', max: '2027-12-31' }));
+  assert.match(date, /min="2027-01-01" max="2027-12-31"/);
+  const text = String(bnField({ pattern: '[A-Z]{2}', minlength: 2, maxlength: 2, min: 1, max: 3, step: 1 }));
+  assert.match(text, /pattern="\[A-Z\]\{2\}".*minlength="2" maxlength="2"/);
+  assert.doesNotMatch(text, /\s(?:min|max|step)=/);
+  const note = String(bnField({ multiline: true, minlength: 2, maxlength: 10, pattern: 'x' }));
+  assert.match(note, /<textarea minlength="2" maxlength="10">/);
+  assert.doesNotMatch(note, /pattern=/);
+  const phone = String(bnField({ type: 'tel', phoneFormat: 'US' }));
+  assert.match(phone, /inputmode="tel" autocomplete="tel" data-bn-phone="US"/);
+  assert.doesNotMatch(phone, /maxlength=/);
+  assert.doesNotMatch(String(bnField({ type: 'tel' })), /data-bn-phone/);
+});
+
 test('bnNavbar renders Liquid Glass header with brand mark, pill, and links', () => {
   const nav = String(bnNavbar({
     brandHref: '/',

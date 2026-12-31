@@ -43,6 +43,7 @@ function harness(respond, options = {}) {
   const consent = element({ checked: true });
   const button = element({ textContent: label, disabled: false });
   const form = element({
+    querySelectorAll: () => [], // This challenge fixture has no telephone controls.
     email, consent, elements: {}, dataset: { sitekey: '' }, action: '/api/lead',
     querySelector: (sel) => (sel === 'button[type="submit"]' ? button : null),
   });
@@ -197,6 +198,7 @@ function tsHarness({ late = false, choices, ...options } = {}) {
   const consent = element({ checked: true });
   const button = element({ textContent: label, disabled: false });
   const form = element({
+    querySelectorAll: () => [], // This challenge fixture has no telephone controls.
     email, consent, elements: {}, dataset: { sitekey: '1x00000000000000000000AA' }, action: '/api/lead',
     querySelector: (sel) => (sel === 'button[type="submit"]' ? button : null),
   });

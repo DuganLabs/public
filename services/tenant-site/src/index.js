@@ -31,7 +31,7 @@ import {
   validateSiteManifest,
 } from '@duganlabs/basenative';
 import { baseSecurityHeaders, htmlHeaders, json } from '@duganlabs/basenative/headers';
-import { hasMark, faviconSvg, greenputIconPath } from '@duganlabs/basenative/logo';
+import { BRAND_FAVICON_ALIASES, COMING_SOON_FAVICON, BASENATIVE_FAVICON, hasMark, faviconSvg, greenputIconPath } from '@duganlabs/basenative/logo';
 import { favicon, faviconIco } from '@duganlabs/basenative/site';
 import { withBrand } from '@duganlabs/basenative/brand';
 import { requireOwner } from '@duganlabs/basenative/auth/access';
@@ -211,7 +211,7 @@ function renderPasskeyLoginHtml({ manifest, siteName, backHref = '/', siteIcons 
     ],
   };
   return renderSitePage(loginManifest, '/login', {
-    legalDocs: [], siteIcons,
+    legalDocs: [], siteIcons, siteIconMode: 'brand',
   });
 }
 
@@ -660,7 +660,6 @@ export function createTenantSiteWorker({
 
       const tenantDescriptor = manifestToTenantDescriptor(manifest, entry, hostname);
       if (portfolio) tenantDescriptor.registration = tenantExperience(siteId)?.registration ?? 'owner-only';
-      const branded = withBrand({ ...tenantDescriptor, name: siteName, brand: manifest.brand });
       const turnstileSiteKey = resolveTurnstileSiteKey(tenantDescriptor.domain, env);
       const nonce = newNonce();
       const inquiryContext = { entry, manifest, tenant: tenantExperience(siteId), turnstileSiteKey, nonce };
@@ -686,17 +685,40 @@ export function createTenantSiteWorker({
 
       // Only a registered canonical apex/private identity may select bundled
       // public artwork. Independent tenant and alias fallback routes are unchanged.
+      const iconContent = portfolioContent(siteId, tenantDescriptor.domain);
       const canonicalIconIdentity = manifest.brand?.mark === siteId
-        && Boolean(portfolioContent(siteId, tenantDescriptor.domain))
+        && Boolean(iconContent)
         && ((entry.role === 'public_apex' && hostname === tenantDescriptor.domain) ||
           (entry.role === 'private_owner' && hostname === `private.${tenantDescriptor.domain}`));
-      // Resolve cache-busting aliases only for GreenPut's own registered hosts.
-      // These public bytes must also win over the private marketing upstream.
-      const iconPath = canonicalIconIdentity && siteId === 'greenput'
-        ? greenputIconPath(pathname) : pathname;
+      const mount = ownerHost ? OWNER_MOUNTS[siteId] ?? '' : '';
+      const branded = withBrand({
+        ...tenantDescriptor, name: siteName, brand: manifest.brand,
+        siteIconMode: canonicalIconIdentity ? 'brand' : 'fallback', siteIconPrefix: mount,
+      });
+      const release = releasePolicy(env, siteId);
+      const experience = tenantExperience(siteId);
+      const comingSoonIcon = canonicalIconIdentity && portfolio && homePage?.template === 'LandingPage'
+        && experience?.comingSoon && experience.registration !== 'open' && entry.config.comingSoon !== false
+        && !(release.configured && release.launch);
+      const mountedIconPath = mount && pathname.startsWith(mount + '/') ? pathname.slice(mount.length) : pathname;
+      const baseNativeAlias = Object.values(BASENATIVE_FAVICON).includes(pathname);
+      const lockAsset = pathname === BASENATIVE_FAVICON.lock || Object.values(COMING_SOON_FAVICON).includes(pathname);
+      const brandedAlias = Object.hasOwn(BRAND_FAVICON_ALIASES, mountedIconPath);
+      if ((lockAsset || brandedAlias || baseNativeAlias) && (!isRead || url.search || !canonicalIconIdentity ||
+          (baseNativeAlias && siteId !== 'basenative') || (lockAsset && !comingSoonIcon) ||
+          (brandedAlias && mount && mountedIconPath === pathname))) {
+        return json({ ok: false, error: 'not-found' }, 404);
+      }
+      const iconPath = brandedAlias ? BRAND_FAVICON_ALIASES[mountedIconPath]
+        : pathname === BASENATIVE_FAVICON.brand ? '/favicon.svg'
+        : pathname === BASENATIVE_FAVICON.lock ? COMING_SOON_FAVICON.svg
+        : canonicalIconIdentity && siteId === 'greenput' ? greenputIconPath(pathname) : pathname;
       if (iconPath !== pathname && (!isRead || url.search)) return json({ ok: false, error: 'not-found' }, 404);
-      if (isRead && iconPath === '/favicon.svg') {
-        return new Response(method === 'HEAD' ? null : hasMark(branded) ? faviconSvg(branded) : favicon(branded), {
+      if (isRead && (iconPath === '/favicon.svg' || iconPath === COMING_SOON_FAVICON.svg)) {
+        // Use the same canonical input as the bundled PNG/ICO on registered hosts.
+        const iconBrand = canonicalIconIdentity ? withBrand(iconContent) : branded;
+        const svg = hasMark(iconBrand) ? faviconSvg(iconBrand, { comingSoon: lockAsset }) : favicon(iconBrand);
+        return new Response(method === 'HEAD' ? null : svg, {
           headers: {
             'content-type': 'image/svg+xml; charset=utf-8',
             'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'",
@@ -753,7 +775,7 @@ export function createTenantSiteWorker({
           }
         }
         const privateEnv = editor ? { ...env, [ownerPublishingLink]: editor } : env;
-        const privateRes = await handlePrivateHost(siteId, request, privateEnv, ctx);
+        const privateRes = await handlePrivateHost(siteId, request, privateEnv, ctx, branded.siteIconMode);
         if (privateRes) return privateRes;
       }
 
@@ -995,6 +1017,7 @@ export function createTenantSiteWorker({
           ...(notice && siteId === 'hipowerinc' ? [{ label: 'SMS support', href: 'https://greenput.com/contact' }] : []),
         ],
         ...renderHooks,
+        siteIconMode: comingSoonIcon && waitlist ? 'lock' : 'brand',
       };
 
       let rendered, directoryFilter = false, editorialPage = false, listedEditorial = false, publicationLink = null, editorialRecovery = null;
@@ -1002,7 +1025,6 @@ export function createTenantSiteWorker({
         // A newly published product page must not open a public route during prelaunch.
         // Dedicated consent, verification and owner handlers have already run.
         // Editorial content and information pages have separate release gates.
-        const release = releasePolicy(env, siteId);
         const pageRequest = pathname.startsWith('/pages/') &&
           (portfolio || manifest.pages.some(page => page.path === pathname && page.meta.kind === 'information'));
         const information = portfolio && (waitlist || pageRequest) && env.TENANT_PAGES_SITE === siteId

@@ -98,7 +98,7 @@ describe('tenant-site POST /leads', () => {
       first_name: 'Jane',
       last_name: 'Smith',
       email: '',
-      phone: '(555) 123-4567',
+      phone: '+15551234567',
       preferred_contact: 'phone',
       status: 'new',
       source: 'website',
@@ -137,7 +137,7 @@ describe('tenant-site POST /leads', () => {
       first_name: 'Sam',
       last_name: 'Reed',
       email: 'sam@example.com',
-      phone: '555-987-6543',
+      phone: '+15559876543',
       preferred_contact: 'email',
       service_type: 'Other',
       notes: 'Need a 200A panel before the EV charger install.',
@@ -400,7 +400,7 @@ describe('tenant-site POST /leads without JavaScript (GP-004)', () => {
       first_name: 'Jane',
       last_name: 'Smith',
       email: 'jane@example.com',
-      phone: '(555) 123-4567',
+      phone: '+15551234567',
       preferred_contact: 'email',
       service_type: 'Other',
       notes: 'Before the EV charger goes in.',
@@ -614,9 +614,13 @@ describe('tenant-site page routing', () => {
   });
 
   it('serves /js/app.js with a submit handler that restores the button on every exit (GP-043)', async () => {
-    const res = await get('/js/app.js');
+    const html = await (await get('/contact')).text();
+    const src = /src="(\/js\/app\.js\?v=[a-z0-9]+)"/.exec(html)?.[1];
+    if (!src) throw new Error('Missing versioned tenant script');
+    const res = await get(src);
     expect(res.status).toBe(200);
     const js = await res.text();
+    expect(await (await get('/js/app.js')).text()).toBe(js);
     // One restore, in a finally: success, honeypot, validation and network
     // failure all leave through it. tenant-script.spec.ts drives each path.
     expect(js).toMatch(

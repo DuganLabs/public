@@ -570,7 +570,7 @@ describe('what the create panels post, the API stores', () => {
     const payload = lastPost('/api/leads');
     expect(payload['contact']).toMatchObject({
       email: 'priya@example.com',
-      phone: '5125550190',
+      phone: '+15125550190',
     });
 
     // Hand that same object to the real router and the real database.
@@ -582,7 +582,7 @@ describe('what the create panels post, the API stores', () => {
     expect(created, 'no lead row was written').toBeTruthy();
     // Before the validators accepted the nested shape these were ''.
     expect(created!['email']).toBe('priya@example.com');
-    expect(created!['phone']).toBe('5125550190');
+    expect(created!['phone']).toBe('+15125550190');
   });
 
   it('keeps the email, phone and service address typed into New customer', async () => {
@@ -628,7 +628,7 @@ describe('what the create panels post, the API stores', () => {
       .find((r) => r['first_name'] === 'Sam');
     expect(created, 'no customer row was written').toBeTruthy();
     expect(created!['email']).toBe('sam@example.com');
-    expect(created!['phone']).toBe('5125550191');
+    expect(created!['phone']).toBe('+15125550191');
     // The address the dashboard run sheet prints.
     expect(created!['street']).toBe('9 Birch Ave');
     expect(created!['city']).toBe('Rivertown');
@@ -1378,9 +1378,9 @@ VALUES ('est-1', '${WS}', 'opp-1', 'cust-1', 'EST-0001', '200A Panel Upgrade', '
     expect(patched).toMatchObject({
       url: '/api/customers/cust-1',
       status: 200,
-      body: { contact: { phone: '5125550199' } },
+      body: { contact: { phone: '+15125550199' } },
     });
-    expect(customerRow('cust-1')?.['phone']).toBe('5125550199');
+    expect(customerRow('cust-1')?.['phone']).toBe('+15125550199');
     // Untouched columns stayed untouched: the nested patch must not blank them.
     expect(customerRow('cust-1')?.['email']).toBe('jane@example.com');
     expect(customerRow('cust-1')?.['street']).toBe('2 Elm St');
@@ -1452,12 +1452,12 @@ VALUES ('est-1', '${WS}', 'opp-1', 'cust-1', 'EST-0001', '200A Panel Upgrade', '
     expect(patched).toMatchObject({
       url: '/api/leads/lead-1',
       status: 200,
-      body: { contact: { phone: '5125550190' } },
+      body: { contact: { phone: '+15125550190' } },
     });
     const row = sqlite
       .rows<Record<string, unknown>>('leads')
       .find((r) => r['id'] === 'lead-1');
-    expect(row?.['phone']).toBe('5125550190');
+    expect(row?.['phone']).toBe('+15125550190');
     expect(row?.['email']).toBe('alex.rivera@example.com');
     expect(row?.['estimated_value']).toBe(265213);
     expect(q('lead-detail-field-phone').textContent).toBe('(512) 555-0190');

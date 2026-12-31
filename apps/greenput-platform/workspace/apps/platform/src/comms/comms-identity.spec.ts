@@ -26,8 +26,8 @@ import {
   signalUnknownCredential,
 } from '@basenative/auth-webauthn';
 import { createApiClient } from '@basenative/fetch';
+import { normalizeUsMobile } from '@greenput/shared/utils';
 import {
-  normalizeUsMobile,
   registerPhoneVerifyElement,
   type GpPhoneVerifyElement,
 } from '../components/gp-phone-verify.js';
@@ -351,17 +351,20 @@ describe('<gp-phone-verify> compliance & SMS OTP component', () => {
   });
 
   it('renders unchecked-by-default SMS OTP checkbox separate from Terms with /privacy & /terms links', async () => {
-    const fakeFetch: typeof fetch = vi.fn(async (input) => {
+    const fakeFetch: typeof fetch = vi.fn(async (input, init) => {
       const url = typeof input === 'string' ? input : input.toString();
       if (url.endsWith('/api/auth/otp/verify/start')) {
         return new Response(
           JSON.stringify({
-            data: { status: 'pending', phone: '+19495550199' },
+            data: { status: 'pending', phone: '••• ••• 0199' },
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         );
       }
       if (url.endsWith('/api/auth/otp/verify/check')) {
+        expect(JSON.parse(String(init?.body))).toMatchObject({
+          phone: '+19495550199',
+        });
         return new Response(
           JSON.stringify({
             data: {

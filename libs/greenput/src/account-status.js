@@ -181,7 +181,8 @@ export async function accountStatus(request, env, { tenant, identity, manifest, 
       .bind(consumerId, person.email, person.email_verified_at).first();
     if (!current) return json({ error: 'forbidden' }, 403);
     const history = bnEnrollmentParts({ sections: [requestHistory(data, Boolean(serviceSummary))] });
-    const body = bnWorkspace({ manifest, nonce, privateApp: true, title: 'Your account', context: 'GreenPut',
+    // The account route has no public icon endpoint on this hostname.
+    const body = bnWorkspace({ manifest, nonce, privateApp: true, siteIconMode: 'none', title: 'Your account', context: 'GreenPut',
       links: [{ href: '/', label: 'Refresh status' },
         ...(env.GREENPUT_READER_ENABLED === 'true' ? [{ href: '/reader', label: 'Reading list' }] : [])], content: parts?.content ?? history.content,
       sidebar: parts ? [...history.content, ...parts.sidebar] : [], error });
