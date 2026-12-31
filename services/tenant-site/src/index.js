@@ -777,6 +777,9 @@ export function createTenantSiteWorker({
         if (prefRes) return prefRes;
       }
 
+      const ownerFooterHref = !ownerHost
+        ? `https://private.${tenantDescriptor.domain}${OWNER_MOUNTS[siteId] || '/'}`
+        : undefined;
       // Shared CMP routes (/cookie-settings, /api/consent, etc.) on public hosts.
       if (cmpConfig.enabled && !ownerHost) {
         const cmpRes = await cmpRoutes(
@@ -790,7 +793,7 @@ export function createTenantSiteWorker({
             path: pathname,
             prefix: '',
             ownerHost,
-            paths: { login: '/login' },
+            ownerFooterHref,
             nonce,
             home: '/',
             page: pageFn,
@@ -943,7 +946,6 @@ export function createTenantSiteWorker({
         }
       }
 
-      const ownerMount = OWNER_MOUNTS[siteId] ?? '';
       const notice = (pathname === '/privacy' || pathname === '/terms') && portfolio;
       const waitlist = portfolio && pathname === '/' && homePage?.template === 'LandingPage';
       // portfolioContent already requires both the exact site and its public apex.
@@ -955,9 +957,6 @@ export function createTenantSiteWorker({
       const showcase = waitlist && !isNoindex && campaign?.showcase;
       const error = url.searchParams.get('error');
       const leadError = waitlist && ['email', 'consent', 'verify', 'rate', 'server'].includes(error) ? ERRORS[error] : '';
-      const ownerFooterHref = !ownerHost
-        ? `https://private.${tenantDescriptor.domain}${ownerMount || '/'}`
-        : undefined;
       const hooks = {
         leadFormAction: '/api/lead',
         turnstileSiteKey: contact ? '' : turnstileSiteKey,

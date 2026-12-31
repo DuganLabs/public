@@ -613,7 +613,7 @@ function footerPrivacyControls(config, state, { modal = false } = {}) {
  * Render the standalone server-rendered no-JS preferences page (/cookie-settings).
  * Saves via standard <form method="post" action="/cookie-settings"> with zero JS required.
  */
-export function renderCmpSettingsPage(c, configInput, state, { nonce = '', saved = false, returnTo = '/' } = {}) {
+export function renderCmpSettingsPage(c, configInput, state, { nonce = '', saved = false, returnTo = '/', ownerFooterHref } = {}) {
   const config = resolveCmpConfig(configInput);
   const { copy } = config;
   const safeReturn = typeof returnTo === 'string' && returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/';
@@ -663,7 +663,7 @@ ${bnFooter({
   variant: 'public',
   copyright: html`© ${new Date().getUTCFullYear()} ${c.name}`,
   links: [{ href: config.privacyPath, label: 'Privacy' }],
-  ownerLink: { href: '/login', label: 'Log in' },
+  ownerLink: ownerFooterHref ? { href: ownerFooterHref, label: 'Owner sign in' } : { href: '/login', label: 'Log in' },
   appearance: branded ? 'page' : false,
   privacyControls: footerPrivacyControls(config, state),
 })}
@@ -784,7 +784,7 @@ export async function cmpRoutes(ctx, configInput = {}) {
       const state = resolveCmpRequestState(request, config);
       const saved = url.searchParams.get('saved') === '1';
       const returnTo = url.searchParams.get('return_to') ?? '/';
-      const body = renderCmpSettingsPage(c, config, state, { nonce, saved, returnTo });
+      const body = renderCmpSettingsPage(c, config, state, { nonce, saved, returnTo, ownerFooterHref: ctx.ownerFooterHref });
       return page(body, 200, {
         allowScript: false,
         analytics: false,
