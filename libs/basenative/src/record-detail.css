@@ -1455,6 +1455,9 @@
   overflow-wrap: anywhere;
 }
 [data-bn-call-actions] { display: flex; flex-wrap: wrap; gap: var(--spacing-2, .5rem); }
+[data-bn-chat-status] [role="status"] {
+  background-color: var(--conversation-surface);
+}
 [data-bn-chat-status] [role="status"][hidden] { display: none; }
 
 @media not all and (min-width: 64rem) {
