@@ -1,12 +1,12 @@
 // duganlabs T12 (F10): /favicon.ico is the fallback for browsers that pick the ICO (Chrome, light and
-// dark) or ignore media on rel=icon. Use a neutral glyph or GreenPut's outlined mint tile.
+// dark) or ignore media on rel=icon. The fallback matches the branded SVG tile.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { registerHooks } from 'node:module';
-import { contrast, TAB_LIGHT, TAB_DARK } from '@duganlabs/basenative/brand';
-import { GREENPUT_FAVICON_PATH, GREENPUT_ICO_PATH } from '@duganlabs/basenative/logo';
+import { contrast, TAB_LIGHT, TAB_DARK, withBrand } from '@duganlabs/basenative/brand';
+import { faviconSvg, GREENPUT_FAVICON_PATH, GREENPUT_ICO_PATH } from '@duganlabs/basenative/logo';
 import { appDir, siteNames } from '../../../tools/deploy/app-dir.mjs';
 
 registerHooks({
@@ -88,42 +88,43 @@ test('the site list matches the generated brand directories', () => {
   assert.deepEqual([...withBrand].sort(), [...SITES].sort());
 });
 
-test('ICO fallback is a legible GreenPut tile or mid-contrast neutral on both light and dark tabs', async () => {
-  const { FAVICON_ICO_NEUTRAL, png } = await import('../../../tools/brand/lib.mjs');
-  assert.match(FAVICON_ICO_NEUTRAL, /^#[0-9a-f]{6}$/);
-  assert.ok(contrast(FAVICON_ICO_NEUTRAL, TAB_LIGHT) >= 3, 'neutral on light tab');
-  assert.ok(contrast(FAVICON_ICO_NEUTRAL, TAB_DARK) >= 3, 'neutral on dark tab');
-  // The old black ICO fails on the dark tab strip: proves the contrast check can fail.
-  assert.ok(contrast('#000000', TAB_DARK) < 3);
+test('ICO variants rasterize the exact branded mark and coming-soon lock with legible colors', async () => {
+  const { png } = await import('../../../tools/brand/lib.mjs');
   for (const app of SITES) {
-    const entries = icoEntries(readFileSync(brandIco(app)));
-    assert.ok(entries.length >= 2, app + ' ICO entries');
-    for (const { size, pixels, png: bytes } of entries) {
-      const solid = pixels.filter((p) => p[3] >= 250);
-      assert.ok(solid.length > 20, app + ' ' + size + 'px has a visible mark');
-      if (app === 'greenput') {
-        assert.ok(bytes.equals(png(readFileSync(appDir(app) + '/brand/favicon.svg', 'utf8'), size)), size + 'px GP raster');
-        const colors = solid.map(hex);
-        const mint = '#6ee7b7', ink = '#0c0c0e', edge = '#0b6b45';
-        // Check visible areas of all three colors even at 16 px.
-        for (const color of [mint, ink, edge]) {
-          assert.ok(colors.filter(c => c === color).length >= size * size * 0.1, size + 'px ' + color);
+    const directory = appDir(app);
+    const content = withBrand(JSON.parse(readFileSync(directory + '/content.json', 'utf8')));
+    const assets = (await import('../../../' + directory + '/brand/assets.generated.js')).default;
+    const mark = readFileSync(directory + '/brand/favicon.svg', 'utf8');
+    const lock = readFileSync(directory + '/brand/favicon-coming-soon-v1.svg', 'utf8');
+    assert.notEqual(mark, lock, app);
+    for (const [filename, source, bytesKey, comingSoon] of [
+      ['favicon.ico', mark, 'faviconIco', false],
+      ['favicon-coming-soon-v1.ico', lock, 'comingSoonFaviconIco', true],
+    ]) {
+      const label = app + ' ' + filename;
+      assert.equal(source, faviconSvg(content, { comingSoon }), label);
+      const [, fill, ring, ink] = source.match(/<rect [^>]*fill="(#[0-9a-f]{6})" stroke="(#[0-9a-f]{6})"[^>]*><g [^>]*color="(#[0-9a-f]{6})"/i);
+      assert.ok(contrast(ink, fill) >= 4.5, label + ' glyph on fill');
+      for (const tab of [TAB_LIGHT, TAB_DARK]) {
+        assert.ok(Math.max(contrast(fill, tab), contrast(ring, tab)) >= 3, label + ' outline on ' + tab);
+      }
+      if (app === 'greenput') assert.deepEqual([fill, ring, ink], ['#6ee7b7', '#0b6b45', '#0c0c0e']);
+
+      const buffer = readFileSync(directory + '/brand/' + filename);
+      const entries = icoEntries(buffer);
+      assert.ok(entries.length >= 2, label + ' ICO entries');
+      for (const { size, pixels, png: bytes } of entries) {
+        assert.ok(bytes.equals(png(source, size)), label + ' ' + size + 'px SVG raster');
+        const solid = pixels.filter((p) => p[3] >= 250).map(hex);
+        assert.ok(solid.length > 20 && solid.includes(fill) && solid.includes(ink), label + ' ' + size + 'px shows both colors');
+        if (app === 'greenput' && !comingSoon) {
+          for (const color of [fill, ring, ink]) {
+            assert.ok(solid.filter(c => c === color).length >= size * size * 0.1, label + ' ' + size + 'px ' + color);
+          }
         }
-        assert.ok(contrast(ink, mint) >= 4.5 && contrast(edge, mint) >= 3);
-        assert.ok(contrast(edge, TAB_LIGHT) >= 3 && contrast(mint, TAB_DARK) >= 3);
-        continue;
       }
-      for (const p of pixels.filter((px) => px[3] > 0)) {
-        assert.ok(p[0] === p[1] && p[1] === p[2], app + ' ' + size + 'px pixel ' + hex(p) + ' is not neutral (R = G = B)');
-      }
-      for (const p of solid) {
-        assert.equal(hex(p), FAVICON_ICO_NEUTRAL, app + ' ' + size + 'px opaque pixel');
-        assert.ok(contrast(hex(p), '#ffffff') >= 3, app + ' ' + size + 'px on #ffffff');
-        assert.ok(contrast(hex(p), '#1f1f1f') >= 3, app + ' ' + size + 'px on #1f1f1f');
-      }
+      assert.ok(Buffer.from(assets[bytesKey], 'base64').equals(buffer), label + ' Worker asset parity');
     }
-    const assets = (await import('../../../' + appDir(app) + '/brand/assets.generated.js')).default;
-    assert.ok(Buffer.from(assets.faviconIco, 'base64').equals(readFileSync(brandIco(app))), app + ' assets.generated.js faviconIco matches favicon.ico');
   }
 });
 
