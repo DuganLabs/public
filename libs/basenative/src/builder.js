@@ -319,6 +319,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
         name,
         label: f.label ?? name,
         type,
+        phoneFormat: type === 'tel' ? 'US' : undefined,
         required: Boolean(f.required),
         placeholder: f.placeholder ?? '',
       });
@@ -892,7 +893,9 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
 
   const description = typeof page.meta.description === 'string' ? page.meta.description : '';
   const noindex = Boolean(page.meta.noindex);
-  const turnstileScript = runtimeHooks.joinedNote ? signupEnhancement(runtimeHooks.joinedNote)
+  const phone = page.sections.some(section => section.type === 'lead-capture-form'
+    && asArray(section.props?.fields).some(field => field?.type === 'tel'));
+  const turnstileScript = runtimeHooks.joinedNote ? signupEnhancement(runtimeHooks.joinedNote, { phone })
     : typeof runtimeHooks.turnstileSiteKey === 'string' && runtimeHooks.turnstileSiteKey.trim()
     ? raw('<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>')
     : '';

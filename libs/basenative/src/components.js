@@ -8,6 +8,8 @@ import { html, raw, esc, Raw } from './escape.js';
 
 const SAFE_HREF_RE = /^(?:\/(?!\/)|#|https:\/\/|http:\/\/|mailto:|tel:)/i;
 const FORBIDDEN_ATTR_KEYS = new Set(['style', 'class']);
+const TEXT_CONSTRAINT_TYPES = new Set(['text', 'search', 'url', 'tel', 'email', 'password']);
+const RANGE_CONSTRAINT_TYPES = new Set(['number', 'range', 'date', 'month', 'week', 'time', 'datetime-local']);
 
 const safeHref = (href, fallback = '#') => {
   if (typeof href !== 'string') return fallback;
@@ -224,6 +226,10 @@ export function bnField({
   pattern,
   minlength,
   maxlength,
+  min,
+  max,
+  step,
+  phoneFormat,
   ariaDescribedBy,
   ariaLabel,
   ariaInvalid = false,
@@ -242,15 +248,23 @@ export function bnField({
   const nameAttr = isPresent(name) ? html` name="${name}"` : '';
   const valueAttr = isPresent(value) ? html` value="${value}"` : '';
   const placeholderAttr = isPresent(placeholder) ? html` placeholder="${placeholder}"` : '';
-  const autocompleteAttr = isPresent(autocomplete) ? html` autocomplete="${autocomplete}"` : '';
-  const inputmodeAttr = isPresent(inputmode) ? html` inputmode="${inputmode}"` : '';
+  const phone = type === 'tel' && !multiline && phoneFormat === 'US';
+  const fieldAutocomplete = autocomplete ?? (phone ? 'tel' : undefined);
+  const fieldInputMode = inputmode ?? (phone ? 'tel' : undefined);
+  const autocompleteAttr = isPresent(fieldAutocomplete) ? html` autocomplete="${fieldAutocomplete}"` : '';
+  const inputmodeAttr = isPresent(fieldInputMode) ? html` inputmode="${fieldInputMode}"` : '';
   const autocorrectAttr = isPresent(autocorrect) ? html` autocorrect="${autocorrect}"` : '';
   const autocapitalizeAttr = isPresent(autocapitalize) ? html` autocapitalize="${autocapitalize}"` : '';
   const spellcheckAttr = spellcheck !== undefined && spellcheck !== null ? html` spellcheck="${String(spellcheck)}"` : '';
   const enterkeyhintAttr = isPresent(enterkeyhint) ? html` enterkeyhint="${enterkeyhint}"` : '';
-  const patternAttr = isPresent(pattern) ? html` pattern="${pattern}"` : '';
-  const minlengthAttr = isPresent(minlength) ? html` minlength="${String(minlength)}"` : '';
-  const maxlengthAttr = isPresent(maxlength) ? html` maxlength="${String(maxlength)}"` : '';
+  const textConstraints = TEXT_CONSTRAINT_TYPES.has(type);
+  const patternAttr = textConstraints && isPresent(pattern) ? html` pattern="${pattern}"` : '';
+  const minlengthAttr = (multiline || textConstraints) && isPresent(minlength) ? html` minlength="${String(minlength)}"` : '';
+  const maxlengthAttr = (multiline || textConstraints) && isPresent(maxlength) ? html` maxlength="${String(maxlength)}"` : '';
+  const rangeConstraints = RANGE_CONSTRAINT_TYPES.has(type);
+  const minAttr = rangeConstraints && isPresent(min) ? html` min="${min}"` : '';
+  const maxAttr = rangeConstraints && isPresent(max) ? html` max="${max}"` : '';
+  const stepAttr = rangeConstraints && isPresent(step) ? html` step="${step}"` : '';
   const describedByAttr = isPresent(ariaDescribedBy) ? html` aria-describedby="${ariaDescribedBy}"` : '';
   const ariaLabelAttr = isPresent(ariaLabel) ? html` aria-label="${ariaLabel}"` : '';
   const invalidAttr = ariaInvalid ? raw(' aria-invalid="true"') : '';
@@ -289,9 +303,9 @@ export function bnField({
     // HTML parsing drops the first line feed after a textarea start tag.
     // Escape/preserve the submitted value by adding that parser-only line feed.
     const textareaValue = typeof value === 'string' && /^[\r\n]/.test(value) ? '\n' + value : value;
-    control = html`<textarea${idAttr}${inputClsAttr}${nameAttr}${isPresent(rows) ? html` rows="${String(rows)}"` : ''}${placeholderAttr}${requiredAttr}${disabledAttr}${autocompleteAttr}${maxlengthAttr}${describedByAttr}${invalidAttr}${ariaLabelAttr}${extra}>${textareaValue ?? ''}</textarea>`;
+    control = html`<textarea${idAttr}${inputClsAttr}${nameAttr}${isPresent(rows) ? html` rows="${String(rows)}"` : ''}${placeholderAttr}${requiredAttr}${disabledAttr}${autocompleteAttr}${minlengthAttr}${maxlengthAttr}${describedByAttr}${invalidAttr}${ariaLabelAttr}${extra}>${textareaValue ?? ''}</textarea>`;
   } else {
-    control = html`<input${idAttr}${inputClsAttr}${nameAttr} type="${type}"${valueAttr}${placeholderAttr}${inputmodeAttr}${patternAttr}${autocompleteAttr}${autocorrectAttr}${autocapitalizeAttr}${spellcheckAttr}${enterkeyhintAttr}${minlengthAttr}${maxlengthAttr}${requiredAttr}${disabledAttr}${describedByAttr}${invalidAttr}${ariaLabelAttr}${tabindexAttr}${extra}>`;
+    control = html`<input${idAttr}${inputClsAttr}${nameAttr} type="${type}"${valueAttr}${placeholderAttr}${inputmodeAttr}${patternAttr}${autocompleteAttr}${autocorrectAttr}${autocapitalizeAttr}${spellcheckAttr}${enterkeyhintAttr}${minlengthAttr}${maxlengthAttr}${minAttr}${maxAttr}${stepAttr}${requiredAttr}${disabledAttr}${describedByAttr}${invalidAttr}${ariaLabelAttr}${tabindexAttr}${phone ? raw(' data-bn-phone="US"') : ''}${extra}>`;
   }
 
   const cls = wrapperClass ?? (actionButton ? 'field' : variant === 'control' ? 'control' : 'lf-row');
