@@ -1,15 +1,8 @@
-import {
-  platformMark,
-  platformTile,
-  platformTint,
-  platformInk,
-} from './brand.generated.js';
+import { platformMark, platformTile } from './brand.generated.js';
 
 /** The GreenPut mark for first-party sprite sheets. */
 export const platformSymbol = platformTile
   .replace('<svg ', '<symbol id="i-greenput" ')
-  .replace('var(--color-tint)', platformTint)
-  .replace('var(--color-text-on-tint)', platformInk)
   .replace('</svg>', '</symbol>');
 
 /** Compatibility options for first-party marks. Merchant imagery is separate. */

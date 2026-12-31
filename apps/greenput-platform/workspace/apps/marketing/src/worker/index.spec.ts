@@ -396,27 +396,29 @@ describe('AI assistants page (/ai)', () => {
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
     const walkthrough = html.slice(start, end);
+    expect(walkthrough.match(/<li><header><h3>/g)).toHaveLength(4);
+    expect(walkthrough).not.toMatch(/<(?:button|input|form)\b/);
     const stages = [
       'Illustrated walkthrough · Demo data',
-      'the shared questions and rules for the job type',
-      'reuses current answers and confirms anything outdated or unclear before searching',
-      'Once the required answers are in',
-      'qualifications, service area, configured pricing, available time',
-      '$1,240 for the same installation',
-      'The installation scope needs review',
+      'shared questions for the job type',
+      'reuses valid details',
+      'Job details checked',
+      'Only after all required answers are in',
+      'qualifications, service area, configured pricing, availability and scope',
+      'a person reviews it',
+      '$1,180',
+      '$1,240',
+      'Automatic rerouting is off',
       'Friday, January 8 at 10 a.m. Pacific',
-      'Name, phone number, service address, and job details for quoting and scheduling',
-      'Review the contractor’s invoice and approve payment',
-      'Yes, share those details with the Irvine shop and book Friday',
-      'If the customer declines, the booking stops before sharing',
-      'Another shop would need a new approval',
-      'Confirmed with Irvine demo shop',
-      'The shop commits to the agreed time, scope and price',
-      'a receipt showing what was shared, with whom, for what purpose, and when',
-      'a lead fee only for a qualified, confirmed booking',
-      'check the current status, request a new time, or cancel',
-      'checks the existing booking before trying again',
-      'require a request and the customer’s approval',
+      'Review and approve the invoice and payment separately',
+      'Sharing approval',
+      'Booking approval',
+      'Only a qualified, confirmed booking counts as a paid lead',
+      'Booking confirmed',
+      'Sharing receipt',
+      'Request a change',
+      'Cancel the booking',
+      'Revoke sharing',
     ];
     let previous = -1;
     for (const stage of stages) {
