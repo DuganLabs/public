@@ -6,6 +6,9 @@ import { account, targets, plan, ledgerQuery, schemaQuery } from './schema-rehea
 import { applyPool, confirmPool, greenputProduction, metadataRows, poolMetadata } from './pool-schema.mjs';
 
 import { applySites, confirmSiteRevision } from './site-schema.mjs';
+import { applyOwnerSchema } from './owner-schema.mjs';
+const ownerRehearse = 'rehearse-owner-0029-066-067';
+const ownerApply = 'apply-owner-0029-066-067';
 const siteRehearse = 'rehearse-sites-0028-062';
 const siteApply = 'apply-sites-0028-062';
 const poolRehearse = 'rehearse-greenput-060-061';
@@ -28,16 +31,16 @@ export function approve(env, gitRead = git) {
   assert.equal(env.GITHUB_REF, 'refs/heads/main');
   assert.equal(env.GITHUB_ACTOR_ID, '23459839');
   const mode = env.PRODUCTION_SCHEMA_APPROVAL;
-  if (mode === siteApply) {
+  if (mode === siteApply || mode === ownerApply) {
     const versions = (env.SITE_VERSIONS ?? '').split(',');
     assert.equal(versions.length,3);
     for(const version of versions)assert.match(version,/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
     assert.equal(new Set(versions).size,3);
   } else assert(!env.SITE_VERSIONS);
-  if ([poolRehearse, poolRecheck, poolApply, siteRehearse, siteApply].includes(mode)) {
+  if ([poolRehearse, poolRecheck, poolApply, siteRehearse, siteApply, ownerRehearse, ownerApply].includes(mode)) {
     assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch');
     assert.equal(env.GITHUB_RUN_ATTEMPT, '1');
-    if (mode !== poolRehearse && mode !== siteRehearse) {
+    if (mode !== poolRehearse && mode !== siteRehearse && mode !== ownerRehearse) {
       assert.match(env.REHEARSAL_RUN ?? '', /^[1-9]\d{0,18}$/);
       assert.match(env.REHEARSAL_DIGEST ?? '', /^sha256:[a-f0-9]{64}$/);
     } else {
@@ -98,20 +101,20 @@ export async function applyReviewed({ source, request, receipt }) {
     entry.finalBookmark = await bookmark(t);
   }
 }
-export function verifyRehearsal({ run, artifacts, source, id, digest, pool, sites }) {
+export function verifyRehearsal({ run, artifacts, source, id, digest, pool, sites, owner }) {
   assert.equal(run.conclusion, 'success');
   assert.equal(run.head_sha, source);
   assert.equal(run.head_branch, 'main');
   assert.equal(run.actor.id, 23459839);
-  if (pool || sites) {
+  if (pool || sites || owner) {
     assert.equal(String(run.id), id);
     assert.equal(run.repository.full_name, 'DuganLabs/public');
     assert.equal(run.path, '.github/workflows/production-schema.yml');
     assert.equal(run.event, 'workflow_dispatch');
     assert.equal(run.run_attempt, 1);
-    assert((sites ? [siteRehearse] : [poolRehearse, poolRecheck]).some(mode => run.display_title === mode + ' · ' + source));
+    assert((owner ? [ownerRehearse] : sites ? [siteRehearse] : [poolRehearse, poolRecheck]).some(mode => run.display_title === mode + ' · ' + source));
   }
-  const name = (sites ? 'sites-rehearsal-' : pool ? 'pool-rehearsal-' : 'schema-rehearsal-') + source;
+  const name = (owner ? 'owner-rehearsal-' : sites ? 'sites-rehearsal-' : pool ? 'pool-rehearsal-' : 'schema-rehearsal-') + source;
   assert(artifacts.some(a => a.name === name && a.digest === digest && a.expired === false), 'Exact successful rehearsal receipt missing');
 }
 
@@ -174,8 +177,9 @@ export async function productionPoolProof({ source, gh, ancestor, readReceipt = 
 async function main() {
   const source = approve(process.env);
   const recheck = process.env.PRODUCTION_SCHEMA_APPROVAL === poolRecheck;
-  const sites = [siteRehearse, siteApply].includes(process.env.PRODUCTION_SCHEMA_APPROVAL);
-  const rehearsal = process.env.PRODUCTION_SCHEMA_APPROVAL === siteRehearse || recheck || process.env.PRODUCTION_SCHEMA_APPROVAL === poolRehearse;
+  const owner = [ownerRehearse, ownerApply].includes(process.env.PRODUCTION_SCHEMA_APPROVAL);
+  const sites = owner || [siteRehearse, siteApply].includes(process.env.PRODUCTION_SCHEMA_APPROVAL);
+  const rehearsal = process.env.PRODUCTION_SCHEMA_APPROVAL === ownerRehearse || process.env.PRODUCTION_SCHEMA_APPROVAL === siteRehearse || recheck || process.env.PRODUCTION_SCHEMA_APPROVAL === poolRehearse;
   const pool = (rehearsal && !sites) || process.env.PRODUCTION_SCHEMA_APPROVAL === poolApply;
   const target = rehearsal ? targets[1] : production[1];
   const rehearsalSource = pool || sites ? source : '6d965b3f190a0843eadc3510f8bf7f8cc8f1bc78';
@@ -191,7 +195,7 @@ async function main() {
   if (!rehearsal) {
     const run = await gh('');
     const { artifacts } = await gh('/artifacts');
-    verifyRehearsal({ run, artifacts, source: rehearsalSource, id: rehearsalRun, digest: rehearsalDigest, pool, sites });
+    verifyRehearsal({ run, artifacts, source: rehearsalSource, id: rehearsalRun, digest: rehearsalDigest, pool, sites, owner });
   }
   // The separate one-shot concurrency group avoids pending-run replacement. It
   // must nevertheless never overlap an existing code promotion. All active
@@ -246,7 +250,7 @@ async function main() {
   };
   const receipt = { source, rehearsalRun, rehearsalDigest, scope:process.env.PRODUCTION_SCHEMA_APPROVAL, databases:{}, complete:false };
   try {
-    if (sites) await applySites({source,stores:rehearsal ? targets : production,request,receipt,rehearsal});
+    if (sites) await (owner ? applyOwnerSchema : applySites)({source,stores:rehearsal ? targets : production,request,receipt,rehearsal});
     else if (recheck) {
       await recheckPool({ source, run:await gh(''), artifacts:(await gh('/artifacts')).artifacts, receipt,
         query:async sql=>metadataRows(await request(target,'POST','/query',{sql})) });

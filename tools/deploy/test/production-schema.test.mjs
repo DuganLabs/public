@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { production, approve, applyReviewed, verifyRehearsal } from '../production-schema.mjs';
+import { applyOwnerSchema } from '../owner-schema.mjs';
 import { siteConnection } from '../site-connections.mjs';
 import { applySites, siteSource } from '../site-schema.mjs';
 import { applyPool } from '../pool-schema.mjs';
@@ -105,6 +106,16 @@ test('site pair requires dedicated owner dispatch and an exact successful rehear
     display_title:env.PRODUCTION_SCHEMA_APPROVAL+' · '+source};
   const evidence={run,artifacts:[{name:'sites-rehearsal-'+source,digest,expired:false}],source,id,digest,sites:true};
   verifyRehearsal(evidence);
+  const owner={...evidence,owner:true,run:{...run,display_title:'rehearse-owner-0029-066-067 · '+source},
+    artifacts:[{name:'owner-rehearsal-'+source,digest,expired:false}]};
+  verifyRehearsal(owner);
+  assert.throws(()=>verifyRehearsal({...owner,owner:false}));
+  assert.throws(()=>verifyRehearsal({...owner,run}));
+  const activate={...apply,PRODUCTION_SCHEMA_APPROVAL:'apply-owner-0029-066-067'};
+  assert.equal(approve(activate),source);
+  assert.throws(()=>approve({...activate,REHEARSAL_RUN:''}));
+  assert.throws(()=>approve({...activate,SITE_VERSIONS:''}));
+  assert.equal(approve({...env,PRODUCTION_SCHEMA_APPROVAL:'rehearse-owner-0029-066-067'}),source);
   for(const bad of [{display_title:'rehearse-greenput-060-061 · '+source},{head_sha:'other'},{conclusion:'failure'}])
     assert.throws(()=>verifyRehearsal({...evidence,run:{...run,...bad}}));
 });
@@ -129,6 +140,17 @@ test('site pair checks both ledgers, preserves triggers, starts empty and refuse
   assert.equal(writes(),before+2);
   assert.equal(gp.prepare('SELECT COUNT(*) AS n FROM site_management_grants').get().n,0);
   await checkConnectionOrder(dbs);
+  const start=writes();
+  gp.exec('SAVEPOINT drift;CREATE TABLE vertical_service_proposals (id TEXT)');
+  await assert.rejects(applyOwnerSchema(args),/Owner schema drift/);
+  gp.exec('ROLLBACK TO drift; RELEASE drift');
+  assert.equal(writes(),start);
+  await applyOwnerSchema(args);
+  assert.equal(writes(),start+2);
+  await assert.rejects(applyOwnerSchema(args),/ledger/);
+  await applyOwnerSchema({...args,rehearsal:true});
+  assert.equal(writes(),start+2);
+  assert.equal(gp.prepare('SELECT COUNT(*) AS n FROM site_management_grants').get().n,0);
   for(const db of dbs.values())assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
 });
 
