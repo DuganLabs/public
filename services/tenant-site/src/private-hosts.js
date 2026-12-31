@@ -19,8 +19,8 @@ import { envMailer } from '@duganlabs/greenput/mailer';
 import { mailTestRoute } from '@duganlabs/greenput/mailtest';
 import { preferencesRoute } from '@duganlabs/greenput/preferences';
 import { mountPmBoard, pmLoginLocation } from '@duganlabs/pm';
-import { portfolioUpstream, PORTFOLIO_LINK } from '@duganlabs/pm/portfolio';
-import { withScorecard, SCORECARD_LINK } from '@duganlabs/pm/scorecard';
+import { portfolioUpstream, ownerViews } from '@duganlabs/pm/portfolio';
+import { withScorecard } from '@duganlabs/pm/scorecard';
 import { withGamePasskeys } from './game-passkeys.js';
 import { invitedMember } from './invited-members.js';
 
@@ -218,9 +218,8 @@ const PRIVATE_HANDLERS = {
   }),
   duganlabs: () => createPrivateGate(
     createTenant(duganlabsContent, duganlabsBrand, {
+      ownerNavigation: ownerViews,
       links: [
-        PORTFOLIO_LINK,
-        SCORECARD_LINK,
         { href: '/site', icon: 'layers', title: 'DuganLabs blog and legacy site', text: 'Legacy site · behind the same login' },
       ],
     }),

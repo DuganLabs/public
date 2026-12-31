@@ -10,17 +10,15 @@
 //   GET /scorecard       HTML scorecard
 //   GET /scorecard.json  the same model as JSON (weekly roll-up for Chief / SEM)
 //   GET /scorecard.md    the weekly roll-up as Markdown
-import { layout, monogram } from '@duganlabs/basenative/render';
-import { METRIC_TABLE_CSS } from '@duganlabs/basenative/styles';
-import { html, raw } from '@duganlabs/basenative/escape';
+import { ownerPage } from '@duganlabs/basenative/render';
+import { bnMetricReport } from '@duganlabs/basenative/evidence';
 import { withBrand } from '@duganlabs/basenative/brand';
-import { hasMark, inlineMark } from '@duganlabs/basenative/logo';
 import { buildScorecard, percentile } from '@duganlabs/greenput/scorecard';
 import { GATE } from '@duganlabs/greenput/gate';
-import { PM_CSS, PORTFOLIO_CSS } from './page.js';
+import { ownerViews } from './navigation.js';
 
 export const SCORECARD_PATH = '/scorecard';
-export const SCORECARD_LINK = { href: SCORECARD_PATH, icon: 'trend', title: 'Dogfooding scorecard', text: 'GreenPut email subscribe metrics and acceptance gate' };
+export { SCORECARD_LINK } from './navigation.js';
 export const FLOW_TYPES = ['email-subscribe'];
 
 const SECURITY = {
@@ -146,6 +144,8 @@ export function buildDogfoodReport({ leadsRows, leadsError = null, tenants = [],
   const card = buildScorecard(all);
   const domains = card.domains.map((d, i) => ({
     ...d,
+    reported: seen.has(d.domain),
+    intakeSamples: all[i].intakeMs.length, unsubscribeSamples: all[i].unsubscribeMs.length,
     deliveryRate: deliveryRate(d.sent, d.hardBounces),
     unsubscribeLatencyP95Ms: d.p95UnsubscribeMs,
     unsubscribeFailures: isCount(all[i].unsubscribeFailures) ? all[i].unsubscribeFailures : null,
@@ -156,6 +156,7 @@ export function buildDogfoodReport({ leadsRows, leadsError = null, tenants = [],
   const t = card.totals;
   const gates = FLOW_TYPES.map((flow) => ({ flow, ...flowGate({ rows: all, migratedDomains: migrated, sev1Incidents, unsubscribeFailures, now: now.getTime() }) }));
   return {
+    configured: new Set(tenants.map(t=>t?.content?.domain).filter(Boolean)).size,
     generatedAt: now.toISOString(),
     windowStart: new Date(now.getTime() - WEEK).toISOString(),
     source: error ? 'unavailable' : 'dl-leads GET /scorecard (LEADS binding)',
@@ -168,7 +169,7 @@ export function buildDogfoodReport({ leadsRows, leadsError = null, tenants = [],
       unsubscribed: domains.reduce((a, d) => a + d.unsubscribed, 0),
       p95IntakeMs: percentile(intake, 95),
       p95UnsubscribeMs: percentile(unsub, 95),
-      unsubscribeSamples: unsub.length,
+      intakeSamples: intake.length, unsubscribeSamples: unsub.length,
       unsubscribeFailures: isCount(unsubscribeFailures) ? unsubscribeFailures : all.length && all.every((r) => isCount(r.unsubscribeFailures)) ? all.reduce((a, r) => a + r.unsubscribeFailures, 0) : null,
     },
     migrated: { count: migrated.size, domains: [...migrated].sort() },
@@ -193,78 +194,74 @@ export async function fetchLeadsScorecard(env) {
 
 const STATUS_TEXT = { pass: 'Pass', fail: 'Fail', unknown: 'Not enough data' };
 
-const SCORECARD_CSS = String.raw`
-${METRIC_TABLE_CSS}
-.pm .gate{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.pm .gate li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;background:var(--bn-surface,var(--surface));border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.pm .gate .d{grid-column:2;color:var(--muted);font-size:.8125rem;overflow-wrap:anywhere}
-.pm .verdict{font-weight:700}
-.pm .v-pass{color:var(--ok)}
-.pm .v-fail{color:var(--err)}
-.pm .v-unknown{color:var(--muted)}
-.pm pre.roll{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bn-surface,var(--surface));border:1px solid var(--line);border-radius:12px;padding:12px;font-size:.8125rem}
-`;
-
-const brandEl = (c) => (hasMark(c) ? raw('<span class="mark mark-svg" aria-hidden="true">' + inlineMark(c) + '</span>') : html`<span class="mark" aria-hidden="true">${monogram(c)}</span>`);
-
-export function scorecardPage(c, m, { nonce, home = '/', logout = '/logout' }) {
-  const t = m.totals;
-  const cols = [
-    ['Sent', (d) => d.sent], ['Confirmed', (d) => d.confirmed], ['Pending', (d) => d.pending],
-    ['Confirmation rate', (d) => pct(d.confirmationRate)], ['Delivery rate', (d) => pct(d.deliveryRate)],
-    ['Bounce rate', (d) => pct(d.bounceRate)], ['Complaint rate', (d) => pct(d.complaintRate)],
-    ['Unsubscribed', (d) => d.unsubscribed], ['Unsubscribe latency p95', (d) => ms(d.unsubscribeLatencyP95Ms)],
-    ['Unsubscribe failures', (d) => (d.unsubscribeFailures === null ? 'not recorded' : d.unsubscribeFailures)],
-    ['Flow errors', (d) => d.flowErrors], ['Intake latency p95', (d) => ms(d.p95IntakeMs)],
-  ];
-  const body = html`<div class="app">
-<header class="bar"><div class="wrap">
-  <a class="brand" href="${home}">${brandEl(c)}<span>${c.name}</span><span class="pill">Private</span></a>
-  <div class="who"><a href="/pm">Portfolio</a><a href="${home}">Hub</a><a href="${logout}">Sign out</a></div>
-</div></header>
-<style nonce="${nonce}">${raw(PM_CSS)}${raw(PORTFOLIO_CSS)}${raw(SCORECARD_CSS)}</style>
-<main id="main" tabindex="-1" class="wrap page pm">
-  <h1>Dogfooding scorecard</h1>
-  <p class="sub">GreenPut email subscribe on the DuganLabs domains, from real events in dl-leads. Counters and latencies only, no personal data.</p>
-  <p class="updated">Rendered <time datetime="${m.generatedAt}">${ptTime(m.generatedAt)}</time>. Source: ${m.source}.</p>
-  ${m.error ? html`<p class="tile-err" role="alert">Counters unavailable: ${m.error}. Nothing below is estimated.</p>` : ''}
-  ${m.droppedRows ? html`<p class="tile-err" role="alert">${m.droppedRows} upstream row(s) were dropped because they were malformed.</p>` : ''}
-  <dl class="stats" aria-label="Totals">
-    <div class="stat"><dt>Migrated domains</dt><dd>${m.migrated.count}</dd></div>
-    <div class="stat"><dt>Sends</dt><dd>${t.sent}</dd></div>
-    <div class="stat"><dt>Confirmation rate</dt><dd>${pct(t.confirmationRate)}</dd></div>
-    <div class="stat"><dt>Delivery rate</dt><dd>${pct(t.deliveryRate)}</dd></div>
-    <div class="stat"><dt>Bounce rate</dt><dd>${pct(t.bounceRate)}</dd></div>
-    <div class="stat"><dt>Complaint rate</dt><dd>${pct(t.complaintRate)}</dd></div>
-    <div class="stat"><dt>Flow errors</dt><dd>${t.flowErrors}</dd></div>
-    <div class="stat"><dt>Intake p95</dt><dd>${ms(t.p95IntakeMs)}</dd></div>
-    <div class="stat"><dt>Unsubscribe p95</dt><dd>${ms(t.p95UnsubscribeMs)}</dd></div>
-  </dl>
-  <h2 id="gate-h">Acceptance gate</h2>
-  ${m.gates.map((g) => html`<h3>${g.flow}: <span class="verdict ${g.pass ? 'v-pass' : 'v-fail'}">${g.pass ? 'PASS, may be offered to customers' : 'NOT PASSED, not offered to customers'}</span></h3>
-  <ul class="gate" aria-labelledby="gate-h">${g.criteria.map((k) => html`<li data-criterion="${k.id}" data-status="${k.status}"><span class="verdict v-${k.status}">${STATUS_TEXT[k.status]}</span><span>${k.label}</span><span class="d">${k.detail}</span></li>`)}</ul>`)}
-  <h2 id="domains-h">Per domain</h2>
-  <p class="sub" id="domains-help">Scroll sideways for more columns, or focus the table and use the left and right arrow keys.</p>
-  <div class="metric-table" role="region" aria-labelledby="domains-h" aria-describedby="domains-help" tabindex="0"><table aria-labelledby="domains-h">
-    <thead><tr><th scope="col">Domain</th><th scope="col">Migrated</th>${cols.map(([h]) => html`<th scope="col" class="metric-value">${h}</th>`)}</tr></thead>
-    <tbody>${m.domains.length ? m.domains.map((d) => html`<tr data-domain="${d.domain}"><th scope="row">${d.domain}</th><td>${d.migrated ? 'yes' : 'no'}</td>${cols.map(([, f]) => html`<td class="metric-value">${f(d)}</td>`)}</tr>`) : html`<tr><td colspan="${cols.length + 2}">No domains reported yet.</td></tr>`}</tbody>
-  </table></div>
-  <h2 id="migrated-h">Migrated domains (${m.migrated.count})</h2>
-  <p>${m.migrated.domains.join(', ') || 'None.'}</p>
-  <h2 id="dogfood-h">Dogfood-found issues</h2>
-  <p>${m.dogfoodIssues.opened} opened, ${m.dogfoodIssues.closed} closed (cards tagged <code>source: dogfood</code> on the greenput and basenative boards).</p>
-  ${m.dogfoodIssues.items.length ? html`<ul class="items">${m.dogfoodIssues.items.map((i) => html`<li class="item"><span class="id">${i.board}/${i.id}</span><span class="t">${i.title}</span><span class="meta"><span>${i.status}</span></span></li>`)}</ul>` : ''}
-  <h2 id="weekly-h">Weekly roll-up</h2>
-  <p>Machine-readable: <a href="/scorecard.json">/scorecard.json</a> · <a href="/scorecard.md">/scorecard.md</a></p>
-  <pre class="roll">${weeklyMarkdown(m)}</pre>
-  <p class="src">Definitions: confirmation rate = confirmed / (confirmed + pending). Delivery rate = (sends - hard bounces) / sends. Bounce rate = hard bounces / sends. Complaint rate = complaints / sends. Latencies are nearest-rank p95. Runbook: <code>docs/runbooks/greenput-email-subscribe.md</code>.</p>
-</main></div>`;
-  return layout(c, { title: 'Dogfooding scorecard · ' + c.name, description: 'Private dogfooding scorecard.', nonce, body, path: SCORECARD_PATH, noindex: true });
+export function scorecardPage(c, m, {nonce, home='/', logout='/logout', navigation}) {
+  const t=m.totals;
+  const unavailable=Boolean(m.error);
+  const any=m.domains.some(d=>d.reported);
+  const sum=field=>m.domains.reduce((n,d)=>n+d[field],0);
+  const metric=(label,value,detail)=>({label,value:unavailable?'Unavailable':any?value:'No data',detail:unavailable||!any?'':detail});
+  const count=n=>n.toLocaleString('en-US');
+  const fraction=(n,d)=>count(n)+' / '+count(d);
+  const rateDetail=(n,d,unit)=>d?fraction(n,d)+' '+unit+(d===1?'':'s'):'No '+unit+'s';
+  const sample=n=>count(n)+(n===1?' sample':' samples');
+  const measured=(v,n)=>ms(v)+' · '+sample(n);
+  const sending=m.domains.filter(d=>d.sent>0).length;
+  const criteria=m.gates.map(g=>{
+    const passed=g.criteria.filter(k=>k.status==='pass').length;
+    return {
+      label:'Acceptance gate',verdict:g.pass?'Passed':'Not passed',
+      detail:passed+' of '+g.criteria.length+' checks passed'+(!t.sent||g.criteria.find(k=>k.id==='days')?.status==='pass'?'':' · Rates are preliminary'),
+      criteria:g.criteria.map(k=>({
+        ...k,label:k.label[0].toUpperCase()+k.label.slice(1),
+        result:k.status==='unknown'?'Unknown':k.id==='days' && k.status==='fail'?'Insufficient history':k.status==='pass'?'Pass':'Fail',
+        detail:k.status==='unknown'?({days:'No dated sends recorded',unsubscribe:'Failure count unavailable',sev1:'Incident count unavailable'}[k.id]??'No sends recorded'):k.detail.replace(' / 1 sends)', ' / 1 send)'),
+      })),
+    };
+  });
+  const content=bnMetricReport({
+    nonce,title:'Email subscription scorecard',
+    intro:'GreenPut double opt-in · '+ptTime(m.generatedAt)+' · Totals cover all recorded events. Acceptance uses migrated domains only.',
+    alerts:[m.error && 'Counters unavailable: '+m.error, m.droppedRows && m.droppedRows+' invalid rows excluded. Totals may be incomplete.'],
+    stats:[
+      {label:'Migrated domains',value:fraction(m.migrated.count,m.configured),detail:'Double opt-in enabled'},
+      metric('Sends',count(t.sent),count(sending)+(sending===1?' domain with sends':' domains with sends')),
+      metric('Flow errors',count(t.flowErrors),'Recorded events'),
+      metric('Confirmation',pct(t.confirmationRate),rateDetail(t.confirmed,t.confirmed+t.pending,'signup')),
+      metric('Delivery',pct(t.deliveryRate),rateDetail(Math.max(0,t.sent-sum('hardBounces')),t.sent,'send')+' without hard bounce'),
+      metric('Bounce rate',pct(t.bounceRate),rateDetail(sum('hardBounces'),t.sent,'send')),
+      metric('Complaint rate',pct(t.complaintRate),rateDetail(sum('complaints'),t.sent,'send')),
+      metric('Intake p95',ms(t.p95IntakeMs),sample(t.intakeSamples)),
+      metric('Unsubscribe p95',ms(t.p95UnsubscribeMs),sample(t.unsubscribeSamples)),
+    ],
+    checks:criteria,
+    grid:{title:'Per domain',help:'Open a domain for counts, rate denominators and timing samples.',
+      columns:['Domain','Sends','Confirmation','Delivery','Errors'],empty:'No domains reported yet.',
+      records:m.domains.map(d=>({
+        key:d.domain,
+        values:[d.domain,...(unavailable || !d.reported?Array(4).fill(unavailable?'Unavailable':'No data'):[count(d.sent),pct(d.confirmationRate),pct(d.deliveryRate),count(d.flowErrors)])],
+        fields:[['Migrated',d.migrated?'Yes':'No'],...(unavailable || !d.reported?[['Observation',unavailable?'Unavailable':'No counters reported']]:[
+          ['Confirmed / signups',fraction(d.confirmed,d.confirmed+d.pending)],['Pending',count(d.pending)],
+          ['Sends without hard bounce',fraction(Math.max(0,d.sent-d.hardBounces),d.sent)],
+          ['Hard bounces',pct(d.bounceRate)+' · '+fraction(d.hardBounces,d.sent)],['Soft bounces',count(d.softBounces)],
+          ['Complaints',pct(d.complaintRate)+' · '+fraction(d.complaints,d.sent)],
+          ['Unsubscribed',count(d.unsubscribed)],['Unsubscribe failures',d.unsubscribeFailures??'Unknown'],
+          ['Intake p95',measured(d.p95IntakeMs,d.intakeSamples)],['Unsubscribe p95',measured(d.unsubscribeLatencyP95Ms,d.unsubscribeSamples)],
+          ['First send',d.firstSendAt?ptTime(d.firstSendAt):'Unknown'],
+        ])],
+      }))},
+    notes:{title:'Dogfooding issues',summary:m.dogfoodIssues.opened+' opened · '+m.dogfoodIssues.closed+' closed on GreenPut and BaseNative boards',
+      items:m.dogfoodIssues.items.map(i=>({title:i.title,detail:i.board+'/'+i.id+' · '+i.status}))},
+    exports:{title:'Weekly roll-up',links:[{label:'JSON',href:'/scorecard.json'},{label:'Markdown',href:'/scorecard.md'}],label:'Read weekly summary'},
+    markdown:weeklyMarkdown(m),
+  });
+  return ownerPage(c,{nonce,paths:{hub:home,logout},navigation,context:'GreenPut · '+m.source,
+    path:SCORECARD_PATH,title:'Email subscription scorecard',content});
 }
 
 /** Weekly roll-up as Markdown, counters only. */
 export function weeklyMarkdown(m) {
   const t = m.totals;
+  if(m.error) return ['# Dogfooding weekly roll-up','Generated: '+m.generatedAt,'Counters unavailable: '+m.error,'Acceptance gate not passed.'].join('\n')+'\n';
   const lines = [
     '# Dogfooding weekly roll-up',
     '',
@@ -314,10 +311,10 @@ export function withScorecard(next, { content, tenants = [], boards = [], sev1In
     if (path === SCORECARD_PATH + '.json') return new Response(head ? null : JSON.stringify(model), { headers: { 'content-type': 'application/json; charset=utf-8', ...SECURITY } });
     if (path === SCORECARD_PATH + '.md') return new Response(head ? null : weeklyMarkdown(model), { headers: { 'content-type': 'text/markdown; charset=utf-8', ...SECURITY } });
     const nonce = nonceOf();
-    return new Response(head ? null : scorecardPage(c, model, { nonce }), {
+    return new Response(head ? null : scorecardPage(c, model, { nonce, navigation:ownerViews({url:new URL(request.url),who}) }), {
       headers: {
         'content-type': 'text/html; charset=utf-8',
-        'content-security-policy': ["default-src 'none'", "script-src 'nonce-" + nonce + "'", "style-src 'nonce-" + nonce + "'", "img-src 'self' data:", "connect-src 'self'", "frame-src 'none'", "form-action 'self'", "base-uri 'none'", "frame-ancestors 'none'"].join('; '),
+        'content-security-policy': ["default-src 'none'", "script-src 'nonce-" + nonce + "'", "style-src 'nonce-" + nonce + "'", "img-src 'self' data:", "font-src 'self'", "connect-src 'self'", "frame-src 'none'", "form-action 'self'", "base-uri 'none'", "frame-ancestors 'none'"].join('; '),
         ...SECURITY,
       },
     });

@@ -331,7 +331,8 @@ export async function studioView(env, boards, editorFor) {
   return {
     title: 'Studio operations', context: 'DuganLabs · Owner only',
     links: [
-      { href: 'https://private.duganlabs.com/pm', label: 'Portfolio' },
+      { href: 'https://private.duganlabs.com/pm', label: 'PM Boards' },
+      { href: 'https://private.duganlabs.com/pm/ei', label: 'Experience Intelligence' },
       { href: '#deployments', label: 'Releases' },
       { href: '/operations/routes', label: 'Domains and environments' },
       { href: '#costs', label: 'Costs' },

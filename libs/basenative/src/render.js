@@ -701,13 +701,21 @@ export const mountPaths = (prefix) => {
 const ownerIcons = ['inbox', 'lock', 'layers', 'spark', 'trend', 'shield', 'calendar', 'clock', 'card', 'check', 'outward', 'arrow', 'back', 'down', 'system', 'light', 'dark'];
 const ownerIcon = (name, size) => iconReference(ownerIcons.includes(name) ? name : 'spark', size);
 
-export function ownerPage(c, { nonce, email, context, paths, title, path, content, pageOnly = false, picker = false }) {
+export function bnOwnerNavigation(items, path) {
+  const active = items.filter(i=>path===i.href || (i.href!=='/' && path.startsWith(i.href+'/')))
+    .sort((a,b)=>b.href.length-a.href.length)[0];
+  return html`<nav data-bn="owner-navigation" aria-label="Owner navigation">${items.map(i=>
+    html`<a href="${i.href}"${i===active ? html` aria-current="${i.href===path?'page':'location'}"` : ''}>${i.title}</a>`)}</nav>`;
+}
+
+export function ownerPage(c, { nonce, email, context, paths, title, path, content, pageOnly = false, picker = false, scripts, navigation = paths.navigation, mainClass, actionsUrl }) {
   const body = html`${raw(iconSprite(picker ? [...ownerIcons, ...pickerIcons] : ownerIcons))}
     ${ownerBar(c, null, paths)}
-    <main id="main" tabindex="-1" class="wrap page">${content}</main>
+    <main id="main" tabindex="-1" class="wrap page${mainClass ? ' '+mainClass : ''}"${actionsUrl ? html` data-actions-url="${actionsUrl}"` : ''}>
+      ${navigation?.length ? bnOwnerNavigation(navigation,path) : ''}${content}</main>
     ${bnFooter({ className: 'owner-footer', content: html`<span>${context ?? html`Signed in as <bdi>${email}</bdi>`}</span>${bnAppearance(pageOnly)}` })}`;
   return layout(c, { title: `${title} · ${c.name}`, description: 'Private area.', nonce, body, path,
-    bodyClass: 'owner-portal', noindex: true, mountedOwner: paths.hub === '/owner', pageOnly, picker, pickerSymbolsIncluded: picker });
+    bodyClass: 'owner-portal', scripts, noindex: true, mountedOwner: paths.hub === '/owner', pageOnly, picker, pickerSymbolsIncluded: picker });
 }
 
 export function hub(c, { nonce, email, total, stats, links = [], paths = LEGACY_PATHS }) {
@@ -743,7 +751,7 @@ export function hub(c, { nonce, email, total, stats, links = [], paths = LEGACY_
   ${bnSection({
     variant: 'hub',
     content: html`${c.form === false && !c.privateForm && c.leadsScope !== 'all' ? '' : card(paths.leads, 'inbox', 'Leads', 'Review signups, search contacts and export CSV')}
-    ${c.privateForm && paths === OWNER_PATHS ? card(PRIVATE_FORM_PATH, 'spark', 'Pilot lead form', 'Send a test lead through the live pipeline') : ''}
+    ${c.privateForm && paths.hub === OWNER_PATHS.hub ? card(PRIVATE_FORM_PATH, 'spark', 'Pilot lead form', 'Send a test lead through the live pipeline') : ''}
     ${links.map((l) => card(l.href, l.icon ?? 'layers', l.title, l.text))}
     ${c.privateUrl && paths === LEGACY_PATHS ? card(c.privateUrl, 'lock', `Open ${c.privateLabel ?? 'the current site'}`, new URL(c.privateUrl).host + ' · behind the same login', true) : ''}`,
   })}`;

@@ -1,3 +1,4 @@
+import { ownerViews } from './navigation.js';
 // Mount the PM board on an owner-only host. It is an upstream for createPrivateGate,
 // so the gate has already checked the passkey session (fail closed) before we run:
 //
@@ -111,9 +112,10 @@ export function pmUpstream({ content, pm, next = notFound, base = '/pm', home = 
     }
     const nonce = nonceOf();
     const canWrite = who?.role === 'owner';
+    const navigation=ownerViews({url:new URL(request.url),who});
     const page = brief
-      ? briefPage(c, pm, brief, { nonce, email: who.email ?? '', base, canWrite, ...paths })
-      : pmPage(c, pm, { nonce, email: who.email ?? '', base, canWrite, ...paths });
+      ? briefPage(c, pm, brief, { nonce, email: who.email ?? '', base, canWrite, navigation, ...paths })
+      : pmPage(c, pm, { nonce, email: who.email ?? '', base, canWrite, navigation, ...paths });
     return new Response(page, {
       headers: {
         'content-type': 'text/html; charset=utf-8',
@@ -121,7 +123,7 @@ export function pmUpstream({ content, pm, next = notFound, base = '/pm', home = 
           "default-src 'none'",
           `script-src 'nonce-${nonce}'`,
           `style-src 'nonce-${nonce}'`,
-          "img-src 'self' data:",
+          "img-src 'self' data:", "font-src 'self'",
           "connect-src 'self'",
           "frame-src 'none'",
           "form-action 'self'",
