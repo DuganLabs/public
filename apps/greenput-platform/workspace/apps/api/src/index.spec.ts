@@ -419,6 +419,20 @@ describe('admin auth mount ordering', () => {
     expect(body.data.user.email).toBe('admin@greenput.com');
   });
 
+  it('keeps the portal projection behind the admin gate and a distinct step-up', async () => {
+    expect(
+      (
+        await call('/api/admin/portal', {
+          headers: { cookie: 'gp_session=business' },
+        })
+      ).status,
+    ).toBe(401);
+    expect(
+      (await call('/api/admin/portal', { headers: { cookie: await signIn() } }))
+        .status,
+    ).toBe(403);
+  });
+
   it('still refuses /api/admin/auth/me without a session', async () => {
     const res = await call('/api/admin/auth/me');
     expect(res.status).toBe(401);

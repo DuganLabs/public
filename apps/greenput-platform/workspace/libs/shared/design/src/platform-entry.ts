@@ -23,14 +23,14 @@ const entries = {
   },
   admin: {
     title: 'GreenPut administration',
-    lead: 'Manage sites and domains in your business workspace. Platform administration requires a separate private sign-in.',
+    lead: 'Open Settings in the Business portal. Site management requires a linked workspace. Platform records require an administrator passkey.',
     actions:
       renderBnButton('Sites and domains', {
         href: 'https://app.greenput.com/settings?tab=sites',
       }) +
       renderBnButton('Platform administration', {
         variant: 'bordered',
-        href: 'https://private.greenput.com/login?next=%2Fadmin',
+        href: 'https://app.greenput.com/settings?tab=platform',
       }),
   },
   brand: {

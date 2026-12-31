@@ -362,6 +362,104 @@ describe('GET /api/admin/metrics', () => {
     return body.data;
   }
 
+  it('keeps the seeded demo out of every non-demo measure, including fees', async () => {
+    fixture = createSqliteD1({
+      files: [SCHEMA],
+      sql: [feeEvidenceColumns, booking, payment],
+    });
+    const id = '00000000-0000-4000-8000-000000000001';
+    fixture.raw.exec(
+      `UPDATE workspaces SET name='Rivertown Electric' WHERE id='shop'`,
+    );
+    expect((await metrics()).records).toEqual({
+      ...initial,
+      customerPayments: jobValue,
+    });
+    fixture.raw.exec(`PRAGMA defer_foreign_keys=ON;
+      BEGIN;
+      UPDATE workspaces SET id='${id}',slug='demo' WHERE id='shop';
+      ${['users', 'customers', 'leads', 'opportunities', 'jobs', 'payments', 'lead_meter_events'].map((t) => `UPDATE ${t} SET workspace_id='${id}' WHERE workspace_id='shop';`).join('\n')}
+      COMMIT;`);
+    expect(await metrics()).toEqual({
+      workspaces: 1,
+      users: 0,
+      leads: 0,
+      jobs: 0,
+      records: {
+        jobValue: empty,
+        customerPayments: empty,
+        pendingFees: empty,
+        paidFees: empty,
+      },
+    });
+  });
+
+  it('requires a separate fresh admin confirmation for the exact portal session', async () => {
+    fixture = createSqliteD1({
+      files: [SCHEMA],
+      sql: [feeEvidenceColumns, booking],
+    });
+    fixture.raw
+      .exec(`INSERT INTO admin_users(id,email) VALUES('op','operator@example.com');
+      INSERT INTO admin_webauthn_credentials(id,admin_user_id,credential_id,public_key)
+      VALUES('key','op','credential','YQ');`);
+    const env = makeEnv({ DB: fixture.db, ENVIRONMENT: 'production' });
+    const origin = 'https://private.greenput.com';
+    const app = 'https://app.greenput.com';
+    const cookie = 'gp_session=business';
+    const business = {
+      id: 'owner',
+      workspaceId: 'shop',
+      role: 'owner',
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 3600000,
+    };
+    await env.SESSIONS.put('session:business', JSON.stringify(business));
+    await env.SESSIONS.put('challenge:admin_auth:challenge', 'pending');
+    const data = Buffer.from(
+      JSON.stringify({ challenge: 'challenge', origin }),
+    ).toString('base64url');
+    const auth = await adminRouter.fetch(
+      makeReq('/auth/webauthn/login/verify?view=portal', {
+        method: 'POST',
+        headers: { origin, cookie },
+        body: JSON.stringify({
+          id: 'credential',
+          response: { clientDataJSON: data },
+        }),
+      }),
+      env,
+    );
+    expect(auth.status).toBe(200);
+    const token = auth.headers.get('set-cookie')?.split(';')[0]?.split('=')[1];
+    const record = await env.SESSIONS.get('admin_session:' + token);
+    if (!record) throw new Error('Expected a separate session');
+    const session = JSON.parse(record);
+    const read = (who: Record<string, unknown>, c = cookie, from = app) =>
+      adminRouter.fetch(
+        makeReq('/portal', { headers: { origin: from, cookie: c } }, who),
+        env,
+      );
+    for (const res of [
+      await read(business),
+      await read({ ...session, portal: undefined }),
+      await read(session, 'gp_session=other'),
+      await read(session, cookie, origin),
+      await read({ ...session, portal: { ...session.portal, expiresAt: 1 } }),
+      await read({ ...session, adminId: 'removed' }),
+      await read(session, cookie + '; ' + cookie),
+    ])
+      expect(res.status).toBe(403);
+    const result = await read(session);
+    expect(result.status).toBe(200);
+    expect(result.headers.get('cache-control')).toContain('no-store');
+    const payload = await result.text();
+    expect(payload).toContain('Sample');
+    expect(payload).not.toMatch(/owner@example|credential|binding|session:/);
+    await env.SESSIONS.put('revoked:business', 'yes');
+    expect((await read(session)).status).toBe(401);
+  });
+
   it('keeps a booking, its customer attempts and its one receiver fee independent', async () => {
     fixture = createSqliteD1({ files: [SCHEMA], sql: [feeEvidenceColumns] });
     const { raw } = fixture;

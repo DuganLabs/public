@@ -448,6 +448,25 @@ describe('POST /api/workspace/users against schema.sql (GP-008)', () => {
     expires_at: string;
   }
 
+  it('requires the saved role on reissue and reserves owner invitations for owners', async () => {
+    const person = {
+      firstName: 'Test',
+      lastName: 'Office',
+      email: 'office@example.com',
+    };
+    const admin = (role: string) =>
+      Object.assign(invite({ ...person, role }), {
+        user: { id: OWNER, role: 'admin' },
+      });
+    expect((await workspaceRouter.fetch(admin('owner'), env)).status).toBe(403);
+    expect((await workspaceRouter.fetch(admin('office'), env)).status).toBe(
+      201,
+    );
+    const before = sqlite.rows('user_invitations');
+    expect((await workspaceRouter.fetch(admin('tech'), env)).status).toBe(409);
+    expect(sqlite.rows('user_invitations')).toEqual(before);
+  });
+
   it('creates the user AND an invitation, and answers with the accept link', async () => {
     const res = await workspaceRouter.fetch(
       invite({

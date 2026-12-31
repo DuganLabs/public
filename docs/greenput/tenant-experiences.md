@@ -1,5 +1,7 @@
 # Tenant experiences: T4BS invitation and player access evidence
 
+See [administration and membership](administration.md) for the cross-product matrix and the first verified alias checkpoint.
+
 This is the implemented T4BS slice, not a release or certification of all tenant hosts. The public site remains coming soon. Player access is disabled by default unless the explicit `T4BS_PLAY_ENABLED` switch and the published tenant mapping permit the protected experience. No change to live routes, credentials, bindings, or public visibility is covered here.
 
 ## Verified invitation and game sign-in

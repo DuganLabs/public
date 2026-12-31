@@ -746,7 +746,9 @@ export function createTenantSiteWorker({
             editor = {
               href: 'https://app.greenput.com/settings?tab=sites&site=' + encodeURIComponent(siteId),
               title: 'Publishing access',
-              text: 'The editor is unavailable here. Check site access in GreenPut.',
+              text: scopedPublisher
+                ? 'Check this domain’s owner passkey, workspace link and editing permissions in GreenPut.'
+                : 'GreenPut publishing is not connected here. Signing in again cannot enable the editor.',
             };
           }
         }

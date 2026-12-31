@@ -3,7 +3,7 @@
 **Local source candidate. Hosted acceptance is pending.** The
 [routing audit](greenput-site-routing.md) records the production evidence
 for the [product factory plan](product-factory-plan.md). This change adds
-one workspace-to-many-sites management path. It creates no accounts,
+one workspace-to-many-sites management path. See [administration and membership](../greenput/administration.md) for the role matrix and activation order. It creates no accounts,
 permissions, DNS records, production bindings or deployments.
 
 ## Where a change belongs

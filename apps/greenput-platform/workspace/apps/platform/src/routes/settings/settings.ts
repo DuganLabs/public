@@ -81,10 +81,12 @@ import { SHARE_LINK_SHEET, mountShareLink } from '../shared/share-link.js';
 import type { RouteView } from '../types.js';
 
 import { renderServiceProfile } from './service-profile.js';
+import { renderPlatformReview } from './platform-review.js';
 import { renderSites } from './sites.js';
 
 type TabId =
   | 'workspace'
+  | 'platform'
   | 'sites'
   | 'services'
   | 'availability'
@@ -108,6 +110,7 @@ const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: 'branding', label: 'Branding' },
   { id: 'api-keys', label: 'API Keys' },
   { id: 'security', label: 'Security' },
+  { id: 'platform', label: 'Platform' },
 ];
 
 export function readSettingsTab(wanted: string | undefined): TabId {
@@ -479,6 +482,7 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
     const tabFns: Record<TabId, () => { node: Node; dispose?: Cleanup }> = {
       workspace: () => renderWorkspacePanel(deps),
       sites: () => renderSites(deps),
+      platform: () => renderPlatformReview(deps),
       services: () =>
         renderServiceProfile(deps, () => {
           void selectTab('availability').then((navigated) => {
@@ -2005,6 +2009,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     'data-testid': 'settings-invite-role',
   }) as HTMLSelectElement;
   for (const role of ROLES) {
+    if (role === 'owner' && viewer?.role !== 'owner') continue;
     roleInput.append(el('option', { value: role }, ROLE_LABELS[role]));
   }
   roleInput.value = 'tech';

@@ -30,6 +30,8 @@ describe('workspace branding through the API and tenant Workers', () => {
     origin = app,
     role = 'owner',
     workspaceId = 'first',
+    approval?: object,
+    path = '/api/branding',
   ) {
     const now = Date.now();
     const session = JSON.stringify({
@@ -43,7 +45,7 @@ describe('workspace branding through the API and tenant Workers', () => {
       expiresAt: now + 3600000,
     });
     return worker.fetch(
-      new Request('https://api.greenput.com/api/branding', {
+      new Request('https://api.greenput.com' + path, {
         method: body ? 'PATCH' : 'GET',
         headers: {
           origin,
@@ -55,6 +57,7 @@ describe('workspace branding through the API and tenant Workers', () => {
       {
         ENVIRONMENT: 'production',
         DB: sqlite.db,
+        INTERNAL_QA_BRANDING: approval,
         SESSIONS: {
           get: async (key: string) =>
             key === 'session:fixture' ? session : null,
@@ -126,6 +129,75 @@ describe('workspace branding through the API and tenant Workers', () => {
     expect(sqlite.rows('branding')).toHaveLength(0);
     expect(sqlite.rows('activity_log')).toHaveLength(0);
     expect((await call(patch, app, 'admin')).status).toBe(200);
+  });
+
+  it('accepts only an approved verified QA owner for branding with an expired trial and no provider activity', async () => {
+    sqlite.raw.exec("UPDATE workspaces SET billing_status='trial_expired'");
+    const approval = {
+      workspaceId: 'first',
+      ownerId: 'editor',
+      slug: 'first-repair',
+      approvalId: 'review-1',
+      expiresAt: Date.now() + 60000,
+    };
+    const patch = {
+      primaryColor: '#123456',
+      fontFamily: 'Inter',
+      emailFooter: 'Fixture',
+    };
+    const save = (changes: object = {}) =>
+      call(patch, app, 'owner', 'first', { ...approval, ...changes });
+    expect((await save()).status).toBe(402);
+    sqlite.raw.exec("UPDATE users SET email_verified_at=datetime('now')");
+    expect((await call(patch)).status).toBe(402);
+    for (const changes of [
+      { ownerId: 'other' },
+      { workspaceId: 'other' },
+      { slug: 'demo' },
+      { approvalId: '' },
+      { expiresAt: 1 },
+    ])
+      expect((await save(changes)).status).toBe(402);
+    expect((await call(patch, app, 'admin', 'first', approval)).status).toBe(
+      402,
+    );
+    expect((await call(patch, app, 'owner', 'other', approval)).status).toBe(
+      402,
+    );
+    for (const path of ['/api/jobs', '/api/chat', '/api/branding?scope=all'])
+      expect(
+        (await call(patch, app, 'owner', 'first', approval, path)).status,
+      ).toBe(402);
+    expect(
+      (
+        await call(
+          { logoUrl: 'https://example.com/logo' },
+          app,
+          'owner',
+          'first',
+          approval,
+        )
+      ).status,
+    ).toBe(403);
+    expect(sqlite.rows('activity_log')).toHaveLength(0);
+    const before = sqlite.rows('workspaces');
+    expect((await save()).status).toBe(200);
+    expect(await (await call()).json()).toMatchObject({
+      data: { ...patch, workspaceId: 'first' },
+    });
+    expect(sqlite.rows('workspaces')).toEqual(before);
+    expect(sqlite.rows('workspace_usage_ledger')).toEqual([]);
+    const [entry] = sqlite.rows<{ meta: string }>('activity_log');
+    if (!entry) throw new Error('Expected the approval receipt');
+    expect(JSON.parse(entry.meta)).toMatchObject({
+      scope: 'internal-qa-branding',
+      approvalId: 'review-1',
+    });
+    sqlite.raw.exec(
+      "UPDATE workspaces SET stripe_customer_id='connected' WHERE id='first'",
+    );
+    expect((await save()).status).toBe(402);
+    expect(sqlite.rows('activity_log')).toHaveLength(1);
   });
 
   it('keeps the previous value if billing or the audit write prevents a save', async () => {

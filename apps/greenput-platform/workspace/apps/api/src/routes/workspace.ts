@@ -205,6 +205,7 @@ workspaceRouter.post(
     };
 
     const role = body.role;
+    if (role === 'owner' && user.role !== 'owner') return forbidden();
     const now = new Date().toISOString();
     const origin = appOrigin(env);
     // Do not create an unreachable member or retire an earlier invitation.
@@ -217,12 +218,20 @@ workspaceRouter.post(
     }
 
     const existing = await env.DB.prepare(
-      'SELECT id FROM users WHERE email = ? AND workspace_id = ?',
+      'SELECT id, role FROM users WHERE email = ? AND workspace_id = ?',
     )
       .bind(body.email.toLowerCase().trim(), workspaceId)
-      .first<{ id: string }>();
+      .first<{ id: string; role: string }>();
 
     if (existing) {
+      if (existing.role === 'owner' && user.role !== 'owner')
+        return forbidden();
+      if (existing.role !== role)
+        return error(
+          'Review the saved teammate role before reissuing an invitation.',
+          409,
+          'ROLE_MISMATCH',
+        );
       if ((await credentialCount(env, existing.id)) > 0) {
         return error(
           'A user with this email already exists and has a passkey. They can sign in with it.',

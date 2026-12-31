@@ -16,6 +16,15 @@ export interface Env {
   // Optional internal workspace pilot. Absent by default in every environment.
   SERVICE_AUTHORING_WORKSPACE_ID?: string;
 
+  // Approved release configuration only. No default allocation or billing change.
+  INTERNAL_QA_BRANDING?: {
+    workspaceId: string;
+    slug: string;
+    ownerId: string;
+    approvalId: string;
+    expiresAt: number;
+  };
+
   // Where apps/brand-assets serves every workspace's share card and mark
   // (https://brand.greenput.com in production; empty in staging and preview,
   // which have no such hostname). Read by POST /api/auth/register only, to hand

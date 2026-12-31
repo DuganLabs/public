@@ -3,6 +3,7 @@ import type { Env } from '../env';
 import { forbidden, newId } from '../lib/response';
 import { appOrigin } from '../lib/origins';
 import type { SessionRequest } from '../middleware/auth';
+import { brandingApproval, qaOwnerCondition } from '../middleware/billing-gate';
 import { requireRole } from '../middleware/rbac';
 import { entity } from '../lib/serialize';
 import {
@@ -97,11 +98,38 @@ brandingRouter.patch<IRequest, [Env]>(
     const keys = (Object.keys(fields) as (keyof typeof fields)[]).filter(
       (key) => validatedBody[key] !== undefined,
     );
+    const qa = brandingApproval(req as unknown as Request);
+    if (
+      qa &&
+      keys.some(
+        (key) =>
+          ![
+            'primaryColor',
+            'secondaryColor',
+            'accentColor',
+            'fontFamily',
+            'emailFooter',
+          ].includes(key),
+      )
+    )
+      return forbidden();
     const columns = keys.map((key) => fields[key]);
     const now = new Date().toISOString();
     const operator = `FROM users WHERE workspace_id=? AND id=? AND role=?
-      AND role IN ('owner','admin')`;
-    const actor = [workspaceId, user.id, user.role];
+      AND role IN ('owner','admin') ${qa ? qaOwnerCondition : ''}`;
+    const actor = [
+      workspaceId,
+      user.id,
+      user.role,
+      ...(qa ? [qa.slug, qa.expiresAt] : []),
+    ];
+    const meta = qa
+      ? JSON.stringify({
+          scope: 'internal-qa-branding',
+          approvalId: qa.approvalId,
+          expiresAt: qa.expiresAt,
+        })
+      : null;
     const [write] = await env.DB.batch([
       env.DB.prepare(
         `INSERT INTO branding (id, workspace_id, updated_at, ${columns.join(', ')})
@@ -110,9 +138,9 @@ brandingRouter.patch<IRequest, [Env]>(
            ${columns.map((col) => `${col}=excluded.${col}`).join(', ')}`,
       ).bind(newId(), now, ...keys.map((key) => validatedBody[key]), ...actor),
       env.DB.prepare(
-        `INSERT INTO activity_log (id, workspace_id, user_id, entity_type, entity_id, action, created_at)
-         SELECT ?, workspace_id, id, 'branding', workspace_id, 'updated', ? ${operator}`,
-      ).bind(newId(), now, ...actor),
+        `INSERT INTO activity_log (id, workspace_id, user_id, entity_type, entity_id, action, created_at,meta)
+         SELECT ?, workspace_id, id, 'branding', workspace_id, 'updated', ?, ? ${operator}`,
+      ).bind(newId(), now, meta, ...actor),
     ]);
     if (write.meta.changes !== 1) return forbidden();
     const updated = await env.DB.prepare(

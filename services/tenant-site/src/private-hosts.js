@@ -267,7 +267,7 @@ const PRIVATE_HANDLERS = {
       pm: greenputPm,
       createSite: createTenant,
       links: [
-        { href: 'https://app.greenput.com/login', icon: 'layers', title: 'Business portal', text: 'Manage leads, jobs and invoices with your provider passkey' },
+        { href: 'https://app.greenput.com/login', icon: 'layers', title: 'Business portal', text: 'Manage your workspace. Open Settings for Sites, Team and Platform administration.' },
         ADMIN_LINK,
         { href: '/site', icon: 'layers', title: 'GreenPut marketing site', text: 'Full marketing site (BaseNative) · behind the same login' },
       ],

@@ -19,8 +19,8 @@ export const ADMIN_PATH = '/admin';
 export const ADMIN_LINK = {
   href: ADMIN_PATH,
   icon: 'shield',
-  title: 'Platform administration',
-  text: 'Manage sites and accounts. Review workspace activity.',
+  title: 'Private site directory',
+  text: 'Open a domain with its own passkey. Platform administration is in Business portal settings.',
 };
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -54,6 +54,7 @@ export const ADMIN_JS = String.raw`
   if (!main) return;
   const API = main.dataset.apiOrigin;
   const CAN_WRITE = main.dataset.canWrite === 'true';
+  const portalStep = CAN_WRITE && main.dataset.portalStep === 'true';
 
   const authMsg = document.getElementById('admin-auth-msg');
   const authActions = document.getElementById('admin-auth-actions');
@@ -490,7 +491,7 @@ export const ADMIN_JS = String.raw`
           userHandle: cred.response.userHandle ? bufToB64u(cred.response.userHandle) : undefined,
         },
       };
-      const verRes = await apiFetch('/api/admin/auth/webauthn/login/verify', {
+      const verRes = await apiFetch('/api/admin/auth/webauthn/login/verify' + (portalStep ? '?view=portal' : ''), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(payload),
@@ -498,6 +499,10 @@ export const ADMIN_JS = String.raw`
       if (!verRes.ok) {
         btn.disabled = false;
         authMsg.textContent = verRes.error + ' Try again.';
+        return;
+      }
+      if (portalStep) {
+        location.replace(main.dataset.portalReturn);
         return;
       }
       authMsg.textContent = 'Signed in to GreenPut Admin.';
@@ -542,6 +547,13 @@ export const ADMIN_JS = String.raw`
   async function initSession() {
     clearRecords();
     authActions.replaceChildren();
+    if (portalStep) {
+      authMsg.textContent = 'Use your platform administrator passkey to return to the Business portal for a 15-minute review.';
+      const confirm = el('button', { type: 'button', class: 'btn btn-primary', text: 'Verify administrator access' });
+      confirm.addEventListener('click', () => adminPasskeySignIn(confirm));
+      authActions.appendChild(confirm);
+      return;
+    }
     const me = await apiFetch('/api/admin/auth/me');
     if (me.ok && me.json?.data?.user) {
       const u = me.json.data.user;
@@ -605,7 +617,7 @@ function platformMetrics() {
       label, value: html`<span data-count="${key}">Unknown</span>`,
     })) })}
     <div data-commercial><h3>Commercial records</h3>
-    <p class="sub">All workspaces · USD · Settlement and net revenue are unverified.</p>
+    <p class="sub">Excludes the seeded demo · USD · Settlement and net revenue are unverified.</p>
     ${bnStatGrid({ ariaLabel: 'Commercial records in USD', attrs: { 'data-layout': 'detailed' },
       stats: records.map(([key, label, unit]) => ({
         label, value: html`<span data-record="${key}">Unknown</span>`,
@@ -628,7 +640,8 @@ function searchRecords(key, label, hint) {
 
 function siteDirectory(sites) {
   return html`<nav data-bn="directory" aria-labelledby="h-sites">
-    <h2 id="h-sites">Site workspaces</h2>
+    <h2 id="h-sites">Private sites</h2>
+    <p class="sub">These links open individual owner hubs. To check publishing access, open Sites in the Business portal.</p>
     <div class="hub">${sites.map(({ content, mount }) => bnCard({
       variant: 'hub', title: content.name, subtitle: content.domain,
       href: 'https://private.' + content.domain + (mount || '/'),
@@ -637,7 +650,7 @@ function siteDirectory(sites) {
   </nav>`;
 }
 
-export function adminPage(content, { nonce, email = '', role = 'reader', apiOrigin = 'https://api.greenput.com', home = '/', logout = '/logout', sites = [] }) {
+export function adminPage(content, { nonce, email = '', role = 'reader', apiOrigin = 'https://api.greenput.com', home = '/', logout = '/logout', sites = [], portalStep = false }) {
   const c = withBrand(content);
   const canWrite = role === 'owner';
   const body = html`<div class="app">
@@ -646,18 +659,18 @@ ${bnNavbar({
   trailing: html`<div class="who"><a href="${home}">Hub</a><a href="${logout}">Sign out</a></div>`,
 })}
 <style nonce="${nonce}">${raw(ADMIN_CSS)}</style>
-<main id="main" tabindex="-1" class="wrap page gp-admin" data-bn="records" data-api-origin="${apiOrigin}" data-can-write="${String(canWrite)}">
+<main id="main" tabindex="-1" class="wrap page gp-admin" data-bn="records" data-api-origin="${apiOrigin}" data-can-write="${String(canWrite)}" data-portal-step="${String(portalStep)}" data-portal-return="${portalStep ? 'https://app.greenput.com/settings?tab=platform' : ''}">
   <div class="bar-inline">
     <h1>Platform administration</h1>
     ${canWrite ? html`<nav class="chips" aria-label="GreenPut portals">
-      ${bnButton({ href: 'https://app.greenput.com/login', label: 'Business portal', variant: 'ghost', iconEnd: raw(iconReference('outward')), rel: 'noreferrer' })}
+      ${bnButton({ href: 'https://app.greenput.com/settings?tab=platform', label: 'Business portal', variant: 'ghost', iconEnd: raw(iconReference('outward')), rel: 'noreferrer' })}
       ${bnButton({ href: 'https://app.greenput.com/portal/login', label: 'Customer portal', variant: 'ghost', iconEnd: raw(iconReference('outward')), rel: 'noreferrer' })}
     </nav>` : ''}
   </div>
-  ${canWrite ? html`<p class="sub">Manage sites and platform access here. Use the Business portal for jobs, estimates and invoices.</p>` : ''}
-  ${canWrite && sites.length ? siteDirectory(sites) : ''}
+  ${canWrite && !portalStep ? html`<p class="sub">Use Settings in the Business portal for platform administration, site access and your workspace team.</p>` : ''}
+  ${canWrite && !portalStep && sites.length ? siteDirectory(sites) : ''}
   <div class="bar-inline">
-    <h2>Platform records</h2>
+    <h2>${portalStep ? 'Confirm access' : 'Platform records'}</h2>
     <nav aria-label="Admin sections" hidden><div class="chips">
       ${['Workspaces', 'Users', 'Activity'].map(label =>
         bnButton({ href: '#sec-' + label.toLowerCase(), label, variant: 'chip' }))}
@@ -671,12 +684,13 @@ ${bnNavbar({
     </div>
   </div>
   <section hidden id="sec-metrics" aria-labelledby="h-metrics">
-    <h2 id="h-metrics" tabindex="-1">Platform metrics</h2>
+    <h2 id="h-metrics" tabindex="-1">Platform metrics excluding the seeded demo</h2>
     ${platformMetrics()}
     <div id="metrics-body" class="sec-body"></div>
   </section>
   <section hidden id="sec-workspaces" aria-labelledby="h-workspaces">
     <h2 id="h-workspaces">Workspaces</h2>
+    <p class="sub">This directory includes the demo. Workspace users belong to business teams. Sites and product memberships are managed separately.</p>
     ${searchRecords('ws', 'Search workspaces', 'Workspace name or email')}
     <div id="workspaces-body" class="sec-body"></div>
   </section>
@@ -742,7 +756,8 @@ export async function adminRoute(request, env, { content, login = '/login', home
 
   const nonce = nonceOf();
   const apiOrigin = resolveAdminApiOrigin(url.hostname, env);
-  const page = adminPage(content, { nonce, email: who.email ?? '', role: who.role, apiOrigin, home, logout, sites });
+  const page = adminPage(content, { nonce, email: who.email ?? '', role: who.role, apiOrigin, home, logout, sites,
+    portalStep: url.origin === 'https://private.greenput.com' && url.search === '?view=portal' });
   const headers = {
     'content-type': 'text/html; charset=utf-8',
     'content-security-policy': [
