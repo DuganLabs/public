@@ -39,7 +39,7 @@ test('no-JS branded consent settings reflow and contrast with page-only appearan
             const rgb = value => value.match(/[\d.]+/g).map(Number);
             const lum = c => c.slice(0,3).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4)
               .reduce((a,b,i)=>a+b*[.2126,.7152,.0722][i],0);
-            const footer = document.querySelector('.cmp-footer-copy');
+            const footer = document.querySelector('[data-bn-footer-identity] > span');
             const bg = rgb(getComputedStyle(footer.closest('footer')).backgroundColor);
             const fg = rgb(getComputedStyle(footer).color);
             const ink = fg.slice(0,3).map((x,i)=>x*(fg[3]??1)+bg[i]*(1-(fg[3]??1)));
