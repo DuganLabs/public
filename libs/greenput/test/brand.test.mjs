@@ -6,7 +6,7 @@ import { Resvg } from '@resvg/resvg-js';
 import { createTenant as createSite } from '../src/tenant.js';
 import { validateContent } from '../src/content.js';
 import { withBrand, contrast, deriveTheme, faviconColors, themeColors, SURFACE_LIGHT, SURFACE_DARK, CARD_LIGHT, CARD_DARK, TAB_LIGHT, TAB_DARK } from '@duganlabs/basenative/brand';
-import { faviconSvg, glyphSvg, tileSvg, hasSmallMark, SMALL_GRID, FAVICON_LIGHT, FAVICON_DARK,
+import { faviconSvg, glyphSvg, tileSvg, hasSmallMark, SMALL_GRID,
   GREENPUT_FAVICON_PATH, GREENPUT_ICO_PATH, GREENPUT_ICON_LINKS } from '@duganlabs/basenative/logo';
 import { marks, MARK_KEYS } from '@duganlabs/basenative/marks/index';
 import { appDir, siteNames } from '../../../tools/deploy/app-dir.mjs';
@@ -76,38 +76,26 @@ test('light-primary brands (electric yellow, tan, sage) use dark ink and a darke
   }
 });
 
-test('GreenPut and BaseNative use fixed branded tabs alongside legacy themed glyphs', () => {
-  assert.equal(FAVICON_LIGHT, '#000000');
-  assert.equal(FAVICON_DARK, '#ffffff');
+test('branded tab tiles and coming-soon locks use one accessible color pair', () => {
   for (const app of Object.keys(SHEET)) {
     const c = withBrand(load(app));
     const svg = faviconSvg(c);
-    assert.doesNotMatch(svg, /<text|<image|font-family/, app);
-    assert.match(svg, /viewBox="0 0 64 64"/, app);
-    if (app === 'greenput') {
-      assert.doesNotMatch(svg, /prefers-color-scheme|@media/);
-      assert.ok(svg.includes(marks.greenput.small));
-      assert.match(svg, /fill="#6ee7b7" stroke="#0b6b45"/);
-      assert.match(svg, /color="#0c0c0e"/);
-      assert.equal(svg, readFileSync(appDir(app) + '/brand/favicon.svg', 'utf8'));
-      continue;
+    const lock = faviconSvg(c, { comingSoon: true });
+    const tile = /fill="(#[0-9a-f]{6})" stroke="(#[0-9a-f]{6})"[^>]*><g[^>]* color="(#[0-9a-f]{6})"/i;
+    const [, fill, ring, ink] = svg.match(tile);
+    assert.equal(fill, app === 'greenput' ? c.theme.accentDark : c.brand.primary);
+    assert.ok(contrast(fill, ink) >= 4.5, app);
+    for (const tab of [TAB_LIGHT, TAB_DARK]) {
+      assert.ok(Math.max(contrast(fill, tab), contrast(ring, tab)) >= 3, app);
     }
-    if (app === 'basenative') {
-      assert.doesNotMatch(svg, /prefers-color-scheme|@media/);
-      assert.ok(svg.includes(marks.basenative.small));
-      assert.match(svg, /fill="#f5c518" stroke="#0c0b09"/);
-      assert.match(svg, /color="#0c0b09"/);
-      assert.equal(svg, readFileSync(appDir(app) + '/brand/favicon.svg', 'utf8'));
-      continue;
-    }
-    assert.match(svg, /@media\(prefers-color-scheme:dark\)/, app);
-    assert.match(svg, /\.g\{color:#000000\}/, app);
-    assert.match(svg, /prefers-color-scheme:dark\)\{\.g\{color:#ffffff\}\}/, app);
-    assert.doesNotMatch(svg, /<rect[^>]*width="64"[^>]*height="64"/, `${app} must be transparent`);
-    const brandHex = [c.theme.accent, c.theme.accentDark, c.theme.accentStrong, c.brand.primary, c.brand.secondary].filter(Boolean).map((h) => h.toLowerCase());
-    for (const hex of brandHex) {
-      assert.doesNotMatch(svg.toLowerCase(), new RegExp(hex.replace('#', '#?')), `${app} favicon must not use brand color ${hex}`);
-    }
+    assert.deepEqual(lock.match(tile).slice(1), [fill, ring, ink], app);
+    const artwork = app === 'hipowerinc' ? marks[app].body : marks[app].small;
+    assert.ok(svg.includes(artwork), app);
+    assert.ok(!lock.includes(artwork), app + ' uses the lock alone');
+    assert.match(lock, /M5 7V5a3 3 0 0 1 6 0v2/);
+    assert.doesNotMatch(svg + lock, /<text|<image|font-family|@media/, app);
+    assert.equal(svg, readFileSync(appDir(app) + '/brand/favicon.svg', 'utf8'));
+    assert.equal(lock, readFileSync(appDir(app) + '/brand/favicon-coming-soon-v1.svg', 'utf8'));
   }
 });
 
@@ -143,20 +131,28 @@ function pngPixels(png, side, label) {
   </svg>`, { font: { loadSystemFonts: false } }).render().pixels;
 }
 
-test('both shipped tab PNGs use the fixed brand tile or the small themed glyph', () => {
+test('PNG and ICO variants render the exact same normal or lock artwork at tab sizes', () => {
+  const render = (svg, width) => new Resvg(svg, {
+    fitTo: { mode: 'width', value: width }, font: { loadSystemFonts: false },
+  }).render().asPng();
   for (const app of Object.keys(SHEET)) {
     const site = withBrand(load(app));
-    for (const [scheme, color] of [['light', '#000000'], ['dark', '#ffffff']]) {
-      const file = `${appDir(app)}/brand/favicon-${scheme}.png`;
-      if (app === 'greenput' || app === 'basenative') {
-        const expected = new Resvg(faviconSvg(site), { fitTo: { mode: 'width', value: 32 } }).render().asPng();
-        assert.ok(readFileSync(file).equals(expected), file);
-        continue;
+    const read = name => readFileSync(`${appDir(app)}/brand/${name}`);
+    for (const [mode, files, icoName] of [
+      [false, ['favicon-light.png', 'favicon-dark.png'], 'favicon.ico'],
+      [true, ['favicon-coming-soon-v1.png'], 'favicon-coming-soon-v1.ico'],
+    ]) {
+      const svg = faviconSvg(site, { comingSoon: mode });
+      for (const file of files) assert.ok(read(file).equals(render(svg, 32)), app + ' ' + file);
+      const ico = read(icoName);
+      assert.equal(ico.readUInt16LE(4), 3, app + ' ' + icoName);
+      for (const [i, width] of [16, 32, 48].entries()) {
+        const entry = 6 + i * 16;
+        const length = ico.readUInt32LE(entry + 8);
+        const offset = ico.readUInt32LE(entry + 12);
+        assert.equal(ico[entry], width);
+        assert.ok(ico.subarray(offset, offset + length).equals(render(svg, width)), app + ' ' + width);
       }
-      const actual = pngPixels(readFileSync(file), 32, file);
-      const glyph = glyphSvg(site, { color, size: 32, small: true });
-      const expected = new Resvg(glyph, { font: { loadSystemFonts: false } }).render().pixels;
-      assert.ok(actual.equals(expected), `${file} should show the ${color} tab glyph on transparency`);
     }
   }
 });
@@ -268,13 +264,13 @@ test('footer credit: every site but greenput.com shows the "Built on BaseNative,
   assert.ok(validateContent({ ...load('hipowerinc'), brand: { ...load('hipowerinc').brand, attribution: { text: 'Hosted on X', links: { X: 'javascript:1' } } } }).some((e) => e.includes('attribution')));
 });
 
-test('all site favicons use a 16-grid glyph with at most two paths', () => {
+test('site marks have a compact grid variant alongside the full artwork', () => {
   assert.deepEqual(MARK_KEYS.filter((k) => marks[k].small).sort(), Object.keys(SHEET).sort());
   for (const app of Object.keys(SHEET)) {
     const c = withBrand(load(app));
     const fav = faviconSvg(c);
     assert.equal(hasSmallMark(c), true, app);
-    assert.ok(fav.includes(`transform="scale(${64 / SMALL_GRID})"`), `${app} favicon uses the small glyph`);
+    if (app !== 'hipowerinc') assert.ok(fav.includes(`transform="scale(${64 / SMALL_GRID})"`), `${app} favicon uses the small glyph`);
     assert.equal(glyphSvg(c, { size: 64 }).includes('scale('), false, `${app} full glyph is unchanged`);
     assert.equal(tileSvg(c, { fill: '#000', ink: '#fff', size: 64 }).includes(`scale(${64 / SMALL_GRID})`), false, `${app} tile keeps the full mark`);
     const small = marks[app].small;
@@ -284,7 +280,6 @@ test('all site favicons use a 16-grid glyph with at most two paths', () => {
       assert.ok(Number(n) >= 0 && Number(n) <= SMALL_GRID, `${app}: ${n} off the 16 grid`);
       assert.equal(Number(n), Math.round(Number(n)), `${app}: ${n} is not pixel-snapped`);
     }
-    if (app !== 'greenput' && app !== 'basenative') assert.match(fav, /\.g\{color:#000000\}@media\(prefers-color-scheme:dark\)\{\.g\{color:#ffffff\}\}/, app);
     assert.match(glyphSvg(c, { color: '#ffffff', size: 32, small: true }), /color="#ffffff"/, app);
   }
   // The browser can choose the tab-sized glyph directly from the ICO.

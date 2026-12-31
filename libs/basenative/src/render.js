@@ -90,10 +90,23 @@ export const siteIconLinks = html`<link rel="icon" href="/favicon.svg" type="ima
 <link rel="alternate icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">`;
 
-export const iconLinksFor = c => c.brand?.mark === 'greenput'
-  ? html`${raw(GREENPUT_ICON_LINKS)}
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">`
-  : siteIconLinks;
+const comingSoonIconLinks = html`<link rel="icon" href="/favicon-coming-soon-v1.ico" type="image/x-icon">
+<link rel="icon" href="/favicon-coming-soon-v1.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/favicon-coming-soon-v1.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-brand-v2.png">`;
+const brandedIconLinks = html`<link rel="icon" href="/favicon-brand-v2.ico" type="image/x-icon">
+<link rel="icon" href="/favicon-brand-v2.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/favicon-brand-v2.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-brand-v2.png">`;
+
+export function iconLinksFor(c, mode) {
+  if (mode === 'coming-soon') return comingSoonIconLinks;
+  if (c.brand?.mark === 'greenput') {
+    return html`${raw(GREENPUT_ICON_LINKS)}
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">`;
+  }
+  return mode === 'brand' ? brandedIconLinks : siteIconLinks;
+}
 
 export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false, minimal = false, mountedOwner = false, pageOnly = false, picker = false, pickerSymbolsIncluded = false }) {
   // canonicalHost (t4bs/T763800): the host the page's own URL is named on; default the apex (c.domain).

@@ -103,6 +103,8 @@ const brands = new Map([
 const iconKeys = new Map([
   ['/favicon.ico', 'faviconIco'], ['/favicon-light.png', 'faviconLight'],
   ['/favicon-dark.png', 'faviconDark'], ['/apple-touch-icon.png', 'appleTouchIcon'],
+  ['/favicon-coming-soon-v1.png', 'comingSoonFaviconPng'],
+  ['/favicon-coming-soon-v1.ico', 'comingSoonFaviconIco'],
 ]);
 export function siteIcon(siteId, path) {
   const key = iconKeys.get(path);

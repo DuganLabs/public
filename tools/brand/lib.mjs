@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import opentype from 'opentype.js';
 import { Resvg } from '@resvg/resvg-js';
-import { withBrand, faviconColors, themeColors, SURFACE_DARK } from '../../libs/basenative/src/brand.js';
+import { withBrand, faviconColors, SURFACE_DARK } from '../../libs/basenative/src/brand.js';
 import { basenativeTileColors, glyphSvg, tileSvg, faviconSvg, hasSmallMark } from '../../libs/basenative/src/logo.js';
 
 const require = createRequire(import.meta.url);
@@ -117,12 +117,6 @@ export function lockupSvg(c, mode) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="72" viewBox="0 0 ${w} 72" role="img" aria-label="${esc(c.name)} logo (draft)">${bg}<g transform="translate(4 4)">${mark}</g><path d="${word.d}" fill="${ink}"/></svg>`;
 }
 
-// F10 / duganlabs T12: /favicon.ico is the fallback for browsers that pick the ICO (Chrome does,
-// light and dark) or ignore media on rel=icon. A black mark is invisible on a dark tab strip, so the
-// ICO uses a mid-contrast neutral gray: #7e7e7e is the gray whose WCAG contrast is equal on the
-// light tab strip #ffffff (4.06:1) and the dark tab strip #1f1f1f (4.06:1). GreenPut instead carries its own contrasting tile.
-export const FAVICON_ICO_NEUTRAL = '#7e7e7e';
-
 export const png = (svg, width) => new Resvg(svg, { fitTo: { mode: 'width', value: width }, font: { loadSystemFonts: false } }).render().asPng();
 
 /** ICO container holding PNG entries (32 and 48 px). */
@@ -159,10 +153,12 @@ export function buildSite(raw) {
   const touchColors = basenative ?? { fill: c.theme.accent, ink: c.theme.accentInk };
   svg['apple-touch-icon'] = tileSvg(c, { ...touchColors, size: 180, radius: 0 });
   svg.favicon = faviconSvg(c);
-  const fixedTile = c.brand.mark === 'greenput' || basenative !== null;
   if (basenative) svg['logo-basenative'] = tileSvg(c, { ...basenative, size: 64 });
-  svg['favicon-light'] = fixedTile ? svg.favicon : glyphSvg(c, { color: '#000000', size: 32, small: true }).replace(/ role="img" aria-label="[^"]*"/, '');
-  svg['favicon-dark'] = fixedTile ? svg.favicon : glyphSvg(c, { color: '#ffffff', size: 32, small: true }).replace(/ role="img" aria-label="[^"]*"/, '');
+  svg['favicon-light'] = svg.favicon;
+  svg['favicon-dark'] = svg.favicon;
+  svg['favicon-coming-soon'] = faviconSvg(c, { comingSoon: true });
+  const sizes = hasSmallMark(c) ? [16, 32, 48] : [32, 48];
+  const icon = (source) => ico(sizes.map(size => ({ size, data: png(source, size) })));
   svg['logo-light'] = lockupSvg(c, 'light');
   svg['logo-dark'] = lockupSvg(c, 'dark');
   const files = {
@@ -172,8 +168,10 @@ export function buildSite(raw) {
     'apple-touch-icon.png': png(svg['apple-touch-icon'], 180),
     'favicon-light.png': png(svg['favicon-light'], 32),
     'favicon-dark.png': png(svg['favicon-dark'], 32),
-    // ICO: 32 and 48 px; marks with a small glyph add a 16 px entry (pixel-snapped) for 16 px tabs.
-    'favicon.ico': ico((hasSmallMark(c) ? [16, 32, 48] : [32, 48]).map((size) => ({ size, data: png(fixedTile ? svg.favicon : glyphSvg(c, { color: FAVICON_ICO_NEUTRAL, size, small: true }), size) }))),
+    'favicon.ico': icon(svg.favicon),
+    'favicon-coming-soon-v1.svg': svg['favicon-coming-soon'],
+    'favicon-coming-soon-v1.png': png(svg['favicon-coming-soon'], 32),
+    'favicon-coming-soon-v1.ico': icon(svg['favicon-coming-soon']),
     'logo-light.svg': svg['logo-light'],
     'logo-dark.svg': svg['logo-dark'],
     'favicon.svg': svg.favicon,
@@ -190,6 +188,8 @@ export default ${JSON.stringify({
     faviconIco: files['favicon.ico'].toString('base64'),
     faviconLight: files['favicon-light.png'].toString('base64'),
     faviconDark: files['favicon-dark.png'].toString('base64'),
+    comingSoonFaviconPng: files['favicon-coming-soon-v1.png'].toString('base64'),
+    comingSoonFaviconIco: files['favicon-coming-soon-v1.ico'].toString('base64'),
     hashes,
   }, null, 2)};
 `;
