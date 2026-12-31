@@ -357,6 +357,6 @@ describe('claims versus code', () => {
     expect(html).toContain('mock data');
     expect(html).toContain('not yet listed');
     expect(html).toContain('href="/guides"');
-    expect(html).toContain('There is no qualify tool');
+    expect(html).toContain('It does not run the booking flow shown here.');
   });
 });

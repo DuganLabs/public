@@ -389,68 +389,40 @@ describe('AI assistants page (/ai)', () => {
     expect(html).toContain('request_booking');
   });
 
-  it('walks the homeowner journey: ask, verified answer, grant, receipt', async () => {
+  it('shows the planned booking in order from questions to confirmation and changes', async () => {
     const html = await (await fetchUrl('/ai')).text();
-    // labeled as what it is: an illustrated walkthrough on demo data
-    expect(html).toContain('Illustrated walkthrough · Demo data');
-    expect(html).toContain('an illustrated walkthrough, not screenshots');
-    // step 1 — the ask, in the homeowner’s own words
-    expect(html).toContain(
-      'I need an electrician near Irvine to install a Tesla Wall Connector this week.',
-    );
-    // step 2 — verified results as cards, and no homeowner price: the
-    // price lives only inside the quote, where the engine’s questions take
-    // it to one exact number the customer books at, and a booked job lands
-    // on the shop’s schedule — no response-time badges
-    expect(html).toContain('Irvine Electric Co.');
-    expect(html).toContain('GreenPut Verified');
-    expect(html).not.toContain('$850–$1,450');
-    expect(html).not.toContain('$900–$1,600');
-    expect(html).toContain('answer a few questions to start your quote');
-    expect(html).toContain('Book Irvine Electric Co.');
-    expect(html).toContain('No price is shown yet.');
-    expect(html).toContain('you book at one exact number');
-    expect(html).not.toContain('turns the range into a quote');
-    expect(html).toContain(
-      'Books into their schedule — they confirm the details with you',
-    );
-    expect(html).not.toContain('Books straight into their schedule');
-    expect(html).not.toContain('a range, not a quote');
-    expect(html).not.toContain('confirms the exact price');
-    expect(html).not.toContain('Responds within 1 business day');
-    expect(html).not.toContain('Responds the same business day');
-    // step 3 — the grant screen: who is asking, the fields, the purpose,
-    // and the network reroute as a separate, unchecked opt-in
-    expect(html).toContain(
-      'asked GreenPut to book your Wall Connector install',
-    );
-    expect(html).toContain('Name');
-    expect(html).toContain('Phone number');
-    expect(html).toContain('Service address');
-    expect(html).toContain('Job details');
-    expect(html).toContain(
-      'Purpose: so they can quote and schedule your install',
-    );
-    expect(html).toContain(
-      'share my details with another verified contractor instead',
-    );
-    expect(html).toContain('data-state="off"');
-    expect(html).toContain('Grant &amp; book');
-    expect(html).toContain('Cancel');
-    // step 4 — the receipt: what was shared, with whom, and revocation;
-    // the booking lands in an open slot — the shop confirms the booking
-    // and the details with the customer, who can cancel or switch shops
-    expect(html).toContain('Booked with Irvine Electric Co.');
-    expect(html).toContain('books the job into an open slot on their calendar');
-    expect(html).toContain(
-      'The shop confirms the booking and the details with the customer directly',
-    );
-    expect(html).toContain('take the job to a different shop, at any point');
-    expect(html).not.toContain('confirmed slot');
-    expect(html).not.toContain('no booking is promised');
-    expect(html).toContain('Name, phone number, service address, job details');
-    expect(html).toContain('Not shared');
-    expect(html).toContain('Revoke this grant');
+    const start = html.indexOf('id="ai-demo-heading"');
+    const end = html.indexOf('id="ai-tools-heading"');
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const walkthrough = html.slice(start, end);
+    const stages = [
+      'Illustrated walkthrough · Demo data',
+      'the shared questions and rules for the job type',
+      'reuses current answers and confirms anything outdated or unclear before searching',
+      'Once the required answers are in',
+      'qualifications, service area, configured pricing, available time',
+      'The installation scope needs review',
+      'Friday, January 8 at 10 a.m. Pacific',
+      'Name, phone number, service address, and job details for quoting and scheduling',
+      'Review the contractor’s invoice and approve payment',
+      'Approve sharing and request booking',
+      'If the customer declines, the booking stops before sharing',
+      'Another shop would need a new approval',
+      'Confirmed with Irvine demo shop',
+      'The shop commits to the agreed time, scope and price',
+      'a receipt showing what was shared, with whom, for what purpose, and when',
+      'a lead fee only for a qualified, confirmed booking',
+      'check the current status, request a new time, or cancel',
+      'checks the existing booking before trying again',
+      'require a request and the customer’s approval',
+    ];
+    let previous = -1;
+    for (const stage of stages) {
+      const position = walkthrough.indexOf(stage);
+      expect(position, stage).toBeGreaterThan(previous);
+      previous = position;
+    }
   });
 
   it('shows no protocol captures: the JSON frames are gone', async () => {

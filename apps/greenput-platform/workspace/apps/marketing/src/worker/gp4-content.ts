@@ -20,7 +20,6 @@ import {
 
 const check = '<svg aria-hidden="true"><use href="#i-check"/></svg>';
 const chev = '<svg aria-hidden="true"><use href="#i-chev"/></svg>';
-const minus = '<svg aria-hidden="true"><use href="#i-minus"/></svg>';
 
 function esc(text: string): string {
   return text
@@ -313,56 +312,49 @@ const compoundCards = investorsContext.compoundPoints
 export const aiTemplate = `${hero({
   id: 'ai',
   headingId: 'ai-heading',
-  title:
-    'The assistant can book the job. Only the customer can share the details.',
-  lead: 'A homeowner asks ChatGPT or Claude for an electrician. The way that assistant would find a verified contractor, start a quote, and hand off a booking is specified, and a prototype of it runs on mock data. It is not listed in the ChatGPT or Claude directories, and nothing on this page is a live shop. Nothing about a customer moves until they grant the share: field by field, to one shop, for one purpose, with a receipt they keep.',
+  title: 'From asking for help to confirming a job',
+  lead: 'See how a GreenPut assistant would ask about the work, compare verified contractors, and let you approve the booking. This is a planned experience. The prototype runs on mock data and is not yet listed in ChatGPT or Claude.',
   figure: shot('scheduling-week', 'high'),
 })}
-<section data-density="spacious" aria-labelledby="ai-grant-heading"><header><h2 id="ai-grant-heading">Sharing is a grant, not a checkbox</h2><p>Booking shares data — and only under an explicit grant, the way a GitHub App install makes you pick the org and the repos before anything is shared. There is no bundled consent and no pre-approved version of it.</p></header><ul><li><article variant="plain">${icon('i-lock')}<h3>Per shop, per field</h3><p>A grant names one shop and the exact fields it may receive: name, phone, email, service address, job details, photos. Fields the customer did not grant are dropped, even if the assistant sends them.</p></article></li><li><article variant="plain">${icon('i-flag')}<h3>One purpose</h3><p>“quote-and-schedule” is the only purpose in v1. A grant cannot be repurposed for marketing or anything else.</p></article></li><li><article variant="plain">${icon('i-loop')}<h3>Rerouting needs its own yes</h3><p>If the picked shop cannot take the job, handing it to another shop is a new share. The grant carries an allow_network_reroute flag; without it, the booking stays with the shop the customer chose.</p></article></li><li><article variant="plain">${icon('i-receipt')}<h3>Every share is receipted</h3><p>The booking returns a sharing receipt: a grant id, who received what, for what purpose, and when. The customer keeps the proof, can revoke the grant, and can cancel, switch shops, and port their data at any time.</p></article></li></ul><p>For the customer, that is control they can point to instead of a privacy policy they have to trust. For the contractor, it is the other half of the same deal: the booking that arrives is consented, qualified, and priced — not a scraped lead sold to five shops at once.</p></section>
-<section data-density="spacious" aria-labelledby="ai-demo-heading"><header><h2 id="ai-demo-heading">One booking, start to finish</h2><p>This is the designed flow, drawn the way the customer experiences it — an illustrated walkthrough, not screenshots and not a protocol log. The shops, the name and the prices are illustrative examples; the real directory opens with the first verified cohort. What is not illustrative is the order: verified results first, a quote before any commitment, the grant before anything is shared, and a receipt after.</p><p>Illustrated walkthrough · Demo data</p></header>
+<section data-density="spacious" aria-labelledby="ai-demo-heading"><header><h2 id="ai-demo-heading">One booking, start to finish</h2><p>Illustrated walkthrough · Demo data</p><p>The shops, appointment times and prices below are examples.</p></header>
 <ul data-walkthrough>
-<li><article variant="plain"><p>Step 1 The ask</p><blockquote><p><b>Homeowner</b>I need an electrician near Irvine to install a Tesla Wall Connector this week.</p><p><b>Assistant</b>I’ll search GreenPut’s verified contractor directory for electricians near Irvine who install Wall Connectors.</p></blockquote></article></li>
-<li><article variant="plain"><p>Step 2 The answer — verified shops, and a quote before anyone commits</p><blockquote><p><b>Assistant</b>Two verified electricians cover Irvine and install Wall Connectors. No price is shown yet. As you answer the shop’s quote questions (panel photo, charger location), a price takes shape, and you book at one exact number, before anyone has seen the job in person.</p></blockquote>
+<li><article variant="plain"><h3>1. Get the job details</h3>
+<blockquote><p><b>Homeowner</b>Can someone install my Tesla Wall Connector near Irvine this week?</p><p><b>Assistant</b>I have Irvine and the charger model. Is this still for the garage at your saved address? Where will the charger go, and has an electrician checked the panel’s capacity?</p><p><b>Homeowner</b>Same garage. It goes on the wall next to the panel, and my electrician confirmed the panel has capacity.</p></blockquote>
+<p>The assistant picks the shared questions and rules for the job type. Charger installs and panel upgrades follow different paths, and every shop uses the same path for the same type of work. The assistant reuses current answers and confirms anything outdated or unclear before searching.</p></article></li>
+<li><article variant="plain"><h3>2. Compare eligible offers</h3>
+<p>Once the required answers are in, the assistant checks verified shops for qualifications, service area, configured pricing, available time, and whether the work fits the scope they accept.</p>
 <ul>
-<li><article variant="plain"><header><h3>Irvine Electric Co.</h3><p>${check}GreenPut Verified</p></header><p>Wall Connector certified · CSLB C-10 licensed · 2.3 mi away · Rated 4.9 across 38 completed jobs · Books into their schedule — they confirm the details with you</p><p>Wall Connector install<strong>Price: answer a few questions to start your quote</strong></p><p><b variant="primary">Book Irvine Electric Co.</b></p></article></li>
-<li><article variant="plain"><header><h3>Tustin Power &amp; Light</h3><p>${check}GreenPut Verified</p></header><p>Wall Connector certified · CSLB C-10 licensed · 4.1 mi away · Rated 4.8 across 51 completed jobs · Books into their schedule — they confirm the details with you</p><p>Wall Connector install<strong>Price: answer a few questions to start your quote</strong></p><p><b variant="primary">Book Tustin Power &amp; Light</b></p></article></li>
+<li><article variant="plain"><header><h4>Irvine demo shop</h4></header><p>${check}Verified for this work and location</p><p>Friday at 10 a.m. · $1,180 for the agreed installation</p></article></li>
+<li><article variant="plain"><header><h4>Tustin demo shop</h4></header><p>${check}Verified for this work and location</p><p>Thursday site visit available. The installation scope needs review before the shop can quote or book it.</p></article></li>
 </ul>
-<blockquote><p><b>Homeowner</b>Book Irvine Electric Co.</p></blockquote></article></li>
-<li><article variant="plain"><p>Step 3 The grant — the screen the booking stops for</p>
-<article variant="raised"><p>GreenPut</p><p><strong>Irvine Electric Co.</strong> asked GreenPut to book your Wall Connector install. GreenPut will share only the details you approve below — with that one shop, and no one else.</p><p>Purpose: so they can quote and schedule your install. Nothing else — no marketing, no resale, no other shops.</p>
-<ul>
-<li>${check}<b>Name</b><small>Alex Rivera</small></li>
-<li>${check}<b>Phone number</b><small>(949) 555-0134</small></li>
-<li>${check}<b>Service address</b><small>12 Main St, Irvine</small></li>
-<li>${check}<b>Job details</b><small>Tesla Wall Connector install, this week — panel photos attached</small></li>
-</ul>
-<aside data-state="off">${minus}<p><strong>If Irvine Electric Co. can’t take the job</strong>, share my details with another verified contractor instead. Off unless you turn it on — a reroute is a new share, so it needs its own yes.</p></aside>
-<p><b variant="primary">Grant &amp; book</b><b variant="secondary">Cancel</b></p>
-</article>
-<p>Skip or decline this screen and the booking stops there: the server records nothing and shares nothing. There is no pre-approved version of this screen.</p>
 </article></li>
-<li><article variant="plain"><p>Step 4 The receipt — the homeowner keeps the proof</p>
-<article variant="raised"><p>${check}Booked with Irvine Electric Co.</p><p>Irvine Electric is enrolled in schedule management, so that grant books the job into an open slot on their calendar. The shop confirms the booking and the details with the customer directly — and the customer can cancel, or take the job to a different shop, at any point. And the customer keeps a receipt of the share itself:</p>
+<li><article variant="plain"><h3>3. Review and approve the booking</h3>
+<article variant="raised"><p><strong>Irvine demo shop</strong></p>
 <dl>
-<dt>Shared</dt><dd>Name, phone number, service address, job details</dd>
-<dt>With</dt><dd>Irvine Electric Co. — the shop you picked, and no one else</dd>
-<dt>For</dt><dd>Quoting and scheduling your Wall Connector install — the one purpose on the grant</dd>
-<dt>When</dt><dd>Today, 2:41 PM · Grant GP-2481</dd>
-<dt>Not shared</dt><dd>Network reroute — you left it off, so if this shop can’t take the job, GreenPut asks you again instead of passing your details on</dd>
+<dt>Appointment</dt><dd>Friday, January 8 at 10 a.m. Pacific</dd>
+<dt>Scope and price</dt><dd>Install your Wall Connector beside the garage panel for $1,180</dd>
+<dt>Share with this shop</dt><dd>Name, phone number, service address, and job details for quoting and scheduling</dd>
+<dt>Invoice and payment</dt><dd>Nothing due at booking. Review the contractor’s invoice and approve payment after the work.</dd>
 </dl>
-<p><b variant="secondary">Revoke this grant</b></p>
-<p>Revoking stops any future sharing under this grant. The shop keeps what it already received, only to run the job you booked.</p>
-</article></article></li>
+<p><b variant="primary">Approve sharing and request booking</b><b variant="secondary">Cancel</b></p>
+</article>
+<p>GreenPut shares only the fields the customer approves, with that named shop for the stated purpose. If the customer declines, the booking stops before sharing. Another shop would need a new approval.</p>
+</article></li>
+<li><article variant="plain"><h3>4. Get confirmation and keep the receipt</h3>
+<p>${check}Confirmed with Irvine demo shop for Friday at 10 a.m.</p>
+<p>The shop commits to the agreed time, scope and price. The customer keeps a booking reference and a receipt showing what was shared, with whom, for what purpose, and when. Revoking permission stops future sharing.</p>
+<p>GreenPut charges the shop a lead fee only for a qualified, confirmed booking. The contractor’s invoice and customer payment are separate.</p></article></li>
+<li><article variant="plain"><h3>5. Check status or request a change</h3>
+<p>Use the booking reference to check the current status, request a new time, or cancel. If the conversation is interrupted, the assistant checks the existing booking before trying again. Changes to the agreed time, scope or price require a request and the customer’s approval.</p></article></li>
 </ul>
 </section>
-<section data-density="spacious" aria-labelledby="ai-tools-heading"><header><h2 id="ai-tools-heading">Under the hood: one server, three tools</h2><p>The prototype defines one MCP server, called <code>greenput-discovery</code> — the open protocol ChatGPT and Claude both use to call tools. It is not deployed, and no assistant directory lists it. These are the only three tools it defines. There is no qualify tool, and <code>start_quote</code> returns no price — in the prototype it does not run the engine’s questions:</p></header>
+<section data-density="spacious" aria-labelledby="ai-tools-heading"><header><h2 id="ai-tools-heading">What the prototype does today</h2><p>The <code>greenput-discovery</code> prototype runs on mock data. It does not run the booking flow shown here. These three tools demonstrate parts of the handoff.</p></header>
 <ul>${aiTools}</ul>
-<p>The two read-only tools learn nothing about the customer. The booking tool is the only one that can share anything — and it refuses to run until the customer grants the share, field by field, as shown above.</p>
+<p>For help with a real project today, see the <a href="/guides">homeowner guides</a>.</p>
 </section>
-<section data-density="spacious" aria-labelledby="ai-status-heading"><header><h2 id="ai-status-heading">Where this stands</h2></header><ul><li>${icon('i-flag')}<p>Plainly: the server above is a working prototype, built and contract-tested against the three tools described on this page. It runs on mock data only. It is not yet listed in the ChatGPT or Claude directories, and it has not been submitted to them.</p></li><li>${icon('i-pin')}<p>The directory opens with GreenPut’s first verified contractor cohort in Orange County. We submit to the assistant directories only when a real query — “EV charger installer near Irvine” — returns real shops with real prices. Until then, every response the server gives is sample data, and it labels itself sample in the response — which is why the walkthrough above runs on clearly labeled examples. GreenPut does not present mock inventory as real, here or anywhere else.</p></li><li>${icon('i-doc')}<p>What an assistant can cite today, with no demo shops in it, is the <a href="/guides">homeowner guides</a>: Wall Connector, panel capacity, Powerwall (which this product does not quote), and why no install price is published on this domain.</p></li></ul></section>
 ${cta(
   'ai-cta-heading',
-  'Be the shop the assistant books',
+  'Explore the GreenPut electrician beta',
   [
     'GreenPut is evaluating the beta with residential electricians. Contact us about participating. The assistant directory is not open and cannot search, quote or book your shop today.',
   ],

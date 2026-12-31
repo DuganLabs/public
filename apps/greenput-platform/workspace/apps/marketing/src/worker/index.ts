@@ -166,7 +166,7 @@ function getPageDefinition(routeName: string): {
         context: aiContext,
         title: 'GreenPut for AI Assistants',
         description:
-          'The GreenPut MCP server is a prototype on mock data, not listed in ChatGPT or Claude. Illustrated booking, plus the sharing grant.',
+          'See how GreenPut’s planned assistant would ask about the job, compare eligible offers, and ask for your approval before booking. Demo data only.',
       };
     case 'investors':
       return {

@@ -74,7 +74,7 @@ export const CORE_PAGES: readonly {
     path: '/ai',
     title: 'AI Assistants',
     blurb:
-      'The MCP server is a prototype on mock data and is not listed in the ChatGPT or Claude directories. The page includes an illustrated walkthrough of a booking.',
+      'An illustrated walkthrough of a booking starts with job questions and shows offer comparison, customer approval, and confirmation. The prototype runs on mock data and is not listed in ChatGPT or Claude.',
     changefreq: 'monthly',
     priority: '0.7',
   },

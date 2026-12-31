@@ -776,14 +776,6 @@ export interface AiTool {
 
 export interface AiContext {
   tools: AiTool[];
-  /**
-   * The walkthrough frames on /ai are illustrative markup in the template,
-   * drawn from the homeowner’s side — deliberately not protocol captures.
-   * The journey they draw (ask → verified results → sharing grant →
-   * receipt) is the designed flow over the prototype’s demo data; the
-   * shops, names and prices in them are illustrative, and the page says
-   * so. Nothing here carries raw demo payloads anymore.
-   */
 }
 
 export const aiContext: AiContext = {
@@ -797,7 +789,7 @@ export const aiContext: AiContext = {
     {
       name: 'start_quote',
       summary:
-        'Defined to open a quote session on the shop’s pricing engine. It returns no price until the questions are answered. The only implementation is demo data and cannot quote an actual job.',
+        'Demonstrates starting a quote. It uses sample data and cannot quote an actual job.',
       access: 'Read-only',
     },
     {
