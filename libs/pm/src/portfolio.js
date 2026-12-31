@@ -11,6 +11,7 @@
 import { withBrand } from '@duganlabs/basenative/brand';
 import { COLUMNS, acProgress, briefCardIds } from './model.js';
 import { pmUpstream } from './handler.js';
+import { intelligence } from './intelligence.js';
 import { portfolioPage } from './page.js';
 
 export const PORTFOLIO_PATH = '/pm';
@@ -114,6 +115,9 @@ export function portfolioUpstream({ content, apps, epics = [], own = 'duganlabs'
   const ownBoard = mine ? pmUpstream({ content, pm: mine.pm, base: ownBase, home, logout, next, ...(typeof openPr === 'function' ? { openPr } : {}) }) : null;
   return async (request, env, who = {}) => {
     const path = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
+    const ei = own === 'duganlabs' && content.domain === 'duganlabs.com' &&
+      new URL(request.url).origin === 'https://private.duganlabs.com' && who.role === 'owner';
+    if (path === '/pm/ei') return ei ? intelligence(request, env.DB, c, nonceOf()) : notFound();
     if (ownBoard && (path === ownBase || path === ownBase + '.json' || path === ownBase + '/actions' || path.startsWith(ownBase + '/briefs/'))) return ownBoard(request, env, who);
     if (path !== PORTFOLIO_PATH && path !== PORTFOLIO_PATH + '.json') return next(request, env, who);
     if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -124,7 +128,7 @@ export function portfolioUpstream({ content, apps, epics = [], own = 'duganlabs'
       return new Response(JSON.stringify(model), { headers: { 'content-type': 'application/json; charset=utf-8', ...SECURITY } });
     }
     const nonce = nonceOf();
-    return new Response(portfolioPage(c, model, { nonce, email: who.email ?? '', home, logout }), {
+    return new Response(portfolioPage(c, model, { nonce, ei, email: who.email ?? '', home, logout }), {
       headers: {
         'content-type': 'text/html; charset=utf-8',
         'content-security-policy': [

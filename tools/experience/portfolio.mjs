@@ -141,8 +141,8 @@ function patterns(slug,domain) {
   }
   if (slug==='basenative') {
     const file='apps/basenative-framework/workspace/examples/express/page.js';
-    table(file,'private.'+domain+'/site','docs');
-    routes.push({pattern:'private.'+domain+'/site/components/:slug',kind:'docs',source:ref(file,'/components/$')});
+    table(file,'private.'+domain,'docs');
+    routes.push({pattern:'private.'+domain+'/components/:slug',kind:'docs',source:ref(file,'/components/$')});
   }
   const mount = ['pendingbusiness','t4bs'].includes(slug) ? '/owner' : '';
   for (const suffix of ['/pm','/pm/briefs/:id']) {
@@ -153,7 +153,9 @@ function patterns(slug,domain) {
 }
 
 async function renderSource(sites,worker,registry,index) {
-  const {routes,matchRoute} = await import('../../apps/t4bs/private/src/bn/route-table.js');
+  const {privateMounts} = await import('../../services/tenant-site/src/private-mounts.js');
+  const {gameRouting} = await import('../../apps/t4bs/private/src/bn/private-routing.js');
+  const {routes} = await import('../../apps/t4bs/private/src/bn/route-table.js');
   const {renderPage} = await import('../../apps/t4bs/private/src/bn/server/render.js');
   const domains = [];
   for (const [slug,policy] of Object.entries(registry)) {
@@ -200,20 +202,31 @@ async function renderSource(sites,worker,registry,index) {
       pages.push(row);
       calls = null;
     }
+    if (privateMounts[slug]) {
+      const mount = privateMounts[slug];
+      const future = policy.routes.find(r=>r.surface===mount.path.split('/')[1]);
+      if (future) entry.mount = {from:privateHost+mount.path+'*',to:future.hostname+'/*',roles:future.roles,
+        access:future.access,source:ref('services/tenant-site/src/private-mounts.js',slug+': mount(')};
+    }
     if (slug==='t4bs') {
+      const mount = privateMounts.t4bs;
+      const routing = gameRouting(new URL(mount.path,mount.origin));
       for (const {path,name} of routes) {
         const tpl = define('template:t4bs/'+name,game+'views/'+name+'.js#L1','t4bs');
         const html = renderPage({route:name,pathname:path,user:null,daily:null,play:null,error:null,
           submit:{existingCategories:[]},moderate:{pending:null,forbidden:true},admin:{elevated:null,forbidden:true}},
           {js:'/assets/app.js',css:[]});
         if (!html.includes('<main')) throw Error('Missing game view');
+        const external = routing.href(path);
+        if (routing.localPath(external)!==path) throw Error('Inconsistent game mount');
+        entry.patterns.push({pattern:privateHost+external,kind:'Private session · game role checks · local '+path+
+          ' · proposed '+entry.mount.to.slice(0,-1)+external.slice(mount.path.length),
+          source:ref(game+'private-routing.js','const paths =')});
         pages.push({id:privateHost+path,renderer:game+'server/render.js',source:ref(game+'route-table.js','path: "'+path+'"'),
           edges:[[privateHost+path,tpl,'renders'],[tpl,'layout:t4bs/shell','uses'],['layout:t4bs/shell','composite:t4bs/header','contains']],
           calls:{[tpl]:1,'layout:t4bs/shell':1,'composite:t4bs/header':1}});
       }
-      const future = policy.routes.find(r=>r.surface==='play');
-      if (future) entry.mount = {from:privateHost+'/play/*',to:future.hostname+'/*',roles:future.roles,
-        childRecognized:matchRoute('/play/child')!=='not-found',source:ref(game+'route-table.js','function matchRoute')};
+
     }
   }
   return domains;

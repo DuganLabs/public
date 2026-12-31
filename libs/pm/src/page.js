@@ -2,7 +2,7 @@
 // Server-rendered with the shared coming-soon layout (same tokens, light/dark, 320px up),
 // plus one small native web component, <pm-filter>, that narrows the board to open work.
 // Without JavaScript every card is still listed (progressive enhancement).
-import { bnAccordion } from '@duganlabs/basenative';
+import { bnAccordion, bnButton } from '@duganlabs/basenative';
 import { bnKanban, KANBAN_CSS } from '@duganlabs/basenative/project-board';
 import { layout, monogram } from '@duganlabs/basenative/render';
 import { html, raw } from '@duganlabs/basenative/escape';
@@ -485,7 +485,7 @@ function epicItem(e) {
 }
 
 /** Full HTML for the portfolio. model is buildPortfolio(); c is the host site's content (withBrand applied). */
-export function portfolioPage(c, model, { nonce, email = '', home = '/', logout = '/logout' }) {
+export function portfolioPage(c, model, { nonce, ei = false, email = '', home = '/', logout = '/logout' }) {
   const own = model.apps.find((a) => a.app === model.own && !a.error);
   const t = model.totals;
   const body = html`<div class="app">
@@ -493,6 +493,7 @@ ${bar(c, email, { home, logout })}
 <style nonce="${nonce}">${raw(PM_CSS)}${raw(PORTFOLIO_CSS)}</style>
 <main id="main" tabindex="-1" class="wrap page pm">
   <h1>Portfolio</h1>
+  ${ei ? bnButton({ href: '/pm/ei', label: 'Experience Intelligence', variant: 'ghost' }) : ''}
   <p class="sub">Every DuganLabs app board in one read-only view. Each tile opens that app's own board.</p>
   <p class="updated">Rendered <time datetime="${model.generatedAt}">${ptTime(model.generatedAt)}</time> from the deployed commit.</p>
   <dl class="stats" aria-label="Portfolio totals">
