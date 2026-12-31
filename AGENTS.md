@@ -10,6 +10,7 @@ the shared libraries, the standards, and the control plane.
   Root install generates it. Detail: `repo-index/index.json`, `repo-index/symbols.tsv`, sub-indexes.
   Never commit these derived views; CI generates and independently checks them.
 - **Design system knowledge base:** `docs/design-system/README.md` (iOS-foundation BaseNative tokens, posture, components, and modern web guidance).
+- Find Apple design references by topic in [BaseNative component guidance](docs/design-system/components-and-behaviors.md#apple-human-interface-guidelines). [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/).
 - `CLAUDE.md` points here; this file is the single source of agent rules.
 
 ## Repo map

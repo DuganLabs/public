@@ -46,20 +46,23 @@ const choose = (value: string) => async (page: Page) => {
   await page.locator(`input[type="radio"][value="${value}"]`).first().check();
 };
 
+async function startEvQuote(page: Page): Promise<void> {
+  await page.goto('/quote');
+  await expect(
+    page.getByRole('heading', { name: 'Check pricing online' }),
+  ).toBeVisible();
+  // Start from the named form for this service, just as a visitor does.
+  await page
+    .getByRole('form', { name: 'Estimate for Level 2 EV charger install' })
+    .getByRole('button', { name: 'Check pricing' })
+    .click();
+}
+
 test.describe('the quote form', () => {
   test('prices a Level 2 EV charger install from a panel photo nobody has read yet', async ({
     page,
   }) => {
-    await page.goto('/quote');
-    await expect(
-      page.getByRole('heading', { name: 'Get a real price' }),
-    ).toBeVisible();
-
-    // Start the flow from its own card, not from a URL we made up.
-    await page
-      .getByRole('listitem').filter({ hasText: 'Level 2 EV charger install' })
-      .getByRole('button', { name: 'Get a price' })
-      .click();
+    await startEvQuote(page);
 
     await screen(page, 'charger_location', choose('attached_garage_inside'));
     await screen(page, 'charge_speed', choose('32a'));
@@ -157,11 +160,7 @@ test.describe('the quote form', () => {
   test('still gives a price, wider, when the photo is skipped', async ({
     page,
   }) => {
-    await page.goto('/quote');
-    await page
-      .getByRole('listitem').filter({ hasText: 'Level 2 EV charger install' })
-      .getByRole('button', { name: 'Get a price' })
-      .click();
+    await startEvQuote(page);
 
     await screen(page, 'charger_location', choose('attached_garage_inside'));
     await screen(page, 'charge_speed', choose('32a'));
@@ -236,11 +235,7 @@ test.describe('the quote form', () => {
   test('resumes a form from its own address after the tab is closed', async ({
     page,
   }) => {
-    await page.goto('/quote');
-    await page
-      .getByRole('listitem').filter({ hasText: 'Level 2 EV charger install' })
-      .getByRole('button', { name: 'Get a price' })
-      .click();
+    await startEvQuote(page);
     await screen(page, 'charger_location', choose('detached_garage'));
 
     // The session id is the capability — that is what lets a homeowner in a

@@ -71,7 +71,7 @@ describe('renderIntakeIndexPage', () => {
 
   it('says so plainly when the contractor prices nothing instantly', () => {
     const html = renderIntakeIndexPage(workspace, []);
-    expect(html).toContain('not set up for instant prices');
+    expect(html).toContain('No online estimates yet');
     expect(html).toContain('href="/contact"');
     expect(html).not.toContain('/quote/start');
   });

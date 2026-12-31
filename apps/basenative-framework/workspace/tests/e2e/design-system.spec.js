@@ -963,6 +963,34 @@ async function sidebarAccent(page) {
   });
 }
 
+// A full-document image only captures one resting position of a fixed tab bar.
+// Verify the active destination, its label and the moving search rail in place.
+async function compactNavigation(page, path) {
+  const bar = page.locator('body > nav[data-variant="app-bar"]');
+  const current = bar.locator('[aria-current="page"]:visible');
+  await expect(current).toHaveCount(1);
+  await expect(current).toHaveCSS('text-decoration-line', 'underline');
+  await expect(bar.locator('a[aria-current="page"]')).toHaveAttribute('href', path);
+  const target = await current.boundingBox();
+  expect(target.height).toBeGreaterThanOrEqual(44);
+  expect(target.y + target.height).toBeLessThanOrEqual(VIEWPORT_HEIGHT + 1);
+
+  const rail = page.locator('main > aside[data-variant="subnav"]:has(> header > search)');
+  if (!(await rail.count())) return;
+  const field = rail.locator('input[type="search"]');
+  const before = await field.boundingBox();
+  await page.evaluate(() => window.scrollTo({ top: 1200, behavior: 'instant' }));
+  await expect(rail).toHaveAttribute('data-bn-subnav-stuck', '');
+  await expect.poll(async () => {
+    const panel = await rail.boundingBox();
+    const input = await field.boundingBox();
+    return panel.y === 0 && panel.x < before.x && panel.x <= 8 &&
+      Math.abs(before.x - input.x) <= 1 && Math.abs(before.width - input.width) <= 1;
+  }).toBe(true);
+  await expect(current).toBeInViewport({ ratio: 1 });
+}
+
+
 test.describe('design system gates', () => {
   test.describe.configure({ timeout: 90_000 });
 
@@ -1057,35 +1085,19 @@ test.describe('design system gates', () => {
           expect(await sidebarAccent(page)).toEqual([]);
           expect(await metricTiles(page)).toEqual([]);
           expect(await sectionRhythm(page)).toEqual([]);
-          await expect(page).toHaveScreenshot(`${slug(path)}-${theme}-${width}.png`, {
-            fullPage: true,
-            // Use the same document-coordinate capture as the original Docs
-            // baselines, limited to the navigation and interactive intro. The
-            // page-wide layout and accessibility checks still cover the reference.
-            ...(path === '/docs' ? { clip: { x: 0, y: 0, width, height: VIEWPORT_HEIGHT } } : {}),
-            animations: 'disabled',
-            timeout: 20_000,
-            // Runs 39826460832 and 39831253277 differed by exactly 62 pixels on
-            // /components at 768 and 1280 after the Liberation Sans pin and the
-            // hidden card arrow. Run 39836500019 differed by 84–186 pixels on
-            // /compare at 768 and 1280, one check mark. Both are host
-            // anti-aliasing. 320 still matches exactly. Run 40723362543
-            // (PR #335) differed by 109 pixels on /components dark at 768
-            // and 1280 — same noise, larger glyph — so the /components
-            // budget grows to 128. Run 41253278441 (PR #347) differed by
-            // 38–51 pixels on /playground at 768 and 1280 in both themes,
-            // editor glyph anti-aliasing; 320 matches exactly. Run 41279147211
-            // (PR #357) differed by 95 pixels on /playground light 1280 while
-            // the Playwright image matched locally, same noise, so 128.
-            maxDiffPixels:
-              path === '/components'
+          if (width >= 768) {
+            await expect(page).toHaveScreenshot(`${slug(path)}-${theme}-${width}.png`, {
+              fullPage: true,
+              ...(path === '/docs' ? { clip: { x: 0, y: 0, width, height: VIEWPORT_HEIGHT } } : {}),
+              animations: 'disabled',
+              timeout: 20_000,
+              maxDiffPixels: ['/components', '/playground'].includes(path)
                 ? 128
-                : path === '/compare' && width >= 768
+                : path === '/compare'
                   ? 250
-                  : path === '/playground' && width >= 768
-                    ? 128
-                    : 0,
-          });
+                  : 0,
+            });
+          }
           expect(await overflow(page)).toEqual([]);
           expect(await singleLine(page)).toEqual([]);
           expect(await visiblePopovers(page)).toEqual([]);
@@ -1104,6 +1116,7 @@ test.describe('design system gates', () => {
           });
           const unexpected = violations.filter((id) => !knownAxe(path).includes(id));
           expect(unexpected).toEqual([]);
+          if (width < 768) await compactNavigation(page, path);
         });
       }
     }

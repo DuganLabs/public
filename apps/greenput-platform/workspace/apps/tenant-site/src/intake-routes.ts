@@ -6,9 +6,7 @@ import {
   createSession,
   effectiveAnswers,
   isPanelPhotoEnabled,
-  listPublishedFlows,
   listSessionEvents,
-  loadFlow,
   loadFlowByVersion,
   loadPublicSession,
   PhotoError,
@@ -58,6 +56,7 @@ import {
   renderIntakeScreenPage,
 } from './intake';
 import { renderTenantErrorShell, type WorkspaceData } from './render';
+import { loadPublicService, publicServices } from './service-catalog';
 
 /**
  * The quote form's request handling.
@@ -132,12 +131,7 @@ export async function handleQuoteRequest(
   const db = env.DB as unknown as D1Like;
 
   if (path === '/quote' && request.method === 'GET') {
-    const flows = (await listPublishedFlows(db, workspace.id)).map((f) => ({
-      slug: f.slug,
-      name: f.name,
-      description: f.description,
-      vertical: f.vertical,
-    }));
+    const flows = await publicServices(env.DB, workspace.id);
     // `?flow=<slug>` is a shareable deep link to one flow (a page about EV
     // chargers linking straight to that quote). It only narrows the list:
     // a GET may be followed by a crawler or a link preview, so it never
@@ -158,7 +152,9 @@ export async function handleQuoteRequest(
   if (path === '/quote/start' && request.method === 'POST') {
     const form = await request.formData();
     const flowSlug = String(form.get('flow') ?? '').trim();
-    const flow = flowSlug ? await loadFlow(db, workspace.id, flowSlug) : null;
+    const flow = flowSlug
+      ? await loadPublicService(env.DB, workspace.id, flowSlug)
+      : null;
     if (!flow) {
       return notFound(workspace, 'We could not find that quote form.');
     }

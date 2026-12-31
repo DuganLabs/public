@@ -430,16 +430,25 @@ main[data-bn-main] {
   min-width: 0;
 }
 
-/* The conversation takes the remaining height between shell chrome and
-   mobile navigation, or the desktop footer. Other routes scroll normally. */
-[data-bn-shell]:has([data-bn-chat]) {
+/* A conversation owns the phone's visual viewport. On desktop it uses the
+   usual shell with its rail and footer. */
+[data-bn-shell]:has([data-bn="conversation"]) {
   block-size: var(--gp-visual-viewport-height, 100dvh);
   min-block-size: 0;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
 }
-[data-bn-shell]:has([data-bn-chat]) > main[data-bn-main] { min-block-size: 0; }
-@media ${DESKTOP_LAYOUT} {
-  [data-bn-shell]:has([data-bn-chat]) { grid-template-rows: minmax(0, 1fr) auto; }
+[data-bn-shell]:has([data-bn="conversation"]) > main[data-bn-main] { min-block-size: 0; }
+@media not all and (min-width: 64rem) {
+  body:has([data-bn="conversation"]) { overflow: hidden; }
+  [data-bn-shell]:has([data-bn="conversation"]) {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-start: var(--gp-visual-viewport-top, 0px);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  [data-bn-shell]:has([data-bn="conversation"]) > :is([data-bn-shell-header], [data-bn-shell-thumbbar]) {
+    display: none;
+  }
 }
 
 [data-bn-route-error] {
@@ -757,13 +766,22 @@ export function renderShell(
         '--gp-visual-viewport-height',
         `${viewport.height}px`,
       );
+      shellRoot.style.setProperty(
+        '--gp-visual-viewport-top',
+        `${viewport.offsetTop}px`,
+      );
     } else {
       shellRoot.style.removeProperty('--gp-visual-viewport-height');
+      shellRoot.style.removeProperty('--gp-visual-viewport-top');
     }
   };
   viewport?.addEventListener('resize', resizeViewport);
+  viewport?.addEventListener('scroll', resizeViewport);
   resizeViewport();
-  cleanups.push(() => viewport?.removeEventListener('resize', resizeViewport));
+  cleanups.push(() => {
+    viewport?.removeEventListener('resize', resizeViewport);
+    viewport?.removeEventListener('scroll', resizeViewport);
+  });
   let currentView: RouteView | null = null;
   let currentRouteName: string | null = null;
   let currentParamsKey = '';

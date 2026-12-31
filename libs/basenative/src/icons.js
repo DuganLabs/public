@@ -50,6 +50,7 @@ const shapes = {
   'right': '<path d="m9 6 6 6-6 6"/>',
   'up': '<path d="m6 15 6-6 6 6"/>',
   'back': '<path d="M19 12H5m6-6-6 6 6 6"/>',
+  'video': '<rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 5-3v10l-5-3"/>',
   'arrow-up': '<path d="M12 19V5m-6 6 6-6 6 6"/>',
   'help': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1.2-1.5 2.5m0 3v.1"/>',
   'bolt': '<path d="M14 2 4 14h7l-1 8 10-12h-7Z"/>',

@@ -9,6 +9,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
 import { platformInputs } from '../../apps/greenput-platform/workspace/apps/platform/basenative-inputs.mjs';
+import { invoiceInputs } from '../../apps/greenput-platform/workspace/scripts/ci/invoice-inputs.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const workspace = join(root, 'apps/greenput-platform/workspace');
@@ -28,6 +29,12 @@ for (const target of ['build', 'test']) {
     return readFileSync(url);
   });
 }
+invoiceInputs(url => {
+  const path = relative(root, fileURLToPath(url)).replaceAll('\\', '/');
+  external.add(path);
+  assert.ok(workflow.includes(`':(top)${path}'`), `missing invoice input selection: ${path}`);
+  return readFileSync(url);
+});
 for (const path of external) {
   assert.equal(workflow.split(`      - '${path}'`).length - 1, 2, `missing shared input selection: ${path}`);
 }

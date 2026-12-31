@@ -39,9 +39,8 @@ interface ApiErrorBody {
 }
 
 /**
- * scripts/preview/seed.sql now seeds historical leads for the `demo`
- * workspace (source: 'manual') so the tenant site's Services section has
- * real content — see apps/tenant-site/src/render.ts. POST /leads always
+ * scripts/preview/seed.sql seeds historical leads for the demo workspace
+ * (source: 'manual'). They do not define services. POST /leads always
  * writes source: 'website', so filtering on that isolates the rows this
  * suite's own submissions create from that pre-existing seed data.
  */
@@ -128,7 +127,7 @@ describe('tenant-site POST /leads', () => {
       lastName: 'Reed',
       email: 'sam@example.com',
       phone: '555-987-6543',
-      serviceType: 'Panel upgrade',
+      serviceType: 'Other',
       notes: 'Need a 200A panel before the EV charger install.',
     });
 
@@ -140,7 +139,7 @@ describe('tenant-site POST /leads', () => {
       email: 'sam@example.com',
       phone: '555-987-6543',
       preferred_contact: 'email',
-      service_type: 'Panel upgrade',
+      service_type: 'Other',
       notes: 'Need a 200A panel before the EV charger install.',
       source: 'website',
       created_by: DEMO_OWNER,
@@ -294,7 +293,6 @@ describe('tenant-site POST /leads', () => {
       firstName: 'Jane',
       lastName: 'Smith',
       email: 'jane@example.com',
-      serviceType: 'HVAC tune-up',
     });
     expect(res.status).toBe(200);
     const { id: leadId } = (await res.json()) as { id: string };
@@ -387,7 +385,7 @@ describe('tenant-site POST /leads without JavaScript (GP-004)', () => {
       lastName: 'Smith',
       email: 'jane@example.com',
       phone: '(555) 123-4567',
-      serviceType: 'Panel upgrade',
+      serviceType: 'Other',
       notes: 'Before the EV charger goes in.',
     });
 
@@ -404,7 +402,7 @@ describe('tenant-site POST /leads without JavaScript (GP-004)', () => {
       email: 'jane@example.com',
       phone: '(555) 123-4567',
       preferred_contact: 'email',
-      service_type: 'Panel upgrade',
+      service_type: 'Other',
       notes: 'Before the EV charger goes in.',
       created_by: DEMO_OWNER,
     });

@@ -25,6 +25,17 @@ quoted as **source names** (`--bn-plat-*`); new CSS uses the canonical names in
 - **Ids.** `nextId(prefix)` returns `bn-<prefix>-<n>`; call `resetIds()` at the start of each server
   render so hydration matches, or pass explicit `id`s.
 
+### Apple Human Interface Guidelines
+
+Use these design references alongside the shared BaseNative layers and semantic web guidance.
+[Design system overview](README.md) · [Modern web guidance](modern-web-guidance.md)
+
+- Respect safe areas as [layouts](https://developer.apple.com/design/human-interface-guidelines/layout) switch from [tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars) to [sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars). Preserve the current route.
+- Place [search](https://developer.apple.com/design/human-interface-guidelines/search-fields) and [view switches](https://developer.apple.com/design/human-interface-guidelines/segmented-controls) in a [toolbar](https://developer.apple.com/design/human-interface-guidelines/toolbars) above [results](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables), including empty states.
+- Label [fields](https://developer.apple.com/design/human-interface-guidelines/text-fields). Open one [picker](https://developer.apple.com/design/human-interface-guidelines/pickers) and restore focus when its [popover](https://developer.apple.com/design/human-interface-guidelines/popovers) closes.
+- Show pending and confirmed states inline with [feedback](https://developer.apple.com/design/human-interface-guidelines/feedback). Reserve [alerts](https://developer.apple.com/design/human-interface-guidelines/alerts) for decisions that interrupt work.
+- Check [materials](https://developer.apple.com/design/human-interface-guidelines/materials) and [color](https://developer.apple.com/design/human-interface-guidelines/color) in [both themes](https://developer.apple.com/design/human-interface-guidelines/dark-mode). Support [text scaling](https://developer.apple.com/design/human-interface-guidelines/typography), [reduced motion](https://developer.apple.com/design/human-interface-guidelines/motion) and [keyboard access](https://developer.apple.com/design/human-interface-guidelines/accessibility).
+
 ## 2. Shared control reset
 
 Buttons and button-like hosts (`bn-button`, `bn-popup-button`, `bn-pulldown-button`, `bn-action`,

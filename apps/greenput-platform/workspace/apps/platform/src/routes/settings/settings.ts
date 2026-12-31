@@ -62,6 +62,10 @@ import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, delegate, el, on, type Cleanup } from '../../lib/dom.js';
 import { statusBadge } from '../shared/badge.js';
+import {
+  mountConfirmDialog,
+  type ConfirmDialogMount,
+} from '../shared/dialog.js';
 import { field as formField, focusField } from '../shared/field.js';
 import { bindPendingButton } from '../shared/pending.js';
 import {
@@ -207,7 +211,6 @@ const SETTINGS_SHEET = defineSheet(`
   text-transform: uppercase;
   color: var(--gp-text-muted);
 }
-[data-bn-team-grid] { display: grid; gap: var(--gp-space-2); }
 [data-bn-color-row] {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
@@ -1590,33 +1593,35 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     {
       type: 'button',
       'data-bn-button': '',
-      'data-bn-variant': 'secondary',
+      'data-bn-variant': 'ghost',
       'data-testid': 'settings-invite-refresh',
+      'aria-label': 'Refresh invite status',
     },
-    'Refresh invite status',
+    'Refresh',
   ) as HTMLButtonElement;
   const statusNotice = el('output', {
     role: 'status',
     'aria-live': 'polite',
+    'data-bn-record-notice': '',
     'data-testid': 'settings-invite-status-notice',
   });
-  const signInNotice = signal('');
+  const teamNotice = signal('');
   cleanups.push(
     on(refreshStatus, 'click', () => {
-      signInNotice.set('');
+      teamNotice.set('');
       if (manager()) void invitationStatus.reload();
     }),
     effect(() => {
       refreshStatus.hidden = !manager();
       refreshStatus.disabled = invitationStatus.loading();
       statusNotice.textContent = !manager()
-        ? ''
+        ? teamNotice()
         : (resendError() ??
           (invitationStatus.loading()
             ? 'Checking invitations…'
             : invitationStatus.error()
               ? 'Could not refresh invitation status.'
-              : signInNotice()));
+              : teamNotice()));
     }).dispose,
   );
   async function emailCurrent(): Promise<void> {
@@ -1704,7 +1709,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     submitting.set(true);
     button.disabled = true;
     resendError.set(null);
-    signInNotice.set('');
+    teamNotice.set('');
     clearDelivery();
     const version = generation;
     try {
@@ -1734,10 +1739,53 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
 
   const resendHint = el(
     'p',
-    { id: 'team-invite-resend-hint', 'data-bn-secondary': '', hidden: true },
+    { id: 'team-invite-resend-hint', 'data-bn-sr-only': '' },
     'Resending replaces the previous link. If email cannot send, copy the new link.',
   );
-  const list = el('div', { 'data-bn-team-grid': '' });
+  const heading = el('h2', { tabindex: '-1' }, 'Team');
+  const list = el('ul', { 'data-bn': 'record-list', role: 'list' });
+  let removal: ConfirmDialogMount | null = null;
+  cleanups.push(() => removal?.dispose());
+
+  function confirmRemoval(
+    user: WorkspaceUser,
+    name: string,
+    trigger: HTMLElement,
+  ): void {
+    if (removal) return;
+    let removed = false;
+    const dialog = mountConfirmDialog({
+      id: 'settings-remove-teammate',
+      title: `Remove ${name}?`,
+      description: 'They will lose access to this workspace.',
+      confirmLabel: 'Remove teammate',
+      confirmVariant: 'danger',
+      onConfirm: async () => {
+        const current = deps.auth.user();
+        if (
+          current?.role !== 'owner' ||
+          current.id !== viewer?.id ||
+          current.id === user.id
+        )
+          throw new Error(
+            'Only the workspace owner can remove another teammate.',
+          );
+        const response = await deps.workspace.removeUser(user.id);
+        if (!response.data.deleted)
+          throw new Error('The teammate could not be removed.');
+        removed = true;
+        teamNotice.set(`${name} was removed.`);
+        void resource.reload();
+      },
+      onClose: () => {
+        dialog.dispose();
+        removal = null;
+        (trigger.isConnected && !removed ? trigger : heading).focus();
+      },
+    });
+    removal = dialog;
+    dialog.open();
+  }
 
   cleanups.push(
     effect(() => {
@@ -1748,47 +1796,14 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
         ),
       );
       clear(list);
-      resendHint.hidden = true;
       for (const user of users) {
+        const name = `${user.firstName} ${user.lastName}`;
+        const isViewer = viewer?.id === user.id;
         const initials =
           `${(user.firstName || '?')[0]}${(user.lastName || '?')[0]}`.toUpperCase();
-        const roleSelect = el('select', {
-          'data-bn-input': '',
-          'data-testid': `settings-team-role-${user.id}`,
-          'aria-label': `${user.firstName} ${user.lastName} role`,
-        }) as HTMLSelectElement;
-        for (const role of ROLES) {
-          const opt = el('option', { value: role }, ROLE_LABELS[role]);
-          if (role === user.role) opt.setAttribute('selected', '');
-          roleSelect.append(opt);
-        }
-        roleSelect.value = user.role;
-        roleSelect.addEventListener('change', () => {
-          void deps.workspace
-            .updateUserRole(user.id, roleSelect.value as UserRole)
-            .then(() => resource.reload());
-        });
-
-        const removeBtn = el(
-          'button',
-          {
-            type: 'button',
-            'data-bn-button': '',
-            'data-bn-variant': 'ghost',
-            'data-destructive': 'true',
-            'data-variant': 'ghost',
-            'data-testid': `settings-team-remove-${user.id}`,
-            'aria-label': `Remove ${user.firstName} ${user.lastName}`,
-          },
-          'Remove',
-        );
-        removeBtn.addEventListener('click', () => {
-          void deps.workspace.removeUser(user.id).then(() => resource.reload());
-        });
-
         const invitation = invitations.get(user.id);
         const controls = el('div', { 'data-bn-controls': '' });
-        if (invitation?.state === 'enrolled' && viewer?.id !== user.id) {
+        if (invitation?.state === 'enrolled' && !isViewer) {
           const url = 'https://app.greenput.com/login';
           const copy = el(
             'button',
@@ -1796,7 +1811,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
               type: 'button',
               'data-bn-button': '',
               'data-bn-variant': 'secondary',
-              'aria-label': `Copy sign-in link for ${user.firstName} ${user.lastName}`,
+              'aria-label': `Copy sign-in link for ${name}`,
             },
             'Copy sign-in link',
           );
@@ -1804,20 +1819,19 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
             resendError.set(null);
             try {
               await navigator.clipboard.writeText(url);
-              if (copy.isConnected) signInNotice.set('Sign-in link copied.');
+              if (copy.isConnected) teamNotice.set('Sign-in link copied.');
             } catch {
-              if (copy.isConnected) signInNotice.set(`Sign-in link: ${url}`);
+              if (copy.isConnected) teamNotice.set(`Sign-in link: ${url}`);
             }
           });
           controls.append(copy);
         }
         if (
           invitation?.invitationId &&
-          viewer?.id !== user.id &&
+          !isViewer &&
           (viewer?.role === 'owner' || user.role !== 'owner') &&
           (invitation.state === 'pending' || invitation.state === 'expired')
         ) {
-          resendHint.hidden = false;
           const resend = el(
             'button',
             {
@@ -1825,8 +1839,7 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
               'data-bn-button': '',
               'data-bn-variant': 'secondary',
               'data-testid': 'settings-team-resend-' + user.id,
-              'aria-label':
-                'Resend invitation to ' + user.firstName + ' ' + user.lastName,
+              'aria-label': `Resend invitation to ${name}`,
               'aria-describedby': resendHint.id,
             },
             'Resend invite',
@@ -1836,37 +1849,39 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
           });
           controls.append(resend);
         }
-        if (viewer?.role === 'owner' && viewer.id !== user.id) {
-          controls.append(roleSelect, removeBtn);
-        } else {
-          controls.append(
-            el('span', { 'data-bn-secondary': '' }, ROLE_LABELS[user.role]),
-          );
-        }
-
-        list.append(
+        const row = el(
+          'li',
+          {
+            'data-bn-team-row': '',
+            'data-bn': 'record-controls',
+            'data-variant': 'entity',
+          },
           el(
             'div',
-            { 'data-bn-team-row': '', 'data-bn': 'record-controls' },
+            { 'data-bn-summary': '' },
             el(
               'div',
-              { 'data-bn-summary': '' },
+              { 'data-bn-avatar': '', 'aria-hidden': 'true' },
+              initials,
+            ),
+            el(
+              'div',
+              {},
+              el('strong', {}, name),
+              el('div', { 'data-bn-secondary': '' }, user.email),
               el(
                 'div',
-                { 'data-bn-avatar': '', 'aria-hidden': 'true' },
-                initials,
-              ),
-              el(
-                'div',
-                {},
-                el('strong', {}, `${user.firstName} ${user.lastName}`),
-                el('div', { 'data-bn-secondary': '' }, user.email),
-                ...(invitation
+                { 'data-bn-record-meta': '', 'data-bn-secondary': '' },
+                el(
+                  'span',
+                  {},
+                  ROLE_LABELS[user.role] + (isViewer ? ' · You' : ''),
+                ),
+                ...(invitation && !isViewer
                   ? [
                       el(
-                        'div',
+                        'span',
                         {
-                          'data-bn-secondary': '',
                           'data-testid': `settings-team-invitation-${user.id}`,
                         },
                         teamInvitationLabel(invitation),
@@ -1875,9 +1890,72 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
                   : []),
               ),
             ),
-            controls,
           ),
         );
+        if (viewer?.role === 'owner' && !isViewer) {
+          const roleSelect = el(
+            'select',
+            {
+              'data-bn-input': '',
+              'data-testid': `settings-team-role-${user.id}`,
+              'aria-label': `Role for ${name}`,
+            },
+            ...ROLES.map((role) =>
+              el('option', { value: role }, ROLE_LABELS[role]),
+            ),
+          ) as HTMLSelectElement;
+          roleSelect.value = user.role;
+          roleSelect.addEventListener('change', () => {
+            void deps.workspace
+              .updateUserRole(user.id, roleSelect.value as UserRole)
+              .then(() => resource.reload());
+          });
+
+          const removeBtn = el(
+            'button',
+            {
+              type: 'button',
+              'data-bn-button': '',
+              'data-bn-variant': 'ghost',
+              'data-destructive': 'true',
+              'data-variant': 'ghost',
+              'data-testid': `settings-team-remove-${user.id}`,
+              'aria-label': `Remove ${name}`,
+            },
+            'Remove',
+          );
+          removeBtn.addEventListener('click', () =>
+            confirmRemoval(user, name, removeBtn),
+          );
+          const managementId = `settings-team-management-${user.id}`;
+          const management = el(
+            'div',
+            { id: managementId, 'data-bn-management': '', hidden: true },
+            roleSelect,
+            removeBtn,
+          );
+          const manageBtn = el(
+            'button',
+            {
+              type: 'button',
+              'data-bn-button': '',
+              'data-bn-variant': 'ghost',
+              'aria-expanded': 'false',
+              'aria-controls': managementId,
+              'aria-label': `Manage ${name}`,
+            },
+            'Manage',
+          );
+          manageBtn.addEventListener('click', () => {
+            management.hidden = !management.hidden;
+            manageBtn.setAttribute('aria-expanded', String(!management.hidden));
+          });
+          controls.append(manageBtn);
+          row.append(controls, management);
+        } else if (controls.childElementCount) {
+          row.append(controls);
+        }
+        list.append(row);
       }
     }).dispose,
   );
@@ -1943,8 +2021,9 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
       'data-bn-button': '',
       'data-bn-variant': 'primary',
       'data-testid': 'settings-invite-toggle',
+      'aria-controls': 'settings-invite-form',
     },
-    'Invite teammate',
+    'Invite',
   );
   cleanups.push(
     on(inviteBtn, 'click', () => {
@@ -1973,7 +2052,12 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
 
   const invitePanel = el(
     'form',
-    { 'data-bn-invite-form': '', 'data-bn': 'record-editor', hidden: true },
+    {
+      id: 'settings-invite-form',
+      'data-bn-invite-form': '',
+      'data-bn': 'record-editor',
+      hidden: true,
+    },
     inviteFields,
     ...(manager()
       ? [
@@ -1990,8 +2074,10 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
   );
   cleanups.push(
     effect(() => {
-      if (showInvite()) invitePanel.removeAttribute('hidden');
-      else invitePanel.setAttribute('hidden', '');
+      const open = showInvite();
+      invitePanel.hidden = !open;
+      inviteBtn.setAttribute('aria-expanded', String(open));
+      inviteBtn.textContent = open ? 'Cancel invite' : 'Invite';
     }).dispose,
     effect(() => {
       inviteBtn.disabled = submitting();
@@ -2066,17 +2152,15 @@ function renderTeamPanel(deps: PlatformDeps): { node: Node; dispose: Cleanup } {
     }),
   );
 
-  const header = el(
-    'header',
-    { 'data-bn-section-header': '' },
-    el('h2', {}, 'Team'),
-  );
-  const node = el('div', { 'data-bn': 'record-stack' }, header);
+  const header = el('header', { 'data-bn-section-header': '' }, heading);
+  const node = el('div', { 'data-bn': 'record-stack' }, header, statusNotice);
   // Withhold the entire form on previews, including when the API is older.
   const canInvite = viewer?.role === 'owner' || viewer?.role === 'admin';
   if (canInvite && acceptedHost) {
-    header.append(inviteBtn, refreshStatus);
-    node.append(statusNotice, invitePanel, share.element, resendHint);
+    header.append(
+      el('div', { 'data-bn-record-actions': '' }, refreshStatus, inviteBtn),
+    );
+    node.append(invitePanel, share.element, resendHint);
   } else if (canInvite) {
     node.append(
       el(
