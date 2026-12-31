@@ -134,6 +134,40 @@ export function websiteSetup(deps: PlatformDeps, active: () => boolean) {
     booking: 'Bookable services',
     private: 'Private application',
   };
+  const purpose = el(
+    'select',
+    { name: 'purpose', 'data-bn-input': '' },
+    ...Object.entries(purposes).map(([value, label]) =>
+      el('option', { value }, label),
+    ),
+  );
+  const plan = el('div', { 'data-bn-editor': '', 'aria-live': 'polite' });
+  const describe = () => {
+    const guidance: Record<string, string> = {
+      intake:
+        'Website only. Collect email addresses with consent, confirmation and an unsubscribe link. No trade, schedule or payment method is needed for this proposal.',
+      booking:
+        'Choose a shared service, review your rates and set availability in Settings. Saving a site proposal does not enable bookings.',
+      blog: 'Start with a homepage. After review, add a post with its own address and preview it before publication.',
+      private:
+        'Keep public requests closed. Application permissions and private routes need their own review.',
+      marketing:
+        'Prepare your homepage, then add information pages and choose which ones appear in navigation.',
+    };
+    plan.replaceChildren(
+      note(guidance[purpose.value] ?? 'Choose a site purpose.'),
+    );
+    if (purpose.value === 'booking')
+      plan.append(
+        el(
+          'a',
+          { href: '/settings?tab=services' },
+          'Review services and pricing',
+        ),
+      );
+  };
+  purpose.addEventListener('change', describe);
+  describe();
   const pending = async () => {
     const { data } = await deps.api.get<{
       data: { pending: { domain: string; revision: number }[] };
@@ -153,16 +187,8 @@ export function websiteSetup(deps: PlatformDeps, active: () => boolean) {
   const setup = form(
     'Save site proposal',
     [
-      field(
-        'Purpose',
-        el(
-          'select',
-          { name: 'purpose', 'data-bn-input': '' },
-          ...Object.entries(purposes).map(([value, label]) =>
-            el('option', { value }, label),
-          ),
-        ),
-      ),
+      field('Purpose', purpose),
+      plan,
       input('name', 'Business name', '', 80),
       input('domain', 'Domain without www', '', 245),
       input(
@@ -183,6 +209,7 @@ export function websiteSetup(deps: PlatformDeps, active: () => boolean) {
       await deps.api.post(path, values);
       if (active()) {
         setup.reset();
+        describe();
         await pending();
       }
     },
@@ -195,8 +222,8 @@ export function websiteSetup(deps: PlatformDeps, active: () => boolean) {
     note(
       'Start with your workspace and brand. Choose services and pricing only if you offer them.',
     ),
-    setup,
     result,
+    setup,
   );
 }
 

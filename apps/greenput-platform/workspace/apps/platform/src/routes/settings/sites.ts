@@ -149,7 +149,10 @@ export function renderSites(deps: PlatformDeps) {
       if (!sites.length) {
         status.textContent = unresolved
           ? 'The linked domains need review before they can be managed.'
-          : 'No sites are linked to your account in this workspace. Each domain needs a reviewed management grant.';
+          : 'No sites are linked to your account in this workspace. ' +
+            (canWrite
+              ? 'Open Create a website to propose a domain. Existing domains need owner review.'
+              : 'This workspace is read-only.');
         return;
       }
       status.textContent = canWrite
@@ -327,7 +330,19 @@ export function renderSites(deps: PlatformDeps) {
         'Try again',
       );
       retry.addEventListener('click', () => void load());
-      body.replaceChildren(retry);
+      const guidance = section(
+        'Website setup',
+        note(
+          'An invited workspace owner needs a verified email address. A passkey signs you in. Email verification is a separate step.',
+        ),
+        note(
+          'Then choose a domain and brand. You can start with an email signup page without adding services or taking bookings.',
+        ),
+        note(
+          'After domain review, preview privately. Publishing a draft and opening the site to visitors are separate decisions.',
+        ),
+      );
+      body.replaceChildren(guidance, retry);
     }
   };
   void load();

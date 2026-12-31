@@ -99,6 +99,7 @@ it('distinguishes no grants, a missing connection and a non-owner', async () => 
     'Site management is unavailable',
   );
   expect(disconnected.node.querySelector('a,form')).toBeNull();
+  expect(disconnected.node.textContent).toContain('preview privately');
   dispose?.();
   const admin = await mount(() => jsonResponse({}), 'admin');
   expect(admin.fake.calls.some((c) => c.url === '/api/sites')).toBe(false);
