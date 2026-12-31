@@ -277,7 +277,9 @@
       }
 
       @container (min-width: 14rem) {
-        & > tbody > tr > td:has(> b[aria-hidden="true"]):not([data-slot="identity"], [data-slot="status"], [data-slot="summary"], [data-label$=":select"], :has(> label > input[type="checkbox"])) {
+        /* Code needs room for the longest identifier between break
+           opportunities, including a verdict marker and any padding. */
+        & > tbody > tr > td:has(> b[aria-hidden="true"]):not([data-slot="identity"], [data-slot="status"], [data-slot="summary"], [data-label$=":select"], :has(code, > label > input[type="checkbox"])) {
           display: grid;
           grid-template-columns: var(--grid-template-table-entry);
           gap: var(--spacing-2);
