@@ -113,9 +113,8 @@ test('BaseNative owner hub links once to the native Pages home and retains gated
   assert.equal(hub.status, 200);
   assert.match(hub.headers.get('cache-control'), /no-store/);
   const shortcuts = await hub.text();
-  assert.equal((shortcuts.match(/href="\/site"/g) ?? []).length, 1);
-  assert.match(shortcuts, /BaseNative tools/);
-  assert.match(shortcuts, /BaseNative docs/);
+  assert.doesNotMatch(shortcuts, /href="\/site"/);
+  assert.match(shortcuts, /BaseNative docs and tools/);
   assert.equal((shortcuts.match(/href="\/docs\/"/g) ?? []).length, 1);
   assert.match(shortcuts, /href="\/pm"/);
   assert.equal(calls.length, 0);

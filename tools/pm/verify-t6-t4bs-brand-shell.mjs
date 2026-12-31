@@ -37,7 +37,7 @@ console.log('== AC1 favicon, PNG fallbacks, /favicon.ico, 180x180 apple-touch ==
 const files = [['favicon.svg', 'favicon.svg'], ['favicon.ico', 'favicon.ico'], ['favicon-light.png', 'favicon-light.png'], ['favicon-dark.png', 'favicon-dark.png'], ['apple-touch-icon.png', 'apple-touch-icon.png'], ['og-default.png', 'og-home.png']];
 for (const [served, source] of files) check('public/' + served + ' is byte-identical to brand/' + source, same(join(pub, served), join(brand, source)));
 const svg = text(join(pub, 'favicon.svg'));
-check('favicon.svg is mono: black, white in dark', /#000000/i.test(svg) && /prefers-color-scheme:\s*dark/.test(svg) && /#ffffff/i.test(svg));
+check('favicon.svg uses the brand tile on both tab backgrounds', /<rect [^>]*fill="#c4168a"/i.test(svg) && /<g [^>]*color="#ffffff"/i.test(svg) && !/prefers-color-scheme/.test(svg));
 const at = png(join(pub, 'apple-touch-icon.png'));
 check('apple-touch-icon.png is 180x180', at.sig && at.w === 180 && at.h === 180, at.w + 'x' + at.h);
 check('favicon.ico carries the ICO signature', read(join(pub, 'favicon.ico')).subarray(0, 4).toString('hex') === '00000100');

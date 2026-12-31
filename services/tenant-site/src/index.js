@@ -31,7 +31,7 @@ import {
   validateSiteManifest,
 } from '@duganlabs/basenative';
 import { baseSecurityHeaders, htmlHeaders, json } from '@duganlabs/basenative/headers';
-import { hasMark, faviconSvg, greenputIconPath } from '@duganlabs/basenative/logo';
+import { BRAND_FAVICON_ALIASES, COMING_SOON_FAVICON, hasMark, faviconSvg, greenputIconPath } from '@duganlabs/basenative/logo';
 import { favicon, faviconIco } from '@duganlabs/basenative/site';
 import { withBrand } from '@duganlabs/basenative/brand';
 import { requireOwner } from '@duganlabs/basenative/auth/access';
@@ -690,13 +690,21 @@ export function createTenantSiteWorker({
         && Boolean(portfolioContent(siteId, tenantDescriptor.domain))
         && ((entry.role === 'public_apex' && hostname === tenantDescriptor.domain) ||
           (entry.role === 'private_owner' && hostname === `private.${tenantDescriptor.domain}`));
-      // Resolve cache-busting aliases only for GreenPut's own registered hosts.
-      // These public bytes must also win over the private marketing upstream.
-      const iconPath = canonicalIconIdentity && siteId === 'greenput'
-        ? greenputIconPath(pathname) : pathname;
+      const release = releasePolicy(env, siteId);
+      const experience = tenantExperience(siteId);
+      const comingSoonIcon = canonicalIconIdentity && portfolio && homePage?.template === 'LandingPage'
+        && experience?.comingSoon && experience.registration !== 'open' && entry.config.comingSoon !== false
+        && !(release.configured && release.launch);
+      const lockAsset = Object.values(COMING_SOON_FAVICON).includes(pathname);
+      const brandedAlias = Object.hasOwn(BRAND_FAVICON_ALIASES, pathname);
+      if ((lockAsset || brandedAlias) && (!isRead || url.search || !canonicalIconIdentity ||
+          (lockAsset && !comingSoonIcon))) return json({ ok: false, error: 'not-found' }, 404);
+      const iconPath = brandedAlias ? BRAND_FAVICON_ALIASES[pathname]
+        : canonicalIconIdentity && siteId === 'greenput' ? greenputIconPath(pathname) : pathname;
       if (iconPath !== pathname && (!isRead || url.search)) return json({ ok: false, error: 'not-found' }, 404);
-      if (isRead && iconPath === '/favicon.svg') {
-        return new Response(method === 'HEAD' ? null : hasMark(branded) ? faviconSvg(branded) : favicon(branded), {
+      if (isRead && (iconPath === '/favicon.svg' || iconPath === COMING_SOON_FAVICON.svg)) {
+        const svg = hasMark(branded) ? faviconSvg(branded, { comingSoon: lockAsset }) : favicon(branded);
+        return new Response(method === 'HEAD' ? null : svg, {
           headers: {
             'content-type': 'image/svg+xml; charset=utf-8',
             'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'",
@@ -993,6 +1001,7 @@ export function createTenantSiteWorker({
           ...(notice && siteId === 'hipowerinc' ? [{ label: 'SMS support', href: 'https://greenput.com/contact' }] : []),
         ],
         ...renderHooks,
+        siteIconMode: comingSoonIcon && waitlist ? 'lock' : 'brand',
       };
 
       let rendered, directoryFilter = false, editorialPage = false, listedEditorial = false, publicationLink = null, editorialRecovery = null;
@@ -1000,7 +1009,6 @@ export function createTenantSiteWorker({
         // A newly published product page must not open a public route during prelaunch.
         // Dedicated consent, verification and owner handlers have already run.
         // Editorial content and information pages have separate release gates.
-        const release = releasePolicy(env, siteId);
         const pageRequest = pathname.startsWith('/pages/') &&
           (portfolio || manifest.pages.some(page => page.path === pathname && page.meta.kind === 'information'));
         const information = portfolio && (waitlist || pageRequest) && env.TENANT_PAGES_SITE === siteId

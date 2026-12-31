@@ -1,18 +1,18 @@
 {
   "domain": "basenative",
   "brand": {
-    "primary": "#1c1c1c",
-    "secondary": "#fafafa",
+    "primary": "#f5c518",
+    "secondary": "#0c0b09",
     "ring": null,
     "mark": "basenative"
   },
   "light": {
-    "tint": "#1c1c1c",
-    "tintRing": "transparent",
-    "textOnTint": "#ffffff",
-    "tintStrong": "#1c1c1c",
-    "tintFill": "rgba(28, 28, 28, 0.1)",
-    "focusRing": "#1c1c1c",
+    "tint": "#f5c518",
+    "tintRing": "#b28d00",
+    "textOnTint": "#0c0c0e",
+    "tintStrong": "#836700",
+    "tintFill": "rgba(131, 103, 0, 0.1)",
+    "focusRing": "#836700",
     "background": "#fbfbfa",
     "backgroundGrouped2": "#ffffff",
     "textLabel": "#0b0c0e",
@@ -24,16 +24,16 @@
     "warningStrong": "#9a5b00",
     "dangerStrong": "#b4231b",
     "infoStrong": "#1d4ed8",
-    "btnDisabledOpacity": "0.6",
-    "btnDisabledMute": "100%"
+    "btnDisabledOpacity": "1",
+    "btnDisabledMute": "60%"
   },
   "dark": {
-    "tint": "#fafafa",
+    "tint": "#f5c518",
     "tintRing": "transparent",
     "textOnTint": "#0c0c0e",
-    "tintStrong": "#fafafa",
-    "tintFill": "rgba(250, 250, 250, 0.16)",
-    "focusRing": "#fafafa",
+    "tintStrong": "#f5c518",
+    "tintFill": "rgba(245, 197, 24, 0.16)",
+    "focusRing": "#f5c518",
     "background": "#0b0c0e",
     "backgroundGrouped2": "#131418",
     "textLabel": "#f3f4f6",
@@ -49,11 +49,11 @@
     "btnDisabledMute": "100%"
   },
   "themeColors": {
-    "light": "#1c1c1c",
-    "dark": "#313234"
+    "light": "#f5c518",
+    "dark": "#302a10"
   },
   "faviconColors": {
-    "light": "#1c1c1c",
-    "dark": "#fafafa"
+    "light": "#b48e08",
+    "dark": "#f5c518"
   }
 }
