@@ -75,7 +75,6 @@
          CSS box like other inputs while retaining the platform picker. */
       appearance: none;
       min-inline-size: var(--size-border-none);
-      max-inline-size: var(--size-full);
 
       &::-webkit-datetime-edit {
         padding: var(--spacing-0);
