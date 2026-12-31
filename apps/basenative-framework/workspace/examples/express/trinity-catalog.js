@@ -367,6 +367,42 @@ export const trinityCopy = {
 const D = (title, html, note) => ({ title, html, ...(note ? { note } : {}) });
 const labelled = (title, controlId, html) => ({ title, controlId, html });
 
+function sharedPickerDemo(r) {
+  const fields = [
+    {
+      label: 'Service date', type: 'date', name: 'service_date',
+      value: '2027-01-14', min: '2027-01-11', max: '2027-01-29',
+    },
+    {
+      label: 'Arrival time', type: 'time', name: 'arrival_time',
+      value: '09:00', min: '08:00', max: '17:00', step: 900,
+    },
+    {
+      label: 'Follow-up date and time', type: 'datetime-local', name: 'follow_up',
+      value: '2027-01-14T09:30', min: '2027-01-11T08:00', max: '2027-01-29T17:00', step: 900,
+    },
+  ];
+  const form = r('form', {
+    fieldsHtml: fields.map(({ label, ...control }) => {
+      const id = 'shared-picker-' + control.name;
+      return r('field', {
+        label,
+        controlId: id,
+        controlHtml: r('input', { ...control, id, required: true }),
+      });
+    }).join('') + '<output aria-live="polite" hidden></output>',
+    actionsHtml: r('button', { type: 'submit', variant: 'primary', label: 'Show form values', disabled: true }),
+  });
+  return {
+    ...D(
+      'Shared date and time pickers',
+      form,
+      'Apply a selection, then show the three values this form would submit. The date and time fields keep their native ranges and increments.',
+    ),
+    sharedPicker: true,
+  };
+}
+
 const leadColumns = [
   ['lead', 'Lead'],
   ['service', 'Service'],
@@ -449,6 +485,7 @@ export const trinityDemos = {
     ),
   ],
   input: (r) => [
+    sharedPickerDemo(r),
     labelled('Email', 'demo-email', r('input', { id: 'demo-email', type: 'email', value: '' })),
     labelled(
       'Search',
