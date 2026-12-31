@@ -268,8 +268,6 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
   const preflight = await publicFailure('pre', previous);
   check(!preflight, 'Worker preflight failed. ' + preflight);
   const { bindings: initial, message } = await inspect(previous);
-  const original = await current(previous, previous, null, project === 'gp-tenant-site' ? initial : null);
-  if (tenant) check(tenantSource(message, original.message) !== source, 'Tenant source is already serving');
   const expected = new Map(initial);
   const bindings = [...initial.keys()].map(name => ({ name, type: 'inherit' }));
   if (siteBinding) {
@@ -290,6 +288,15 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
     expected.set(receiptFlag.name, receiptFlag);
     bindings.push(receiptFlag);
   }
+  // A failed connection upload remains the inheritance source after a
+  // public check rollback. Only the exact reviewed service may differ.
+  const retry = project === 'gp-tenant-site' && siteBinding;
+  const recovery = project === 'gp-tenant-site' ? (retry ? expected : initial) : null;
+  const original = await current(previous, previous, null, recovery);
+  if (retry && original.latest !== previous) {
+    check(original.message === 'Rollback ' + source && message === source, 'Unexpected site rollback source');
+  }
+  if (tenant) check(tenantSource(message, original.message) !== source, 'Tenant source is already serving');
   let assetMetadata = keepAssets ? { keep_assets: true } : {};
   if (media) {
     // Cloudflare attaches the entire manifest to this version. The previous
@@ -330,7 +337,7 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
     await current(previous, version, original.id, undefined, previous);
   }
   await beforeActivate();
-  if (leads || tenant || media || siteBinding) await current(previous, version, original.id, undefined, previous);
+  if (leads || tenant || media || siteBinding) await current(previous, version, original.id, undefined, original.latest);
   const deployment = await deploy(version);
   async function checkDeployment() {
     const active = await current(version, version, deployment);

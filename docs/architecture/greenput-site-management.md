@@ -61,6 +61,8 @@ Use the [schema workflow](../../.github/workflows/production-schema.yml) on the 
 
 Use the [verified build workflow](../../.github/workflows/promote.yml) with the successful production schema run ID in `site_schema_run` and the [exact serving pins](../../tools/deploy/site-connections.mjs) and matching first-attempt build archives. This is a one-time configuration change for the two already serving modules including #860. First attach the directory to the API. Confirm protected access, then attach the grants service to the tenant Worker. Both operations require an empty management schema and absent legacy launch controls. Recheck each version and named service after promotion. Ordinary releases leave the input empty and inherit existing bindings. For recovery restore the pinned Worker versions in reverse order and retain the additive schema. Do not create grants, edit records, send mail or enable DNS during these operations.
 
+After a shared Worker postcheck rollback, confirm the previous serving ID, the failed candidate ID and the prior deployment. A reviewed retry uses the same source and exact named binding, verifies the full inherited resources and starts a new preflight and postcheck. Reuse the first recorded production schema application only if its migration and schema controls remain identical on the descendant release commit and both live schemas still pass every check. Never replay DDL or reuse an earlier public check receipt.
+
 ## Activation and rollback checklist
 
 Each production data or infrastructure change requires its own approved

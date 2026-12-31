@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
 import { account } from './schema-rehearsal.mjs';
 import { production } from './production-schema.mjs';
@@ -44,9 +45,20 @@ export async function siteConnection(env, fetcher=fetch) {
   }
   const run=await read('/actions/runs/'+id);
   assert(run.id===Number(id) && run.path==='.github/workflows/production-schema.yml'
-    && run.head_sha===head && run.head_branch==='main' && run.actor.id===23459839
+    && run.head_branch==='main' && run.actor.id===23459839
     && run.event==='workflow_dispatch' && run.run_attempt===1 && run.conclusion==='success'
-    && run.display_title==='apply-sites-0028-062 · '+head,'Missing current production schema receipt');
+    && run.display_title==='apply-sites-0028-062 · '+run.head_sha,'Missing production schema receipt');
+  confirmSiteRevision(run.head_sha,head);
+  if(run.head_sha!==head) {
+    // A reviewed deployment fix cannot replay the completed DDL. Only the
+    // recorded first application is eligible, with identical schema controls.
+    assert(id==='53016622169' && run.head_sha==='485c670afe40a40a5ac379f44d6c82c18949a9ea');
+    execFileSync('git',['diff','--exit-code','--quiet',run.head_sha,head,'--',
+      '.github/workflows/production-schema.yml','tools/deploy/production-schema.mjs','tools/deploy/site-schema.mjs',
+      'tools/deploy/schema-rehearsal.mjs','tools/deploy/pool-schema.mjs',
+      'services/leads/migrations/0028_tenant_publication_approval.sql',
+      'apps/greenput-platform/workspace/migrations/062-site-management.sql']);
+  }
   for(const [i,store] of production.entries()){
     const path='/d1/database/'+store.id+'/query';
     await verifySiteSchema(i,sitePlan(i,head),sql=>read(path,sql),true);
@@ -55,11 +67,16 @@ export async function siteConnection(env, fetcher=fetch) {
     const path='/workers/scripts/'+worker;
     const active=(await read(path+'/deployments')).deployments[0];
     const version=active.versions[0].version_id;
-    const revision=active.annotations['workers/message'];
+    const details=await read(path+'/versions/'+version);
+    const revision=details.annotations['workers/message'];
     confirmSiteRevision(revision,head);
-    assert(active.versions.length===1 && active.versions[0].percentage===100);
+    const label=active.annotations['workers/message'];
+    // The release client also checks the rejected deployment, predecessor,
+    // runtime and exact binding set before it may inherit any resource.
+    const restored=project==='gp-tenant-site' && worker===project && label==='Rollback '+revision;
+    assert((label===revision || restored) && active.versions.length===1 && active.versions[0].percentage===100);
     if (worker===project)assert(env.SOURCE===revision && env.PREVIOUS===version,'Select the exact serving module');
-    const bindings=(await read(path+'/versions/'+version)).resources.bindings;
+    const bindings=details.resources.bindings;
     assert(!bindings.some(b=>['TENANT_PUBLICATION_SITE','TENANT_LAUNCH_SITE','INTERNAL_QA_BRANDING'].includes(b.name)),
       'Existing launch or QA configuration requires separate review');
     const current=bindings.filter(b=>b.name===profile.binding.name);

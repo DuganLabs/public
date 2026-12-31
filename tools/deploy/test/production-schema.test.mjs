@@ -157,7 +157,7 @@ async function checkConnectionOrder(dbs) {
     if(url.endsWith('/deployments'))return reply({deployments:[{versions:[{percentage:100,version_id:worker.PREVIOUS}],
       annotations:{'workers/message':siteSource}}]});
     assert(url.endsWith('/versions/'+worker.PREVIOUS));
-    return reply({resources:{bindings:worker===api?bindings:[]}});
+    return reply({annotations:{'workers/message':siteSource},resources:{bindings:worker===api?bindings:[]}});
   };
   for(const bad of [{GITHUB_EVENT_NAME:'workflow_run'},{GITHUB_ACTOR_ID:'1'},{ARCHIVE:'other'},{PREVIOUS:'other'}])
     await assert.rejects(siteConnection({...api,...bad},read));

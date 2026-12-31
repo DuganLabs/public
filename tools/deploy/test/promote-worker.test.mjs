@@ -160,6 +160,36 @@ test('leads requires an owner dispatch on this main build and inherits only the 
   assert.deepEqual(rollback.traffic.map(t => t.versions[0].version_id), [candidate, previous]);
 });
 
+test('a Sites retry accepts only a verified rollback of the same version scope and named service',async t=>{
+  process.env={...leadsDispatch(t),TARGET:'gp-tenant-site',SITE_SCHEMA_RUN:'123'};
+  const siteBinding={name:'SITE_GRANTS',type:'service',service:'greenput-api',entrypoint:'PublicationGrants',environment:'production'};
+  function reviewed(){
+    const f=rolledBack();
+    f.predecessor=f.latest;
+    f.originalLabel={'workers/message':source};
+    f.failed.annotations={'workers/message':source};
+    f.history[0].annotations={'workers/message':source};
+    f.active.annotations={'workers/message':'Rollback '+source};
+    f.failed.resources.bindings.push({...siteBinding});
+    f.uploaded.bindings.push({...siteBinding});
+    return f;
+  }
+  for(const alter of [
+    f=>{f.failed.resources.bindings.at(-1).entrypoint='other';},
+    f=>{f.history.pop();},f=>{f.originalLabel={'workers/message':'c'.repeat(40)};},
+    f=>{f.failed.resources.bindings.pop();},f=>{f.predecessor=previous;},
+  ]){
+    const f=reviewed();
+    alter(f);
+    await assert.rejects(f.run({siteBinding}));
+    assert.equal(f.traffic.length,0);
+  }
+  const f=reviewed();
+  assert.equal((await f.run({siteBinding})).siteService,'SITE_GRANTS');
+  assert.equal(f.checks,2);
+  assert.equal(f.traffic.length,1);
+});
+
 test('site connections require one reviewed named service, exact inherited resources and explicit dispatch',async t=>{
   const env=leadsDispatch(t);
   const siteBinding={name:'SITE_DIRECTORY',type:'service',service:'gp-tenant-site',entrypoint:'SiteDirectory',environment:'production'};
