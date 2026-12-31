@@ -14,7 +14,7 @@ node tools/scripts/new-app.mjs example.com
 It scaffolds `apps/<name>/` as a GreenPut and BaseNative tenant (content.json tenant contract with the signup on, a
 `createTenant` `src/index.js` with the owner `/pm` board, wrangler.toml, deploy.json with production blocked, project.json,
 package.json, a seeded `pm/`) and prints the live-steps checklist. It never overwrites a file and does none of the live steps.
-The short version is in AGENTS.md, section "New micro-site (GreenPut tenant)".
+AGENTS.md limits this tool to legacy work.
 
 - `node tools/scripts/new-app.mjs example.com --checklist` reprints the checklist.
 - `node tools/scripts/new-app.mjs example.com --preflight` is read-only (no network, writes nothing). It prints each
