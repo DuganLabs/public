@@ -12,23 +12,34 @@ only citing its pages. ChatGPT apps and Claude connectors are both
 MCP-based, so this one build feeds both directories later. Built
 mock-first to lock the contracts before the real directory data lands.
 
-GreenPut connects customers with verified trade contractors and charges
-contractors one price per delivered lead — **booked jobs, not bought
-leads**. A homeowner price exists only inside a quote: `start_quote`
-opens one on the pricing engine and returns **no price**, and the
-engine's qualification questions take it to one exact number the
-customer books at, labeled **"no price until the qualification questions
-are answered — then one exact quote"**. No tool returns a dollar range. GreenPut is not
-affiliated with or endorsed by Tesla, Inc.; certifications listed for a
-contractor are that contractor's own credentials.
+GreenPut charges the contractor a lead fee only for a qualified,
+confirmed booking. The contractor’s invoice and homeowner payment are
+separate. The mock tools neither quote a real price nor make a real
+booking. GreenPut is not affiliated with or endorsed by Tesla, Inc.
+Any certifications listed for a contractor are that contractor's own.
 
-## Tools
+## Planned booking flow
+
+1. **Collect the job details.** Use the shared questions for the job type.
+   Reuse current answers and confirm anything outdated or unclear.
+2. **Compare eligible offers.** Once the required answers are complete,
+   check verified shops for qualifications, coverage, scope, configured
+   pricing and availability. Flag work that needs review before quoting.
+3. **Ask for approval.** The customer approves the exact appointment,
+   terms and invoice or payment arrangement, and which fields the named
+   shop may receive for quoting and scheduling.
+4. **Confirm and keep the receipt.** Show the booking status, reference
+   and sharing receipt. The shop commits to the agreed terms. Check the
+   existing status before retrying, and require customer approval for
+   proposed changes to the agreement.
+
+## Mock tools
 
 | Tool               | Kind      | What it does                                                                                                                                                                                                                                                                                                                      |
 | ------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `find_contractors` | read-only | Verified shops for a service near a city/ZIP, ordered by fit. Uncovered area → honest empty result with the nearest covered area named — never padded.                                                                                                                                                                            |
-| `start_quote`      | read-only | Opens a quote for a service on the shop's pricing engine. Returns no price until the questions are answered — the price lives only inside the quote — with the engine name and the owned GreenPut page it comes from.                                                                                                             |
-| `request_booking`  | write     | Booking handoff for ONE shop under an explicit sharing grant (below). Returns a confirmation reference plus a **sharing receipt**. For a shop enrolled in schedule management, the booking lands in an open slot on their calendar, for the shop to confirm with the customer; otherwise it goes through the shop's request flow. |
+| `find_contractors` | read-only | Returns mock shops for a service and area. An uncovered area returns no shops and identifies the nearest covered area. |
+| `start_quote`      | read-only | Demonstrates opening a quote. It does not run the job questions or return a price. |
+| `request_booking`  | mock write | Demonstrates a handoff under an explicit sharing grant. Returns a reference and sharing receipt. The separate status distinguishes a received request from a confirmed appointment. |
 
 ## The grant: connecting is not consent
 
@@ -120,7 +131,7 @@ and is sanitized into the lead source tag (`llm-app/<client>`).
    **verified** profiles (pilot cohort live).
 2. The quote flow (no price → one exact quote) runs on the real pricing
    engines behind `start_quote`, so tool answers and the shop's quote
-   agree. Marketing pages never print a homeowner price.
+   agree. Any prices in the marketing walkthrough are labeled demo data.
 3. The booking handoff lands in the real form pipeline with source
    tagging verified end to end in staging.
 4. The canonical entity block is identical across the site, `llms.txt`,

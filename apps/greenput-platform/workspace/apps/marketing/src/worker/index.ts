@@ -142,7 +142,7 @@ function getPageDefinition(routeName: string): {
         context: contactContext,
         title: 'Contact',
         description:
-          'Get in touch with the Greenput team. Questions, demos, or partnerships — we’d love to hear from you.',
+          'Get in touch with the GreenPut team. Questions, demos, or partnerships — we’d love to hear from you.',
       };
     case 'about':
       return {
@@ -150,7 +150,7 @@ function getPageDefinition(routeName: string): {
         context: aboutContext,
         title: 'About',
         description:
-          'Learn about Greenput — built for trade contractors by people who respect the work.',
+          'Learn about GreenPut — built for trade contractors by people who respect the work.',
       };
     case 'technology':
       return {
@@ -158,15 +158,15 @@ function getPageDefinition(routeName: string): {
         context: technologyContext,
         title: 'Technology',
         description:
-          'Measured Lighthouse scores, Core Web Vitals, and page weight for a live Greenput reference site — real numbers, not marketing claims.',
+          'Measured Lighthouse scores, Core Web Vitals, and page weight for a live GreenPut reference site — real numbers, not marketing claims.',
       };
     case 'ai':
       return {
         template: aiTemplate,
         context: aiContext,
-        title: 'Greenput for AI Assistants',
+        title: 'GreenPut for AI Assistants',
         description:
-          'The Greenput MCP server is a prototype on mock data, not listed in ChatGPT or Claude. Illustrated booking, plus the sharing grant.',
+          'See how GreenPut’s planned assistant would ask about the job, compare eligible offers, and ask for your approval before booking. Demo data only.',
       };
     case 'investors':
       return {
@@ -174,7 +174,7 @@ function getPageDefinition(routeName: string): {
         context: investorsContext,
         title: 'For Investors',
         description:
-          'Greenput is raising $1M on a standard YC post-money SAFE — cap-only, $8M cap, no discount, no MFN. The model, the Tesla installer wedge, and where the product stands.',
+          'GreenPut is raising $1M on a standard YC post-money SAFE — cap-only, $8M cap, no discount, no MFN. The model, the Tesla installer wedge, and where the product stands.',
       };
     case 'privacy':
       return {
@@ -182,7 +182,7 @@ function getPageDefinition(routeName: string): {
         context: {},
         title: 'Privacy Policy',
         description:
-          'How Greenput collects, uses, and protects the information you share with us.',
+          'How GreenPut collects, uses, and protects the information you share with us.',
       };
     case 'terms':
       return {
@@ -190,7 +190,7 @@ function getPageDefinition(routeName: string): {
         context: {},
         title: 'Terms of Service',
         description:
-          'The terms that govern your use of the Greenput marketing site.',
+          'The terms that govern your use of the GreenPut marketing site.',
       };
     default:
       return {

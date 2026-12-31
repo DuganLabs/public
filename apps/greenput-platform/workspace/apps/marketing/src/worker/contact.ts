@@ -9,7 +9,7 @@ import {
 } from './page-data.js';
 import { securityHeaders } from './security.js';
 
-// Greenput's own workspace — the owner's real one in production ("Dugan
+// GreenPut's own workspace — the owner's real one in production ("Dugan
 // Labs", named by migration 025), seeded everywhere else by
 // scripts/seed/duganlabs-workspace.sql. It was 'greenput' for months, and no
 // workspace with that slug has ever existed in any database, so every
@@ -92,7 +92,7 @@ export interface PersistedContact {
 
 /**
  * Writes the submission using the platform's lead model so it appears in the
- * Leads route of the Greenput-owned workspace as a "website" lead. The lead
+ * Leads route of the GreenPut-owned workspace as a "website" lead. The lead
  * row is the one that must succeed; form_submissions (raw payload) and
  * activity_log are best-effort and only logged on failure.
  */

@@ -2,140 +2,172 @@
  * generate-og-images.mjs — per-route Open Graph cards for greenput.com.
  *
  * Renders one 1200×630 PNG per marketing route from a single SVG template
- * (ink background, the Greenput leaf mark, the route headline in Archivo
- * Black) and writes the worker module that serves them:
- * src/worker/og-images.ts, with every PNG embedded as base64.
+ * using the BaseNative GreenPut mark and GreenPut marketing's local font.
+ * It writes src/worker/og-images.ts and the parts that hold the PNGs.
  *
  * Why embedded base64 instead of files under apps/marketing/assets: the
  * change pipeline for this app is text-only, so binary assets cannot ride
  * along; the worker decodes and serves the bytes at /og/<slug>.png. The
  * cards are flat colour and type, so each PNG lands well under 60 KB.
  *
- * Generation-time requirements (not app dependencies): the
- * @resvg/resvg-js package, and the Archivo Bold/Black TTFs from Google
- * Fonts in a directory named by GP_OG_FONT_DIR (default ./og-fonts).
- * Headline line breaks and sizes in CARDS below are set by hand and
- * measured against Archivo Black — if you change one, re-render and
- * check the PNG still fits the card before committing. After running,
- * format the generated module with the repo's prettier config.
+ * The repository's OpenType and resvg tools outline and rasterize the
+ * checked-in Inter.ttf. No system fonts are needed. Inspect the loose
+ * PNGs after changing a headline.
  *
- * Usage: node apps/marketing/scripts/generate-og-images.mjs <repoRoot> <pngOutDir>
- * (pngOutDir receives the loose PNGs for inspection; the module is the
- * deliverable.)
+ * From the GreenPut workspace:
+ * node apps/marketing/scripts/generate-og-images.mjs . <pngOutDir>
  */
 import { Resvg } from '@resvg/resvg-js';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import opentype from 'opentype.js';
+import { deriveTheme } from '../../../../../../libs/basenative/src/brand.js';
+import {
+  glyphSvg,
+  tileSvg,
+} from '../../../../../../libs/basenative/src/logo.js';
 
-const FONT_DIR = process.env.GP_OG_FONT_DIR ?? './og-fonts';
+const fontBytes = readFileSync(
+  new URL('../assets/fonts/Inter.ttf', import.meta.url),
+);
+const font = opentype.parse(
+  fontBytes.buffer.slice(
+    fontBytes.byteOffset,
+    fontBytes.byteOffset + fontBytes.byteLength,
+  ),
+);
+const config = JSON.parse(
+  readFileSync(
+    new URL(
+      '../../../../../../services/tenant-site/tenants/greenput/content.json',
+      import.meta.url,
+    ),
+    'utf8',
+  ),
+);
+const { accentDark: tint, accentInkDark: ink } = deriveTheme(
+  config.brand.primary,
+  config.brand.secondary,
+);
+const mark = tileSvg(config, { size: 72, fill: tint, ink });
+const watermark = glyphSvg(config, { size: 430, color: tint });
 
-// The marketing share cards retain the leaf artwork on the 1024 grid.
-const LEAF = `
-  <path d="M820 200 C 820 200 540 180 380 340 C 220 500 200 760 200 820 C 280 820 540 800 700 640 C 860 480 820 200 820 200 Z" fill="#4EAF7C"/>
-  <path d="M780 240 L 280 800" stroke="#0F0E0C" stroke-width="28" stroke-linecap="round" fill="none"/>
-  <path d="M620 280 L 460 460" stroke="#0F0E0C" stroke-width="18" stroke-linecap="round" fill="none" opacity="0.7"/>
-  <path d="M460 460 L 320 600" stroke="#0F0E0C" stroke-width="18" stroke-linecap="round" fill="none" opacity="0.7"/>`;
-
-/** slug → card. `lines` are measured to fit 1040px at `size` (see report). */
+/** slug → card. `lines` are measured to fit 1040px at `size`. */
 export const CARDS = [
   {
     slug: 'home',
     path: '/',
     lines: ['The Operating System', 'for Trade Contractors'],
     size: 86,
-    alt: 'Greenput — the operating system for trade contractors',
+    alt: 'GreenPut — the operating system for trade contractors',
   },
   {
     slug: 'features',
     path: '/features',
     lines: ['Everything You Need', 'to Run Your Business'],
     size: 86,
-    alt: 'Greenput features — lead management, scheduling, invoicing and the customer portal',
+    alt: 'GreenPut features — lead management, scheduling, invoicing and the customer portal',
   },
   {
     slug: 'pricing',
     path: '/pricing',
     lines: ['Pass-through infra.', 'Outcome-tracked', 'lead delivery.'],
     size: 78,
-    alt: 'Greenput pricing — pass-through infrastructure at cost, one price per delivered lead',
+    alt: 'GreenPut pricing — eligible messaging at cost and fees at confirmed booking',
   },
   {
     slug: 'about',
     path: '/about',
     lines: ['Built for the Trades,', 'by People Who', 'Respect the Work'],
     size: 78,
-    alt: 'About Greenput — built for the trades, by people who respect the work',
+    alt: 'About GreenPut — built for the trades, by people who respect the work',
   },
   {
     slug: 'technology',
     path: '/technology',
     lines: ['We measured it, so you', "don't have to take", 'our word for it'],
     size: 72,
-    alt: 'Greenput technology — measured performance of a live reference site',
+    alt: 'GreenPut technology — measured performance of a live reference site',
   },
   {
     slug: 'contact',
     path: '/contact',
     lines: ['Get in Touch'],
     size: 96,
-    alt: 'Contact Greenput — questions, demos or partnerships',
+    alt: 'Contact GreenPut — questions, demos or partnerships',
   },
   {
     slug: 'privacy',
     path: '/privacy',
     lines: ['Privacy Policy'],
     size: 96,
-    alt: 'Greenput privacy policy — what we collect on greenput.com and why',
+    alt: 'GreenPut privacy policy — what we collect on greenput.com and why',
   },
   {
     slug: 'terms',
     path: '/terms',
     lines: ['Terms of Service'],
     size: 96,
-    alt: 'Greenput terms of service for greenput.com',
+    alt: 'GreenPut terms of service for greenput.com',
   },
   {
     slug: 'ai',
     path: '/ai',
-    lines: ['When a customer asks', 'an AI, the AI can', 'call Greenput'],
+    lines: ['How an assistant', 'could help you', 'book a job'],
     size: 78,
-    alt: 'Greenput for AI assistants — how ChatGPT and Claude find verified contractors, prices and bookings through Greenput',
+    alt: 'GreenPut booking demo — job questions, comparable offers and customer approval',
   },
   {
     slug: 'investors',
     path: '/investors',
     lines: ['For Investors', 'The Operating System', 'for Trade Contractors'],
     size: 78,
-    alt: 'Greenput for investors — the operating system for trade contractors; the pre-seed round, the model and the wedge',
+    alt: 'GreenPut for investors — the operating system for trade contractors; the pre-seed round, the model and the wedge',
   },
 ];
 
-const esc = (s) =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function textPath(text, x, y, size, weight, fill) {
+  font.variation.set({ wght: weight });
+  const path = font.getPath(text, x, y, size, {
+    features: { liga: false, rlig: false },
+  });
+  if (path.getBoundingBox().x2 > 1120)
+    throw new Error(`Open Graph line exceeds 1040px: ${text}`);
+  return `<path d="${path.toPathData(2)}" fill="${fill}"/>`;
+}
 
 function cardSvg(card) {
   const lineHeight = Math.round(card.size * 1.06);
   const firstBaseline = 330;
-  const tspans = card.lines
-    .map(
-      (line, i) =>
-        `<tspan x="80" y="${firstBaseline + i * lineHeight}">${esc(line)}</tspan>`,
+  const headline = card.lines
+    .map((line, i) =>
+      textPath(
+        line,
+        80,
+        firstBaseline + i * lineHeight,
+        card.size,
+        850,
+        '#FFFFFF',
+      ),
     )
     .join('');
+  const url = `${config.domain}${card.path === '/' ? '' : card.path}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <rect width="1200" height="630" fill="#0F0E0C"/>
-  <g transform="translate(1010,430) scale(0.42)" opacity="0.05">${LEAF}</g>
-  <g transform="translate(80,58) scale(0.0898)">${LEAF}</g>
-  <text x="192" y="122" font-family="Archivo" font-weight="900" font-size="41" letter-spacing="7" fill="#FFFFFF">GREENPUT</text>
-  <rect x="80" y="228" width="72" height="8" fill="#4EAF7C"/>
-  <text font-family="Archivo" font-weight="900" font-size="${card.size}" fill="#FFFFFF">${tspans}</text>
-  <text x="80" y="560" font-family="Archivo" font-weight="700" font-size="29" fill="#A79E91">greenput.com${card.path === '/' ? '' : card.path}</text>
+  <g transform="translate(942,404)" opacity="0.05">${watermark}</g>
+  <g transform="translate(80,68)">${mark}</g>
+  ${textPath(config.name, 180, 120, 45, 700, '#FFFFFF')}
+  <rect x="80" y="228" width="72" height="8" fill="${tint}"/>
+  ${headline}
+  ${textPath(url, 80, 560, 29, 700, '#A79E91')}
 </svg>`;
 }
 
-const [repoRoot, pngOutDir] = process.argv.slice(2);
-if (!repoRoot || !pngOutDir) {
-  console.error('usage: node gen-og.mjs <repoRoot> <pngOutDir>');
+const [workspace, pngOutDir] = process.argv.slice(2);
+if (!workspace || !pngOutDir) {
+  console.error(
+    'usage: node apps/marketing/scripts/generate-og-images.mjs <workspace> <pngOutDir>',
+  );
   process.exit(1);
 }
 mkdirSync(pngOutDir, { recursive: true });
@@ -143,14 +175,7 @@ mkdirSync(pngOutDir, { recursive: true });
 const entries = [];
 for (const card of CARDS) {
   const resvg = new Resvg(cardSvg(card), {
-    font: {
-      fontFiles: [
-        join(FONT_DIR, 'Archivo-700.ttf'),
-        join(FONT_DIR, 'Archivo-900.ttf'),
-      ],
-      loadSystemFonts: false,
-      defaultFontFamily: 'Archivo',
-    },
+    font: { loadSystemFonts: false },
     fitTo: { mode: 'width', value: 1200 },
   });
   const png = resvg.render().asPng();
@@ -159,15 +184,52 @@ for (const card of CARDS) {
   console.log(`${card.slug}.png  ${png.length} bytes`);
 }
 
-const moduleBody = `/**
+// Keep the existing transport split: paired cards, then one per file.
+const pairCount = 4;
+const parts = Array.from({ length: pairCount }, (_, i) =>
+  entries.slice(i * 2, i * 2 + 2),
+);
+parts.push(...entries.slice(pairCount * 2).map((entry) => [entry]));
+const worker = join(workspace, 'apps/marketing/src/worker');
+for (const [i, part] of parts.entries()) {
+  const index = i + 1;
+  writeFileSync(
+    join(worker, `og-images-${index}.ts`),
+    `/**
+ * Per-route Open Graph images, generated — part ${index} of ${parts.length}.
+ * See og-images.ts for the full note; regenerate with
+ * apps/marketing/scripts/generate-og-images.mjs.
+ */
+import type { OgImage } from './og-images';
+
+export const OG_IMAGES_PART_${index}: Record<string, OgImage> = {
+${part
+  .map(
+    (e) => `  ${e.slug}: {
+    alt: '${e.alt.replace(/'/g, "\\'")}',
+    base64:
+      '${e.base64}',
+  },`,
+  )
+  .join('\n')}
+};
+`,
+  );
+}
+
+const indexes = parts.map((_, i) => i + 1);
+writeFileSync(
+  join(worker, 'og-images.ts'),
+  `/**
  * Per-route Open Graph images, generated — do not edit the base64 by hand.
  *
- * One 1200×630 card per marketing route: ink background, the leaf mark,
- * the route's headline in Archivo. The PNGs ride inside this module as
+ * One 1200×630 card per marketing route with the BaseNative GreenPut mark.
+ * The PNGs ride inside these modules as
  * base64 because the change pipeline for this app is text-only; the
  * worker decodes them and serves the bytes at /og/<slug>.png (see
  * index.ts). Regenerate with apps/marketing/scripts/generate-og-images.mjs.
  */
+${indexes.map((i) => `import { OG_IMAGES_PART_${i} } from './og-images-${i}';`).join('\n')}
 
 export interface OgImage {
   /** Base64-encoded PNG, 1200×630. */
@@ -178,19 +240,8 @@ export interface OgImage {
 
 /** Route name → card. 'home' is the '/' route. */
 export const OG_IMAGES: Record<string, OgImage> = {
-${entries
-  .map(
-    (e) => `  ${e.slug}: {
-    alt: '${e.alt.replace(/'/g, "\\'")}',
-    base64:
-      '${e.base64}',
-  },`,
-  )
-  .join('\n')}
+${indexes.map((i) => `  ...OG_IMAGES_PART_${i},`).join('\n')}
 };
-`;
-writeFileSync(
-  join(repoRoot, 'apps/marketing/src/worker/og-images.ts'),
-  moduleBody,
+`,
 );
 console.log('wrote apps/marketing/src/worker/og-images.ts');

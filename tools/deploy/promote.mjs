@@ -7,12 +7,12 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { prepare } from '../../apps/t4bs/private/tests/pages-review.mjs';
 import { checkProject, verifyPublic } from './verify-pages.mjs';
 import { verifyTenantSites } from './verify-tenant-sites.mjs';
-import { inspectTenantWorker, promoteWorker, verifyLeadsBoundary } from './promote-worker.mjs';
+import { inspectMarketingPredecessor, inspectTenantWorker, promoteWorker, verifyLeadsBoundary } from './promote-worker.mjs';
 import { publicChecks } from './public-check.mjs';
 import { autoContext, automaticMainSafety } from './auto-release.mjs';
 import { publish, receipt, serving } from './release-receipt.mjs';
 import { stagePublicPreview } from './stage-public-preview.mjs';
-import { marketingRelease, marketingPublicChecks, verifyMarketingModule } from './verify-marketing.mjs';
+import { historicalMarketingSource, marketingRelease, marketingReleaseFromServing, marketingPublicChecks, verifyMarketingModule } from './verify-marketing.mjs';
 import { assertTenantSource, tenantIconChecks } from './verify-greenput-tenant.mjs';
 
 const sha = value => createHash('sha256').update(value).digest('hex');
@@ -154,13 +154,15 @@ async function promote() {
   }
   if (project === 'greenput-marketing') {
     assert.equal(process.env.GITHUB_ACTOR_ID, '23459839', 'Expected owner marketing dispatch');
-    const { before, after, files } = marketingRelease(source, GITHUB_SHA, previous);
     const receipt = JSON.parse(file('marketing-module.json'));
     const sha256 = verifyMarketingModule({ receipt, source, run: RUN_ID, archive: ARCHIVE, bytes });
-    console.log('Marketing Worker SHA-256', sha256);
     await beforeActivate();
+    const { before, after, files, brand } = historicalMarketingSource(source)
+      ? marketingRelease(source, GITHUB_SHA, previous)
+      : marketingReleaseFromServing(source, GITHUB_SHA, await inspectMarketingPredecessor(previous));
+    console.log('Marketing Worker SHA-256', sha256);
     const result = await promoteWorker({ project, source, previous, bytes, sha256, beforeActivate,
-      marketingFiles: files, verify: marketingPublicChecks(after, fetch, before) });
+      marketingFiles: files, verify: marketingPublicChecks(after, fetch, before, brand) });
     if (files) result.assetManifestSha256 = sha(JSON.stringify(after.map(({ path, size, sha256 }) => [path, size, sha256])));
     return result;
   }

@@ -59,13 +59,13 @@ export function pricingServiceLd(): JsonLd {
   return {
     '@context': 'https://schema.org',
     '@type': 'Service',
-    name: 'Greenput — qualified booking fees for participating contractors',
+    name: 'GreenPut — qualified booking fees for participating contractors',
     serviceType:
       'Quote-to-payment platform for residential trade contractors: quoting, booking, scheduling, invoicing and payment',
     provider: { '@id': ORGANIZATION_ID },
     url: `${CANONICAL_URL}/pricing`,
     description:
-      'Greenput helps participating trade contractors quote, schedule and invoice jobs. The beta pricing model charges the receiving shop for a qualified lead at confirmed booking, not at inquiry or lead delivery.',
+      'GreenPut helps participating trade contractors quote, schedule and invoice jobs. The beta pricing model charges the receiving shop for a qualified lead at confirmed booking, not at inquiry or lead delivery.',
     audience: {
       '@type': 'BusinessAudience',
       audienceType:

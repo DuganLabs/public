@@ -215,9 +215,10 @@ describe('Greenput token layer', () => {
 });
 
 describe('Greenput mark and icons', () => {
-  it('draws the leaf with the brand accent by default', () => {
+  it('uses the shared GP tile with the brand accent by default', () => {
     const svg = greenputMark();
-    expect(svg).toContain('viewBox="0 0 24 24"');
+    expect(svg).toContain('viewBox="0 0 64 64"');
+    expect(svg).toContain('<rect');
     expect(svg).toContain('var(--gp-mark)');
     expect(svg).toContain('aria-hidden="true"');
   });
