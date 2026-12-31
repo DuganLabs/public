@@ -14,18 +14,20 @@
           data-bn-slug="{{ comp.slug }}"
           data-bn-search="{{ comp.slug }} {{ comp.title }} {{ comp.tag }} {{ comp.summary }}"
         >
-          <a href="/components/{{ comp.slug }}" data-bn-component-card>
+          <article data-bn-component-card>
             <header>
               <h3>{{ comp.title }}</h3>
               <code data-bn-component-tag>&lt;{{ comp.tag }}&gt;</code>
             </header>
             <p>{{ comp.summary }}</p>
             <footer>
-              <code data-bn-component-variants>{{ comp.variantLabel }}</code>
-              {{ catalogArrow }}
-              <span data-bn-visually-hidden>View {{ comp.title }} demo</span>
+              <a href="/components/{{ comp.slug }}" data-bn-component-card-link>
+                <code data-bn-component-variants>{{ comp.variantLabel }}</code>
+                {{ catalogArrow }}
+                <span data-bn-visually-hidden>View {{ comp.title }} demo</span>
+              </a>
             </footer>
-          </a>
+          </article>
         </li>
       </template>
     </ul>

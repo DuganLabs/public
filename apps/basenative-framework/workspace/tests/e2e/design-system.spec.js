@@ -841,13 +841,14 @@ async function componentCards(page) {
     const arrow = '#bn-arrow-right';
     const sprite = document.querySelectorAll(arrow);
     if (sprite.length !== 1 || sprite[0].localName !== 'symbol') issues.push('missing shared arrow symbol');
-    const destinations = Array.from(document.querySelectorAll('[data-bn-component-category] a[data-bn-component-card]'), (link) => {
+    const destinations = Array.from(document.querySelectorAll('[data-bn-component-category] [data-bn-component-card-link]'), (link) => {
+      const card = link.closest('[data-bn-component-card]');
       const href = link.getAttribute('href');
-      const heading = link.querySelector('h3')?.innerText.trim();
+      const heading = card.querySelector('h3')?.innerText.trim();
       const hint = link.querySelector('[data-bn-visually-hidden]')?.textContent.trim();
-      const tag = link.querySelector('[data-bn-component-tag]');
+      const tag = card.querySelector('[data-bn-component-tag]');
       const label = link.querySelector('[data-bn-component-variants]');
-      const icon = link.querySelector('footer > svg');
+      const icon = link.querySelector('svg');
       const use = icon?.querySelector('use');
       if (!heading || hint !== 'View ' + heading + ' demo') issues.push(href + ' link text');
       if ([tag, label].some((node) => !node?.innerText.trim() || !getComputedStyle(node).fontFamily.includes('Red Hat Mono'))) {

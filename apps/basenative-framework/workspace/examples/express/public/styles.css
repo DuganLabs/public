@@ -2076,9 +2076,15 @@
       transform: translateY(-2px);
     }
 
-    &:focus-visible {
+    &:focus-visible,
+    &:has([data-bn-component-card-link]:focus-visible) {
       outline: var(--border-inline-width) solid var(--accent);
       outline-offset: var(--border-inline-width);
+    }
+
+    &[data-bn-component-card]:has([data-bn-component-card-link]) {
+      position: relative;
+      padding-block-end: var(--space-sm);
     }
 
     & > header {
@@ -2110,26 +2116,41 @@
     }
 
     & > footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-sm);
-      color: var(--color-tint-strong);
-      font-size: var(--font-size-md);
       margin: 0;
       padding: 0;
       border: none;
       background: none;
+    }
+  }
 
-      & [data-bn-component-variants] {
-        font-family: var(--font-family-mono);
-        color: var(--text-2);
-        font-size: var(--font-size-xs);
-      }
+  [data-bn-component-card-link] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    min-block-size: var(--size-target-min);
+    color: var(--color-tint-strong);
+    text-decoration: none;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: var(--size-radius-card);
     }
 
-    &:hover > footer {
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:is(:hover, :focus-visible) {
       color: var(--text-0);
+    }
+
+    & [data-bn-component-variants] {
+      font-family: var(--font-family-mono);
+      color: var(--text-2);
+      font-size: var(--font-size-xs);
     }
   }
 
@@ -2675,7 +2696,7 @@
     }
   }
 
-  [data-bn-component-card] > footer > svg,
+  [data-bn-component-card-link] > svg,
   [data-bn-component-pager] a > svg {
     flex: none;
   }
@@ -2698,7 +2719,6 @@
       align-items: center;
       gap: var(--space-xs);
       min-inline-size: 0;
-      overflow-wrap: anywhere;
       min-block-size: var(--size-target-min);
       font-family: var(--font-family);
       font-size: var(--font-size-sm);
@@ -2734,9 +2754,18 @@
     }
 
     @media (max-width: 30rem) {
+      display: flex;
+      flex-wrap: wrap;
       gap: var(--space-xs);
+      justify-content: space-between;
+
+      & > span:empty {
+        display: none;
+      }
 
       & a {
+        flex: 1 0 auto;
+        justify-content: center;
         padding-inline: var(--space-xs);
       }
     }
