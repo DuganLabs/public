@@ -4462,7 +4462,7 @@
 
   @media (max-width: 47.9375rem) {
     main > aside[data-variant='subnav']:has(> header > search) {
-      inset-block-start: var(--spacing-safe-top);
+      inset-block-start: calc(var(--spacing-safe-top) + var(--size-border));
 
       & nav ul a:focus-visible {
         /* The horizontal scroller clips an outward outline. */
@@ -4472,8 +4472,8 @@
       &[data-bn-subnav-stuck] {
         /* Trade the extra surface width for equal inner padding. Keep the
            controls on the original grid while the material reaches the edges. */
-        --subnav-bleed-left: calc(var(--spacing-4) - max(var(--spacing-2), var(--spacing-safe-left)));
-        --subnav-bleed-right: calc(var(--spacing-4) - max(var(--spacing-2), var(--spacing-safe-right)));
+        --subnav-bleed-left: calc(var(--spacing-4) - var(--spacing-safe-left) - var(--size-border-thick));
+        --subnav-bleed-right: calc(var(--spacing-4) - var(--spacing-safe-right) - var(--size-border-thick));
         inline-size: calc(100% + var(--subnav-bleed-left) + var(--subnav-bleed-right));
         margin-left: calc(-1 * var(--subnav-bleed-left));
         margin-right: calc(-1 * var(--subnav-bleed-right));

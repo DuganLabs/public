@@ -1020,7 +1020,7 @@ async function compactNavigation(page, path) {
   await expect.poll(async () => {
     const panel = await rail.boundingBox();
     const input = await field.boundingBox();
-    return panel.y === 0 && panel.x < before.x && panel.x <= 8 &&
+    return panel.y === 1 && panel.x === 2 && panel.width === page.viewportSize().width - 4 &&
       Math.abs(before.x - input.x) <= 1 && Math.abs(before.width - input.width) <= 1;
   }).toBe(true);
   await expect(current).toBeInViewport({ ratio: 1 });

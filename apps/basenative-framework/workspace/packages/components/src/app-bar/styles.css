@@ -4,8 +4,13 @@
     --spacing-app-bar-padding-block-end: calc(var(--spacing-2) + var(--spacing-safe-bottom));
     --inset-app-bar-menu-block-end: calc(var(--spacing-8) * 2 + var(--spacing-6));
     --color-bkg-app-bar-menu-backdrop: var(--color-scrim);
+    --size-app-bar-menu-max: calc(var(--size-full) - var(--spacing-6));
     /* Fixed chrome stacks above raised page content (a choice-group card's control sits at the raised layer and painted over the bar). */
     position: var(--position-app-bar, fixed);
+    box-sizing: border-box;
+    inline-size: var(--size-full);
+    min-inline-size: var(--spacing-0);
+    container-type: inline-size;
     z-index: var(--layer-chrome);
     inset-block-end: var(--spacing-0);
     inset-inline: var(--spacing-0);
@@ -22,6 +27,7 @@
 
     & > ul {
       display: flex;
+      flex-wrap: wrap;
       gap: var(--spacing-1);
       list-style: none;
       margin: var(--spacing-0);
@@ -53,7 +59,9 @@
           font-weight: var(--font-caption-2-weight);
           line-height: var(--font-caption-2-leading);
           letter-spacing: var(--font-caption-2-tracking);
+          text-align: center;
           text-decoration: none;
+          overflow-wrap: anywhere;
 
           &[aria-current='page'] {
             color: var(--color-tint-strong);
@@ -79,7 +87,9 @@
       &::backdrop {
         background-color: var(--color-bkg-app-bar-menu-backdrop);
       }
-      min-inline-size: var(--size-menu-min);
+      box-sizing: border-box;
+      min-inline-size: min(var(--size-menu-min), var(--size-app-bar-menu-max));
+      max-inline-size: var(--size-app-bar-menu-max);
       gap: var(--spacing-1);
       /* Rows pack at the start of the box — the menu sizes to its
          content and its items never distribute across a taller box. */
@@ -115,6 +125,7 @@
         line-height: var(--font-subheadline-leading);
         letter-spacing: var(--font-subheadline-tracking);
         text-decoration: none;
+        overflow-wrap: anywhere;
 
         &:hover {
           background-color: var(--color-fill-3);
@@ -127,13 +138,9 @@
     }
   }
 
-  /* Equal cells where the bar can afford them: a zero basis makes
-     flex-grow distribute the bar evenly. Below this width an equal share
-     is narrower than the widest standard label ("Components"), so cells
-     size to their labels instead — the long label keeps its cell and
-     the short labels compress, but never below the 44px target floor
-     every item carries, and no label's text bleeds across a cell edge. */
-  @media (min-width: 23.5rem) {
+  /* Use the available bar width, including when hosted in a constrained
+     panel. Give longer labels more room when equal columns would wrap. */
+  @container (inline-size >= 22.5rem) {
     nav[data-variant='app-bar'] > ul > li {
       flex-basis: 0;
     }
