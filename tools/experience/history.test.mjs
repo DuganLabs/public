@@ -151,6 +151,7 @@ test('isolated migration, owner-only portfolio, history, graph and immutable rep
     ['?site=t4bs',/play\.t4bs\.com/],['?layer=layout',/Used by at least two domains/],
     ['?definition=primitive:kit/bnField',/Observed consumers/],
     ['?site=greenput&route=greenput.com/',/lead-capture-form/],
+    ['?issue=layout.responsive-records',/53016918331/],
     ['?issue=control.dual-picker',/52878470153/],['?view=regressions',/Regression history/],
   ]){
     const response=await request(root+query);
