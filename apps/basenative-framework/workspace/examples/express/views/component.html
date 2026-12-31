@@ -110,7 +110,7 @@
   <nav data-bn-component-pager aria-label="Component pagination">
     <template @if="prev">
       <a href="/components/{{ prev.slug }}" rel="prev">
-        <span aria-hidden="true">←</span> {{ prev.title }}
+        {{ catalogArrow }} <span>{{ prev.title }}</span>
       </a>
     </template>
     <template @if="!prev">
@@ -119,7 +119,7 @@
     <a href="/components" data-bn-component-pager-index>All components</a>
     <template @if="next">
       <a href="/components/{{ next.slug }}" rel="next">
-        {{ next.title }} <span aria-hidden="true">→</span>
+        <span>{{ next.title }}</span> {{ catalogArrow }}
       </a>
     </template>
     <template @if="!next">

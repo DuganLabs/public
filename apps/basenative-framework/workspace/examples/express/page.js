@@ -260,7 +260,9 @@ export function renderPage(viewFile, ctx, opts) {
   // One highlighting pass for every code block on every page (see
   // highlight.js). Both hosts — dev server and static export — render
   // through here, so no page can ship monochrome code again.
-  const content = highlightCodeBlocks(render(view, ctx));
+  const isCatalog = activePage === 'components';
+  const viewContext = isCatalog ? { ...ctx, catalogArrow: raw(icon('arrow-right')) } : ctx;
+  const content = highlightCodeBlocks(render(view, viewContext));
   const version = getAssetVersion();
   const pageUrl = SITE_URL + path;
   return (
@@ -277,10 +279,10 @@ export function renderPage(viewFile, ctx, opts) {
       )
       .replace('<!--APP_SHELL-->', () => {
         const { headerHtml, sidebarHtml, appBarHtml } = renderSiteChrome(activePage);
-        const reference = activePage === 'docs'
-          ? renderReferenceSymbols() + renderReferenceHeader(ctx.runtimeVersion) + renderReferenceRail()
-          : '';
-        return reference + renderTrinity('app-shell', {
+        const isDocs = activePage === 'docs';
+        const sprite = isDocs || isCatalog ? renderReferenceSymbols() : '';
+        const reference = isDocs ? renderReferenceHeader(ctx.runtimeVersion) + renderReferenceRail() : '';
+        return sprite + reference + renderTrinity('app-shell', {
           headerHtml,
           sidebarHtml,
           appBarHtml,

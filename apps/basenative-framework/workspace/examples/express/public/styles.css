@@ -2122,6 +2122,7 @@
       background: none;
 
       & [data-bn-component-variants] {
+        font-family: var(--font-family-mono);
         color: var(--text-2);
         font-size: var(--font-size-xs);
       }
@@ -2133,8 +2134,7 @@
   }
 
   [data-bn-component-tag] {
-    font-family: var(--font-family);
-    font-stretch: var(--font-mono);
+    font-family: var(--font-family-mono);
     font-size: var(--font-size-xs);
     color: var(--color-tint-strong);
     background: color-mix(in srgb, var(--accent) 12%, transparent);
@@ -2675,6 +2675,11 @@
     }
   }
 
+  [data-bn-component-card] > footer > svg,
+  [data-bn-component-pager] a > svg {
+    flex: none;
+  }
+
   /* Pager between sibling component pages. */
   [data-bn-component-pager] {
     display: grid;
@@ -2691,9 +2696,11 @@
       /* Each pager link is a 44px-tall target, label centred. */
       display: inline-flex;
       align-items: center;
+      gap: var(--space-xs);
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
       min-block-size: var(--size-target-min);
       font-family: var(--font-family);
-      font-stretch: var(--font-mono);
       font-size: var(--font-size-sm);
       color: var(--text-1);
       text-decoration: none;
@@ -2710,6 +2717,10 @@
 
       &[rel='prev'] {
         justify-self: start;
+
+        & > svg {
+          transform: scaleX(-1);
+        }
       }
 
       &[rel='next'] {
@@ -2720,6 +2731,14 @@
     & [data-bn-component-pager-index] {
       color: var(--text-2);
       justify-self: center;
+    }
+
+    @media (max-width: 30rem) {
+      gap: var(--space-xs);
+
+      & a {
+        padding-inline: var(--space-xs);
+      }
     }
   }
 
