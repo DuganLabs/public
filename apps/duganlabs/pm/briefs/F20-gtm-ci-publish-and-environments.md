@@ -1,6 +1,6 @@
 # F20 — GTM CI: validate, diff and publish through the GTM API, with dev, stg and prd environments
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 0
 - worker: CAO +1

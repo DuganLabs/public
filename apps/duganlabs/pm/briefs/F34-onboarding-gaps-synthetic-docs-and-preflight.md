@@ -1,6 +1,6 @@
 # F34 — Repeatable micro-site onboarding: close the gaps after new-app (synthetic, docs, preflight)
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 1
 - worker: CAO +1

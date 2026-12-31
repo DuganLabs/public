@@ -1,6 +1,6 @@
 # F8 — Hidden WebAuthn field accessible name
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 0
 - worker: CAO +0

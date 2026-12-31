@@ -1,6 +1,6 @@
 # F8 — CI sets pr when the merged PR names the item
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CAO +1

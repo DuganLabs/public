@@ -1,6 +1,6 @@
 # F14 — Privacy and communication preferences center
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 0
 - worker: CAO +1

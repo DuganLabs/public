@@ -1,6 +1,6 @@
 # F25 — W3: Confirmed booking and canonical merchant fee
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CAO +1

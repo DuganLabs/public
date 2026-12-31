@@ -1,6 +1,6 @@
 # F46 — Measure the factory through owner cost reconciliation and Experience Intelligence
 
-- status: proposed
+- status: in_progress
 - owner: tpm
 - epic: E24
 - priority: P1

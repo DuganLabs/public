@@ -1,13 +1,13 @@
 # F15 — OpenRouter cost breakdown
 
-- status: proposed
+- status: done
 - owner: tpm
 - tier: 0
 - worker: CIO +1
 - roadmap: R4
 - epic: E7
 - cards: T17
-- prs: 
+- prs: https://github.com/DuganLabs/public/pull/528
 - source: Owner request, 2026-12-05
 
 ## Problem

@@ -1,6 +1,6 @@
 # F9 — Opt-out, STOP handling, and revocation by any reasonable means
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 0
 - worker: CAO +1

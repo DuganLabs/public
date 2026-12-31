@@ -1,6 +1,6 @@
 # F13 — Single domain brand config driving www and all subdomains + basenative.com unification
 
-- status: proposed
+- status: review
 - owner: tpm
 - epic: E16
 - cards: T419204

@@ -1,6 +1,7 @@
 # F28 — Tooling follows the new layout: new-app, repo-index, PM sync, CI and AGENTS.md
 
-- status: proposed
+- status: dropped
+- dropped: superseded by ADR 0012 / E17 / E19 (new-app scaffold for apps/<stem>/www is frozen and banned by tools/ci/no-new-business-apps.mjs; PR #546)
 - owner: tpm
 - tier: 0
 - worker: CAO +1

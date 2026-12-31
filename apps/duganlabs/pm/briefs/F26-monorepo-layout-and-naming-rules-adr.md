@@ -1,6 +1,6 @@
 # F26 — Monorepo layout and naming rules (ADR): one directory per product
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CAO +1

@@ -1,6 +1,6 @@
 # F21 — One-click unsubscribe, suppression list, and bounce and complaint handling
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CAO +1

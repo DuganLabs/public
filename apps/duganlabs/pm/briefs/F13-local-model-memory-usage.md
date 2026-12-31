@@ -1,6 +1,6 @@
 # F13 — Local model memory usage
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 0
 - worker: CIO +1

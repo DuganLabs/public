@@ -1,6 +1,6 @@
 # F7 — Consent ledger service
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 1
 - worker: CAO +1

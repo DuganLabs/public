@@ -1,6 +1,6 @@
 # F15 — BaseNative declarative site and page builder (schema-driven composition)
 
-- status: proposed
+- status: review
 - owner: tpm
 - epic: E17
 - cards: T318475

@@ -1,6 +1,6 @@
 # F25 — Validate GreenPut and BaseNative operations by dogfooding: metrics, runbook and acceptance gate
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CAO +1

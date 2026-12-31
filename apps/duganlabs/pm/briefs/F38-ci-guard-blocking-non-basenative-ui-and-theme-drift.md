@@ -1,6 +1,6 @@
 # F38 — CI guard blocking custom non-BaseNative UI, one-off CSS, and subdomain theme drift
 
-- status: proposed
+- status: review
 - owner: tpm
 - epic: E16
 - cards: T904318

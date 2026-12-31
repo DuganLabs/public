@@ -1,6 +1,6 @@
 # F9 — new-app seeds the PM product, board, and briefs
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 0
 - worker: CAO +1

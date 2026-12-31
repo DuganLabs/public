@@ -1,6 +1,6 @@
 # F39 — Visual redesign and component reuse across all private apps and GreenPut platform UIs
 
-- status: accepted
+- status: review
 - owner: tpm
 - epic: E18
 - cards: T910102

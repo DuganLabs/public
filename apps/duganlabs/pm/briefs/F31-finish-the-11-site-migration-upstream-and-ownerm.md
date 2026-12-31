@@ -1,6 +1,6 @@
 # F31 — Finish the 11-site migration: upstream and ownerMount sites, then duganlabs (ADR 0008 P5b, P5c)
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CAO +2

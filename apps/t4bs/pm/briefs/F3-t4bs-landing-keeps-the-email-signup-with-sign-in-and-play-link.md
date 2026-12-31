@@ -1,6 +1,6 @@
 # F3 — T4BS landing keeps the email signup as the primary action, with a "Sign in and play" link
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 1
 - worker: CAO +1

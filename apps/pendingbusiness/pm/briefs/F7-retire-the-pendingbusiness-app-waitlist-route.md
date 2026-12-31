@@ -1,6 +1,6 @@
 # F7 — Retire POST /api/waitlist on the PendingBusiness app
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 1
 - worker: CAO +1

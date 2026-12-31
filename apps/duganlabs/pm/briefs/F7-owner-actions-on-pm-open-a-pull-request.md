@@ -1,6 +1,6 @@
 # F7 — Owner actions on /pm open a pull request
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CAO +1

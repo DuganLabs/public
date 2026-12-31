@@ -1,6 +1,6 @@
 # F8 — Private PendingBusiness shell follows the pendingbusiness brand block
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 0
 - worker: CDO +1

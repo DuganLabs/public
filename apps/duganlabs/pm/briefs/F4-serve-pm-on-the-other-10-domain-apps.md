@@ -1,6 +1,6 @@
 # F4 — Serve /pm on the other 10 domain apps
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CAO +1
@@ -41,10 +41,10 @@ decision: CDO, 2026-12-05
 
 The standard design acceptance criteria also apply: brand block and committed brand build, mono favicon, meta and theme-color, WCAG 2.2 AA, contrast from the token hex in light and dark, no horizontal scroll at 375, 768 and 1280, desktop and mobile screenshots in light and dark, BaseNative components and tokens before hand-rolled UI, the same brand shell on private.<domain> as the apex, and no secrets or personal data in copy or screenshots.
 
-- [ ] Built from one shared /pm view (BaseNative components and tokens), with per-domain branding only from content.json; no forked copies per app.
+- [x] Built from one shared /pm view (BaseNative components and tokens), with per-domain branding only from content.json; no forked copies per app.
 - [ ] Behind owner sign-in; signed-out users are sent to sign-in with a return path; never indexed (noindex plus robots).
-- [ ] Board columns and card anatomy match the duganlabs /pm exactly (title, epic, priority chip, owner, status); the priority chip uses text plus color, never color alone.
-- [ ] Empty state for an app with no cards: one sentence and a link to the portfolio roll-up.
+- [x] Board columns and card anatomy match the duganlabs /pm exactly (title, epic, priority chip, owner, status); the priority chip uses text plus color, never color alone.
+- [x] Empty state for an app with no cards: one sentence and a link to the portfolio roll-up.
 - [ ] Columns stack at 375px; no horizontal scroll at 375 or 768px.
 
 ## Metrics

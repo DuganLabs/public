@@ -1,6 +1,6 @@
 # F37 — Wire live GreenPut multi-tenant Worker to D1 and BaseNative builder
 
-- status: accepted
+- status: review
 - owner: tpm
 - epic: E19
 - cards: T920101

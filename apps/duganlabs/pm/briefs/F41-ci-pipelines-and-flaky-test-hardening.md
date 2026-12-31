@@ -1,6 +1,6 @@
 # F41 — CI pipelines and flaky test hardening
 
-- status: accepted
+- status: review
 - owner: tpm
 - epic: E20
 - cards: T930102

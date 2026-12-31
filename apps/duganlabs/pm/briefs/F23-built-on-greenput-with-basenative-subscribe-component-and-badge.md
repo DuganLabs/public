@@ -1,6 +1,6 @@
 # F23 — Built on BaseNative, Grown on GreenPut: shared subscribe component and footer badge
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CAO +1

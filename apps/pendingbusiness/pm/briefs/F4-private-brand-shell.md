@@ -1,6 +1,6 @@
 # F4 — Private PendingBusiness and T4BS brand shell
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CDO +1

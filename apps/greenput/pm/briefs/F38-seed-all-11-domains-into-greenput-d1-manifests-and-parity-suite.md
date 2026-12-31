@@ -1,6 +1,6 @@
 # F38 — Seed all 11 domains into GreenPut D1 manifests and parity test suite
 
-- status: accepted
+- status: review
 - owner: tpm
 - epic: E19
 - cards: T920102

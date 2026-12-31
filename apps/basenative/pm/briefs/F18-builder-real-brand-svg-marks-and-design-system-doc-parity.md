@@ -1,6 +1,6 @@
 # F18 — Wire real SVG brand marks into BaseNative builder and reconcile design-system control docs
 
-- status: accepted
+- status: review
 - owner: tpm
 - epic: E20
 - cards: T930101

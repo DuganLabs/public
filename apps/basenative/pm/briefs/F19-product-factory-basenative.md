@@ -1,6 +1,6 @@
 # F19 — One semantic component and asset registry for the product factory
 
-- status: proposed
+- status: in_progress
 - owner: tpm
 - epic: E24
 - priority: P1

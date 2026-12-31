@@ -1,6 +1,6 @@
 # F4 — Tokenise private.t4bs.com shell palette and set brand theme-color
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 1
 - worker: CAO +1
