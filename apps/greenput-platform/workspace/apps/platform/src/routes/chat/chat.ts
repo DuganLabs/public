@@ -27,7 +27,11 @@ import {
   isApiError,
   resolveGreenPutApiBase,
 } from '@basenative/fetch';
-import { GP_ICON_BACK } from '@greenput/shared/design';
+import {
+  GP_ICON_BACK,
+  GP_ICON_SEND,
+  GP_ICON_VIDEO,
+} from '@greenput/shared/design';
 import { fromHtml } from '../../lib/html.js';
 import type { ChatMessage, ChatRoom } from '@greenput/shared/models';
 import {
@@ -39,7 +43,7 @@ import {
   type PeerMessage,
 } from '@greenput/shared/comms';
 import type { PlatformDeps } from '../../deps.js';
-import { adoptSheet, defineSheet } from '../../styles/sheet.js';
+import { adoptSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
 import { formatRelativeTime } from '../../lib/format.js';
@@ -128,233 +132,6 @@ export function subjectHref(
   return null;
 }
 
-const CHAT_SHEET = defineSheet(`
-[data-bn-chat] {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  block-size: 100%;
-  min-block-size: 0;
-  min-inline-size: 0;
-  background: var(--gp-surface);
-}
-[data-bn-chat-header] {
-  display: grid;
-  grid-template-areas: 'subject actions' 'status actions';
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  padding: var(--gp-space-3) var(--gp-space-5);
-  border-bottom: 1px solid var(--gp-rule);
-  gap: var(--gp-space-3);
-}
-[data-bn-chat-header] > div:first-child {
-  grid-area: subject;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-[data-bn-chat-header] [data-bn-status-group] { grid-area: status; }
-[data-bn-chat-header] [data-bn-call-actions] { grid-area: actions; }
-[data-bn-chat-header] h1 {
-  margin: 0;
-  font-family: var(--gp-font-display);
-  font-size: var(--gp-text-xl);
-}
-[data-bn-chat-header] [data-bn-secondary] { font-size: var(--gp-text-sm); }
-[data-bn-chat-header] [data-bn-chat-back] {
-  display: inline-flex;
-  gap: var(--gp-space-1);
-  align-items: center;
-  min-block-size: var(--gp-tap-min);
-  color: var(--gp-text-muted);
-  font-size: var(--gp-text-sm);
-  font-weight: var(--gp-weight-medium);
-  text-decoration: none;
-}
-[data-bn-chat-header] [data-bn-chat-back]:hover,
-[data-bn-chat-header] [data-bn-chat-back]:focus-visible {
-  color: var(--gp-primary);
-  text-decoration: underline;
-}
-[data-bn-chat-body] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
-  min-block-size: 0;
-  min-inline-size: 0;
-}
-[data-bn-chat-stream] {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto auto auto;
-  min-block-size: 0;
-  min-inline-size: 0;
-}
-[data-bn-chat-messages] {
-  overflow-y: auto;
-  min-block-size: 0;
-  min-inline-size: 0;
-  overscroll-behavior-block: contain;
-  padding-inline: var(--gp-space-4);
-  display: grid;
-  gap: var(--gp-space-2);
-  align-content: safe end;
-}
-[data-bn-chat-msg]:first-child { margin-block-start: var(--gp-space-4); }
-[data-bn-chat-msg]:last-child { margin-block-end: var(--gp-space-4); }
-[data-bn-chat-msg] {
-  max-width: 75%;
-  overflow-wrap: anywhere;
-  padding: var(--gp-space-2) var(--gp-space-3);
-  border-radius: var(--gp-radius-md);
-  background: var(--gp-surface-sunk);
-  display: grid;
-  gap: 2px;
-}
-[data-bn-chat-msg][data-bn-own] {
-  justify-self: end;
-  background: var(--gp-primary);
-  color: var(--gp-primary-fg);
-}
-[data-bn-chat-msg] strong { font-size: var(--gp-text-xs); opacity: 0.8; }
-[data-bn-chat-msg] [data-bn-msg-meta] {
-  font-size: 0.6875rem;
-  opacity: 0.6;
-}
-[data-bn-typing] {
-  padding: var(--gp-space-2) var(--gp-space-4);
-  font-size: var(--gp-text-sm);
-  color: var(--gp-text-muted);
-  font-style: italic;
-}
-[data-bn-chat-input] {
-  display: flex;
-  gap: var(--gp-space-2);
-  padding: var(--gp-space-3) var(--gp-space-4);
-  border-top: 1px solid var(--gp-rule);
-}
-[data-bn-chat-input] input {
-  flex: 1 1 0;
-  min-inline-size: 0;
-  font-size: max(1rem, var(--gp-text-base));
-}
-[data-bn-chat-side] {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  border-inline-start: 1px solid var(--gp-rule);
-  background: var(--gp-bg);
-  min-block-size: 0;
-}
-[data-bn-call-area] {
-  padding: var(--gp-space-3);
-  display: grid;
-  gap: var(--gp-space-2);
-  border-bottom: 1px solid var(--gp-rule);
-}
-[data-bn-call-area][hidden] { display: none; }
-[data-bn-call-area] video {
-  width: 100%;
-  background: var(--gp-surface-ink);
-  border-radius: var(--gp-radius-md);
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-}
-[data-bn-participants] {
-  padding: var(--gp-space-3);
-  overflow-y: auto;
-  display: grid;
-  gap: var(--gp-space-2);
-  align-content: start;
-}
-[data-bn-participant] {
-  display: flex;
-  align-items: center;
-  gap: var(--gp-space-2);
-  padding: var(--gp-space-2);
-  border-radius: var(--gp-radius-md);
-  background: var(--gp-surface);
-  border: 1px solid var(--gp-rule);
-}
-[data-bn-participant] [data-bn-avatar] {
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: var(--gp-radius-full);
-  background: var(--gp-primary);
-  color: var(--gp-primary-fg);
-  display: grid;
-  place-items: center;
-  font-size: var(--gp-text-xs);
-  font-weight: 600;
-}
-[data-bn-call-actions] {
-  display: flex;
-  gap: var(--gp-space-2);
-  flex-wrap: wrap;
-}
-[data-bn-call-actions] [data-bn-button] { flex: 1 1 auto; }
-[data-bn-readers] {
-  font-size: var(--gp-text-xs);
-  color: var(--gp-text-muted);
-  padding: 0 var(--gp-space-4) var(--gp-space-2);
-}
-[data-bn-status-group] {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: var(--gp-space-2);
-  min-inline-size: 0;
-}
-[data-bn-status-pill],
-[data-bn-transport-pill] {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--gp-space-1);
-  padding: 2px var(--gp-space-2);
-  border-radius: var(--gp-radius-full);
-  background: var(--gp-null-bg);
-  color: var(--gp-null-ink);
-  box-shadow: inset 0 0 0 1px var(--gp-rule-strong);
-  font-size: var(--gp-text-xs);
-  white-space: nowrap;
-}
-/* Preserve the complete status at extreme zoom or unusually large queues. */
-[data-bn-transport-pill] { min-inline-size: 0; white-space: normal; overflow-wrap: anywhere; }
-[data-bn-transport-pill][hidden] { display: none; }
-[data-bn-status-pill][data-bn-online]::before {
-  content: '';
-  flex: none;
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: var(--gp-radius-full);
-  background: var(--gp-success);
-}
-[data-bn-status-pill][data-bn-offline]::before {
-  content: '';
-  flex: none;
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: var(--gp-radius-full);
-  background: var(--gp-text-subtle);
-}
-@media (max-width: 720px) {
-  [data-bn-chat-header] {
-    grid-template-areas: 'subject' 'status' 'actions';
-    grid-template-columns: minmax(0, 1fr);
-    padding-inline: var(--gp-space-3);
-    gap: var(--gp-space-1);
-  }
-  [data-bn-status-group] { justify-content: space-between; gap: var(--gp-space-1); }
-  [data-bn-chat-body] { grid-template-columns: minmax(0, 1fr); }
-  [data-bn-chat-body]:has([data-bn-call-area]:not([hidden])) {
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
-  [data-bn-chat-side]:not(:has([data-bn-call-area]:not([hidden]))),
-  [data-bn-chat-side] [data-bn-participants] { display: none; }
-  [data-bn-chat-side] { border-inline-start: 0; }
-  [data-bn-call-area] video {
-    width: auto;
-    max-inline-size: 100%;
-    max-block-size: calc(var(--gp-tap-min) * 2);
-  }
-}
-`);
-
 export interface ChatRouteParams {
   readonly id: string;
 }
@@ -364,7 +141,6 @@ export function renderChatRoute(
   params: ChatRouteParams,
 ): RouteView {
   adoptSheet(LIST_ROUTE_SHEET);
-  adoptSheet(CHAT_SHEET);
 
   const roomId = params.id;
   const cleanups: Cleanup[] = [];
@@ -410,28 +186,29 @@ export function renderChatRoute(
       href: '/chat',
       'aria-label': 'Back to messages',
       'data-bn-chat-back': '',
+      'data-bn-chat-action': '',
+      'data-bn-button': '',
+      'data-bn-variant': 'ghost',
       'data-testid': 'chat-back',
     },
     fromHtml(GP_ICON_BACK),
-    'Messages',
   );
   const headerTitle = el(
     'h1',
     { 'data-testid': 'chat-heading' },
     `Room ${roomId.slice(0, 8)}`,
   );
-  const subject = el('span', {
-    'data-bn-secondary': '',
-    'data-testid': 'chat-subject',
-  });
+  const subject = el('div', { 'data-testid': 'chat-subject' }, headerTitle);
   cleanups.push(
     effect(() => {
       const room = roomResource.data()?.data;
-      clear(subject);
       if (!room || typeof room.name !== 'string') return;
-      headerTitle.textContent = room.name;
       const link = subjectHref(room);
-      if (link) subject.append(el('a', { href: link.href }, link.label));
+      headerTitle.replaceChildren(
+        link
+          ? el('a', { href: link.href, title: link.label }, room.name)
+          : room.name,
+      );
     }).dispose,
   );
   const statusPill = el('span', { 'data-bn-status-pill': '', role: 'status' });
@@ -441,25 +218,80 @@ export function renderChatRoute(
     'data-testid': 'chat-transport-status',
   });
 
-  const messagesContainer = el('div', { 'data-bn-chat-messages': '' });
+  const messagesContainer = el('div', {
+    'data-bn-chat-messages': '',
+    role: 'region',
+    'aria-label': 'Conversation messages',
+    tabindex: '0',
+  });
+  let followTranscript = true;
+  let scrollFrame = 0;
+  function scrollToLatest(): void {
+    if (!followTranscript) return;
+    cancelAnimationFrame(scrollFrame);
+    scrollFrame = requestAnimationFrame(() => {
+      if (followTranscript)
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    });
+  }
+  cleanups.push(
+    on(messagesContainer, 'scroll', () => {
+      const { scrollHeight, scrollTop, clientHeight } = messagesContainer;
+      followTranscript = scrollHeight - scrollTop - clientHeight < 24;
+    }),
+  );
+  const transcriptSize =
+    typeof ResizeObserver === 'function'
+      ? new ResizeObserver(scrollToLatest)
+      : null;
+  transcriptSize?.observe(messagesContainer);
+  cleanups.push(() => {
+    cancelAnimationFrame(scrollFrame);
+    transcriptSize?.disconnect();
+  });
   const typingNode = el('p', { 'data-bn-typing': '', hidden: true });
-  const messageField = el('input', {
-    type: 'text',
+  const messageField = el('textarea', {
+    rows: '1',
     'data-bn-input': '',
-    placeholder: 'Type a message…',
+    placeholder: 'Message',
     'data-testid': 'chat-input',
     'aria-label': 'Message',
-  }) as HTMLInputElement;
+  });
+  function resizeComposer(): void {
+    messageField.style.blockSize = 'auto';
+    const border = messageField.offsetHeight - messageField.clientHeight;
+    messageField.style.blockSize = messageField.scrollHeight + border + 'px';
+  }
 
   let typingTimeout: ReturnType<typeof setTimeout> | null = null;
-  on(messageField, 'keydown', () => {
-    if (!commsEngine) return;
-    if (typingTimeout) clearTimeout(typingTimeout);
-    sendMessage('typing');
-    typingTimeout = setTimeout(() => {
-      typingTimeout = null;
-    }, 1500);
-  });
+  cleanups.push(
+    on(messageField, 'input', () => {
+      resizeComposer();
+      if (!commsEngine || typingTimeout) return;
+      sendMessage('typing');
+      typingTimeout = setTimeout(() => {
+        typingTimeout = null;
+      }, 1500);
+    }),
+    on(messageField, 'keydown', (event) => {
+      if (
+        event.key !== 'Enter' ||
+        event.shiftKey ||
+        event.isComposing ||
+        !(
+          event.ctrlKey ||
+          event.metaKey ||
+          window.matchMedia('(pointer: fine)').matches
+        )
+      )
+        return;
+      event.preventDefault();
+      void sendText();
+    }),
+    () => {
+      if (typingTimeout) clearTimeout(typingTimeout);
+    },
+  );
 
   const sendBtn = el(
     'button',
@@ -468,11 +300,15 @@ export function renderChatRoute(
       'data-bn-button': '',
       'data-bn-variant': 'primary',
       'data-testid': 'chat-send',
+      'aria-label': 'Send message',
+      'data-bn-chat-action': '',
     },
-    'Send',
+    fromHtml(GP_ICON_SEND),
   );
 
-  const setSending = bindPendingButton(sendBtn, 'Queuing…');
+  const setSending = bindPendingButton(sendBtn, 'Queuing message…', {
+    iconOnly: true,
+  });
   let sending = false;
   const messageForm = el(
     'form',
@@ -500,10 +336,12 @@ export function renderChatRoute(
     {
       type: 'button',
       'data-bn-button': '',
-      'data-bn-variant': 'primary',
+      'data-bn-variant': 'ghost',
       'data-testid': 'chat-start-call',
+      'aria-label': 'Start video call',
+      'data-bn-chat-action': '',
     },
-    'Start video call',
+    fromHtml(GP_ICON_VIDEO),
   );
   const audioToggle = el(
     'button',
@@ -536,23 +374,11 @@ export function renderChatRoute(
     'Hang up',
   );
 
-  function syncCallActions(): void {
-    clear(callActions);
-    if (!callActive()) {
-      callActions.append(startCallBtn);
-    } else {
-      callActions.append(audioToggle, videoToggle, hangupBtn);
-    }
-  }
-  syncCallActions();
-  cleanups.push(
-    effect(() => {
-      callActive();
-      syncCallActions();
-    }).dispose,
+  const setStartingCall = bindPendingButton(
+    startCallBtn,
+    'Starting video call…',
+    { iconOnly: true },
   );
-
-  const setStartingCall = bindPendingButton(startCallBtn, 'Starting call…');
   const callError = signal<string | null>(null);
   const participantsList = el('div', { 'data-bn-participants': '' });
   const callArea = el(
@@ -563,8 +389,15 @@ export function renderChatRoute(
   );
   cleanups.push(
     effect(() => {
-      if (callActive()) callArea.removeAttribute('hidden');
-      else callArea.setAttribute('hidden', '');
+      const active = callActive();
+      startCallBtn.toggleAttribute('hidden', active);
+      callArea.toggleAttribute('hidden', !active);
+      if (active) {
+        callActions.append(audioToggle, videoToggle, hangupBtn);
+        callArea.prepend(callActions);
+      } else {
+        callActions.remove();
+      }
     }).dispose,
   );
 
@@ -588,13 +421,23 @@ export function renderChatRoute(
 
   const root = el(
     'section',
-    { 'data-bn-chat': '', 'data-bn-route': 'chat' },
+    { 'data-bn': 'conversation', 'data-bn-chat': '', 'data-bn-route': 'chat' },
     el(
       'header',
       { 'data-bn-chat-header': '' },
-      el('div', {}, backLink, headerTitle, subject),
-      el('div', { 'data-bn-status-group': '' }, transportPill, statusPill),
-      callActions,
+      backLink,
+      el(
+        'div',
+        { 'data-bn-chat-title': '' },
+        subject,
+        el(
+          'div',
+          { 'data-bn-chat-meta': '', 'data-bn-chat-status': '' },
+          statusPill,
+          transportPill,
+        ),
+      ),
+      startCallBtn,
     ),
     el('div', { 'data-bn-chat-body': '' }, stream, side),
     el('output', {
@@ -663,7 +506,21 @@ export function renderChatRoute(
           ? a.seq - b.seq
           : a.createdAt.localeCompare(b.createdAt),
       );
+      const previousScroll = messagesContainer.scrollTop;
       clear(messagesContainer);
+      if (!list.length) {
+        messagesContainer.append(
+          el(
+            'p',
+            { 'data-bn-chat-empty': '' },
+            connecting()
+              ? 'Loading messages…'
+              : joined()
+                ? 'No messages yet.'
+                : 'No messages to display.',
+          ),
+        );
+      }
       for (const msg of list) {
         const own = msg.userId === me.id;
         messagesContainer.append(
@@ -689,9 +546,8 @@ export function renderChatRoute(
           ),
         );
       }
-      requestAnimationFrame(() => {
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
-      });
+      if (followTranscript) scrollToLatest();
+      else messagesContainer.scrollTop = previousScroll;
     }).dispose,
   );
 
@@ -814,6 +670,7 @@ export function renderChatRoute(
     const me = currentUser();
     const clientId = generateUuidV7();
     sending = true;
+    followTranscript = true;
     setSending(true);
     sendError.set(null);
     queuing.set({
@@ -826,13 +683,17 @@ export function renderChatRoute(
       pending: 'Queuing…',
     });
     messageField.value = '';
+    resizeComposer();
     try {
       await engine.enqueueMessage(text, clientId);
     } catch {
       if (commsEngine !== engine) return;
       // Preserve a newer draft and leave the failed text available to copy.
       const newerDraft = messageField.value;
-      if (!newerDraft) messageField.value = draft;
+      if (!newerDraft) {
+        messageField.value = draft;
+        resizeComposer();
+      }
       sendError.set(
         newerDraft
           ? `Couldn’t confirm that “${text}” was queued. Check the conversation before retrying.`

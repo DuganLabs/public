@@ -36,4 +36,6 @@ export const GP_ICON_CLOCK = iconReference('clock');
 export const GP_ICON_PIN = iconReference('pin');
 export const GP_ICON_STAR = iconReference('star');
 export const GP_ICON_BACK = iconReference('back');
+export const GP_ICON_VIDEO = iconReference('video', 20);
+export const GP_ICON_SEND = iconReference('arrow-up', 20);
 export const GP_ICON_ALERT = iconReference('alert');

@@ -289,8 +289,18 @@ describe('renderChatRoute', () => {
     await tick();
 
     expect(
-      view.element.querySelector('[data-testid="chat-send"]'),
+      view.element
+        .querySelector('[data-testid="chat-send"]')
+        ?.getAttribute('aria-label'),
+    ).toBe('Send message');
+    expect(
+      view.element.querySelector('textarea[aria-label="Message"]'),
     ).not.toBeNull();
+    expect(
+      view.element
+        .querySelector('[role="region"][aria-label="Conversation messages"]')
+        ?.getAttribute('tabindex'),
+    ).toBe('0');
     expect(
       view.element.querySelector('[data-testid="chat-start-call"]'),
     ).not.toBeNull();
@@ -318,7 +328,7 @@ describe('renderChatRoute', () => {
 
     const input = view.element.querySelector(
       '[data-testid="chat-input"]',
-    ) as HTMLInputElement;
+    ) as HTMLTextAreaElement;
     input.value = 'hello team';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     const send = view.element.querySelector(
@@ -357,7 +367,7 @@ describe('renderChatRoute', () => {
       const view = renderChatRoute(deps, { id: 'room-abc' });
       dispose = view.dispose;
       document.body.append(view.element);
-      const input = view.element.querySelector<HTMLInputElement>(
+      const input = view.element.querySelector<HTMLTextAreaElement>(
         '[data-testid="chat-input"]',
       );
       const send = view.element.querySelector<HTMLButtonElement>(
@@ -368,7 +378,8 @@ describe('renderChatRoute', () => {
       input.dispatchEvent(new Event('input'));
       send.click();
       expect(send.disabled).toBe(true);
-      expect(send.textContent).toBe('Queuing…');
+      expect(send.getAttribute('aria-label')).toBe('Queuing message…');
+      expect(send.querySelector('[data-bn="spinner"]')).not.toBeNull();
       expect(send.getAttribute('aria-busy')).toBe('true');
       expect(input.value).toBe('');
       input.value = next;
@@ -383,7 +394,10 @@ describe('renderChatRoute', () => {
       await tick();
       expect(input.value).toBe(next || 'first draft');
       expect(send.disabled).toBe(false);
-      expect(send.textContent).toBe('Send');
+      expect(send.getAttribute('aria-label')).toBe('Send message');
+      expect(send.querySelector('use')?.getAttribute('href')).toBe(
+        '#bn-icon-arrow-up',
+      );
       expect(send.hasAttribute('aria-busy')).toBe(false);
       expect(view.element.querySelector('[data-bn-chat-msg]')).toBeNull();
       const alert = view.element.querySelector('[data-testid="chat-error"]');
