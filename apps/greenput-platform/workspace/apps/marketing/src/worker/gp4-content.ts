@@ -1,3 +1,4 @@
+import { DEMO_WORKSPACE_NAME } from '../../../../libs/shared/models/src/demo-workspace.js';
 import {
   aiContext,
   investorsContext,
@@ -216,7 +217,7 @@ export const technologyTemplate = `${hero({
     '<menu><li><a href="{{ demoUrl }}" variant="accent" rel="noopener noreferrer">View the Live Reference Site</a></li></menu>',
   figure: shot('portal', 'high'),
 })}
-<section data-density="spacious"><article variant="flat"><p>This is <strong>Rivertown Electric</strong> — a fictional residential electrician built entirely on the same tenant-site platform every GreenPut contractor gets. It’s clearly labelled as a demo and kept out of search results (see Methodology below for why), but the HTML, CSS, and server it runs on are exactly what a paying customer’s site runs on.</p>
+<section data-density="spacious"><article variant="flat"><p>This is <strong>${DEMO_WORKSPACE_NAME}</strong> — a fictional residential electrician built entirely on the same tenant-site platform every GreenPut contractor gets. It’s clearly labelled as a demo and kept out of search results (see Methodology below for why), but the HTML, CSS, and server it runs on are exactly what a paying customer’s site runs on.</p>
 <p>We ran it — and two publicly available alternatives contractors are commonly sold today — through Google Lighthouse, on both mobile and desktop, on {{ measuredOn }}.</p></article></section>
 <section data-density="spacious" aria-labelledby="tech-scores-heading"><header><h2 id="tech-scores-heading">Lighthouse scores (mobile)</h2></header>
 <ul>
@@ -316,39 +317,39 @@ export const aiTemplate = `${hero({
   lead: 'See how a GreenPut assistant would ask about the work, compare verified contractors, and let you approve the booking. This is a planned experience. The prototype runs on mock data and is not yet listed in ChatGPT or Claude.',
   figure: shot('scheduling-week', 'high'),
 })}
-<section data-density="spacious" aria-labelledby="ai-demo-heading"><header><h2 id="ai-demo-heading">One booking, start to finish</h2><p>Illustrated walkthrough · Demo data</p><p>These shops, prices and times are examples of the planned experience.</p></header>
+<section data-density="spacious" aria-labelledby="ai-demo-heading"><header><h2 id="ai-demo-heading">One booking, start to finish</h2><p>Illustrated walkthrough · Demo data</p><p>This example uses one fictional contractor. The price and appointment are illustrative.</p></header>
 <ol data-walkthrough>
 <li><header><h3>Get the job details</h3><p>The assistant uses the shared questions for the job type. An EV charger installation and a panel upgrade have different requirements. Electricians use the same rules for the same job.</p><p>It reuses valid details from the conversation and checks anything uncertain or out of date.</p></header>
 <article variant="plain">
 <blockquote>
-<p><b>Homeowner</b>Can someone install my Wall Connector in Irvine this week?</p>
+<p><b>Homeowner</b>Can someone install my Wall Connector in Rivertown this week?</p>
 <p><b>Assistant</b>Is it still for your garage? Where should it go, and has an electrician checked the panel?</p>
 <p><b>Homeowner</b>Yes, right beside the panel. The electrician confirmed it has capacity.</p>
 </blockquote>
 <p data-status="confirmed">${check}Job details checked</p>
-<p>Irvine · Garage installation beside the panel · Capacity confirmed</p>
+<p>Rivertown · Garage installation beside the panel · Capacity confirmed</p>
 </article></li>
-<li><header><h3>Compare eligible offers</h3><p>Only after all required answers are in does the assistant search the verified directory. It checks qualifications, service area, configured pricing, availability and scope.</p><p>When the scope is uncertain, a person reviews it before the shop offers a price or time.</p></header>
+<li><header><h3>Check the match</h3><p>Only after all required answers are in does the assistant search the verified directory. It checks qualifications, service area, configured pricing, availability and scope.</p><p>When the scope is uncertain, a person reviews it before the shop offers a price or time.</p></header>
 <article variant="plain">
-<h4>Same installation, two offers</h4>
+<h4>${DEMO_WORKSPACE_NAME}</h4>
 <dl>
-<dt>Irvine demo shop</dt><dd><strong>$1,180</strong>Friday at 10 a.m.</dd>
-<dt>Costa Mesa demo shop</dt><dd><strong>$1,240</strong>Thursday at 2 p.m.</dd>
+<dt>Qualification</dt><dd>Verified for this installation in Rivertown</dd>
+<dt>Quoted price</dt><dd><strong>$1,180</strong>Based on the confirmed scope</dd>
+<dt>Available time</dt><dd>Friday, January 8 at 10 a.m. Central</dd>
 </dl>
-<p>Both shops are qualified for this work and serve the address. All times are Pacific.</p>
-<blockquote><p><b>Homeowner</b>I’ll take the Irvine offer. Show me the details first.</p></blockquote>
+<blockquote><p><b>Homeowner</b>That time works. Show me exactly what I’m approving.</p></blockquote>
 </article></li>
 <li><header><h3>Approve the terms and sharing</h3><p>The customer reviews the exact appointment and decides what the assistant may send to this shop. If either decision is declined, the assistant stops before sharing or booking.</p><p>Automatic rerouting is off. Another shop needs fresh approval.</p></header>
 <article variant="plain">
-<h4>Irvine demo shop</h4>
+<h4>${DEMO_WORKSPACE_NAME}</h4>
 <dl>
-<dt>Appointment</dt><dd>Friday, January 8 at 10 a.m. Pacific</dd>
+<dt>Appointment</dt><dd>Friday, January 8 at 10 a.m. Central</dd>
 <dt>Scope and price</dt><dd>Wall Connector beside the garage panel · $1,180</dd>
-<dt>Share with Irvine</dt><dd>Name, phone number, service address and job details for quoting and scheduling</dd>
+<dt>Share with the shop</dt><dd>Name, phone number, service address and job details for quoting and scheduling</dd>
 <dt>Invoice and payment</dt><dd>Nothing due at booking. Review and approve the invoice and payment separately after the work.</dd>
 </dl>
 <blockquote>
-<p><b>Sharing approval</b>Yes, share only those details with the Irvine shop.</p>
+<p><b>Sharing approval</b>Yes, share only those details with ${DEMO_WORKSPACE_NAME}.</p>
 <p><b>Booking approval</b>Book Friday at 10 a.m. for $1,180.</p>
 </blockquote>
 </article></li>
@@ -359,9 +360,9 @@ export const aiTemplate = `${hero({
 <dt>Appointment</dt><dd>Friday, January 8 at 10 a.m. Pacific</dd>
 <dt>Agreed price</dt><dd>$1,180 · Garage charger installation</dd>
 <dt>Booking reference</dt><dd>DEMO-1042</dd>
-<dt>Shared with</dt><dd>Irvine demo shop only</dd>
+<dt>Shared with</dt><dd>${DEMO_WORKSPACE_NAME} only</dd>
 <dt>Purpose</dt><dd>Quoting and scheduling this installation</dd>
-<dt>Sharing receipt</dt><dd>DEMO-17 · January 5, 9 a.m. Pacific<br>Name, phone number, service address and job details</dd>
+<dt>Sharing receipt</dt><dd>DEMO-17 · January 5, 9 a.m. Central<br>Name, phone number, service address and job details</dd>
 </dl>
 <p><b>Request a change</b> Both sides must approve a new time, scope or price. Keep the existing appointment until confirmed.</p>
 <p><b>Cancel the booking</b> Give the shop notice so it can release the slot. Check for cancellation confirmation.</p>

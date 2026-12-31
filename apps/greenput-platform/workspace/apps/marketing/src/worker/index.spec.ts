@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { DEMO_WORKSPACE_NAME } from '../../../../libs/shared/models/src/demo-workspace.js';
 import { describe, expect, it } from 'vitest';
 import handler from './index.js';
 import type { Env } from './env.js';
@@ -398,6 +400,12 @@ describe('AI assistants page (/ai)', () => {
     const walkthrough = html.slice(start, end);
     expect(walkthrough.match(/<li><header><h3>/g)).toHaveLength(4);
     expect(walkthrough).not.toMatch(/<(?:button|input|form)\b/);
+    const seed = readFileSync(
+      new URL('../../../../scripts/screenshots/seed.sql', import.meta.url),
+      'utf8',
+    );
+    expect(seed).toContain("'" + DEMO_WORKSPACE_NAME + "'");
+    expect(walkthrough.split(DEMO_WORKSPACE_NAME).length - 1).toBe(4);
     const stages = [
       'Illustrated walkthrough · Demo data',
       'shared questions for the job type',
@@ -407,9 +415,9 @@ describe('AI assistants page (/ai)', () => {
       'qualifications, service area, configured pricing, availability and scope',
       'a person reviews it',
       '$1,180',
-      '$1,240',
+      'Available time',
       'Automatic rerouting is off',
-      'Friday, January 8 at 10 a.m. Pacific',
+      'Friday, January 8 at 10 a.m. Central',
       'Review and approve the invoice and payment separately',
       'Sharing approval',
       'Booking approval',
@@ -422,7 +430,7 @@ describe('AI assistants page (/ai)', () => {
     ];
     let previous = -1;
     for (const stage of stages) {
-      const position = walkthrough.indexOf(stage);
+      const position = walkthrough.indexOf(stage, previous + 1);
       expect(position, stage).toBeGreaterThan(previous);
       previous = position;
     }
