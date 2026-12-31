@@ -773,7 +773,7 @@ async function contentMeasure(page) {
 async function tasksCountInsideCard(page) {
   return page.evaluate(() => {
     const output = document.querySelector('[data-tasks] output');
-    const card = output?.closest('section');
+    const card = output?.closest('[data-tasks]');
     if (!output || !card) return ['tasks count has no card'];
     const text = output.getBoundingClientRect();
     const box = card.getBoundingClientRect();

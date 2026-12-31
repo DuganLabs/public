@@ -1,183 +1,138 @@
-import { signal, computed, effect, hydrate } from '/basenative.js';
+import { effect, signal } from '/basenative.js';
+import { taskStatus, taskSummary } from '/task-state.js';
 
-const initialData = JSON.parse(document.querySelector('[data-initial-tasks]').textContent);
+const app = document.querySelector('[data-tasks]');
+const list = app.querySelector('[data-task-list]');
+const template = app.querySelector('[data-task-row-template]');
+const form = app.querySelector('[data-task-form]');
+const input = form.elements.title;
+const summary = app.querySelector('[data-task-summary]');
+const empty = app.querySelector('[data-task-empty]');
+const filters = [...app.querySelectorAll('[data-task-filter]')];
 
-// Feature-detected once from the SSR-rendered flag: static hosts (Cloudflare
-// Pages) have no /api/tasks, and every request to it 405s and logs a
-// console error even when the response is caught. Skip the network
-// entirely there instead of finding out per request.
-const hasApi = document.querySelector('[data-tasks]')?.dataset.hasApi === 'true';
-
-// Without an API the list lives in this browser. localStorage keeps it across
-// reloads; the notice above says so. Every access is guarded — a private
-// window or blocked site data makes the accessor itself throw — and the
-// server-rendered seed rows are the fallback either way.
-const STORAGE_KEY = 'bn-tasks';
-function readStoredTasks() {
-  if (hasApi) return null;
+const rows = new Map(Array.from(list.children, row => [Number(row.dataset.taskId), row]));
+const seed = Array.from(rows, ([id, row]) => ({
+  id, title: row.querySelector('[data-task-title]').textContent, status: row.dataset.status,
+}));
+const storageKey = 'bn-tasks';
+function savedTasks() {
   try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return Array.isArray(stored) ? stored : null;
+    const tasks = JSON.parse(localStorage.getItem(storageKey));
+    if (Array.isArray(tasks) &&
+        new Set(tasks.map(task => task?.id)).size === tasks.length &&
+        tasks.every(task => Number.isSafeInteger(task?.id) && task.id > 0 &&
+          typeof task.title === 'string' && task.title.trim() && task.title.length <= input.maxLength &&
+          Object.hasOwn(taskStatus, task.status))) return tasks;
   } catch {
-    return null;
+    // Blocked storage or old data still leaves a usable sample.
   }
-}
-function storeTasks(list) {
-  if (hasApi) return;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-  } catch {
-    // Nothing to do: the list still works for this page view.
-  }
+  return seed;
 }
 
-const taskSignal = signal(readStoredTasks() ?? initialData);
-const currentFilter = signal('all');
-const filterOptions = ['all', 'done', 'active', 'pending'];
-// Seeded from whatever the list actually holds, so restored tasks never
-// collide with a freshly minted id.
-let nextLocalId = taskSignal().reduce((maxId, task) => Math.max(maxId, task.id), 0) + 1;
-effect(() => storeTasks(taskSignal()));
+const tasks = signal(savedTasks());
+const filter = signal('all');
+let nextId = Math.max(0, ...seed.map(task => task.id), ...tasks().map(task => task.id)) + 1;
 
-const filteredTasks = computed(() => {
-  const f = currentFilter();
-  const t = taskSignal();
-  return f === 'all' ? t : t.filter((x) => x.status === f);
+function renderRow(row, task) {
+  const { label, variant } = taskStatus[task.status];
+  const title = row.querySelector('[data-task-title]');
+  const badge = row.querySelector('small');
+  const completion = row.querySelector('input');
+  const remove = row.querySelector('[data-task-remove]');
+  row.dataset.taskId = task.id;
+  row.dataset.status = task.status;
+  if (title.textContent !== task.title) title.textContent = task.title;
+  if (badge.textContent !== label) badge.textContent = label;
+  badge.dataset.variant = variant;
+  completion.setAttribute('aria-label', 'Complete ' + task.title);
+  completion.checked = task.status === 'done';
+  completion.disabled = remove.disabled = false;
+  remove.setAttribute('aria-label', 'Remove ' + task.title);
+}
+
+effect(() => {
+  const snapshot = tasks();
+  const ids = new Set(snapshot.map(task => task.id));
+  for (const [id, row] of rows) {
+    if (ids.has(id)) continue;
+    row.remove();
+    rows.delete(id);
+  }
+  let cursor = list.firstElementChild;
+  for (const task of snapshot) {
+    const row = rows.get(task.id) ?? template.content.firstElementChild.cloneNode(true);
+    renderRow(row, task);
+    rows.set(task.id, row);
+    if (row !== cursor) list.insertBefore(row, cursor);
+    cursor = row.nextElementSibling;
+  }
+  const text = taskSummary(snapshot);
+  if (summary.textContent !== text) summary.textContent = text;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(snapshot));
+  } catch {
+    // Changes still work for this visit.
+  }
 });
-const doneCount = computed(() => taskSignal().filter((x) => x.status === 'done').length);
-const activeCount = computed(() => taskSignal().filter((x) => x.status === 'active').length);
-const summaryText = computed(
-  () => `${taskSignal().length} tasks — ${doneCount()} done · ${activeCount()} active`,
-);
 
-async function requestJson(url, options) {
-  if (!hasApi) return null;
-  try {
-    const res = await fetch(url, options);
-    if (!res.ok) return null;
-    return res;
-  } catch {
-    return null;
+const selectedFilter = () => filters.find(button => button.dataset.taskFilter === filter());
+effect(() => {
+  const selected = filter();
+  let visible = 0;
+  for (const task of tasks()) {
+    const row = rows.get(task.id);
+    row.hidden = selected !== 'all' && task.status !== selected;
+    if (!row.hidden) visible++;
   }
-}
+  for (const button of filters) button.setAttribute('aria-pressed', String(button === selectedFilter()));
+  empty.hidden = !!visible;
+  list.hidden = !visible;
+  empty.textContent = visible ? '' : selected === 'all' ? 'No tasks yet. Add a task to get started.' :
+    'No ' + taskStatus[selected].label.toLowerCase() + ' tasks. Choose All to see the rest.';
+});
 
-async function addTask(input) {
+input.addEventListener('input', () => input.setCustomValidity(''));
+form.addEventListener('submit', event => {
+  event.preventDefault();
   const title = input.value.trim();
-  if (!title) return;
-  const res = await requestJson('/api/tasks', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title }),
-  });
-  if (res) {
-    const task = await res.json();
-    taskSignal.set((prev) => [...prev, task]);
-  } else {
-    const task = { id: nextLocalId++, title, status: 'active' };
-    taskSignal.set((prev) => [...prev, task]);
+  if (!title) {
+    input.setCustomValidity('Enter a task title.');
+    input.reportValidity();
+    return;
   }
+  tasks.set([...tasks(), { id: nextId++, title, status: 'active' }]);
+  filter.set('all');
   input.value = '';
   input.focus();
-}
-
-async function deleteTask(id) {
-  await requestJson(`/api/tasks/${id}`, { method: 'DELETE' });
-  taskSignal.set((prev) => prev.filter((t) => t.id !== id));
-}
-
-const hydrateRoot = document.querySelector('[data-hydrate]');
-hydrateRoot.innerHTML = `
-  <h3>Interactive Controls</h3>
-  <nav data-controls aria-label="Add task">
-    <input type="text" placeholder="New task..." aria-label="New task title">
-    <button type="button" data-bn="bn-button" data-variant="prominent">Add Task</button>
-  </nav>
-  <nav data-controls aria-label="Filter tasks">
-    <template @for="f of filterOptions">
-      <button type="button" :aria-pressed="String(currentFilter() === f)" @click="currentFilter.set(f)">{{ f }}</button>
-    </template>
-  </nav>
-  <section data-bn="bn-list" data-grouped="true">
-    <output></output>
-    <ul role="list">
-      <template @for="task of filteredTasks(); track task.id">
-        <li data-bn="bn-list-row" data-task-item>
-          <!-- inline task title container inside flex list row -->
-          <span data-task-title>{{ task.title }}</span>
-          <!-- inline actions group paired with task title -->
-          <span data-task-actions>
-            <mark data-status="{{ task.status }}">{{ task.status }}</mark>
-            <button type="button" data-variant="danger" aria-label="Delete task" @click="deleteTask(task.id)">x</button>
-          </span>
-        </li>
-      </template>
-      <template @empty>
-        <li data-bn="bn-list-row" data-task-empty>No matching tasks</li>
-      </template>
-    </ul>
-  </section>
-`;
-
-const addInput = hydrateRoot.querySelector('input');
-const addBtn = hydrateRoot.querySelector('nav[data-controls] > button');
-addInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') addTask(addInput);
-});
-addBtn.addEventListener('click', () => addTask(addInput));
-
-const outputEl = hydrateRoot.querySelector('output');
-
-hydrate(hydrateRoot, {
-  taskSignal,
-  currentFilter,
-  filterOptions,
-  filteredTasks,
-  doneCount,
-  activeCount,
-  addTask,
-  deleteTask,
-  String,
 });
 
-// The server-rendered "N tasks total" block above is static markup, not a
-// hydration target (render() only emits bn: markers in hydratable mode) —
-// keep it in sync with the same taskSignal directly instead of letting it
-// freeze at the initial count while the interactive list below moves on.
-const ssrOutput = document.querySelector('[data-tasks] output');
-const ssrList = document.querySelector('[data-tasks] ul');
-// The server-rendered list above is the catalog list-group (built in
-// site-data.js): a row is a title paragraph with the status badge — a
-// <small variant> — pinned to its end. Rebuild that same shape here, with
-// the same status → variant map the server used.
-const STATUS_VARIANT = { done: 'success', active: 'success', pending: 'default' };
-effect(() => {
-  const list = taskSignal();
-  if (ssrOutput) ssrOutput.textContent = `${list.length} tasks total`;
-  if (ssrList) {
-    ssrList.replaceChildren();
-    if (list.length === 0) {
-      const li = document.createElement('li');
-      const title = document.createElement('p');
-      title.textContent = 'No tasks yet — add one below';
-      li.appendChild(title);
-      ssrList.appendChild(li);
-    } else {
-      for (const task of list) {
-        const li = document.createElement('li');
-        const title = document.createElement('p');
-        const strong = document.createElement('strong');
-        strong.textContent = task.title;
-        title.appendChild(strong);
-        const badge = document.createElement('small');
-        badge.setAttribute('data-variant', STATUS_VARIANT[task.status] || 'default');
-        badge.textContent = task.status;
-        li.append(title, badge);
-        ssrList.appendChild(li);
-      }
-    }
+list.addEventListener('change', event => {
+  const control = event.target;
+  if (control.type !== 'checkbox') return;
+  const row = control.closest('[data-task-id]');
+  const status = control.checked ? 'done' : 'active';
+  if (filter() !== 'all' && filter() !== status) selectedFilter().focus();
+  tasks.set(tasks().map(task => task.id === Number(row.dataset.taskId) ? { ...task, status } : task));
+});
+
+app.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.hasAttribute('data-task-filter')) filter.set(button.dataset.taskFilter);
+  if (button.hasAttribute('data-task-reset')) {
+    tasks.set(seed);
+    filter.set('all');
+    form.reset();
+    input.setCustomValidity('');
+  }
+  if (button.hasAttribute('data-task-remove')) {
+    const row = button.closest('[data-task-id]');
+    const visible = [...list.children].filter(item => !item.hidden);
+    const index = visible.indexOf(row);
+    const neighbor = visible[index + 1] ?? visible[index - 1];
+    (neighbor?.querySelector('[data-task-remove]') ?? input).focus();
+    tasks.set(tasks().filter(task => task.id !== Number(row.dataset.taskId)));
   }
 });
 
-effect(() => {
-  outputEl.textContent = summaryText();
-});
+for (const fieldset of app.querySelectorAll('fieldset')) fieldset.disabled = false;

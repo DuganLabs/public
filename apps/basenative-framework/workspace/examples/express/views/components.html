@@ -34,51 +34,43 @@
   </section>
 </template>
 
-<section data-bn-component-app-demo id="tasks" data-bn-nav="App demo">
-  <header data-bn-component-category-head>
-    <h2>App demo</h2>
-    <p>
-      One whole app, composed from the catalog and hydrated with signals — the components working
-      together, live. This is the live app, not a mockup — add, filter, and delete tasks.
-    </p>
-    {{ tasksNotice }}
-  </header>
+<section id="tasks" data-bn-component-app-demo data-bn-nav="App demo" aria-labelledby="tasks-heading">
+  <article data-tasks data-variant="default" aria-labelledby="tasks-heading">
+    <header>
+      <h2 id="tasks-heading">Tasks</h2>
+      <output data-task-summary role="status">{{ taskSummary }}</output>
+    </header>
+    <form data-task-form>
+      <label for="task-title">New task title</label>
+      <fieldset disabled>
+        <input id="task-title" name="title" type="text" maxlength="120" required autocomplete="off" placeholder="e.g. Review the task list">
+        <button type="submit" data-variant="primary">Add task</button>
+      </fieldset>
+    </form>
+    <fieldset data-task-toolbar disabled>
+      <div role="group" aria-label="Filter tasks" data-task-filters>
+        <button type="button" data-task-filter="all" aria-pressed="true" aria-controls="task-list">All</button>
+        <button type="button" data-task-filter="active" aria-pressed="false" aria-controls="task-list">Active</button>
+        <button type="button" data-task-filter="pending" aria-pressed="false" aria-controls="task-list">Pending</button>
+        <button type="button" data-task-filter="done" aria-pressed="false" aria-controls="task-list">Done</button>
+      </div>
+      <button type="button" data-task-reset data-variant="ghost">Reset demo</button>
+    </fieldset>
+    <ul id="task-list" data-task-list data-variant="default" aria-label="Tasks" role="list">{{ taskRows }}</ul>
+    <p data-task-empty role="status" hidden></p>
+    <noscript><p>Enable JavaScript to edit this example.</p></noscript>
+    {{ taskRowTemplate }}
+  </article>
 
-  <figure data-bn-component-preview>
-    <figcaption>Live app</figcaption>
-    <output>
-      <section data-demo-display>
-        <section data-tasks data-has-api="{{ hasApi }}">
-          <output>{{ tasks.length }} tasks total</output>
-          {{ taskList }}
-        </section>
-
-        <section data-hydrate>
-          <h3>Interactive Controls</h3>
-          <p>Loading...</p>
-        </section>
-      </section>
-    </output>
-  </figure>
-
-  <h3>How it works</h3>
-  <p>
-    The server renders the current list into the page — the count and the rows are real HTML before
-    any script runs. The browser then hydrates that markup with
-    <code>signal</code>, <code>computed</code> and <code>effect</code> from
-    <code>@basenative/runtime</code>: the filter, the summary line and the counts are derived
-    values, and the server-rendered list stays in sync through the same signal.
-  </p>
-  <p>
-    On the dev server the app talks to <code>/api/tasks</code> — POST to add, DELETE to remove — the
-    site's one API. The static build has no API, so there the list is kept in your browser's
-    localStorage instead; the notice under the title says so when that is the case.
-  </p>
-  <p>
-    The pieces are the catalog's own: the server-rendered list is the
-    <a href="/components/list-group">list group</a>, each status rides as a
-    <a href="/components/badge">badge</a>, and the actions are native buttons.
-  </p>
+  <div data-task-guidance>
+    <h3>How it works</h3>
+    <dl>
+      <dt>Server rendering</dt>
+      <dd>The server sends the task list and its summary as HTML, ready to read before JavaScript runs.</dd>
+      <dt>Hydration</dt>
+      <dd>BaseNative signals drive filtering and edits on those same rows. Changes are saved in this browser, never to a server. Reset demo restores the sample tasks.</dd>
+    </dl>
+  </div>
 </section>
 
 <section data-bn-component-philosophy id="axioms" data-bn-nav="Design axioms">
@@ -119,7 +111,4 @@
 </section>
 
 
-<script type="application/json" data-initial-tasks>
-  {{ tasksJson }}
-</script>
 <script type="module" src="/components-tasks.js"></script>
