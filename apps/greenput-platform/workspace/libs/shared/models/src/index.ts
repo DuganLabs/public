@@ -616,6 +616,8 @@ export interface ScheduleBlock {
   customerId: ID;
   customerName: string;
   location: string;
+  /** How its appointment can be changed. Missing older API values stay read-only. */
+  scheduleAuthority?: 'manual' | 'quote' | 'review';
   /** The assigned technician (GP-034), when there is one. */
   assignedTo?: ID;
   /** Their name, so the calendar can print it under the block. */

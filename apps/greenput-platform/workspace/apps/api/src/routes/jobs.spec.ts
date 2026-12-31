@@ -13,6 +13,7 @@ import type { Env } from '../env';
 import { INVOICE_CSP } from '@greenput/shared/documents';
 import * as deposits from '../lib/deposits';
 import { jobsRouter } from './jobs';
+import { opportunitiesRouter } from './opportunities';
 
 function makeEnv() {
   const firstMock = vi.fn().mockResolvedValue(null);
@@ -251,18 +252,42 @@ describe('POST /api/jobs', () => {
     expect(res.status).toBe(400);
   });
 
+  it('does not reserve a slot without an explicit appointment', async () => {
+    const { env, firstMock } = makeEnv();
+    firstMock.mockResolvedValueOnce({ fsm_owned: 0 });
+    const res = await jobsRouter.fetch(
+      postReq('/', {
+        title: 'Panel Upgrade',
+        opportunityId: '550e8400-e29b-41d4-a716-446655440000',
+        customerId: '550e8400-e29b-41d4-a716-446655440001',
+      }),
+      env,
+    );
+    expect(res.status).toBe(400);
+    expect(env.DB.batch).not.toHaveBeenCalled();
+  });
+
+  const appointment = {
+    scheduledStart: '2027-03-04T09:00:00.000Z',
+    scheduledEnd: '2027-03-04T10:00:00.000Z',
+  };
+
   it('creates job and returns 201', async () => {
     const { env, firstMock, allMock } = makeEnv();
-    firstMock.mockResolvedValueOnce(null).mockResolvedValueOnce({
-      id: 'j-new',
-      job_number: '#1001',
-      title: 'Panel',
-      status: 'scheduled',
-    });
+    firstMock
+      .mockResolvedValueOnce({ fsm_owned: 0 })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: 'j-new',
+        job_number: '#1001',
+        title: 'Panel',
+        status: 'scheduled',
+      });
     allMock.mockResolvedValue({ results: [] });
 
     const res = await jobsRouter.fetch(
       postReq('/', {
+        ...appointment,
         title: 'Panel Upgrade',
         opportunityId: '550e8400-e29b-41d4-a716-446655440000',
         customerId: '550e8400-e29b-41d4-a716-446655440001',
@@ -274,15 +299,19 @@ describe('POST /api/jobs', () => {
 
   it('generates #1001 when no prior jobs exist', async () => {
     const { env, firstMock, allMock, bindMock } = makeEnv();
-    firstMock.mockResolvedValueOnce(null).mockResolvedValueOnce({
-      id: 'j-new',
-      job_number: '#1001',
-      title: 'Panel',
-    });
+    firstMock
+      .mockResolvedValueOnce({ fsm_owned: 0 })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: 'j-new',
+        job_number: '#1001',
+        title: 'Panel',
+      });
     allMock.mockResolvedValue({ results: [] });
 
     await jobsRouter.fetch(
       postReq('/', {
+        ...appointment,
         title: 'New Job',
         opportunityId: '550e8400-e29b-41d4-a716-446655440000',
         customerId: '550e8400-e29b-41d4-a716-446655440001',
@@ -296,6 +325,7 @@ describe('POST /api/jobs', () => {
   it('increments job number from last existing job', async () => {
     const { env, firstMock, allMock, bindMock } = makeEnv();
     firstMock
+      .mockResolvedValueOnce({ fsm_owned: 0 })
       .mockResolvedValueOnce({ job_number: '#1005' })
       .mockResolvedValueOnce({
         id: 'j-new',
@@ -306,6 +336,7 @@ describe('POST /api/jobs', () => {
 
     await jobsRouter.fetch(
       postReq('/', {
+        ...appointment,
         title: 'New Job',
         opportunityId: '550e8400-e29b-41d4-a716-446655440000',
         customerId: '550e8400-e29b-41d4-a716-446655440001',
@@ -318,15 +349,19 @@ describe('POST /api/jobs', () => {
 
   it('inserts line items when provided', async () => {
     const { env, firstMock, allMock, runMock } = makeEnv();
-    firstMock.mockResolvedValueOnce(null).mockResolvedValueOnce({
-      id: 'j-new',
-      job_number: '#1001',
-      title: 'Job',
-    });
+    firstMock
+      .mockResolvedValueOnce({ fsm_owned: 0 })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: 'j-new',
+        job_number: '#1001',
+        title: 'Job',
+      });
     allMock.mockResolvedValue({ results: [] });
 
     await jobsRouter.fetch(
       postReq('/', {
+        ...appointment,
         title: 'Electrical',
         opportunityId: '550e8400-e29b-41d4-a716-446655440000',
         customerId: '550e8400-e29b-41d4-a716-446655440001',
@@ -334,9 +369,8 @@ describe('POST /api/jobs', () => {
       }),
       env,
     );
-    // INSERT jobs + one job_slots row (a job with no schedule claims the
-    // half-hour of `now`) + INSERT line_item + INSERT activity_log
-    expect(runMock).toHaveBeenCalledTimes(4);
+    // One job, two half-hour slots, one line item and one activity entry.
+    expect(runMock).toHaveBeenCalledTimes(5);
   });
 });
 
@@ -717,6 +751,70 @@ describe('double booking against schema.sql (GP-104)', () => {
   const ONE = '2027-03-04T13:00:00.000Z';
   const THREE = '2027-03-04T15:00:00.000Z';
 
+  function linkFsmQuote() {
+    sqlite.raw.exec(`
+      INSERT INTO pricing_fsms (id, slug, vertical, name) VALUES ('test-fsm', 'service', 'electrical', 'Fixture service');
+      INSERT INTO pricing_fsm_versions (id, fsm_id, version_number, graph_json) VALUES ('test-fsm-v1', 'test-fsm', 1, '{}');
+      INSERT INTO rate_cards (id, name) VALUES ('test-rates', 'Fixture rates');
+      INSERT INTO rate_card_versions (id, rate_card_id, version_number, rates_json) VALUES ('test-rates-v1', 'test-rates', 1, '{}');
+      INSERT INTO pricing_quote_sessions (id, workspace_id, fsm_id, fsm_version_id, rate_card_version_id, lead_id, status)
+      SELECT 'test-quote', workspace_id, 'test-fsm', 'test-fsm-v1', 'test-rates-v1', lead_id, 'completed'
+      FROM opportunities WHERE id = '${OPP}';
+    `);
+  }
+
+  it('refuses both legacy job creation routes for an FSM-linked won opportunity', async () => {
+    linkFsmQuote();
+    const snapshot = () =>
+      [
+        'customers',
+        'jobs',
+        'job_slots',
+        'opportunities',
+        'activity_log',
+        'lead_meter_events',
+      ].map((table) => sqlite.rows(table));
+    const original = snapshot();
+    const direct = await book('Bypass', NINE, ELEVEN);
+    const convertRequest = new Request(
+      `https://api.greenput.com/api/opportunities/${OPP}/convert`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scheduledStart: NINE, scheduledEnd: ELEVEN }),
+      },
+    );
+    Object.assign(convertRequest, { workspaceId: WS });
+    const convert = await opportunitiesRouter.fetch(
+      withUser(convertRequest),
+      env,
+    );
+    for (const res of [direct, convert]) {
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({
+        error: { code: 'FSM_BOOKING_REQUIRED' },
+      });
+    }
+    expect(snapshot()).toEqual(original);
+  });
+
+  it('refuses manual creation if quote provenance arrives between the read and the write', async () => {
+    const batch = env.DB.batch.bind(env.DB);
+    env.DB.batch = async <T>(statements: D1PreparedStatement[]) => {
+      env.DB.batch = batch;
+      linkFsmQuote();
+      return batch<T>(statements);
+    };
+    const res = await book('Stale direct request', NINE, ELEVEN);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({
+      error: { code: 'FSM_BOOKING_REQUIRED' },
+    });
+    expect(sqlite.rows('jobs')).toEqual([]);
+    expect(sqlite.rows('job_slots')).toEqual([]);
+    expect(sqlite.rows('activity_log')).toEqual([]);
+  });
+
   it('writes one slot row per half-hour, five for 09:00–11:30', async () => {
     const id = await bookedId('Panel', NINE, HALF_ELEVEN);
     expect(slotsOf(id)).toEqual([
@@ -790,6 +888,87 @@ describe('double booking against schema.sql (GP-104)', () => {
     expect((await book('Takes the morning', NINE, ELEVEN)).status).toBe(201);
   });
 
+  it.each(['quote', 'account'] as const)(
+    'keeps a %s booking locked against provider rescheduling',
+    async (authority) => {
+      const id = await bookedId('Confirmed appointment', NINE, ELEVEN);
+      linkFsmQuote();
+      sqlite.raw
+        .prepare(
+          `UPDATE activity_log SET meta = ? WHERE entity_type = 'job' AND entity_id = ? AND action = 'created'`,
+        )
+        .run(
+          JSON.stringify({
+            source: 'pricing_quote',
+            quoteSessionId: 'test-quote',
+          }),
+          id,
+        );
+      if (authority === 'account') {
+        sqlite.raw.exec(`
+        INSERT INTO workspace_service_revisions (id, workspace_id, slug, revision, rate_card_version_id, definition_json)
+          VALUES ('test-fsm-v1', '${WS}', 'fixture', 1, 'test-rates-v1', '{}');
+        INSERT INTO consumer_data_businesses (workspace_id, tenant_id, contractor_id, source, access_limit_per_minute)
+          VALUES ('${WS}', 1, 1, 'fixture', 10);
+        INSERT INTO consumer_data_policies (id, workspace_id, version, purpose, explanation, mode, fields_json, access_ms)
+          VALUES ('policy', '${WS}', 'v1', 'booking', 'Fixture', 'grant', '[]', 1000);
+        INSERT INTO consumer_data_grants (id, consumer_id, link_id, workspace_id, tenant_id, contractor_id, policy_id, version,
+          explanation, purpose, mode, fields_json, granted_at, expires_at)
+          VALUES ('grant', 'fixture-account', 'fixture-link', '${WS}', 1, 1, 'policy', 'v1', 'Fixture', 'booking', 'grant', '[]', 1, 2);
+        INSERT INTO consent_records (id, workspace_id, fields, source, consent_text, granted_at)
+          VALUES ('consent', '${WS}', '[]', 'intake_quote', 'Fixture', '2027-03-01');
+        INSERT INTO consumer_service_requests (id, grant_id, session_id, consent_id, revision_id, customer_id, created_at)
+          VALUES ('account-request', 'grant', 'test-quote', 'consent', 'test-fsm-v1', '${CUSTOMER}', '2027-03-01');
+        INSERT INTO consumer_service_bookings (request_id, job_id, booked_at, time_zone)
+          VALUES ('account-request', '${id}', '2027-03-01', 'UTC');
+      `);
+      }
+      const week = await jobsRouter.fetch(
+        withUser(req('/schedule?start=2027-03-01&end=2027-03-07', {})),
+        env,
+      );
+      expect(await week.json()).toMatchObject({
+        data: [
+          { id, scheduleAuthority: authority === 'quote' ? 'quote' : 'review' },
+        ],
+      });
+      const snapshot = () =>
+        [
+          'jobs',
+          'job_slots',
+          'activity_log',
+          'lead_meter_events',
+          'consumer_service_bookings',
+        ].map((table) => sqlite.rows(table));
+      const before = snapshot();
+      const response = await patch(id, {
+        scheduledStart: ONE,
+        scheduledEnd: THREE,
+        title: 'Attempted change',
+      });
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({
+        error: {
+          code: 'BOOKING_SCHEDULE_LOCKED',
+          message:
+            authority === 'quote'
+              ? 'The customer can choose a new time from their quote booking page.'
+              : 'This appointment cannot be rescheduled here.',
+        },
+      });
+      expect(snapshot()).toEqual(before);
+      expect(
+        (
+          await patch(id, {
+            notes: 'Internal update',
+            scheduledStart: NINE,
+            scheduledEnd: ELEVEN,
+          })
+        ).status,
+      ).toBe(200);
+    },
+  );
+
   it('a reschedule onto a taken slot is 409 and the job keeps its old time', async () => {
     const a = await bookedId('Stays', NINE, ELEVEN);
     await bookedId('Afternoon', ONE, THREE);
@@ -807,6 +986,38 @@ describe('double booking against schema.sql (GP-104)', () => {
       '2027-03-04T10:00:00.000Z',
       '2027-03-04T10:30:00.000Z',
     ]);
+  });
+
+  it.each(['in_progress', 'completed', 'cancelled'])(
+    'refuses schedule edits to a %s job without touching its slots or history',
+    async (status) => {
+      const id = await bookedId('Original appointment', NINE, ELEVEN);
+      expect((await patch(id, { status })).status).toBe(200);
+      const snapshot = () =>
+        ['jobs', 'job_slots', 'activity_log'].map((table) =>
+          sqlite.rows(table),
+        );
+      const previous = snapshot();
+      const res = await patch(id, { scheduledStart: ONE, scheduledEnd: THREE });
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({
+        error: { code: 'INVALID_TRANSITION' },
+      });
+      expect(snapshot()).toEqual(previous);
+    },
+  );
+
+  it('refuses a reversed schedule without changing the booking', async () => {
+    const id = await bookedId('Original appointment', NINE, ELEVEN);
+    const snapshot = () =>
+      ['jobs', 'job_slots', 'activity_log'].map((table) => sqlite.rows(table));
+    const previous = snapshot();
+    const res = await patch(id, { scheduledStart: THREE, scheduledEnd: ONE });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({
+      error: { code: 'INVALID_SCHEDULE' },
+    });
+    expect(snapshot()).toEqual(previous);
   });
 
   it('a job can move onto time it held itself (the drag that shifts by half an hour)', async () => {
@@ -841,7 +1052,7 @@ describe('double booking against schema.sql (GP-104)', () => {
     'a delayed %s cannot unwind a finished and invoiced job or settle its deposit',
     async (action) => {
       const id = await bookedId('Repair', NINE, ELEVEN);
-      if (action !== 'no-show') {
+      if (action === 'finish' || action === 'cancel') {
         expect((await patch(id, { status: 'in_progress' })).status).toBe(200);
       }
       const apply = vi.spyOn(deposits, 'applyDeposit').mockResolvedValue({

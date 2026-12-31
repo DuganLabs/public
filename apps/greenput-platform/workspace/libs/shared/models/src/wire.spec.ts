@@ -292,6 +292,7 @@ const SAMPLES: ReadonlyArray<readonly [string, WireEntity, object]> = [
       customerId: 'cust-1',
       customerName: 'Jane Doe',
       location: '2 Elm St, Rivertown',
+      scheduleAuthority: 'manual',
       assignedTo: 'user-2',
       assigneeName: 'Bo Tech',
     } satisfies Required<ScheduleBlock>,

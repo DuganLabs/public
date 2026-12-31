@@ -155,3 +155,16 @@ async function concurrentJobs(
   const n = Number(row?.concurrent_jobs ?? 1);
   return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
 }
+// Expected aliases: j is the scoped job, s is its application's quote session.
+// A private account receipt always takes precedence over website self-service.
+export const WEBSITE_BOOKING_RECEIPT = `
+  s.status = 'completed' AND EXISTS (
+    SELECT 1 FROM activity_log a
+    WHERE a.workspace_id = j.workspace_id AND a.entity_type = 'job'
+      AND a.entity_id = j.id AND a.action = 'created'
+      AND json_extract(CASE WHEN json_valid(a.meta) THEN a.meta END, '$.source') = 'pricing_quote'
+      AND json_extract(CASE WHEN json_valid(a.meta) THEN a.meta END, '$.quoteSessionId') = s.id
+  )
+  AND NOT EXISTS (SELECT 1 FROM consumer_service_requests r WHERE r.session_id = s.id)
+  AND NOT EXISTS (SELECT 1 FROM consumer_service_bookings b WHERE b.job_id = j.id)
+`;

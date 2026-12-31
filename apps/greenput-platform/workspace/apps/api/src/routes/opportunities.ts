@@ -1,5 +1,12 @@
 import { IRequest, Router } from 'itty-router';
 import type { Env } from '../env';
+import {
+  FSM_QUOTE_LINK,
+  MANUAL_JOB_OPPORTUNITY,
+  manualAppointment,
+  fsmBookingRequired,
+  refusedJobOpportunity,
+} from '../lib/job-opportunity';
 import { json, error, notFound, newId, paginate } from '../lib/response';
 import { entity, entityList } from '../lib/serialize';
 import { WIRE_OPPORTUNITY } from '@greenput/shared/models';
@@ -15,9 +22,6 @@ import {
   slotStartsFor,
   slotTaken,
 } from '../lib/job-slots';
-
-/** Default job length when `convert` is called without a `scheduledEnd`. */
-const DEFAULT_JOB_DURATION_MS = 2 * 60 * 60 * 1000;
 
 export const opportunitiesRouter = Router({ base: '/api/opportunities' });
 
@@ -264,22 +268,29 @@ opportunitiesRouter.post(
     const oppId = req.params!['id'];
 
     const opp = await env.DB.prepare(
-      'SELECT * FROM opportunities WHERE id = ? AND workspace_id = ?',
+      `SELECT o.*, (${FSM_QUOTE_LINK}) AS fsm_owned FROM opportunities o WHERE o.id = ? AND o.workspace_id = ?`,
     )
       .bind(oppId, workspaceId)
       .first<Record<string, unknown>>();
 
     if (!opp) return notFound('Opportunity');
+    if (opp['fsm_owned']) return fsmBookingRequired();
     if (opp['converted_to_job_id'])
       return error('Opportunity already converted to a job');
 
     const body = (req as any).validatedBody as Record<string, unknown>;
+    const interval = manualAppointment(body);
+    if (interval instanceof Response) return interval;
+    const { scheduledStart, scheduledEnd } = interval;
     const now = new Date().toISOString();
 
     // Get the related lead for address/contact info
-    const lead = await env.DB.prepare('SELECT * FROM leads WHERE id = ?')
-      .bind(opp['lead_id'])
+    const lead = await env.DB.prepare(
+      'SELECT * FROM leads WHERE id = ? AND workspace_id = ?',
+    )
+      .bind(opp['lead_id'], workspaceId)
       .first<Record<string, unknown>>();
+    if (!lead) return notFound('Lead');
 
     // Generate job number
     const lastJob = await env.DB.prepare(
@@ -294,24 +305,14 @@ opportunitiesRouter.post(
     const jobNumber = `#${lastNum + 1}`;
 
     const jobId = newId();
-    // GP-037: without a schedule the job used to start and end at the same
-    // instant — a zero-height block on the calendar. Two hours matches the
-    // client's calendar-drop default, so every path that creates a job
-    // without an explicit end produces the same duration.
-    const scheduledStart = (body.scheduledStart as string | undefined) ?? now;
-    const scheduledEnd =
-      (body.scheduledEnd as string | undefined) ??
-      new Date(
-        new Date(scheduledStart).getTime() + DEFAULT_JOB_DURATION_MS,
-      ).toISOString();
 
     // Create or link customer. The customer row is part of the booking
     // batch below, so a taken slot leaves no half-converted opportunity: no
     // customer, no job, no 'won' flip.
     const existingCustomerId = opp['customer_id'] as string | null;
-    const customerId = existingCustomerId ?? (lead ? newId() : null);
+    const customerId = existingCustomerId ?? newId();
     const customerStatements = (): D1PreparedStatement[] => {
-      if (existingCustomerId || !lead || !customerId) return [];
+      if (existingCustomerId) return [];
       return [
         env.DB.prepare(
           `
@@ -361,20 +362,21 @@ opportunitiesRouter.post(
       id, workspace_id, opportunity_id, customer_id, job_number, title, status,
       street, city, state, zip, scheduled_start, scheduled_end,
       total, notes, created_at, updated_at, created_by
-    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    ) VALUES (?,?,(${MANUAL_JOB_OPPORTUNITY}),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
   `,
       ).bind(
         jobId,
         workspaceId,
         oppId,
-        customerId!,
+        workspaceId,
+        customerId,
         jobNumber,
         (body.title as string) ?? opp['title'],
         'scheduled',
-        lead?.['street'] ?? '',
-        lead?.['city'] ?? '',
-        lead?.['state'] ?? '',
-        lead?.['zip'] ?? '',
+        lead['street'] ?? '',
+        lead['city'] ?? '',
+        lead['state'] ?? '',
+        lead['zip'] ?? '',
         scheduledStart,
         scheduledEnd,
         opp['value'] ?? 0,
@@ -393,9 +395,9 @@ opportunitiesRouter.post(
         `
     UPDATE opportunities
     SET status = 'won', converted_to_job_id = ?, customer_id = ?, closed_at = ?, updated_at = ?
-    WHERE id = ?
+    WHERE id = ? AND workspace_id = ?
   `,
-      ).bind(jobId, customerId!, now, now, oppId),
+      ).bind(jobId, customerId, now, now, oppId, workspaceId),
       env.DB.prepare(
         `
     INSERT INTO activity_log (id, workspace_id, user_id, entity_type, entity_id, action, meta, created_at)
@@ -409,7 +411,11 @@ opportunitiesRouter.post(
         JSON.stringify({ jobId, customerId }),
         now,
       ),
-    ]);
+    ]).catch((err: unknown) => {
+      if (refusedJobOpportunity(err)) return false;
+      throw err;
+    });
+    if (lane === false) return fsmBookingRequired();
     if (lane === null) return slotTaken();
 
     return json({ data: { jobId, customerId, jobNumber } }, 201);

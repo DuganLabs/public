@@ -37,6 +37,7 @@ import type {
   QuoteSessionRow,
 } from '@greenput/shared/pricing';
 import {
+  WEBSITE_BOOKING_RECEIPT,
   bookInFreeLane,
   slotDeleteStatement,
   slotInsertStatements,
@@ -267,6 +268,7 @@ export interface BookedJob {
   readonly status: string;
   readonly scheduledStart: string;
   readonly scheduledEnd: string;
+  readonly websiteReschedule: boolean;
 }
 
 interface BookedJobRow {
@@ -276,6 +278,7 @@ interface BookedJobRow {
   status: string;
   scheduled_start: string;
   scheduled_end: string;
+  website_reschedule?: number;
 }
 
 /**
@@ -286,17 +289,22 @@ interface BookedJobRow {
  */
 export async function findBookedJob(
   db: D1Database,
-  session: Pick<QuoteSessionRow, 'workspace_id' | 'lead_id'>,
+  session: Pick<QuoteSessionRow, 'id' | 'workspace_id' | 'lead_id'>,
 ): Promise<BookedJob | null> {
   if (!session.lead_id) return null;
   const row = await db
     .prepare(
-      `SELECT j.id, j.job_number, j.title, j.status, j.scheduled_start, j.scheduled_end
-       FROM jobs j JOIN opportunities o ON o.id = j.opportunity_id
+      `SELECT j.id, j.job_number, j.title, j.status, j.scheduled_start, j.scheduled_end,
+              j.status = 'scheduled' AND EXISTS (
+                SELECT 1 FROM pricing_quote_sessions s
+                WHERE s.id = ? AND s.workspace_id = j.workspace_id AND s.lead_id = o.lead_id
+                  AND ${WEBSITE_BOOKING_RECEIPT}
+              ) AS website_reschedule
+       FROM jobs j JOIN opportunities o ON o.id = j.opportunity_id AND o.workspace_id = j.workspace_id
        WHERE j.workspace_id = ? AND o.lead_id = ? AND j.status <> 'cancelled'
        ORDER BY j.created_at DESC LIMIT 1`,
     )
-    .bind(session.workspace_id, session.lead_id)
+    .bind(session.id, session.workspace_id, session.lead_id)
     .first<BookedJobRow>();
   return row ? toBookedJob(row) : null;
 }
@@ -330,6 +338,7 @@ const toBookedJob = (row: BookedJobRow): BookedJob => ({
   status: row.status,
   scheduledStart: row.scheduled_start,
   scheduledEnd: row.scheduled_end,
+  websiteReschedule: row.website_reschedule === 1,
 });
 
 /** Minutes between a job's start and end; 0 when it holds none. */
@@ -685,6 +694,13 @@ export async function bookQuotedJob(
         WHERE c.id = ? AND c.workspace_id = ? AND o.id = ?
           AND o.lead_id = ? AND o.converted_to_job_id = ?)`
     : '?';
+  // Slot collisions alone cannot protect two confirmations at different
+  // times. A second active job for this quote lead fails the required
+  // opportunity column and rolls back the same atomic booking batch.
+  const unbookedOpportunity = `(SELECT ? WHERE NOT EXISTS (
+    SELECT 1 FROM jobs j JOIN opportunities o ON o.id = j.opportunity_id AND o.workspace_id = j.workspace_id
+    WHERE j.workspace_id = ? AND o.lead_id = ? AND j.status <> 'cancelled'
+  ))`;
   const lane = await bookInFreeLane(db, workspaceId, (lane) => [
     ...customerStatements,
     opportunityStatement,
@@ -694,12 +710,14 @@ export async function bookQuotedJob(
            id, workspace_id, opportunity_id, customer_id, job_number, title, status,
            street, city, state, zip, scheduled_start, scheduled_end,
            total, notes, created_at, updated_at, created_by
-         ) VALUES (?,?,?,${jobCustomer},?,?,'scheduled',?,?,?,?,?,?,?,?,?,?,?)`,
+         ) VALUES (?,?,${unbookedOpportunity},${jobCustomer},?,?,'scheduled',?,?,?,?,?,?,?,?,?,?,?)`,
       )
       .bind(
         jobId,
         workspaceId,
         opportunityId,
+        workspaceId,
+        lead.id,
         customerId,
         ...(linked ? [workspaceId, opportunityId, lead.id, jobId] : []),
         jobNumber,
@@ -778,7 +796,15 @@ export async function bookQuotedJob(
          VALUES (?,?,?,'job',?,'created',?,?)`,
       )
       .bind(newId(), workspaceId, attributedTo, jobId, meta, nowIso),
-  ]);
+  ]).catch(async (err: unknown) => {
+    if (
+      err instanceof Error &&
+      err.message.includes('NOT NULL constraint failed: jobs.opportunity_id') &&
+      (await findBookedJob(db, session))
+    )
+      return null;
+    throw err;
+  });
 
   if (lane === null) return { kind: 'taken' };
   return { kind: 'booked', jobId, scheduledStart, scheduledEnd };
@@ -879,7 +905,10 @@ export async function cancelQuotedJob(
 export interface RescheduleQuotedJobInput {
   db: D1Database;
   session: Pick<QuoteSessionRow, 'id' | 'workspace_id'>;
-  job: Pick<BookedJob, 'id' | 'scheduledStart' | 'scheduledEnd'>;
+  job: Pick<
+    BookedJob,
+    'id' | 'scheduledStart' | 'scheduledEnd' | 'websiteReschedule'
+  >;
   /** The new start — MUST be one of the slots currently offered for this job. */
   startUtc: string;
   durationMinutes: number;
@@ -889,14 +918,14 @@ export interface RescheduleQuotedJobInput {
 
 export type RescheduleQuotedJobOutcome =
   | { kind: 'moved'; scheduledStart: string; scheduledEnd: string }
+  | { kind: 'changed' }
   /** Every lane for the new time is taken; the original booking is untouched. */
   | { kind: 'taken' };
 
 /**
  * Move the booked job to a new time, in ONE batch through `bookInFreeLane`:
  * the job's schedule, the release of its old half-hours and the claim on
- * the new ones land together or not at all — exactly as the calendar drag
- * in `PATCH /api/jobs/:id` does it. A taken slot rolls the whole thing back
+ * the new ones land together or not at all. A taken slot rolls the whole thing back
  * and the homeowner still has the time they had; there is never a moment
  * with no slot. One job row throughout: the job number, the customer and
  * the opportunity are the same booking, just at a different time.
@@ -905,6 +934,7 @@ export async function rescheduleQuotedJob(
   input: RescheduleQuotedJobInput,
 ): Promise<RescheduleQuotedJobOutcome> {
   const { db, session, job, newId } = input;
+  if (!job.websiteReschedule) return { kind: 'changed' };
   const now = input.now ?? new Date();
   const nowIso = now.toISOString();
   const workspaceId = session.workspace_id;
@@ -917,31 +947,22 @@ export async function rescheduleQuotedJob(
     db as unknown as D1Like,
     workspaceId,
   );
+  const receipt = newId();
 
   const lane = await bookInFreeLane(db, workspaceId, (lane) => [
     db
       .prepare(
-        `UPDATE jobs SET scheduled_start = ?, scheduled_end = ?, updated_at = ?
-         WHERE id = ? AND workspace_id = ?`,
-      )
-      .bind(scheduledStart, scheduledEnd, nowIso, job.id, workspaceId),
-    slotDeleteStatement(db, job.id),
-    ...slotInsertStatements(db, {
-      workspaceId,
-      jobId: job.id,
-      lane,
-      slotStarts,
-    }),
-    db
-      .prepare(
         `INSERT INTO activity_log (id, workspace_id, user_id, entity_type, entity_id, action, meta, created_at)
-         VALUES (?,?,?,'job',?,'rescheduled',?,?)`,
+         SELECT ?, j.workspace_id, ?, 'job', j.id, 'rescheduled', ?, ? FROM jobs j
+         JOIN opportunities o ON o.id = j.opportunity_id AND o.workspace_id = j.workspace_id
+         JOIN pricing_quote_sessions s ON s.workspace_id = j.workspace_id AND s.lead_id = o.lead_id
+         WHERE s.id = ? AND j.id = ? AND j.workspace_id = ? AND j.status = 'scheduled'
+           AND j.scheduled_start = ? AND j.scheduled_end = ?
+           AND ${WEBSITE_BOOKING_RECEIPT}`,
       )
       .bind(
-        newId(),
-        workspaceId,
+        receipt,
         attributedTo,
-        job.id,
         JSON.stringify({
           source: 'pricing_quote',
           quoteSessionId: session.id,
@@ -949,9 +970,31 @@ export async function rescheduleQuotedJob(
           to: { start: scheduledStart, end: scheduledEnd },
         }),
         nowIso,
+        session.id,
+        job.id,
+        workspaceId,
+        job.scheduledStart,
+        job.scheduledEnd,
       ),
+    db
+      .prepare(
+        `UPDATE jobs SET scheduled_start = ?, scheduled_end = ?, updated_at = ?
+         WHERE id = ? AND workspace_id = ? AND EXISTS (SELECT 1 FROM activity_log WHERE id = ?)`,
+      )
+      .bind(scheduledStart, scheduledEnd, nowIso, job.id, workspaceId, receipt),
+    slotDeleteStatement(db, job.id, receipt),
+    ...slotInsertStatements(
+      db,
+      { workspaceId, jobId: job.id, lane, slotStarts },
+      receipt,
+    ),
   ]);
 
   if (lane === null) return { kind: 'taken' };
+  const moved = await db
+    .prepare('SELECT id FROM activity_log WHERE id = ?')
+    .bind(receipt)
+    .first();
+  if (!moved) return { kind: 'changed' };
   return { kind: 'moved', scheduledStart, scheduledEnd };
 }

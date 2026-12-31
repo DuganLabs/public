@@ -1179,6 +1179,34 @@ describe('changing or cancelling the booked job', () => {
     expect(otherPicker).not.toContain(`value="${next}"`);
   });
 
+  it('hides the customer reschedule action once work is underway and refuses a direct POST', async () => {
+    const id = await completeEvToPrice();
+    const current = await bookFirstSlot(id);
+    sqlite.raw
+      .prepare("UPDATE jobs SET status = 'in_progress' WHERE id = ?")
+      .run(String(theJob()?.['id']));
+    const state = () =>
+      ['jobs', 'job_slots', 'activity_log', 'lead_meter_events'].map((table) =>
+        rows(table),
+      );
+    const before = state();
+    const bookedPath = `/quote/s/${id}/booked`;
+    const changePath = `/quote/s/${id}/reschedule`;
+    expect((await htmlOf(bookedPath)).html).not.toContain(
+      `href="${changePath}"`,
+    );
+    for (const request of [
+      get(changePath),
+      post(changePath, form({ startUtc: current })),
+    ]) {
+      expect(await handleQuoteRequest(request, env, workspace)).toEqual({
+        kind: 'redirect',
+        location: bookedPath,
+      });
+    }
+    expect(state()).toEqual(before);
+  });
+
   it('keeps the original booking when the new time just went', async () => {
     const a = await completeEvToPrice();
     const b = await completeEvToPrice();

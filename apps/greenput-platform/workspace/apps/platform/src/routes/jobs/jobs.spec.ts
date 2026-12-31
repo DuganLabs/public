@@ -44,6 +44,7 @@ function block(partial: Partial<ScheduleBlock>): ScheduleBlock {
     title: 'Roof replacement',
     jobNumber: 'JOB-001',
     status: 'scheduled',
+    scheduleAuthority: 'manual',
     start: new Date().toISOString(),
     end: new Date().toISOString(),
     customerId: 'c1',
@@ -524,66 +525,37 @@ describe('renderJobsRoute', () => {
     ).toHaveLength(7);
     expect(
       view.element.querySelector('[data-bn="calendar-empty"]')?.textContent,
-    ).toMatch(/No jobs this week/);
+    ).toMatch(/No scheduled work this week/);
   });
 
-  it('schedules a won opportunity dropped on a calendar slot', async () => {
+  it('does not create a job when a won opportunity is dropped on the calendar', async () => {
     const fake = createFakeFetch();
     stubSchedule(fake, []);
-    fake.respond('/api/jobs', () =>
-      jsonResponse({ data: [], meta: { total: 0, page: 1, perPage: 25 } }),
-    );
+    fake.respond('/api/jobs', () => jsonResponse(EMPTY_LIST));
     fake.respond('/api/opportunities', () =>
-      jsonResponse({
-        data: [WON_OPPORTUNITY],
-        meta: { total: 1, page: 1, perPage: 25 },
-      }),
+      jsonResponse({ data: [WON_OPPORTUNITY] }),
     );
-    const deps = buildTestDeps({ fetch: fake.fetch });
-    const view = renderJobsRoute(deps);
+    const view = renderJobsRoute(buildTestDeps({ fetch: fake.fetch }));
     dispose = view.dispose;
     document.body.append(view.element);
     await tick();
     await tick();
 
-    const block = view.element.querySelector('[data-testid="jobs-drag-o1"]');
-    expect(block?.getAttribute('data-bn')).toBe('pipeline-block');
-    expect(block?.getAttribute('draggable')).toBe('true');
-
+    expect(view.element.querySelector('[data-bn="pipeline-block"]')).toBeNull();
     const slot = view.element.querySelector(
       '[data-bn="calendar-slot"][data-hour="10"]',
-    ) as HTMLElement;
+    );
     const drop = new Event('drop', { bubbles: true, cancelable: true });
     Object.defineProperty(drop, 'dataTransfer', {
-      value: {
-        getData: () => JSON.stringify({ type: 'pipeline', id: 'o1' }),
-        dropEffect: 'move',
-      },
+      value: { getData: () => JSON.stringify({ type: 'pipeline', id: 'o1' }) },
     });
-    slot.dispatchEvent(drop);
+    slot?.dispatchEvent(drop);
     await tick();
-
-    const created = fake.calls.find(
-      (call) => call.method === 'POST' && call.url.includes('/api/jobs'),
-    );
-    expect(created).toBeDefined();
-    const body = created?.body as {
-      opportunityId: string;
-      title: string;
-      scheduledStart: string;
-      scheduledEnd: string;
-      status: string;
-    };
-    expect(body.opportunityId).toBe('o1');
-    expect(body.title).toBe('Panel upgrade');
-    expect(body.status).toBe('scheduled');
-    const scheduledStart = new Date(body.scheduledStart);
-    expect(scheduledStart.getHours()).toBe(10);
-    expect(scheduledStart.getMinutes()).toBe(0);
-    expect(localDate(scheduledStart)).toBe(slot.getAttribute('data-date'));
     expect(
-      new Date(body.scheduledEnd).getTime() - scheduledStart.getTime(),
-    ).toBe(2 * 60 * 60 * 1000);
+      fake.calls.some(
+        (call) => call.method === 'POST' && call.url.includes('/api/jobs'),
+      ),
+    ).toBe(false);
   });
 
   it('names the technician on a calendar block when there is one (GP-034)', async () => {
@@ -671,86 +643,101 @@ describe('renderJobsRoute', () => {
     ).toBeNull();
   });
 
-  it('supplies the drag payload for sidebar blocks through dragSource', async () => {
+  it.each([
+    ['completed', 'manual'],
+    ['scheduled', 'quote'],
+    ['scheduled', 'review'],
+    ['scheduled', undefined],
+  ] as const)(
+    'shows %s %s work without allowing pickup or a schedule write',
+    async (status, scheduleAuthority) => {
+      const fake = createFakeFetch();
+      stubSchedule(fake, [
+        block({
+          id: 'history',
+          status,
+          scheduleAuthority,
+          start: todayAt(9).toISOString(),
+          end: todayAt(11).toISOString(),
+        }),
+      ]);
+      fake.respond('/api/jobs', () => jsonResponse(EMPTY_LIST));
+      fake.respond('/api/opportunities', () => jsonResponse(EMPTY_LIST));
+      const view = renderJobsRoute(buildTestDeps({ fetch: fake.fetch }));
+      dispose = view.dispose;
+      document.body.append(view.element);
+      await tick();
+      await tick();
+
+      const card = view.element.querySelector<HTMLElement>(
+        '[data-event-id="history"]',
+      );
+      expect(card?.textContent).toContain('Roof replacement');
+      expect(card?.getAttribute('draggable')).toBe('false');
+      expect(card?.hasAttribute('tabindex')).toBe(false);
+      expect(
+        view.element.textContent?.includes('from their quote booking page'),
+      ).toBe(scheduleAuthority === 'quote');
+      card?.click();
+      expect(card?.hasAttribute('data-picked')).toBe(false);
+      const slot = view.element.querySelector(
+        '[data-bn="calendar-slot"][data-hour="10"]',
+      );
+      const drop = new Event('drop', { bubbles: true, cancelable: true });
+      Object.defineProperty(drop, 'dataTransfer', {
+        value: {
+          getData: () => JSON.stringify({ type: 'event', id: 'history' }),
+        },
+      });
+      slot?.dispatchEvent(drop);
+      await tick();
+      expect(fake.calls.some((call) => call.method === 'PATCH')).toBe(false);
+    },
+  );
+
+  it('supports keyboard rescheduling and announces success only after the API accepts it', async () => {
     const fake = createFakeFetch();
-    stubSchedule(fake, []);
-    fake.respond('/api/jobs', () => jsonResponse(EMPTY_LIST));
-    fake.respond('/api/opportunities', () =>
-      jsonResponse({
-        data: [WON_OPPORTUNITY],
-        meta: { total: 1, page: 1, perPage: 25 },
+    stubSchedule(fake, [
+      block({
+        id: 'movable',
+        start: todayAt(9).toISOString(),
+        end: todayAt(11).toISOString(),
       }),
-    );
-    const deps = buildTestDeps({ fetch: fake.fetch });
-    const view = renderJobsRoute(deps);
+    ]);
+    fake.respond('/api/opportunities', () => jsonResponse(EMPTY_LIST));
+    fake.respond('/api/jobs', () => jsonResponse(EMPTY_LIST));
+    const view = renderJobsRoute(buildTestDeps({ fetch: fake.fetch }));
     dispose = view.dispose;
     document.body.append(view.element);
     await tick();
     await tick();
 
-    const block = view.element.querySelector(
-      '[data-testid="jobs-drag-o1"]',
-    ) as HTMLElement;
-    expect(block.closest('[data-bn="calendar"]')).toBeNull();
-    const setData = vi.fn();
-    const dragstart = new Event('dragstart', { bubbles: true });
-    Object.defineProperty(dragstart, 'dataTransfer', {
-      value: { setData, effectAllowed: '' },
+    const event = view.element.querySelector<HTMLElement>(
+      '[data-event-id="movable"]',
+    );
+    expect(event?.getAttribute('role')).toBe('button');
+    expect(event?.tabIndex).toBe(0);
+    for (const key of ['Enter', 'ArrowDown', 'Enter']) {
+      event?.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      );
+    }
+    const live = () =>
+      view.element.querySelector('[data-bn="calendar-status"]')?.textContent;
+    expect(live()).not.toContain('Moved');
+    await tick();
+    await tick();
+    const update = fake.calls.find(
+      (call) =>
+        call.method === 'PATCH' && call.url.includes('/api/jobs/movable'),
+    );
+    expect(update?.body).toEqual({
+      scheduledStart: new Date(
+        todayAt(9).getTime() + 15 * 60_000,
+      ).toISOString(),
+      scheduledEnd: new Date(todayAt(11).getTime() + 15 * 60_000).toISOString(),
     });
-    block.dispatchEvent(dragstart);
-
-    expect(setData).toHaveBeenCalledWith(
-      'text/plain',
-      JSON.stringify({ type: 'pipeline', id: 'o1' }),
-    );
-    expect(block.hasAttribute('data-dragging')).toBe(true);
-  });
-
-  it('schedules a won deal by a click on its sidebar block, then a click on a slot (touch/keyboard, no drag)', async () => {
-    const fake = createFakeFetch();
-    stubSchedule(fake, []);
-    fake.respond('/api/jobs', () => jsonResponse(EMPTY_LIST));
-    fake.respond('/api/opportunities', () =>
-      jsonResponse({
-        data: [WON_OPPORTUNITY],
-        meta: { total: 1, page: 1, perPage: 25 },
-      }),
-    );
-    const deps = buildTestDeps({ fetch: fake.fetch });
-    const view = renderJobsRoute(deps);
-    dispose = view.dispose;
-    document.body.append(view.element);
-    await tick();
-    await tick();
-
-    const block = view.element.querySelector(
-      '[data-testid="jobs-drag-o1"]',
-    ) as HTMLElement;
-    block.click();
-    expect(block.hasAttribute('data-picked')).toBe(true);
-    expect(
-      view.element.querySelector('[data-bn="calendar-status"]')?.textContent,
-    ).toMatch(/Picked up/);
-
-    const slot = view.element.querySelector(
-      '[data-bn="calendar-slot"][data-hour="10"]',
-    ) as HTMLElement;
-    slot.click();
-    await tick();
-
-    expect(block.hasAttribute('data-picked')).toBe(false);
-    const created = fake.calls.find(
-      (call) => call.method === 'POST' && /\/api\/jobs(\?|$)/.test(call.url),
-    );
-    expect(created).toBeDefined();
-    const body = created?.body as {
-      opportunityId: string;
-      scheduledStart: string;
-    };
-    expect(body.opportunityId).toBe('o1');
-    const scheduledStart = new Date(body.scheduledStart);
-    expect(scheduledStart.getHours()).toBe(10);
-    expect(localDate(scheduledStart)).toBe(slot.getAttribute('data-date'));
+    expect(live()).toContain('Moved Roof replacement');
   });
 
   it.each([15, 30, 60, 180, 0, -15])(
@@ -1505,7 +1492,7 @@ describe('New job picks its opportunity and customer from selects', () => {
     ]);
     expect(panel.opportunity.value).toBe('');
     expect(panel.customer.value).toBe('');
-    // The won deals are the calendar's own resource — one request, not two.
+    // The explicit new-job form uses one opportunity request.
     expect(
       fake.calls.filter((c) => c.url.includes('/api/opportunities')).length,
     ).toBe(1);

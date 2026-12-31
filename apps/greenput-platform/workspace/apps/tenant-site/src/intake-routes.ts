@@ -754,6 +754,9 @@ async function submitBooking(
   });
 
   if (booked.kind === 'taken') {
+    if (await findBookedJob(env.DB, session)) {
+      return { kind: 'redirect', location: `/quote/s/${session.id}/booked` };
+    }
     // Lost the race. Re-offer from the rows as they now are, so the slot
     // that went is already gone from the page.
     const fresh = await offerSlots(env.DB, workspace.id, result, now);
@@ -860,6 +863,7 @@ async function renderBookedFor(
       flowName: flow.fsm.name,
       result,
       timezone: await workspaceTimezone(env, workspace.id),
+      canReschedule: booked.websiteReschedule,
       job: {
         jobNumber: booked.jobNumber,
         scheduledStart: booked.scheduledStart,
@@ -905,6 +909,7 @@ async function rescheduleContext(
   if (!result) return { kind: 'not_priced' };
   const booked = await findBookedJob(env.DB, session);
   if (!booked) return { kind: 'not_booked' };
+  if (!booked.websiteReschedule) return { kind: 'not_bookable' };
   const offer = await offerSlots(env.DB, workspace.id, result, now, {
     excludeJobId: booked.id,
     durationMinutes: jobDurationMinutes(booked),
@@ -986,6 +991,7 @@ async function submitReschedule(
     newId: () => crypto.randomUUID(),
     now,
   });
+  if (moved.kind === 'changed') return toBooked(session);
   if (moved.kind === 'taken') {
     // Lost the race; the batch rolled back and the old time is still theirs.
     const fresh = await offerSlots(env.DB, workspace.id, result, now, {
