@@ -1,7 +1,8 @@
 // @ts-check
-import { signal, computed } from '@basenative/runtime';
+import { signal, computed, batch } from '@basenative/runtime';
 import { raw } from '@basenative/runtime/shared/escape';
 import { eventElement } from '../internal/event.js';
+import { tableOrientation } from '../internal/table-orientation.js';
 
 export const name = 'datagrid';
 export const root = 'table';
@@ -41,11 +42,13 @@ export const root = 'table';
  * @property {string[]} cells Rendered cell HTML, one per column.
  * @property {string} [id] Selection identity (defaults to the row index).
  * @property {string} [selectHtml] The rendered selection checkbox.
+ * @property {string} [label] Record name in metric view (defaults to the first cell text).
  *
  * @typedef {object} DatagridProps
  * @property {DatagridColumn[]} columns
  * @property {DatagridRow[]} rows
  * @property {string} [caption]
+ * @property {'item' | 'metric'} [orientation] Which axis becomes the stacked rows.
  * @property {boolean} [selectable] Renders the selection column.
  * @property {string[]} [selectedIds] The initially selected row ids.
  * @property {string} [selectAllHtml] The rendered header selection checkbox.
@@ -64,10 +67,7 @@ export function create(props) {
   if (!Array.isArray(props.columns)) throw new TypeError('datagrid: columns is required');
   if (!Array.isArray(props.rows)) throw new TypeError('datagrid: rows is required');
 
-  const columns = signal(props.columns.map((column) => ({
-    ...column,
-    sortHtml: column.sortHtml ?? column.label,
-  })));
+  const columns = signal(props.columns);
   const rows = signal(props.rows);
   const caption = signal(props.caption ?? '');
   const selectable = signal(props.selectable ?? false);
@@ -77,23 +77,85 @@ export function create(props) {
   const hasCaption = computed(() => caption() !== '');
   /* Roving focus over the grid's cells: row 0 is the header row. */
   const focusPos = signal({ r: 0, c: 0 });
+  const layout = tableOrientation(props.orientation, (cell) => {
+    const row = cell?.parentElement;
+    const r = row?.tagName === 'TR' ? /** @type {HTMLTableRowElement} */ (row).rowIndex : 0;
+    focusPos.set({ r, c: cell?.cellIndex ?? 0 });
+  });
+  const isMetric = computed(() => layout.orientation() === 'metric' && rows().length > 0);
+  const fallbackIds = new WeakMap(props.rows.map((row, index) => [row, String(index)]));
 
   const colOffset = computed(() => (selectable() ? 1 : 0));
   const viewColumns = computed(() => columns().map((column, i) => ({ ...column, c: i + colOffset() })));
   const viewRows = computed(() => rows().map((row, r) => ({
     ...row,
-    id: row.id ?? String(r),
+    id: row.id ?? fallbackIds.get(row) ?? String(r),
     r: r + 1,
     cells: row.cells.map((html, i) => ({ html, r: r + 1, c: i + colOffset() })),
   })));
 
   const selectAllState = computed(() => {
     const total = rows().length;
-    const count = selectedIds().length;
+    const selected = new Set(selectedIds());
+    const count = viewRows().filter((row) => selected.has(row.id)).length;
     if (total > 0 && count === total) return 'all';
     if (count > 0) return 'some';
     return 'none';
   });
+
+  const head = computed(() => {
+    const selector = { key: 'select-all', html: selectable() ? selectAllHtml() : '', label: isMetric() ? 'Metric' : 'Select records' };
+    const headings = isMetric()
+      ? [selector, ...viewRows().map((row, index) => ({ key: 'record:' + row.id, label: row.label || cellText(row.cells[0]?.html) || 'Item ' + (index + 1) }))]
+      : [...(selectable() ? [selector] : []), ...viewColumns().map((column) => ({
+        key: 'metric:' + column.key, label: column.label, html: column.sortHtml, sort: column.sort, column,
+      }))];
+    return headings.map((cell, c) => ({ ...cell, r: 0, c }));
+  });
+
+  const body = computed(() => {
+    const records = viewRows();
+    const metrics = viewColumns();
+    if (!isMetric()) return records.map((row) => ({
+      key: 'record:' + row.id, selected: isRowSelected(row),
+      cells: [
+        ...(selectable() ? [{ key: row.id + ':select', html: row.selectHtml, label: 'Select record', r: row.r, c: 0 }] : []),
+        ...row.cells.map((cell, index) => ({ ...cell, key: row.id + ':' + index, label: metrics[index]?.label })),
+      ],
+    }));
+
+    /** @type {{ header: {key: string, label: string, html?: string, sort?: string, column?: DatagridColumn}, read: (row: ReturnType<typeof viewRows>[number]) => {key: string, html?: string} }[]} */
+    const data = metrics.map((column, index) => ({
+      header: { key: 'metric:' + column.key, label: column.label, html: column.sortHtml, sort: column.sort, column },
+      read: (/** @type {ReturnType<typeof viewRows>[number]} */ row) => ({
+        key: row.id + ':' + index, html: row.cells[index]?.html,
+      }),
+    }));
+    if (selectable()) data.unshift({
+      header: { key: 'selection', label: 'Select records' },
+      read: (row) => ({ key: row.id + ':select', html: row.selectHtml }),
+    });
+    return data.map(({ header, read }, index) => ({
+      key: header.key, header: { ...header, r: index + 1, c: 0 },
+      cells: records.map((row, c) => {
+        const cell = read(row);
+        const label = head()[c + 1].label;
+        return { ...cell, r: index + 1, c: c + 1, label: cell.html === label ? undefined : label };
+      }),
+    }));
+  });
+
+  const sortIcon = raw('<svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+
+  /** @param {FocusEvent} event */
+  function onFocus(event) {
+    layout.observeTable(event);
+    const cell = eventElement(event.target)?.closest('th, td');
+    const row = cell?.parentElement;
+    if (row instanceof HTMLTableRowElement && cell instanceof HTMLTableCellElement && row.closest('table') === event.currentTarget) {
+      focusPos.set({ r: row.rowIndex, c: cell.cellIndex });
+    }
+  }
 
   /** @param {{ id: string }} row */
   function isRowSelected(row) {
@@ -107,6 +169,29 @@ export function create(props) {
       : selectedIds().filter((item) => item !== id);
     selectedIds.set(next);
     props.onSelectionChange?.(next);
+  }
+
+  /** @param {Event} event */
+  function onChange(event) {
+    layout.observeTable(event);
+    const input = eventElement(event.target);
+    if (!selectable() || input?.tagName !== 'INPUT' || input.getAttribute('type') !== 'checkbox') return;
+    const key = input.closest('th, td')?.getAttribute('data-label');
+    const checked = /** @type {HTMLInputElement} */ (input).checked;
+    if (key === 'select-all') toggleAll(checked);
+    else if (key?.endsWith(':select')) toggleRow(key.slice(0, -7), checked);
+    else return;
+    const table = /** @type {HTMLTableElement} */ (event.currentTarget);
+    for (const box of table.querySelectorAll('input[type="checkbox"]')) {
+      const cellKey = box.closest('th, td')?.getAttribute('data-label');
+      const control = /** @type {HTMLInputElement} */ (box);
+      if (cellKey === 'select-all') {
+        control.checked = selectAllState() === 'all';
+        control.indeterminate = selectAllState() === 'some';
+      } else if (cellKey?.endsWith(':select')) {
+        control.checked = selectedIds().includes(cellKey.slice(0, -7));
+      }
+    }
   }
 
   /** @param {boolean} checked */
@@ -127,20 +212,24 @@ export function create(props) {
    */
   function sortBy(column) {
     const dir = column.sort === 'ascending' ? 'desc' : 'asc';
-    columns.set(columns().map((item) => (item.key === column.key
+    const updateSort = () => columns.set(columns().map((item) => (item.key === column.key
       ? { ...item, sort: dir === 'asc' ? 'ascending' : 'descending' }
       : { ...item, sort: undefined })));
     if (props.onSort) {
+      updateSort();
       props.onSort({ key: column.key, dir });
       return;
     }
     const index = columns().findIndex((item) => item.key === column.key);
     const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
     const sign = dir === 'asc' ? 1 : -1;
-    rows.set(rows()
-      .map((row, i) => ({ row, i, text: cellText(row.cells[index]) }))
-      .sort((a, b) => collator.compare(a.text, b.text) * sign || a.i - b.i)
-      .map((entry) => entry.row));
+    layout.preserveControls(() => batch(() => {
+      updateSort();
+      rows.set(rows()
+        .map((row, i) => ({ row, i, text: cellText(row.cells[index]) }))
+        .sort((a, b) => collator.compare(a.text, b.text) * sign || a.i - b.i)
+        .map((entry) => entry.row));
+    }));
   }
 
   /**
@@ -152,7 +241,7 @@ export function create(props) {
    * @param {DatagridColumn} column
    */
   function sortClick(event, column) {
-    if (!eventElement(event.target)?.closest('button')) return;
+    if (!column || !eventElement(event.target)?.closest('button')) return;
     sortBy(column);
   }
 
@@ -198,11 +287,11 @@ export function create(props) {
     if (!cell?.parentElement) return;
     const table = cell.closest('table');
     if (!table) return;
-    if (source !== cell && !source?.closest('button, input, select, textarea, a')) return;
-    if (cell.hasAttribute('contenteditable') && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) return;
-    /** @type {Element[]} */
-    const rowEls = [...table.querySelectorAll('tr')];
-    const r = rowEls.indexOf(cell.parentElement);
+    if (table !== event.currentTarget && event.currentTarget) return;
+    if (source?.closest('input:not([type="checkbox"]), select, textarea, [contenteditable="true"]')) return;
+    if (source !== cell && !source?.closest('button, a')) return;
+    const rowEls = [...table.rows];
+    const r = rowEls.indexOf(/** @type {HTMLTableRowElement} */ (cell.parentElement));
     const cellEls = [...cell.parentElement.children].filter((el) => el.matches('th, td'));
     const c = cellEls.indexOf(cell);
     if (r < 0 || c < 0) return;
@@ -228,7 +317,8 @@ export function create(props) {
 
   return {
     columns, rows, caption, selectable, selectAllHtml, selectedIds, variant, hasCaption,
-    viewColumns, viewRows, selectAllState, isRowSelected, toggleRow, toggleAll, select,
+    orientation: layout.orientation, setOrientation: layout.setOrientation, observeTable: layout.observeTable,
+    onFocus, onChange, head, body, sortIcon, viewColumns, viewRows, selectAllState, isRowSelected, toggleRow, toggleAll, select,
     sortBy, sortClick, sortState, focusPos, cellTabIndex, headerTabIndex, selectAllTabIndex, selectionTabIndex, onKeydown, raw,
   };
 }

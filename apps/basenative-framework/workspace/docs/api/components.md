@@ -216,7 +216,7 @@ Registered variants include `command-palette`.
 
 Registered variants include `datagrid`.
 
-`columns: DatagridColumn[]`, `rows: DatagridRow[]`, `caption?: string`, `selectable?: boolean`, `selectedIds?: string[]`, `selectAllHtml?: string`, `onSort?: (sort: { key: string, dir: 'asc' | 'desc' }) => void`, `onSelectionChange?: (ids: string[]) => void`, `variant?: string`
+`columns: DatagridColumn[]`, `rows: DatagridRow[]`, `caption?: string`, `orientation?: 'item' | 'metric'`, `selectable?: boolean`, `selectedIds?: string[]`, `selectAllHtml?: string`, `onSort?: (sort: { key: string, dir: 'asc' | 'desc' }) => void`, `onSelectionChange?: (ids: string[]) => void`, `variant?: string`
 
 ## Dialog
 
@@ -424,7 +424,7 @@ Registered variants include `stepper`.
 
 Registered variants include `default`, `striped`.
 
-`columns: string[]`, `rows: (string | TableCell)[][]`, `numeric?: number[]`, `caption?: string`, `variant?: string`
+`columns: string[]`, `rows: (string | TableCell)[][]`, `numeric?: number[]`, `caption?: string`, `orientation?: 'item' | 'metric'`, `rowLabels?: string[]`, `variant?: string`
 
 ## Tabs
 

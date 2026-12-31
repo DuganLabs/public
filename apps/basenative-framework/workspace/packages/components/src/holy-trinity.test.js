@@ -763,9 +763,9 @@ test('table marks a numeric column with <data> in its heading and cells', async 
     numeric: [1],
     rows: [[{ text: 'components', header: true }, '3.1']],
   });
-  assert.match(html, /<th scope="col"><data>Version<\/data><\/th>/);
-  assert.match(html, /<td><b aria-hidden="true">Version<\/b><data value="3.1">3.1<\/data><\/td>/);
-  assert.match(html, /<th scope="col">Package<\/th>/, 'a text column stays plain');
+  assert.match(html, /<th role="columnheader" scope="col"><data>Version<\/data><\/th>/);
+  assert.match(html, /<td role="cell"[^>]*><b aria-hidden="true">Version<\/b><data value="3.1">3.1<\/data><\/td>/);
+  assert.match(html, /<th role="columnheader" scope="col">Package<\/th>/, 'a text column stays plain');
 });
 
 test('toast wraps the message so the dismiss action sits at the trailing edge', async () => {

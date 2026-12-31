@@ -345,11 +345,13 @@ export declare namespace FactoryInputs {
       cells: string[];
       id?: string | undefined;
       selectHtml?: string | undefined;
+      label?: string | undefined;
   };
   export type DatagridProps = {
       columns: DatagridColumn[];
       rows: DatagridRow[];
       caption?: string | undefined;
+      orientation?: "item" | "metric" | undefined;
       selectable?: boolean | undefined;
       selectedIds?: string[] | undefined;
       selectAllHtml?: string | undefined;
@@ -708,6 +710,8 @@ export declare namespace FactoryInputs {
       rows: (string | TableCell)[][];
       numeric?: number[] | undefined;
       caption?: string | undefined;
+      orientation?: "item" | "metric" | undefined;
+      rowLabels?: string[] | undefined;
       variant?: string | undefined;
   };
   export type TabItem = {

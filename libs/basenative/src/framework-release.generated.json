@@ -373,7 +373,8 @@
       "current-runtime-guide.md",
       "fit-temporal-controls.md",
       "keep-dialog-context.md",
-      "preserve-builder-editing.md"
+      "preserve-builder-editing.md",
+      "transpose-tables.md"
     ]
   },
   "roadmap": [

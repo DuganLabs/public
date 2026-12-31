@@ -50,6 +50,7 @@ import {
   multiselect,
   searchField,
   select,
+  table,
   tabs,
   themeToggle,
   toast,
@@ -70,6 +71,7 @@ const AGGREGATES = {
   form,
   multiselect,
   select,
+  table,
   tabs,
   toast,
   toolbar,
@@ -144,6 +146,27 @@ function templateFor(name) {
   return templateCache.get(name);
 }
 
+function mountResponsivePreview(figure, name, vm) {
+  const widthName = `demo-${name}-width`;
+  const orientationName = `demo-${name}-orientation`;
+  const controls = figure.querySelector('[data-bn-responsive-controls]');
+  const preview = figure.querySelector('[data-bn-responsive-preview]');
+  const size = controls.querySelector('[role="status"]');
+  function resize(width) {
+    preview.style.inlineSize = `min(100%, ${width}px)`;
+  }
+  controls.addEventListener('change', ({ target }) => {
+    if (target.name === widthName) resize(Number(target.value));
+    if (target.name === orientationName) vm.setOrientation(target.value);
+  });
+  resize(Number(controls.querySelector(`input[name="${widthName}"]:checked`).value));
+  new ResizeObserver(([entry]) => {
+    const label = `${Math.round(entry.contentRect.width)} px available`;
+    if (size.textContent !== label) size.textContent = label;
+  }).observe(preview);
+  controls.hidden = false;
+}
+
 async function mount(spec) {
   const aggregate = AGGREGATES[spec.name];
   const selector = spec.selector ?? ROOT_SELECTORS[spec.name];
@@ -197,6 +220,7 @@ async function mount(spec) {
   hydrate(figure, vm);
   if (!live) return;
   announcer = live;
+  if (spec.responsive) mountResponsivePreview(figure, spec.name, vm);
 
   /* A dialog-family specimen stays closed until its trigger asks. */
   if (spec.open && live instanceof HTMLDialogElement) live.open = true;

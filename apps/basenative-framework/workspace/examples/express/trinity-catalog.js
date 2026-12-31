@@ -227,13 +227,13 @@ export const trinityCopy = {
   table: C(
     'Table',
     'content',
-    'A real table — caption, column headers, row headers — that reflows instead of clipping on a phone.',
+    'A table with a caption and semantic headers. Small containers can group the same values by item or by metric.',
     "create({ caption: 'Delivered leads', columns, rows })",
   ),
   datagrid: C(
     'Data Grid',
     'content',
-    'A table with selection and sortable headers, composed from the catalog’s own checkbox and button.',
+    'A responsive grid with sorting and selection, composed from the catalog’s checkbox and button.',
     'create({ columns, rows, selectable: true })',
   ),
   tree: C(
@@ -367,6 +367,52 @@ export const trinityCopy = {
 const D = (title, html, note) => ({ title, html, ...(note ? { note } : {}) });
 const labelled = (title, controlId, html) => ({ title, controlId, html });
 
+const leadColumns = [
+  ['lead', 'Lead'],
+  ['service', 'Service'],
+  ['stage', 'Stage'],
+  ['visits', 'Visits'],
+  ['fee', 'Fee'],
+];
+const leadRows = [
+  ['Garcia', 'Panel upgrade', 'Scheduled', '2', '$85'],
+  ['Lee', 'Lighting repair', 'Quoted', '1', '$55'],
+  ['Nguyen', 'EV charger install', 'New', '1', '$65'],
+  ['Patel', 'Service call', 'Delivered', '3', '$45'],
+];
+
+function responsiveLeadDemo(r, live, name, props) {
+  const width = `demo-${name}-width`;
+  const controls = [
+    r('segmented-control', {
+      legend: 'Preview width (px)',
+      name: width,
+      value: '1000',
+      options: ['320', '640', '1000'].map((value) => ({ value, label: value })),
+    }),
+    r('segmented-control', {
+      legend: 'Reading order',
+      name: `demo-${name}-orientation`,
+      value: 'item',
+      options: [
+        { value: 'item', label: 'By item' },
+        { value: 'metric', label: 'By metric' },
+      ],
+    }),
+  ];
+  live?.({ name, props, responsive: true, selector: '[data-bn-responsive-preview] table' });
+  return [
+    D(
+      'Delivered leads',
+      `<section data-bn-table-example>
+        <header data-bn-responsive-controls hidden>${controls.join('')}<small role="status"></small></header>
+        <section data-bn-responsive-preview aria-label="Table preview">${r(name, props)}</section>
+      </section>`,
+      'At 40rem or less, By item groups values by lead and By metric groups them by field. Choose a preview width to see both layouts.',
+    ),
+  ];
+}
+
 function withTrigger(id, label, html) {
   const closed = html.replace(/\sopen(?=[\s>])/g, '');
   return `<p><button type="button" data-bn-dialog-trigger="${id}">${label}</button></p>${closed}`;
@@ -380,7 +426,7 @@ function withTrigger(id, label, html) {
  * model from the spec's props and hydrates the component's own
  * template in place of the server render. One source: the props a
  * specimen renders with are the props its behaviour runs on. A spec
- * is { name, props, selector?, open? }: selector overrides the boot's
+ * is { name, props, selector?, open?, responsive? }: selector overrides the boot's
  * default root match when a page stages two of a kind, and open
  * stages a dialog-family specimen open in flow, as its render does.
  */
@@ -1140,48 +1186,31 @@ export const trinityDemos = {
     live?.({ name: 'tabs', props });
     return [D('Job views', r('tabs', props))];
   },
-  table: (r) => [
-    D(
-      'Delivered leads',
-      r('table', {
-        variant: 'striped',
-        caption: 'Delivered leads this week',
-        columns: ['Lead', 'Service', 'Fee'],
-        rows: [
-          [{ text: 'Garcia', header: true }, 'Panel upgrade', '$85'],
-          [{ text: 'Nguyen', header: true }, 'EV charger install', '$65'],
-          [{ text: 'Patel', header: true }, 'Service call', '$45'],
-        ],
-      }),
-    ),
-  ],
-  datagrid: (r, _vm, live) => {
-    const props = {
+  table: (r, _vm, live) =>
+    responsiveLeadDemo(r, live, 'table', {
+      variant: 'striped',
+      orientation: 'item',
+      caption: 'Delivered leads this week',
+      columns: leadColumns.map(([, label]) => label),
+      rows: leadRows.map(([lead, ...fields]) => [{ text: lead, header: true }, ...fields]),
+      numeric: [3, 4],
+    }),
+  datagrid: (r, _vm, live) =>
+    responsiveLeadDemo(r, live, 'datagrid', {
+      caption: 'Delivered leads this week',
       selectable: true,
       selectAllHtml: r('checkbox', { label: 'Select all' }),
-      columns: [
-        {
-          key: 'lead',
-          label: 'Lead',
-          sort: 'ascending',
-          sortHtml: r('button', { label: 'Lead', variant: 'ghost' }),
-        },
-        { key: 'fee', label: 'Fee' },
-      ],
-      rows: [
-        {
-          cells: ['Garcia', '$85'],
-          selectHtml: r('checkbox', { label: 'Select Garcia' }),
-        },
-        {
-          cells: ['Nguyen', '$65'],
-          selectHtml: r('checkbox', { label: 'Select Nguyen' }),
-        },
-      ],
-    };
-    live?.({ name: 'datagrid', props });
-    return [D('Selectable, sortable', r('datagrid', props))];
-  },
+      columns: leadColumns.map(([key, label]) =>
+        key === 'lead'
+          ? { key, label, sort: 'ascending', sortHtml: r('button', { label, variant: 'ghost' }) }
+          : { key, label },
+      ),
+      rows: leadRows.map((cells) => ({
+        id: cells[0].toLowerCase(),
+        cells,
+        selectHtml: r('checkbox', { label: `Select ${cells[0]}` }),
+      })),
+    }),
   tree: (r, _vm, live) => {
     const props = {
       items: [

@@ -2604,6 +2604,46 @@
       inline-size: 100%;
     }
 
+    [data-bn-table-example] {
+      inline-size: 100%;
+      min-inline-size: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+
+    [data-bn-responsive-controls]:not([hidden]) {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+
+      & > fieldset {
+        min-inline-size: 0;
+        max-inline-size: 100%;
+      }
+
+      & > fieldset > label {
+        min-block-size: var(--size-target-min);
+        min-inline-size: var(--size-target-min);
+        justify-content: center;
+        overflow-wrap: anywhere;
+      }
+
+      & > [role='status'] {
+        color: var(--text-2);
+        font-size: var(--font-footnote-size);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    [data-bn-responsive-preview] {
+      container-type: inline-size;
+      inline-size: 100%;
+      margin-block: 0;
+      margin-inline: auto;
+    }
+
     /* Form specimens share one measure. Each used to size itself: the
        popover select shrink-wrapped to its label (271px) while the native
        one beside it took 511px, the combobox 213, the search 370, a bare

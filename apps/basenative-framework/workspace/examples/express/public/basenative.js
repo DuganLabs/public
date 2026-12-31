@@ -813,8 +813,9 @@ function isUrlAttribute(name53) {
   return URL_ATTRIBUTES.has(String(name53).toLowerCase());
 }
 function sanitizeUrl(value) {
-  const stripped = String(value).replace(/[\u0000-\u0020\u007F-\u00A0]/g, "");
-  return DANGEROUS_SCHEME.test(stripped) ? null : String(value);
+  const url = String(value);
+  const stripped = url.replace(/[\u0000-\u0020\u007F-\u00A0]/g, "");
+  return DANGEROUS_SCHEME.test(stripped) ? null : url;
 }
 function mergeClass(staticClass, dynamic) {
   const base = staticClass == null ? "" : String(staticClass).trim();
@@ -844,7 +845,7 @@ function findInterpolations(text) {
 function evaluate(expr, ctx, options) {
   return evaluateExpression(expr, ctx, options);
 }
-function interpolate(text, ctx, options) {
+function interpolate(text, ctx, options, attribute = false) {
   const parts = [];
   let sawRaw = false;
   let last = 0;
@@ -856,8 +857,8 @@ function interpolate(text, ctx, options) {
     last = end;
   }
   parts.push({ literal: text.slice(last) });
-  if (!sawRaw) {
-    return parts.map((p) => "literal" in p ? p.literal : p.value != null ? String(p.value) : "").join("");
+  if (attribute || !sawRaw) {
+    return parts.map((p) => "literal" in p ? p.literal : p.value != null ? String(unwrapRaw(p.value)) : "").join("");
   }
   return raw(
     parts.map((p) => {
@@ -975,7 +976,58 @@ function listDirectives() {
   return [...registry.keys()];
 }
 
+// ../../packages/runtime/src/diagnostics.js
+function logDiagnostic(diagnostic) {
+  const method = diagnostic.level === "error" ? "error" : "warn";
+  console[method]?.(`[BaseNative:${diagnostic.code}] ${diagnostic.message}`, diagnostic);
+}
+function createRuntimeOptions(options = {}) {
+  return {
+    dev: options.dev === true,
+    recover: options.recover ?? "client",
+    onDiagnostic: options.onDiagnostic,
+    onMismatch: options.onMismatch
+  };
+}
+function emitDiagnostic(options, diagnostic) {
+  if (typeof options?.onDiagnostic === "function") {
+    options.onDiagnostic(diagnostic);
+  } else if (options?.dev) {
+    logDiagnostic(diagnostic);
+  }
+}
+function reportHydrationMismatch(options, message, detail = {}) {
+  const diagnostic = {
+    level: "warn",
+    domain: "hydration",
+    code: detail.code ?? "BN_HYDRATE_MISMATCH",
+    message,
+    detail
+  };
+  if (typeof options?.onMismatch === "function") {
+    options.onMismatch(diagnostic);
+  }
+  emitDiagnostic(options, diagnostic);
+  if (options?.recover === "throw") {
+    throw new Error(`[${diagnostic.code}] ${diagnostic.message}`);
+  }
+}
+
 // ../../packages/runtime/src/bind.js
+function bindAttribute(node, name53, value, options) {
+  const safe = isUrlAttribute(name53) ? sanitizeUrl(value) : value;
+  if (safe === null) {
+    node.removeAttribute(name53);
+    emitDiagnostic(options, {
+      level: "warn",
+      domain: "template",
+      code: "BN_UNSAFE_URL",
+      message: `Blocked a dangerous URL scheme in ${name53}`
+    });
+    return;
+  }
+  node.setAttribute(name53, safe);
+}
 function syncFormControlProperty(node, attrName, result) {
   if (attrName === "value" && (node.tagName === "INPUT" || node.tagName === "TEXTAREA" || node.tagName === "SELECT")) {
     const value = result === false || result == null ? "" : String(result);
@@ -1014,6 +1066,7 @@ function bindNode(node, ctx, options) {
     return processed;
   }
   if (node.nodeType !== Node.ELEMENT_NODE || node.tagName === "TEMPLATE") return processed;
+  if (node.localName === "style" || node.localName === "script" && node.getAttribute("type") !== "application/json") return processed;
   for (const attr of [...node.attributes]) {
     if (attr.name.startsWith("@")) {
       const directive = getDirective(attr.name.slice(1));
@@ -1061,11 +1114,7 @@ function bindNode(node, ctx, options) {
           return;
         }
         const resolved = unwrapRaw(result);
-        if (isUrlAttribute(attrName) && sanitizeUrl(resolved) === null) {
-          node.removeAttribute(attrName);
-          return;
-        }
-        node.setAttribute(attrName, resolved);
+        bindAttribute(node, attrName, resolved, options);
         syncFormControlProperty(node, attrName, resolved);
       });
       registerCleanup(node, () => runner.dispose?.());
@@ -1075,7 +1124,7 @@ function bindNode(node, ctx, options) {
       const raw2 = attr.value;
       const name53 = attr.name;
       const runner = effect(() => {
-        node.setAttribute(name53, interpolate(raw2, ctx, options));
+        bindAttribute(node, name53, interpolate(raw2, ctx, options, true), options);
       });
       registerCleanup(node, () => runner.dispose?.());
       processed++;
@@ -1083,43 +1132,6 @@ function bindNode(node, ctx, options) {
   }
   processed += hydrateChildren(node, ctx, options);
   return processed;
-}
-
-// ../../packages/runtime/src/diagnostics.js
-function logDiagnostic(diagnostic) {
-  const method = diagnostic.level === "error" ? "error" : "warn";
-  console[method]?.(`[BaseNative:${diagnostic.code}] ${diagnostic.message}`, diagnostic);
-}
-function createRuntimeOptions(options = {}) {
-  return {
-    dev: options.dev === true,
-    recover: options.recover ?? "client",
-    onDiagnostic: options.onDiagnostic,
-    onMismatch: options.onMismatch
-  };
-}
-function emitDiagnostic(options, diagnostic) {
-  if (typeof options?.onDiagnostic === "function") {
-    options.onDiagnostic(diagnostic);
-  } else if (options?.dev) {
-    logDiagnostic(diagnostic);
-  }
-}
-function reportHydrationMismatch(options, message, detail = {}) {
-  const diagnostic = {
-    level: "warn",
-    domain: "hydration",
-    code: detail.code ?? "BN_HYDRATE_MISMATCH",
-    message,
-    detail
-  };
-  if (typeof options?.onMismatch === "function") {
-    options.onMismatch(diagnostic);
-  }
-  emitDiagnostic(options, diagnostic);
-  if (options?.recover === "throw") {
-    throw new Error(`[${diagnostic.code}] ${diagnostic.message}`);
-  }
 }
 
 // ../../packages/runtime/src/hydrate.js
@@ -2024,9 +2036,18 @@ function create(props) {
 function registerVariants(registry3) {
   registry3.registerVariant("accordion", "default");
 }
-var template = new URL("./index.html", import.meta.url);
-var styles = new URL("./styles.css", import.meta.url);
+var template = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var accordion = { name, root, create, registerVariants, template, styles };
+
+// ../../packages/components/src/internal/event.js
+function eventElement(target) {
+  if (!target || typeof target !== "object" || !("closest" in target) || typeof target.closest !== "function") return null;
+  return (
+    /** @type {Element} */
+    target
+  );
+}
 
 // ../../packages/components/src/alert/index.js
 var name2 = "alert";
@@ -2040,8 +2061,8 @@ function create2(props) {
   const dismissHtml = signal(props.dismissHtml ?? "");
   const hasDismiss = computed(() => dismissHtml() !== "");
   function dismiss(event) {
-    if (!event.target?.closest?.("button")) return;
-    const aside = (event.currentTarget ?? event.target)?.closest?.("aside");
+    if (!eventElement(event.target)?.closest("button")) return;
+    const aside = eventElement(event.currentTarget ?? event.target)?.closest("aside");
     aside?.remove();
   }
   return { title, body, variant, role, dismissHtml, hasDismiss, dismiss, raw };
@@ -2052,8 +2073,8 @@ function registerVariants2(registry3) {
   registry3.registerVariant("alert", "warning");
   registry3.registerVariant("alert", "danger");
 }
-var template2 = new URL("./index.html", import.meta.url);
-var styles2 = new URL("./styles.css", import.meta.url);
+var template2 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles2 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var alert = { name: name2, root: root2, create: create2, registerVariants: registerVariants2, template: template2, styles: styles2 };
 
 // ../../packages/components/src/app-bar/index.js
@@ -2098,8 +2119,8 @@ function create3(props) {
 function registerVariants3(registry3) {
   registry3.registerVariant("app-bar", "app-bar");
 }
-var template3 = new URL("./index.html", import.meta.url);
-var styles3 = new URL("./styles.css", import.meta.url);
+var template3 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles3 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var appBar = { name: name3, root: root3, create: create3, registerVariants: registerVariants3, template: template3, styles: styles3 };
 
 // ../../packages/components/src/app-shell/index.js
@@ -2120,8 +2141,8 @@ function create4(props) {
 function registerVariants4(registry3) {
   registry3.registerVariant("app-shell", "default");
 }
-var template4 = new URL("./index.html", import.meta.url);
-var styles4 = new URL("./styles.css", import.meta.url);
+var template4 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles4 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var appShell = { name: name4, root: root4, create: create4, registerVariants: registerVariants4, template: template4, styles: styles4 };
 
 // ../../packages/components/src/avatar/index.js
@@ -2139,8 +2160,8 @@ function registerVariants5(registry3) {
   registry3.registerVariant("avatar", "default");
   for (let tone = 0; tone <= 7; tone += 1) registry3.registerVariant("avatar", `tone-${tone}`);
 }
-var template5 = new URL("./index.html", import.meta.url);
-var styles5 = new URL("./styles.css", import.meta.url);
+var template5 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles5 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var avatar = { name: name5, root: root5, create: create5, registerVariants: registerVariants5, template: template5, styles: styles5 };
 
 // ../../packages/components/src/badge/index.js
@@ -2159,8 +2180,8 @@ function registerVariants6(registry3) {
   registry3.registerVariant("badge", "warning");
   registry3.registerVariant("badge", "danger");
 }
-var template6 = new URL("./index.html", import.meta.url);
-var styles6 = new URL("./styles.css", import.meta.url);
+var template6 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles6 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var badge = { name: name6, root: root6, create: create6, registerVariants: registerVariants6, template: template6, styles: styles6 };
 
 // ../../packages/components/src/breadcrumb/index.js
@@ -2178,8 +2199,8 @@ function create7(props) {
 function registerVariants7(registry3) {
   registry3.registerVariant("breadcrumb", "breadcrumb");
 }
-var template7 = new URL("./index.html", import.meta.url);
-var styles7 = new URL("./styles.css", import.meta.url);
+var template7 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles7 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var breadcrumb = { name: name7, root: root7, create: create7, registerVariants: registerVariants7, template: template7, styles: styles7 };
 
 // ../../packages/components/src/button/index.js
@@ -2226,8 +2247,8 @@ function registerVariants8(registry3) {
   registry3.registerVariant("button", "ghost");
   registry3.registerVariant("button", "destructive");
 }
-var template8 = new URL("./index.html", import.meta.url);
-var styles8 = new URL("./styles.css", import.meta.url);
+var template8 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles8 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var button = { name: name8, root: root8, create: create8, registerVariants: registerVariants8, template: template8, styles: styles8 };
 
 // ../../packages/components/src/calendar/index.js
@@ -2395,8 +2416,8 @@ function registerVariants9(registry3) {
   registry3.registerVariant("calendar", "month");
   registry3.registerVariant("calendar", "schedule");
 }
-var template9 = new URL("./index.html", import.meta.url);
-var styles9 = new URL("./styles.css", import.meta.url);
+var template9 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles9 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var calendar = { name: name9, root: root9, create: create9, registerVariants: registerVariants9, template: template9, styles: styles9 };
 
 // ../../packages/components/src/card/index.js
@@ -2415,8 +2436,8 @@ function registerVariants10(registry3) {
   registry3.registerVariant("card", "default");
   registry3.registerVariant("card", "floating");
 }
-var template10 = new URL("./index.html", import.meta.url);
-var styles10 = new URL("./styles.css", import.meta.url);
+var template10 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles10 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var card = { name: name10, root: root10, create: create10, registerVariants: registerVariants10, template: template10, styles: styles10 };
 
 // ../../packages/components/src/checkbox/index.js
@@ -2437,8 +2458,8 @@ function create11(props) {
 function registerVariants11(registry3) {
   registry3.registerVariant("checkbox", "checkbox");
 }
-var template11 = new URL("./index.html", import.meta.url);
-var styles11 = new URL("./styles.css", import.meta.url);
+var template11 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles11 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var checkbox = { name: name11, root: root11, create: create11, registerVariants: registerVariants11, template: template11, styles: styles11 };
 
 // ../../packages/components/src/choice-group/index.js
@@ -2482,8 +2503,8 @@ function create12(props) {
 function registerVariants12(registry3) {
   registry3.registerVariant("choice-group", "choice-group");
 }
-var template12 = new URL("./index.html", import.meta.url);
-var styles12 = new URL("./styles.css", import.meta.url);
+var template12 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles12 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var choiceGroup = { name: name12, root: root12, create: create12, registerVariants: registerVariants12, template: template12, styles: styles12 };
 
 // ../../packages/components/src/code-block/index.js
@@ -2501,8 +2522,8 @@ function create13(props) {
 function registerVariants13(registry3) {
   registry3.registerVariant("code-block", "code");
 }
-var template13 = new URL("./index.html", import.meta.url);
-var styles13 = new URL("./styles.css", import.meta.url);
+var template13 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles13 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var codeBlock = { name: name13, root: root13, create: create13, registerVariants: registerVariants13, template: template13, styles: styles13 };
 
 // ../../packages/components/src/combobox/index.js
@@ -2540,9 +2561,9 @@ function create14(props) {
     props.onSelect?.({ value: option.value, label: option.label });
   };
   function choose(event, option) {
-    select2(option);
-    const root53 = (event.currentTarget ?? event.target)?.closest?.("section");
+    const root53 = eventElement(event.currentTarget ?? event.target)?.closest("section");
     const input2 = root53?.querySelector?.("input");
+    select2(option);
     if (input2) input2.value = option.label;
   }
   function onInput(event) {
@@ -2635,13 +2656,16 @@ function create14(props) {
 function registerVariants14(registry3) {
   registry3.registerVariant("combobox", "default");
 }
-var template14 = new URL("./index.html", import.meta.url);
-var styles14 = new URL("./styles.css", import.meta.url);
+var template14 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles14 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var combobox = { name: name14, root: root14, create: create14, registerVariants: registerVariants14, template: template14, styles: styles14 };
 
 // ../../packages/components/src/command-palette/index.js
 var name15 = "command-palette";
 var root15 = "dialog";
+function hasBounds(target) {
+  return "getBoundingClientRect" in target && typeof target.getBoundingClientRect === "function";
+}
 function create15(props) {
   if (!props.id) throw new TypeError("command-palette: id is required");
   if (!props.searchHtml)
@@ -2693,7 +2717,7 @@ function create15(props) {
   }
   function choose(event, option) {
     select2(option);
-    const dialog2 = (event.currentTarget ?? event.target)?.closest?.("dialog");
+    const dialog2 = eventElement(event.currentTarget ?? event.target)?.closest("dialog");
     if (dialog2?.open) dialog2.close();
   }
   function onKeydown(event) {
@@ -2718,8 +2742,9 @@ function create15(props) {
   }
   function onBackdropClick(event) {
     const dialog2 = event.currentTarget;
-    if (!dialog2 || event.target !== dialog2 || !dialog2.open) return;
-    if (typeof dialog2.getBoundingClientRect === "function") {
+    if (!dialog2 || event.target !== dialog2 || !("open" in dialog2) || !dialog2.open) return;
+    if (!("close" in dialog2) || typeof dialog2.close !== "function") return;
+    if (hasBounds(dialog2)) {
       const r = dialog2.getBoundingClientRect();
       const outside = event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom;
       if (outside) dialog2.close();
@@ -2755,9 +2780,55 @@ function create15(props) {
 function registerVariants15(registry3) {
   registry3.registerVariant("command-palette", "command-palette");
 }
-var template15 = new URL("./index.html", import.meta.url);
-var styles15 = new URL("./styles.css", import.meta.url);
+var template15 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles15 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var commandPalette = { name: name15, root: root15, create: create15, registerVariants: registerVariants15, template: template15, styles: styles15 };
+
+// ../../packages/components/src/internal/table-orientation.js
+var controls = "input, select, textarea, button, a[href], [contenteditable]";
+function tableOrientation(initial, onRestore) {
+  const orientation = signal(initial === "metric" ? "metric" : (
+    /** @type {Orientation} */
+    "item"
+  ));
+  let table2;
+  function observeTable(event) {
+    table2 = /** @type {HTMLTableElement} */
+    event.currentTarget;
+  }
+  function setOrientation(value) {
+    if (value !== "item" && value !== "metric" || orientation.peek() === value) return;
+    preserveControls(() => orientation.set(value));
+  }
+  function preserveControls(update) {
+    const host = table2?.isConnected ? table2 : null;
+    const active = host?.ownerDocument.activeElement;
+    const oldCells = tableCells(host);
+    const focused = oldCells.find((cell) => active && cell.contains(active));
+    const tabStop = focused ?? oldCells.find((cell) => cell.tabIndex === 0);
+    const capture = oldCells.flatMap((cell) => [...cell.querySelectorAll(controls)].map((control, index) => ({
+      key: cell.dataset.label,
+      index,
+      control
+    })));
+    update();
+    const newCells = new Map(tableCells(host).map((cell) => [cell.dataset.label, cell]));
+    let activeTarget;
+    for (const { key, index, control } of capture) {
+      const target = newCells.get(key)?.querySelectorAll(controls)[index];
+      if (target?.tagName !== control.tagName || target === control) continue;
+      target.replaceWith(control);
+      if (active && control.contains(active)) activeTarget = active;
+    }
+    const restored = tabStop && newCells.get(tabStop.dataset.label);
+    onRestore?.(restored);
+    if (focused) (activeTarget ?? restored)?.focus({ preventScroll: true });
+  }
+  return { orientation, setOrientation, observeTable, preserveControls };
+}
+function tableCells(table2) {
+  return table2 ? [...table2.rows].flatMap((row) => [...row.cells].filter((cell) => cell.hasAttribute("data-label"))) : [];
+}
 
 // ../../packages/components/src/datagrid/index.js
 var name16 = "datagrid";
@@ -2768,10 +2839,7 @@ function cellText(html) {
 function create16(props) {
   if (!Array.isArray(props.columns)) throw new TypeError("datagrid: columns is required");
   if (!Array.isArray(props.rows)) throw new TypeError("datagrid: rows is required");
-  const columns = signal(props.columns.map((column) => ({
-    ...column,
-    sortHtml: column.sortHtml ?? column.label
-  })));
+  const columns = signal(props.columns);
   const rows = signal(props.rows);
   const caption = signal(props.caption ?? "");
   const selectable = signal(props.selectable ?? false);
@@ -2780,21 +2848,84 @@ function create16(props) {
   const variant = signal(props.variant ?? "datagrid");
   const hasCaption = computed(() => caption() !== "");
   const focusPos = signal({ r: 0, c: 0 });
+  const layout = tableOrientation(props.orientation, (cell) => {
+    const row = cell?.parentElement;
+    const r = row?.tagName === "TR" ? (
+      /** @type {HTMLTableRowElement} */
+      row.rowIndex
+    ) : 0;
+    focusPos.set({ r, c: cell?.cellIndex ?? 0 });
+  });
+  const isMetric = computed(() => layout.orientation() === "metric" && rows().length > 0);
+  const fallbackIds = new WeakMap(props.rows.map((row, index) => [row, String(index)]));
   const colOffset = computed(() => selectable() ? 1 : 0);
   const viewColumns = computed(() => columns().map((column, i) => ({ ...column, c: i + colOffset() })));
   const viewRows = computed(() => rows().map((row, r) => ({
     ...row,
-    id: row.id ?? String(r),
+    id: row.id ?? fallbackIds.get(row) ?? String(r),
     r: r + 1,
     cells: row.cells.map((html, i) => ({ html, r: r + 1, c: i + colOffset() }))
   })));
   const selectAllState = computed(() => {
     const total = rows().length;
-    const count = selectedIds().length;
+    const selected = new Set(selectedIds());
+    const count = viewRows().filter((row) => selected.has(row.id)).length;
     if (total > 0 && count === total) return "all";
     if (count > 0) return "some";
     return "none";
   });
+  const head = computed(() => {
+    const selector = { key: "select-all", html: selectable() ? selectAllHtml() : "", label: isMetric() ? "Metric" : "Select records" };
+    const headings = isMetric() ? [selector, ...viewRows().map((row, index) => ({ key: "record:" + row.id, label: row.label || cellText(row.cells[0]?.html) || "Item " + (index + 1) }))] : [...selectable() ? [selector] : [], ...viewColumns().map((column) => ({
+      key: "metric:" + column.key,
+      label: column.label,
+      html: column.sortHtml,
+      sort: column.sort,
+      column
+    }))];
+    return headings.map((cell, c) => ({ ...cell, r: 0, c }));
+  });
+  const body = computed(() => {
+    const records = viewRows();
+    const metrics = viewColumns();
+    if (!isMetric()) return records.map((row) => ({
+      key: "record:" + row.id,
+      selected: isRowSelected(row),
+      cells: [
+        ...selectable() ? [{ key: row.id + ":select", html: row.selectHtml, label: "Select record", r: row.r, c: 0 }] : [],
+        ...row.cells.map((cell, index) => ({ ...cell, key: row.id + ":" + index, label: metrics[index]?.label }))
+      ]
+    }));
+    const data = metrics.map((column, index) => ({
+      header: { key: "metric:" + column.key, label: column.label, html: column.sortHtml, sort: column.sort, column },
+      read: (row) => ({
+        key: row.id + ":" + index,
+        html: row.cells[index]?.html
+      })
+    }));
+    if (selectable()) data.unshift({
+      header: { key: "selection", label: "Select records" },
+      read: (row) => ({ key: row.id + ":select", html: row.selectHtml })
+    });
+    return data.map(({ header, read }, index) => ({
+      key: header.key,
+      header: { ...header, r: index + 1, c: 0 },
+      cells: records.map((row, c) => {
+        const cell = read(row);
+        const label = head()[c + 1].label;
+        return { ...cell, r: index + 1, c: c + 1, label: cell.html === label ? void 0 : label };
+      })
+    }));
+  });
+  const sortIcon = raw('<svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  function onFocus(event) {
+    layout.observeTable(event);
+    const cell = eventElement(event.target)?.closest("th, td");
+    const row = cell?.parentElement;
+    if (row instanceof HTMLTableRowElement && cell instanceof HTMLTableCellElement && row.closest("table") === event.currentTarget) {
+      focusPos.set({ r: row.rowIndex, c: cell.cellIndex });
+    }
+  }
   function isRowSelected(row) {
     return selectedIds().includes(row.id) ? "true" : "false";
   }
@@ -2802,6 +2933,36 @@ function create16(props) {
     const next = checked ? [.../* @__PURE__ */ new Set([...selectedIds(), id])] : selectedIds().filter((item) => item !== id);
     selectedIds.set(next);
     props.onSelectionChange?.(next);
+  }
+  function onChange(event) {
+    layout.observeTable(event);
+    const input2 = eventElement(event.target);
+    if (!selectable() || input2?.tagName !== "INPUT" || input2.getAttribute("type") !== "checkbox") return;
+    const key = input2.closest("th, td")?.getAttribute("data-label");
+    const checked = (
+      /** @type {HTMLInputElement} */
+      input2.checked
+    );
+    if (key === "select-all") toggleAll(checked);
+    else if (key?.endsWith(":select")) toggleRow(key.slice(0, -7), checked);
+    else return;
+    const table2 = (
+      /** @type {HTMLTableElement} */
+      event.currentTarget
+    );
+    for (const box of table2.querySelectorAll('input[type="checkbox"]')) {
+      const cellKey = box.closest("th, td")?.getAttribute("data-label");
+      const control = (
+        /** @type {HTMLInputElement} */
+        box
+      );
+      if (cellKey === "select-all") {
+        control.checked = selectAllState() === "all";
+        control.indeterminate = selectAllState() === "some";
+      } else if (cellKey?.endsWith(":select")) {
+        control.checked = selectedIds().includes(cellKey.slice(0, -7));
+      }
+    }
   }
   function toggleAll(checked) {
     const next = checked ? viewRows().map((row) => row.id) : [];
@@ -2813,18 +2974,22 @@ function create16(props) {
   }
   function sortBy(column) {
     const dir = column.sort === "ascending" ? "desc" : "asc";
-    columns.set(columns().map((item) => item.key === column.key ? { ...item, sort: dir === "asc" ? "ascending" : "descending" } : { ...item, sort: void 0 }));
+    const updateSort = () => columns.set(columns().map((item) => item.key === column.key ? { ...item, sort: dir === "asc" ? "ascending" : "descending" } : { ...item, sort: void 0 }));
     if (props.onSort) {
+      updateSort();
       props.onSort({ key: column.key, dir });
       return;
     }
     const index = columns().findIndex((item) => item.key === column.key);
     const collator = new Intl.Collator(void 0, { numeric: true, sensitivity: "base" });
     const sign = dir === "asc" ? 1 : -1;
-    rows.set(rows().map((row, i) => ({ row, i, text: cellText(row.cells[index]) })).sort((a, b) => collator.compare(a.text, b.text) * sign || a.i - b.i).map((entry) => entry.row));
+    layout.preserveControls(() => batch(() => {
+      updateSort();
+      rows.set(rows().map((row, i) => ({ row, i, text: cellText(row.cells[index]) })).sort((a, b) => collator.compare(a.text, b.text) * sign || a.i - b.i).map((entry) => entry.row));
+    }));
   }
   function sortClick(event, column) {
-    if (!event.target?.closest?.("button")) return;
+    if (!column || !eventElement(event.target)?.closest("button")) return;
     sortBy(column);
   }
   function sortState() {
@@ -2848,14 +3013,19 @@ function create16(props) {
     return focus.r === row.r && focus.c === 0 ? 0 : -1;
   }
   function onKeydown(event) {
-    const cell = event.target?.closest?.("th, td");
-    if (!cell) return;
+    const source = eventElement(event.target);
+    const cell = source?.closest("th, td");
+    if (!cell?.parentElement) return;
     const table2 = cell.closest("table");
     if (!table2) return;
-    if (event.target !== cell && !event.target?.closest?.("button, input, select, textarea, a")) return;
-    if (cell.hasAttribute("contenteditable") && (event.key === "ArrowLeft" || event.key === "ArrowRight")) return;
-    const rowEls = [...table2.querySelectorAll("tr")];
-    const r = rowEls.indexOf(cell.parentElement);
+    if (table2 !== event.currentTarget && event.currentTarget) return;
+    if (source?.closest('input:not([type="checkbox"]), select, textarea, [contenteditable="true"]')) return;
+    if (source !== cell && !source?.closest("button, a")) return;
+    const rowEls = [...table2.rows];
+    const r = rowEls.indexOf(
+      /** @type {HTMLTableRowElement} */
+      cell.parentElement
+    );
     const cellEls = [...cell.parentElement.children].filter((el) => el.matches("th, td"));
     const c = cellEls.indexOf(cell);
     if (r < 0 || c < 0) return;
@@ -2900,6 +3070,14 @@ function create16(props) {
     selectedIds,
     variant,
     hasCaption,
+    orientation: layout.orientation,
+    setOrientation: layout.setOrientation,
+    observeTable: layout.observeTable,
+    onFocus,
+    onChange,
+    head,
+    body,
+    sortIcon,
     viewColumns,
     viewRows,
     selectAllState,
@@ -2922,11 +3100,14 @@ function create16(props) {
 function registerVariants16(registry3) {
   registry3.registerVariant("datagrid", "datagrid");
 }
-var template16 = new URL("./index.html", import.meta.url);
-var styles16 = new URL("./styles.css", import.meta.url);
+var template16 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles16 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var datagrid = { name: name16, root: root16, create: create16, registerVariants: registerVariants16, template: template16, styles: styles16 };
 
 // ../../packages/components/src/internal/dialog.js
+function isDialog(element) {
+  return !!element && "open" in element && typeof element.open === "boolean" && "showModal" in element && typeof element.showModal === "function" && "close" in element && typeof element.close === "function";
+}
 function createDialogBehavior(props) {
   const idAttr = () => props.id ?? false;
   function resolveDialog(from) {
@@ -2934,9 +3115,12 @@ function createDialogBehavior(props) {
       return from.closest("dialog");
     }
     if (from && typeof from === "object" && "currentTarget" in from) {
-      return from.currentTarget?.closest?.("dialog") ?? null;
+      return eventElement(from.currentTarget)?.closest("dialog") ?? null;
     }
-    if (props.id && typeof document !== "undefined") return document.getElementById(props.id);
+    if (props.id && typeof document !== "undefined") {
+      const dialog2 = document.getElementById(props.id);
+      return isDialog(dialog2) ? dialog2 : null;
+    }
     return null;
   }
   function show(from) {
@@ -2955,16 +3139,16 @@ function createDialogBehavior(props) {
     return Boolean(resolveDialog(from)?.open);
   }
   function onBackdropClick(event) {
-    if (event.target === event.currentTarget) close(event);
+    if (event.target !== event.currentTarget) return;
+    const box = eventElement(event.currentTarget)?.getBoundingClientRect?.();
+    if (box && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom) return;
+    close(event);
   }
   function onClick(event) {
-    if (event.target === event.currentTarget) {
-      close(event);
-      return;
-    }
-    const button2 = event.target?.closest?.("button");
+    if (event.target === event.currentTarget) return onBackdropClick(event);
+    const button2 = eventElement(event.target)?.closest("button");
     if (!button2) return;
-    const header = event.currentTarget?.querySelector?.("header");
+    const header = eventElement(event.currentTarget)?.querySelector?.("header");
     if (header?.contains(button2)) close(event);
   }
   function onKeydown(event) {
@@ -3021,8 +3205,8 @@ function registerVariants17(registry3) {
   registry3.registerVariant("dialog", "default");
   registry3.registerVariant("dialog", "destructive");
 }
-var template17 = new URL("./index.html", import.meta.url);
-var styles17 = new URL("./styles.css", import.meta.url);
+var template17 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles17 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var dialog = { name: name17, root: root17, create: create17, registerVariants: registerVariants17, template: template17, styles: styles17 };
 
 // ../../packages/components/src/divider/index.js
@@ -3039,8 +3223,8 @@ function registerVariants18(registry3) {
   registry3.registerVariant("divider", "strong");
   registry3.registerVariant("divider", "vertical");
 }
-var template18 = new URL("./index.html", import.meta.url);
-var styles18 = new URL("./styles.css", import.meta.url);
+var template18 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles18 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var divider = { name: name18, root: root18, create: create18, registerVariants: registerVariants18, template: template18, styles: styles18 };
 
 // ../../packages/components/src/drawer/index.js
@@ -3081,8 +3265,8 @@ function create19(props) {
 function registerVariants19(registry3) {
   registry3.registerVariant("drawer", "drawer");
 }
-var template19 = new URL("./index.html", import.meta.url);
-var styles19 = new URL("./styles.css", import.meta.url);
+var template19 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles19 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var drawer = { name: name19, root: root19, create: create19, registerVariants: registerVariants19, template: template19, styles: styles19 };
 
 // ../../packages/components/src/dropdown-menu/index.js
@@ -3111,8 +3295,9 @@ function create20(props) {
     props.onSelect?.(item.action ?? "", item);
   }
   function onKeydown(event) {
-    const target = event.currentTarget ?? event.target;
-    const menu = target?.closest?.("menu");
+    const target = eventElement(event.currentTarget ?? event.target);
+    if (!target) return;
+    const menu = target.closest("menu");
     if (!menu) return;
     if (event.key === "Escape") {
       event.preventDefault();
@@ -3146,15 +3331,15 @@ function create20(props) {
         return;
     }
     event.preventDefault();
-    next?.focus();
+    if (next && "focus" in next && typeof next.focus === "function") next.focus();
   }
   return { items, id, idAttr, popover: popover2, popoverAttr, label, variant, isDisabled, toneFor, activate, onKeydown };
 }
 function registerVariants20(registry3) {
   registry3.registerVariant("dropdown-menu", "default");
 }
-var template20 = new URL("./index.html", import.meta.url);
-var styles20 = new URL("./styles.css", import.meta.url);
+var template20 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles20 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var dropdownMenu = { name: name20, root: root20, create: create20, registerVariants: registerVariants20, template: template20, styles: styles20 };
 
 // ../../packages/components/src/empty-state/index.js
@@ -3175,8 +3360,8 @@ function create21(props) {
 function registerVariants21(registry3) {
   registry3.registerVariant("empty-state", "empty-state");
 }
-var template21 = new URL("./index.html", import.meta.url);
-var styles21 = new URL("./styles.css", import.meta.url);
+var template21 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles21 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var emptyState = { name: name21, root: root21, create: create21, registerVariants: registerVariants21, template: template21, styles: styles21 };
 
 // ../../packages/components/src/field/index.js
@@ -3600,8 +3785,8 @@ function bindFieldValidation(root53 = document) {
     true
   );
 }
-var template22 = new URL("./index.html", import.meta.url);
-var styles22 = new URL("./styles.css", import.meta.url);
+var template22 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles22 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var field = { name: name22, root: root22, create: create22, registerVariants: registerVariants22, template: template22, styles: styles22 };
 
 // ../../packages/components/src/form/index.js
@@ -3647,8 +3832,8 @@ function create23(props) {
 function registerVariants23(registry3) {
   registry3.registerVariant("form", "default");
 }
-var template23 = new URL("./index.html", import.meta.url);
-var styles23 = new URL("./styles.css", import.meta.url);
+var template23 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles23 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var form = { name: name23, root: root23, create: create23, registerVariants: registerVariants23, template: template23, styles: styles23 };
 
 // ../../packages/components/src/hero/index.js
@@ -3703,8 +3888,8 @@ function registerVariants24(registry3) {
   registry3.registerVariant("hero", "overlay");
   registry3.registerVariant("hero", "split");
 }
-var template24 = new URL("./index.html", import.meta.url);
-var styles24 = new URL("./styles.css", import.meta.url);
+var template24 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles24 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var hero = { name: name24, root: root24, create: create24, registerVariants: registerVariants24, template: template24, styles: styles24 };
 
 // ../../packages/components/src/input/index.js
@@ -3766,8 +3951,8 @@ function registerVariants25(registry3) {
   registry3.registerVariant("input", "sm");
   registry3.registerVariant("input", "lg");
 }
-var template25 = new URL("./index.html", import.meta.url);
-var styles25 = new URL("./styles.css", import.meta.url);
+var template25 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles25 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var input = { name: name25, root: root25, create: create25, registerVariants: registerVariants25, template: template25, styles: styles25 };
 
 // ../../packages/components/src/list-group/index.js
@@ -3782,8 +3967,8 @@ function create26(props) {
 function registerVariants26(registry3) {
   registry3.registerVariant("list-group", "default");
 }
-var template26 = new URL("./index.html", import.meta.url);
-var styles26 = new URL("./styles.css", import.meta.url);
+var template26 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles26 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var listGroup = { name: name26, root: root26, create: create26, registerVariants: registerVariants26, template: template26, styles: styles26 };
 
 // ../../packages/components/src/multiselect/index.js
@@ -3830,10 +4015,7 @@ function create27(props) {
   const addValue = (value) => {
     const option = options().find((item) => item.value === value);
     if (!option || selected().some((item) => item.value === value)) return false;
-    selected.set([...selected(), { value: option.value, label: option.label, dismissHtml: (
-      /** @type {{ dismissHtml?: string }} */
-      option.dismissHtml ?? ""
-    ) }]);
+    selected.set([...selected(), { value: option.value, label: option.label, dismissHtml: option.dismissHtml ?? "" }]);
     return true;
   };
   const removeValue = (value) => {
@@ -3861,10 +4043,10 @@ function create27(props) {
     if (!open()) open.set(true);
   }
   function onChipsClick(event) {
-    const button2 = event.target?.closest?.("button");
+    const button2 = eventElement(event.target)?.closest("button");
     if (!button2) return;
     const li = button2.closest?.("li");
-    const list = (event.currentTarget ?? event.target)?.closest?.("ul");
+    const list = eventElement(event.currentTarget ?? event.target)?.closest("ul");
     if (!li || !list) return;
     const index = [...list.children].indexOf(li);
     const item = selected()[index];
@@ -3958,8 +4140,8 @@ function create27(props) {
 function registerVariants27(registry3) {
   registry3.registerVariant("multiselect", "multiselect");
 }
-var template27 = new URL("./index.html", import.meta.url);
-var styles27 = new URL("./styles.css", import.meta.url);
+var template27 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles27 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var multiselect = { name: name27, root: root27, create: create27, registerVariants: registerVariants27, template: template27, styles: styles27 };
 
 // ../../packages/components/src/pagination/index.js
@@ -4029,8 +4211,8 @@ function create28(props) {
 function registerVariants28(registry3) {
   registry3.registerVariant("pagination", "pagination");
 }
-var template28 = new URL("./index.html", import.meta.url);
-var styles28 = new URL("./styles.css", import.meta.url);
+var template28 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles28 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var pagination = { name: name28, root: root28, create: create28, registerVariants: registerVariants28, template: template28, styles: styles28 };
 
 // ../../packages/components/src/pipeline/index.js
@@ -4057,8 +4239,8 @@ function create29(props) {
 function registerVariants29(registry3) {
   registry3.registerVariant("pipeline", "pipeline");
 }
-var template29 = new URL("./index.html", import.meta.url);
-var styles29 = new URL("./styles.css", import.meta.url);
+var template29 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles29 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var pipeline = { name: name29, root: root29, create: create29, registerVariants: registerVariants29, template: template29, styles: styles29 };
 
 // ../../packages/components/src/popover/index.js
@@ -4084,8 +4266,8 @@ function create30(props) {
 function registerVariants30(registry3) {
   registry3.registerVariant("popover", "popover");
 }
-var template30 = new URL("./index.html", import.meta.url);
-var styles30 = new URL("./styles.css", import.meta.url);
+var template30 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles30 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var popover = { name: name30, root: root30, create: create30, registerVariants: registerVariants30, template: template30, styles: styles30 };
 
 // ../../packages/components/src/progress/index.js
@@ -4101,8 +4283,8 @@ function create31(props = {}) {
 function registerVariants31(registry3) {
   registry3.registerVariant("progress", "default");
 }
-var template31 = new URL("./index.html", import.meta.url);
-var styles31 = new URL("./styles.css", import.meta.url);
+var template31 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles31 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var progress = { name: name31, root: root31, create: create31, registerVariants: registerVariants31, template: template31, styles: styles31 };
 
 // ../../packages/components/src/radio/index.js
@@ -4131,8 +4313,8 @@ function create32(props) {
 function registerVariants32(registry3) {
   registry3.registerVariant("radio", "default");
 }
-var template32 = new URL("./index.html", import.meta.url);
-var styles32 = new URL("./styles.css", import.meta.url);
+var template32 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles32 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var radio = { name: name32, root: root32, create: create32, registerVariants: registerVariants32, template: template32, styles: styles32 };
 
 // ../../packages/components/src/rating/index.js
@@ -4177,8 +4359,8 @@ function create33(props) {
 function registerVariants33(registry3) {
   registry3.registerVariant("rating", "rating");
 }
-var template33 = new URL("./index.html", import.meta.url);
-var styles33 = new URL("./styles.css", import.meta.url);
+var template33 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles33 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var rating = { name: name33, root: root33, create: create33, registerVariants: registerVariants33, template: template33, styles: styles33 };
 
 // ../../packages/components/src/search-field/index.js
@@ -4219,8 +4401,8 @@ function create34(props) {
 function registerVariants34(registry3) {
   registry3.registerVariant("search-field", "default");
 }
-var template34 = new URL("./index.html", import.meta.url);
-var styles34 = new URL("./styles.css", import.meta.url);
+var template34 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles34 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var searchField = { name: name34, root: root34, create: create34, registerVariants: registerVariants34, template: template34, styles: styles34 };
 
 // ../../packages/components/src/segmented-control/index.js
@@ -4257,8 +4439,8 @@ function create35(props) {
 function registerVariants35(registry3) {
   registry3.registerVariant("segmented-control", "segmented-control");
 }
-var template35 = new URL("./index.html", import.meta.url);
-var styles35 = new URL("./styles.css", import.meta.url);
+var template35 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles35 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var segmentedControl = { name: name35, root: root35, create: create35, registerVariants: registerVariants35, template: template35, styles: styles35 };
 
 // ../../packages/components/src/select/index.js
@@ -4438,8 +4620,8 @@ function registerVariants36(registry3) {
   registry3.registerVariant("select", "select");
   registry3.registerVariant("select", "native");
 }
-var template36 = new URL("./index.html", import.meta.url);
-var styles36 = new URL("./styles.css", import.meta.url);
+var template36 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles36 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var select = { name: name36, root: root36, create: create36, registerVariants: registerVariants36, template: template36, styles: styles36 };
 
 // ../../packages/components/src/sidebar/index.js
@@ -4473,8 +4655,8 @@ function registerVariants37(registry3) {
   registry3.registerVariant("sidebar", "sidebar");
   registry3.registerVariant("sidebar", "subnav");
 }
-var template37 = new URL("./index.html", import.meta.url);
-var styles37 = new URL("./styles.css", import.meta.url);
+var template37 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles37 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var sidebar = { name: name37, root: root37, create: create37, registerVariants: registerVariants37, template: template37, styles: styles37 };
 
 // ../../packages/components/src/site-footer/index.js
@@ -4495,8 +4677,8 @@ function create38(props) {
 function registerVariants38(registry3) {
   registry3.registerVariant("site-footer", "default");
 }
-var template38 = new URL("./index.html", import.meta.url);
-var styles38 = new URL("./styles.css", import.meta.url);
+var template38 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles38 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var siteFooter = { name: name38, root: root38, create: create38, registerVariants: registerVariants38, template: template38, styles: styles38 };
 
 // ../../packages/components/src/skeleton/index.js
@@ -4517,8 +4699,8 @@ function registerVariants39(registry3) {
   registry3.registerVariant("skeleton", "skeleton-circle");
   registry3.registerVariant("skeleton", "skeleton-rect");
 }
-var template39 = new URL("./index.html", import.meta.url);
-var styles39 = new URL("./styles.css", import.meta.url);
+var template39 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles39 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var skeleton = { name: name39, root: root39, create: create39, registerVariants: registerVariants39, template: template39, styles: styles39 };
 
 // ../../packages/components/src/spinner/index.js
@@ -4538,8 +4720,8 @@ function registerVariants40(registry3) {
   registry3.registerVariant("spinner", "spinner");
   registry3.registerVariant("spinner", "inline");
 }
-var template40 = new URL("./index.html", import.meta.url);
-var styles40 = new URL("./styles.css", import.meta.url);
+var template40 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles40 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var spinner = { name: name40, root: root40, create: create40, registerVariants: registerVariants40, template: template40, styles: styles40 };
 
 // ../../packages/components/src/stepper/index.js
@@ -4588,8 +4770,8 @@ function create41(props) {
 function registerVariants41(registry3) {
   registry3.registerVariant("stepper", "stepper");
 }
-var template41 = new URL("./index.html", import.meta.url);
-var styles41 = new URL("./styles.css", import.meta.url);
+var template41 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles41 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var stepper = { name: name41, root: root41, create: create41, registerVariants: registerVariants41, template: template41, styles: styles41 };
 
 // ../../packages/components/src/table/index.js
@@ -4610,14 +4792,35 @@ function create42(props) {
   const caption = signal(props.caption ?? "");
   const variant = signal(props.variant ?? "default");
   const hasCaption = computed(() => caption() !== "");
-  return { columns, rows, caption, variant, hasCaption, raw };
+  const layout = tableOrientation(props.orientation);
+  const alignment = computed(() => props.orientation || layout.orientation() === "metric" ? layout.orientation() : void 0);
+  const isMetric = computed(() => layout.orientation() === "metric" && rows().length > 0);
+  const rowLabels = computed(() => rows().map((row, index) => props.rowLabels?.[index] || row.find((cell) => cell.header)?.text || row[0]?.text || "Item " + (index + 1)));
+  const headings = computed(() => isMetric() ? [{ text: "Metric", numeric: false }, ...rowLabels().map((text) => ({ text, numeric: false }))] : columns());
+  const displayRows = computed(() => {
+    const records = rows();
+    if (!isMetric()) return records.map((row, index) => row.map((cell, metric) => ({
+      ...cell,
+      key: index + ":" + metric
+    })));
+    return columns().map((column, metric) => [
+      { text: column.text, header: true, key: "metric:" + metric },
+      ...records.map((row, index) => ({
+        ...row[metric] ?? { text: "" },
+        header: false,
+        key: index + ":" + metric,
+        label: row[metric]?.header && row[metric].text === rowLabels()[index] ? void 0 : rowLabels()[index]
+      }))
+    ]);
+  });
+  return { columns, rows, caption, variant, hasCaption, alignment, orientation: layout.orientation, setOrientation: layout.setOrientation, observeTable: layout.observeTable, isMetric, headings, displayRows, raw };
 }
 function registerVariants42(registry3) {
   registry3.registerVariant("table", "default");
   registry3.registerVariant("table", "striped");
 }
-var template42 = new URL("./index.html", import.meta.url);
-var styles42 = new URL("./styles.css", import.meta.url);
+var template42 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles42 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var table = { name: name42, root: root42, create: create42, registerVariants: registerVariants42, template: template42, styles: styles42 };
 
 // ../../packages/components/src/tabs/index.js
@@ -4695,8 +4898,11 @@ function create43(props) {
     event.preventDefault();
     focused.set(next.value);
     if (activation() === "automatic") select2(next);
-    const doc = (event.currentTarget ?? event.target)?.ownerDocument;
-    doc?.getElementById(tabId(next))?.focus();
+    const button2 = (
+      /** @type {HTMLButtonElement | null} */
+      event.currentTarget ?? event.target
+    );
+    button2?.ownerDocument?.getElementById(tabId(next))?.focus();
   }
   return {
     idBase,
@@ -4720,8 +4926,8 @@ function create43(props) {
 function registerVariants43(registry3) {
   registry3.registerVariant("tabs", "tabs");
 }
-var template43 = new URL("./index.html", import.meta.url);
-var styles43 = new URL("./styles.css", import.meta.url);
+var template43 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles43 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var tabs = { name: name43, root: root43, create: create43, registerVariants: registerVariants43, template: template43, styles: styles43 };
 
 // ../../packages/components/src/tag/index.js
@@ -4734,12 +4940,11 @@ function create44(props) {
   const variant = signal(props.variant ?? "default");
   const removable = signal(Boolean(props.removable));
   const removeLabel = signal(props.removeLabel ?? `Remove ${props.label}`);
-  const removeGlyph = signal("\xD7");
   const valueAttr = computed(() => value() ? value() : false);
   function remove() {
     props.onRemove?.(value() || label());
   }
-  return { label, value, valueAttr, variant, removable, removeLabel, removeGlyph, remove };
+  return { label, value, valueAttr, variant, removable, removeLabel, remove };
 }
 function registerVariants44(registry3) {
   registry3.registerVariant("tag", "default");
@@ -4748,8 +4953,8 @@ function registerVariants44(registry3) {
   registry3.registerVariant("tag", "warning");
   registry3.registerVariant("tag", "danger");
 }
-var template44 = new URL("./index.html", import.meta.url);
-var styles44 = new URL("./styles.css", import.meta.url);
+var template44 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles44 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var tag = { name: name44, root: root44, create: create44, registerVariants: registerVariants44, template: template44, styles: styles44 };
 
 // ../../packages/components/src/textarea/index.js
@@ -4790,8 +4995,8 @@ function create45(props = {}) {
 function registerVariants45(registry3) {
   registry3.registerVariant("textarea", "default");
 }
-var template45 = new URL("./index.html", import.meta.url);
-var styles45 = new URL("./styles.css", import.meta.url);
+var template45 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles45 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var textarea = { name: name45, root: root45, create: create45, registerVariants: registerVariants45, template: template45, styles: styles45 };
 
 // ../../packages/components/src/theme-toggle/index.js
@@ -4821,8 +5026,8 @@ function create46(props = {}) {
 function registerVariants46(registry3) {
   registry3.registerVariant("theme-toggle", "theme-toggle");
 }
-var template46 = new URL("./index.html", import.meta.url);
-var styles46 = new URL("./styles.css", import.meta.url);
+var template46 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles46 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var themeToggle = { name: name46, root: root46, create: create46, registerVariants: registerVariants46, template: template46, styles: styles46 };
 
 // ../../packages/components/src/toast/index.js
@@ -4861,29 +5066,26 @@ function create47(props) {
   }
   function onKeydown(event) {
     if (event.key === "Escape") {
-      const current = items();
-      if (current.length > 0) {
+      const last = items().at(-1);
+      if (last) {
         event.preventDefault();
-        dismissItem(current[current.length - 1]);
+        dismissItem(last);
       }
     }
   }
   function onItemClick(event, item) {
-    if (event.target?.closest?.("button")) dismissItem(item);
+    if (eventElement(event.target)?.closest("button")) dismissItem(item);
   }
   return { items, label, live, variant, paused, pause, resume, iconFor, dismissItem, onItemClick, onKeydown, raw };
 }
 function createToaster(options = {}) {
   const defaultDuration = options.duration ?? 5e3;
   const items = signal(
-    /** @type {ToastItem[]} */
+    /** @type {(ToastItem & { id?: string, duration?: number })[]} */
     []
   );
   const dismiss = (id) => {
-    items.set(items().filter((item) => (
-      /** @type {ToastItem & { id?: string }} */
-      item.id !== id
-    )));
+    items.set(items().filter((item) => item.id !== id));
   };
   const push = (item) => {
     const id = item.id ?? nextId("toast");
@@ -4899,8 +5101,8 @@ function createToaster(options = {}) {
 function registerVariants47(registry3) {
   registry3.registerVariant("toast", "default");
 }
-var template47 = new URL("./index.html", import.meta.url);
-var styles47 = new URL("./styles.css", import.meta.url);
+var template47 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles47 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var toast = { name: name47, root: root47, create: create47, registerVariants: registerVariants47, template: template47, styles: styles47 };
 
 // ../../packages/components/src/toggle/index.js
@@ -4921,8 +5123,8 @@ function create48(props) {
 function registerVariants48(registry3) {
   registry3.registerVariant("toggle", "switch");
 }
-var template48 = new URL("./index.html", import.meta.url);
-var styles48 = new URL("./styles.css", import.meta.url);
+var template48 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles48 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var toggle = { name: name48, root: root48, create: create48, registerVariants: registerVariants48, template: template48, styles: styles48 };
 
 // ../../packages/components/src/toolbar/index.js
@@ -4954,16 +5156,17 @@ function create49(props) {
     if (event.key !== "Escape" || !overflowOpen()) return;
     event.preventDefault();
     closeOverflow();
-    const bar = (event.currentTarget ?? event.target)?.closest?.("section");
-    bar?.querySelector?.("button[aria-expanded]")?.focus();
+    const bar = eventElement(event.currentTarget ?? event.target)?.closest("section");
+    const button2 = bar?.querySelector?.("button[aria-expanded]");
+    if (button2 && "focus" in button2 && typeof button2.focus === "function") button2.focus();
   }
   return { label, actionsHtml, overflowHtml, overflowLabel, variant, overflowOpen, hasOverflow, expandedAttr, toggleOverflow, closeOverflow, onKeydown, raw };
 }
 function registerVariants49(registry3) {
   registry3.registerVariant("toolbar", "toolbar");
 }
-var template49 = new URL("./index.html", import.meta.url);
-var styles49 = new URL("./styles.css", import.meta.url);
+var template49 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles49 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var toolbar = { name: name49, root: root49, create: create49, registerVariants: registerVariants49, template: template49, styles: styles49 };
 
 // ../../packages/components/src/tooltip/index.js
@@ -5012,8 +5215,8 @@ function create50(props) {
 function registerVariants50(registry3) {
   registry3.registerVariant("tooltip", "tooltip");
 }
-var template50 = new URL("./index.html", import.meta.url);
-var styles50 = new URL("./styles.css", import.meta.url);
+var template50 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles50 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var tooltip = { name: name50, root: root50, create: create50, registerVariants: registerVariants50, template: template50, styles: styles50 };
 
 // ../../packages/components/src/tree/index.js
@@ -5067,10 +5270,12 @@ function create51(props) {
   };
   const selected = () => selectedId();
   function ownItem(event) {
-    const target = event.target;
-    const item = target?.closest?.('[role="treeitem"]');
-    if (!item || item.parentElement !== (event.currentTarget ?? null)) return null;
-    return item;
+    const item = eventElement(event.target)?.closest('[role="treeitem"]');
+    if (!item?.parentElement || item.parentElement !== event.currentTarget) return null;
+    return (
+      /** @type {Element & { parentElement: HTMLElement }} */
+      item
+    );
   }
   function modelFromEvent(event) {
     const item = ownItem(event);
@@ -5093,7 +5298,7 @@ function create51(props) {
   }
   function innerItem(event) {
     if (event.defaultPrevented) return null;
-    const item = event.target?.closest?.('[role="treeitem"]');
+    const item = eventElement(event.target)?.closest('[role="treeitem"]');
     const list = (
       /** @type {Element | null} */
       event.currentTarget
@@ -5118,6 +5323,7 @@ function create51(props) {
   }
   function innerKeydown(event, item) {
     const siblings = item.parentElement;
+    if (!siblings) return;
     let focusEl = null;
     switch (event.key) {
       case "ArrowDown":
@@ -5140,38 +5346,39 @@ function create51(props) {
         break;
       case "Enter":
       case " ":
-        if (event.target?.closest?.("button")) return;
+        if (eventElement(event.target)?.closest("button")) return;
         event.preventDefault();
         selectInner(item, event);
         return;
       default:
         return;
     }
-    if (focusEl) {
+    if (focusEl && "focus" in focusEl && typeof focusEl.focus === "function") {
       event.preventDefault();
       focusEl.focus();
     }
   }
   function refocusItem(event, index, toButton) {
-    const list = event.currentTarget;
+    const list = (
+      /** @type {Element | null} */
+      event.currentTarget
+    );
     const li = list?.children?.[index];
     if (!li) return;
-    (toButton ? li.querySelector?.("button") ?? li : li).focus?.();
+    const target = toButton ? li.querySelector?.("button") ?? li : li;
+    if ("focus" in target && typeof target.focus === "function") target.focus();
   }
   function onClick(event) {
     const item = ownItem(event);
     const model = modelFromEvent(event);
     if (!model || !item) {
       const inner = innerItem(event);
-      if (inner && !event.target?.closest?.("button")) selectInner(inner, event);
+      if (inner && !eventElement(event.target)?.closest("button")) selectInner(inner, event);
       return;
     }
-    const target = (
-      /** @type {Element | null} */
-      event.target
-    );
-    const chevron = target?.closest?.("svg");
-    if (target?.closest?.("button") || chevron && chevron.parentElement === item) {
+    const target = eventElement(event.target);
+    const chevron = target?.closest("svg");
+    if (target?.closest("button") || chevron && chevron.parentElement === item) {
       if (model.childrenHtml) {
         const index = [...item.parentElement.children].indexOf(item);
         toggle2(model);
@@ -5225,7 +5432,7 @@ function create51(props) {
         break;
       case "Enter":
       case " ":
-        if (event.target?.closest?.("button")) return;
+        if (eventElement(event.target)?.closest("button")) return;
         event.preventDefault();
         markInner(event, null);
         select2(model);
@@ -5233,7 +5440,7 @@ function create51(props) {
       default:
         return;
     }
-    if (focusEl) {
+    if (focusEl && "focus" in focusEl && typeof focusEl.focus === "function") {
       event.preventDefault();
       focusEl.focus();
     }
@@ -5262,8 +5469,8 @@ function registerVariants51(registry3) {
   registry3.registerVariant("tree", "tree");
   registry3.registerVariant("tree", "treegrid");
 }
-var template51 = new URL("./index.html", import.meta.url);
-var styles51 = new URL("./styles.css", import.meta.url);
+var template51 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles51 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var tree = { name: name51, root: root51, create: create51, registerVariants: registerVariants51, template: template51, styles: styles51 };
 
 // ../../packages/components/src/virtualizer/index.js
@@ -5294,7 +5501,7 @@ function create52(props) {
   const setScrollTop = (value) => scrollTop.set(Math.max(0, value || 0));
   function onScroll(event) {
     const scroller = event.currentTarget ?? event.target;
-    if (scroller && typeof scroller.scrollTop === "number") setScrollTop(scroller.scrollTop);
+    if (scroller && "scrollTop" in scroller && typeof scroller.scrollTop === "number") setScrollTop(scroller.scrollTop);
   }
   return {
     id,
@@ -5330,8 +5537,8 @@ function bindSpacerCounts(el, vm) {
     );
   });
 }
-var template52 = new URL("./index.html", import.meta.url);
-var styles52 = new URL("./styles.css", import.meta.url);
+var template52 = import.meta.url ? new URL("./index.html", import.meta.url) : null;
+var styles52 = import.meta.url ? new URL("./styles.css", import.meta.url) : null;
 var virtualizer = { name: name52, root: root52, create: create52, registerVariants: registerVariants52, template: template52, styles: styles52 };
 
 // ../../packages/components/src/registry.js
@@ -5381,7 +5588,7 @@ function validateCss(css) {
   }
   const withoutCustomProps = uncommented.replace(/--[a-z0-9-_]+\s*:\s*[^;{}]+;/g, "");
   const declarations = withoutCustomProps.matchAll(/([a-z-]+)\s*:\s*([^;{}]+);/g);
-  for (const [, property, rawValue] of declarations) {
+  for (const [, property, rawValue = ""] of declarations) {
     const value = rawValue.trim();
     if (LITERAL.test(value) || RAW_UNIT.test(value)) {
       throw new TypeError(
@@ -5427,16 +5634,18 @@ function createRegistry() {
     return def;
   }
   function registerVariant(component, name53) {
-    if (!components.has(component)) {
+    const def = components.get(component);
+    const forComponent = variants.get(component);
+    if (!def || !forComponent) {
       throw new TypeError(`registerVariant: component "${component}" is not registered \u2014 register it before its variants`);
     }
-    const root53 = components.get(component).root;
+    const root53 = def.root;
     for (const [otherName, otherDef] of components) {
       if (otherName !== component && otherDef.root === root53 && variants.get(otherName)?.has(name53)) {
         throw new TypeError(`registerVariant: "${root53}[data-variant=\\"${name53}\\"]" is already registered by "${otherName}" \u2014 the registration tag must identify one component`);
       }
     }
-    variants.get(component).add(name53);
+    forComponent.add(name53);
   }
   function resolveVariant(component, name53) {
     const forComponent = variants.get(component);

@@ -1,6 +1,7 @@
 // @ts-check
 import { signal, computed } from '@basenative/runtime';
 import { raw } from '@basenative/runtime/shared/escape';
+import { tableOrientation } from '../internal/table-orientation.js';
 
 export const name = 'table';
 export const root = 'table';
@@ -24,6 +25,8 @@ export const root = 'table';
  * @property {number[]} [numeric] Indexes of numeric columns (versions, counts,
  *   sizes): their heading and cells align to the trailing edge in tabular figures.
  * @property {string} [caption]
+ * @property {'item' | 'metric'} [orientation] Which axis becomes the stacked rows.
+ * @property {string[]} [rowLabels] Optional record names for the metric view.
  * @property {string} [variant] A registered variant name.
  */
 
@@ -47,7 +50,28 @@ export function create(props) {
   const variant = signal(props.variant ?? 'default');
   const hasCaption = computed(() => caption() !== '');
 
-  return { columns, rows, caption, variant, hasCaption, raw };
+  const layout = tableOrientation(props.orientation);
+  const alignment = computed(() => props.orientation || layout.orientation() === 'metric' ? layout.orientation() : undefined);
+  const isMetric = computed(() => layout.orientation() === 'metric' && rows().length > 0);
+  const rowLabels = computed(() => rows().map((row, index) =>
+    props.rowLabels?.[index] || row.find((cell) => cell.header)?.text || row[0]?.text || 'Item ' + (index + 1)));
+  const headings = computed(() => isMetric()
+    ? [{ text: 'Metric', numeric: false }, ...rowLabels().map((text) => ({ text, numeric: false }))]
+    : columns());
+  const displayRows = computed(() => {
+    const records = rows();
+    if (!isMetric()) return records.map((row, index) => row.map((cell, metric) => ({
+      ...cell, key: index + ':' + metric,
+    })));
+    return columns().map((column, metric) => [
+      { text: column.text, header: true, key: 'metric:' + metric },
+      ...records.map((row, index) => ({
+        ...(row[metric] ?? { text: '' }), header: false, key: index + ':' + metric, label: row[metric]?.header && row[metric].text === rowLabels()[index] ? undefined : rowLabels()[index],
+      })),
+    ]);
+  });
+
+  return { columns, rows, caption, variant, hasCaption, alignment, orientation: layout.orientation, setOrientation: layout.setOrientation, observeTable: layout.observeTable, isMetric, headings, displayRows, raw };
 }
 
 /** @param {import('../registry.js').Registry} registry */

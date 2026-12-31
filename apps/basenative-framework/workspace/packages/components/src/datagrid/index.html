@@ -1,31 +1,27 @@
 <template>
-  <table :data-variant="variant()" role="grid" @keydown="onKeydown($event)">
+  <table :data-variant="variant()" :data-align="orientation()" role="grid" @keydown="onKeydown($event)" @focusin="onFocus($event)" @input="observeTable($event)" @change="onChange($event)">
     <template @if="hasCaption()">
       <caption>{{ caption() }}</caption>
     </template>
-    <thead>
-      <tr>
-        <template @if="selectable()">
-          <th scope="col" :tabindex="selectAllTabIndex()">{{ raw(selectAllHtml()) }}</th>
-        </template>
-        <template @for="column of viewColumns()">
-          <template @if="column.sort">
-            <th scope="col" :aria-sort="column.sort" :tabindex="headerTabIndex(column)" @click="sortClick($event, column)">{{ raw(column.sortHtml) }}<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></th>
-          </template>
-          <template @else>
-            <th scope="col" :tabindex="headerTabIndex(column)">{{ column.label }}</th>
-          </template>
+    <thead role="rowgroup">
+      <tr role="row">
+        <template @for="cell of head(); track cell.key">
+          <th role="columnheader" scope="col" :data-label="cell.key" :aria-sort="cell.sort" :tabindex="cellTabIndex(cell)" @click="sortClick($event, cell.column)">
+            <template @if="cell.html">{{ raw(cell.html) }}</template><template @else>{{ cell.label }}</template><template @if="cell.sort">{{ sortIcon }}</template>
+          </th>
         </template>
       </tr>
     </thead>
-    <tbody>
-      <template @for="row of viewRows()">
-        <tr :aria-selected="isRowSelected(row)">
-          <template @if="selectable()">
-            <td :tabindex="selectionTabIndex(row)">{{ raw(row.selectHtml) }}</td>
+    <tbody role="rowgroup">
+      <template @for="row of body(); track row.key">
+        <tr role="row" :aria-selected="row.selected">
+          <template @if="row.header">
+            <th role="rowheader" scope="row" :data-label="row.header.key" :aria-sort="row.header.sort" :tabindex="cellTabIndex(row.header)" @click="sortClick($event, row.header.column)">
+              <template @if="row.header.html">{{ raw(row.header.html) }}</template><template @else>{{ row.header.label }}</template><template @if="row.header.sort">{{ sortIcon }}</template>
+            </th>
           </template>
-          <template @for="cell of row.cells">
-            <td :tabindex="cellTabIndex(cell)">{{ raw(cell.html) }}</td>
+          <template @for="cell of row.cells; track cell.key">
+            <td role="gridcell" :data-label="cell.key" :tabindex="cellTabIndex(cell)"><template @if="cell.label"><b data-slot="label" aria-hidden="true">{{ cell.label }}</b></template>{{ raw(cell.html) }}</td>
           </template>
         </tr>
       </template>
