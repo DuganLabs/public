@@ -4413,7 +4413,7 @@
   }
 
   @media (max-width: 47.9375rem) {
-    body[data-active='components'] main > aside[data-variant='subnav']:has(> header > search) {
+    main > aside[data-variant='subnav']:has(> header > search) {
       inset-block-start: var(--spacing-safe-top);
 
       & nav ul a:focus-visible {

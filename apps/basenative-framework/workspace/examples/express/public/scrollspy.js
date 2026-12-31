@@ -13,7 +13,7 @@
   var nav = document.querySelector('aside[data-variant="subnav"]');
   if (!nav) return;
   var row = nav.querySelector('ul');
-  var edgeFilter = document.body.dataset.active === 'components' && nav.querySelector(':scope > header > search');
+  var edgeFilter = nav.querySelector(':scope > header > search') && window.matchMedia('(max-width: 47.9375rem)');
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
 
   var linkByTarget = new Map();
@@ -94,7 +94,7 @@
   }
 
   function pick() {
-    if (edgeFilter) {
+    if (edgeFilter && edgeFilter.matches) {
       var pin = parseFloat(getComputedStyle(nav).insetBlockStart);
       nav.toggleAttribute('data-bn-subnav-stuck', Math.abs(nav.getBoundingClientRect().top - pin) < 1);
     }
