@@ -59,7 +59,7 @@ test('signed-in owner sees Admin link on hub and full /admin console with strict
   assert.equal(hubRes.status, 200);
   const hubHtml = await hubRes.text();
   assert.match(hubHtml, /href="\/admin"/);
-  assert.match(hubHtml, />Platform administration</);
+  assert.match(hubHtml, />Private site directory</);
   assert.equal(hubHtml.match(/href="\/admin"/g)?.length, 1);
 
   const res = await worker.fetch(new Request('https://private.greenput.com/admin', { headers: { cookie: c } }), env, ctx);
@@ -74,10 +74,10 @@ test('signed-in owner sees Admin link on hub and full /admin console with strict
   const html = await res.text();
   assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
   assert.match(html, /<h1>Platform administration<\/h1>/);
-  assert.match(html, /Business portal for jobs, estimates and invoices/);
+  assert.match(html, /Business portal for platform administration/);
   assert.match(html, /<h2>Platform records<\/h2>/);
   assert.match(html, /href="\/">Hub<\/a>/);
-  assert.equal(html.match(/href="https:\/\/app\.greenput\.com\/login"/g)?.length, 1);
+  assert.equal(html.match(/href="https:\/\/app\.greenput\.com\/settings\?tab=platform"/g)?.length, 1);
   const metadata = html.match(/<title>[^<]*<\/title>|<meta\b[^>]+>/g).join(' ');
   assert.match(metadata, /Platform administration/);
   assert.doesNotMatch(metadata, /owner@example\.org|data-api-origin|invite|passkey/i);
@@ -85,7 +85,7 @@ test('signed-in owner sees Admin link on hub and full /admin console with strict
   assert.match(html, /data-can-write="true"/);
   assert.match(csp, /font-src 'self'/);
   assert.match(html, /<footer[^>]*>[\s\S]*data-bn="appearance"/);
-  assert.match(html, /href="https:\/\/app\.greenput\.com\/login"/);
+  assert.match(html, /href="https:\/\/app\.greenput\.com\/settings\?tab=platform"/);
   assert.match(html, /href="https:\/\/app\.greenput\.com\/portal\/login"/);
   assert.doesNotMatch(html, /href="https:\/\/admin\./);
   const directory = html.match(/<nav data-bn="directory"[\s\S]*?<\/nav>/)?.[0] || '';

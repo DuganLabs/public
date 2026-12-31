@@ -4,6 +4,7 @@ import { unauthorized } from '../lib/response';
 export interface AdminSession {
   isAdmin: true;
   adminId: string;
+  portal?: { binding: string; expiresAt: number };
   email: string;
 }
 

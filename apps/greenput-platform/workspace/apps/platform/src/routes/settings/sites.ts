@@ -277,7 +277,7 @@ export function renderSites(deps: PlatformDeps) {
       status.textContent =
         isApiError(err) && err.status === 403
           ? 'Sign in with a verified workspace owner account to view managed sites.'
-          : 'Site management is unavailable. GreenPut could not connect this workspace to the site catalog.';
+          : 'Site management is unavailable. The platform operator must check the site directory connection and management tables before you can review domains.';
       const retry = el(
         'button',
         { type: 'button', 'data-bn-button': '' },

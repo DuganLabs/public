@@ -68,7 +68,7 @@ describe('renderSettingsRoute', () => {
     await tick();
 
     const tabs = view.element.querySelectorAll('[data-bn-settings-tab]');
-    expect(tabs).toHaveLength(11);
+    expect(tabs).toHaveLength(12);
     expect(
       view.element
         .querySelector('[data-testid="settings-tab-workspace"]')
@@ -1650,6 +1650,7 @@ describe('Settings → Billing (GP-048)', () => {
 describe('readSettingsTab', () => {
   it('opens the tab the URL names', () => {
     expect(readSettingsTab('sites')).toBe('sites');
+    expect(readSettingsTab('platform')).toBe('platform');
     expect(readSettingsTab('availability')).toBe('availability');
     expect(readSettingsTab('security')).toBe('security');
   });

@@ -78,7 +78,7 @@ try {
     await page.locator('#activity-body time').waitFor();
     await page.evaluate(() => document.fonts.ready);
     assert.ok(await page.evaluate(() => [...document.fonts].some(f => f.status === 'loaded' && f.family.includes('Instrument Sans'))));
-    const sites = page.getByRole('navigation', { name: 'Site workspaces' }).getByRole('link');
+    const sites = page.getByRole('navigation', { name: 'Private sites' }).getByRole('link');
     assert.equal(await sites.count(), 11);
     for (const { domain, slug } of domains) {
       const mount = ['pendingbusiness', 't4bs'].includes(slug) ? '/owner' : '/';
@@ -86,7 +86,7 @@ try {
       assert.equal(await site.getAttribute('href'), 'https://private.' + domain + mount);
     }
     const portals = page.getByRole('navigation', { name: 'GreenPut portals' });
-    for (const [name, path] of [['Business portal', '/login'], ['Customer portal', '/portal/login']]) {
+    for (const [name, path] of [['Business portal', '/settings?tab=platform'], ['Customer portal', '/portal/login']]) {
       const link = portals.getByRole('link', { name, exact: true });
       assert.equal(await link.getAttribute('href'), 'https://app.greenput.com' + path);
     }

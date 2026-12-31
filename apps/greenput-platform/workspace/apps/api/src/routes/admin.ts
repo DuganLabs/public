@@ -11,6 +11,9 @@ import {
 import { IRequest, Router } from 'itty-router';
 import type { Env } from '../env';
 import { json, error, notFound, newId, paginate } from '../lib/response';
+import { appOrigin } from '../lib/origins';
+import { qaBrandingAccess } from '../middleware/billing-gate';
+import { requireAuth } from '../middleware/auth';
 import type { AdminSession } from '../middleware/admin-auth';
 import { validate } from '../middleware/validate';
 import { rpOriginRefusal } from '../lib/webauthn-origin';
@@ -361,6 +364,22 @@ adminRouter.post(
   },
 );
 
+// An explicit step-up on the existing private origin can also open a short,
+// read-only view inside the same business session. Never persist its cookie.
+async function businessBinding(req: IRequest) {
+  const matches = (req.headers.get('cookie') ?? '')
+    .split(';')
+    .map((part) => part.trim())
+    .filter((part) => part.startsWith('gp_session='));
+  if (matches.length !== 1 || !matches[0]?.slice('gp_session='.length))
+    return null;
+  return base64UrlEncode(
+    new Uint8Array(
+      await crypto.subtle.digest('SHA-256', utf8Bytes(matches[0])),
+    ),
+  );
+}
+
 // ── Passkey Login: verify response ──────────────────────────
 
 adminRouter.post(
@@ -465,6 +484,16 @@ adminRouter.post(
       adminId: adminUser.id,
       email: adminUser.email,
     };
+    if (
+      env.ENVIRONMENT === 'production' &&
+      req.headers.get('origin') === 'https://private.greenput.com' &&
+      clientData.origin === 'https://private.greenput.com' &&
+      new URL(req.url).searchParams.get('view') === 'portal'
+    ) {
+      const binding = await businessBinding(req);
+      if (binding)
+        sessionData.portal = { binding, expiresAt: Date.now() + 15 * 60_000 };
+    }
 
     await env.SESSIONS.put(
       `admin_session:${sessionToken}`,
@@ -563,10 +592,16 @@ function metricRecord(row: MetricTotal | null) {
   return { count: row.n, cents: row.cents };
 }
 
+// Reserved reference workspace from scripts/preview/seed.sql. A display
+// name, trade or trial state cannot identify a demonstration workspace.
+const demoId = '00000000-0000-4000-8000-000000000001';
+const nonDemo = (column: string) =>
+  `${column} NOT IN (SELECT id FROM workspaces WHERE id='${demoId}' AND slug='demo')`;
+
 const jobValueSql = `SELECT ${metricTotals} FROM (
   SELECT CASE WHEN total BETWEEN 0 AND 9007199254740991 AND total=CAST(total AS INTEGER)
               THEN total END AS cents
-  FROM jobs WHERE status<>'cancelled'
+  FROM jobs WHERE status<>'cancelled' AND ${nonDemo('workspace_id')}
 )`;
 
 // Keep inconsistent successes in the denominator. Filtering them out would
@@ -582,7 +617,7 @@ const customerPaymentsSql = `SELECT ${metricTotals} FROM (
   FROM payments p
   LEFT JOIN jobs j ON j.id=p.job_id AND j.workspace_id=p.workspace_id AND j.customer_id=p.customer_id
   LEFT JOIN customers c ON c.id=p.customer_id AND c.workspace_id=p.workspace_id
-  WHERE p.status='succeeded'
+  WHERE p.status='succeeded' AND ${nonDemo('p.workspace_id')}
 )`;
 
 // Both fee buckets must use one snapshot: a payment transition between two
@@ -611,7 +646,7 @@ const bookingFeesSql = `SELECT bucket, ${metricTotals} FROM (
   LEFT JOIN opportunities o ON o.id=j.opportunity_id AND o.workspace_id=m.workspace_id AND o.lead_id=m.lead_id
   LEFT JOIN lead_deliveries d ON d.id=m.delivery_id AND d.workspace_id=m.workspace_id
     AND d.job_id=m.job_id AND d.lead_id=m.lead_id
-  WHERE (m.status IN ('pending','invoiced')
+  WHERE ${nonDemo('m.workspace_id')} AND (m.status IN ('pending','invoiced')
       OR (m.status='waived' AND m.payment_status IN ('paid','captured_after_waiver'))
       OR (m.status='refunded' AND (m.refund_status IS NOT 'succeeded' OR m.payment_status IS NOT 'refunded')))
     AND NOT (m.status='pending' AND m.price_usd=0 AND m.stripe_payment_intent_id IS NULL
@@ -636,16 +671,16 @@ async function bookingFees(db: D1Database) {
   }
 }
 
-adminRouter.get('/metrics', async (_req: IRequest, env: Env) => {
+async function platformMetrics(env: Env) {
   const amount = async (sql: string) =>
     metricRecord(await env.DB.prepare(sql).first<MetricTotal>());
   const [counts, jobValue, customerPayments, fees] = await Promise.all([
     env.DB.prepare(
       `SELECT
-      (SELECT COUNT(*) FROM workspaces) AS workspaces,
-      (SELECT COUNT(*) FROM users) AS users,
-      (SELECT COUNT(*) FROM leads) AS leads,
-      (SELECT COUNT(*) FROM jobs) AS jobs`,
+      (SELECT COUNT(*) FROM workspaces WHERE ${nonDemo('id')}) AS workspaces,
+      (SELECT COUNT(*) FROM users WHERE ${nonDemo('workspace_id')}) AS users,
+      (SELECT COUNT(*) FROM leads WHERE ${nonDemo('workspace_id')}) AS leads,
+      (SELECT COUNT(*) FROM jobs WHERE ${nonDemo('workspace_id')}) AS jobs`,
     ).first<{
       workspaces: number;
       users: number;
@@ -656,8 +691,76 @@ adminRouter.get('/metrics', async (_req: IRequest, env: Env) => {
     amount(customerPaymentsSql).catch(() => null),
     bookingFees(env.DB),
   ]);
+  return { ...counts, records: { jobValue, customerPayments, ...fees } };
+}
+
+adminRouter.get('/metrics', async (_req: IRequest, env: Env) =>
+  privateRecords({ data: await platformMetrics(env) }),
+);
+
+// requireAdmin runs on /api/admin/* before dispatch. Recheck the business
+// session separately. No API key, role name, email or workspace slug grants access.
+adminRouter.get('/portal', async (req: IRequest, env: Env) => {
+  const session = (req as unknown as { adminSession?: AdminSession })
+    .adminSession;
+  const scope = session?.portal;
+  const origin = appOrigin(env);
+  if (
+    !origin ||
+    req.headers.get('origin') !== origin ||
+    session?.isAdmin !== true ||
+    !session.adminId ||
+    !scope ||
+    !Number.isSafeInteger(scope.expiresAt) ||
+    scope.expiresAt <= Date.now() ||
+    !scope.binding ||
+    scope.binding !== (await businessBinding(req))
+  ) {
+    return error('Platform sign-in required', 403, 'FORBIDDEN');
+  }
+  const denied = await requireAuth(req as unknown as Request, env);
+  if (denied) return denied;
+  const admin = await env.DB.prepare('SELECT id FROM admin_users WHERE id=?')
+    .bind(session.adminId)
+    .first();
+  if (!admin) return error('Platform sign-in required', 403, 'FORBIDDEN');
+  const { limit, offset, page } = paginate(new URL(req.url));
+  if (
+    !Number.isSafeInteger(offset) ||
+    offset < 0 ||
+    !Number.isSafeInteger(limit) ||
+    limit < 1
+  )
+    return error('Invalid page', 400, 'INVALID_PAGE');
+  const qa = await qaBrandingAccess(req as unknown as Request, env);
+  const [metrics, rows, total] = await Promise.all([
+    platformMetrics(env),
+    env.DB.prepare(
+      `SELECT w.name,
+      CASE WHEN w.id=? AND w.slug='demo' THEN 'demo' WHEN w.id=? THEN 'internal-qa' ELSE 'unclassified' END AS category,
+      (SELECT COUNT(*) FROM users u WHERE u.workspace_id=w.id) AS users,
+      (SELECT COUNT(*) FROM users u WHERE u.workspace_id=w.id AND u.role='owner') AS owners,
+      (SELECT COUNT(*) FROM leads l WHERE l.workspace_id=w.id) AS leads,
+      (SELECT COUNT(*) FROM jobs j WHERE j.workspace_id=w.id) AS jobs
+      FROM workspaces w ORDER BY w.name,w.id LIMIT ? OFFSET ?`,
+    )
+      .bind(demoId, qa?.workspaceId ?? null, limit, offset)
+      .all(),
+    env.DB.prepare('SELECT COUNT(*) AS n FROM workspaces').first<{
+      n: number;
+    }>(),
+  ]);
   return privateRecords({
-    data: { ...counts, records: { jobValue, customerPayments, ...fees } },
+    data: {
+      ...(qa ? { brandingQaUntil: qa.expiresAt } : {}),
+      administrator: session.email,
+      expiresAt: scope.expiresAt,
+      metrics,
+      workspaces: rows.results,
+      page,
+      perPage: limit,
+      total: total?.n,
+    },
   });
 });
 

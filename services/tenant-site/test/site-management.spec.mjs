@@ -4,6 +4,8 @@ import { readFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { randomBytes, generateKeyPairSync } from 'node:crypto';
+import { guardMailer } from '../../../libs/greenput/src/unsubscribe.js';
+import { memberRehearsal } from './member-rehearsal.mjs';
 import leads from '../../leads/src/index.js';
 import { signOwnerSession, OWNER_SESSION_COOKIE } from '@duganlabs/basenative';
 import { passkeySubject } from '@duganlabs/basenative/auth/webauthn';
@@ -18,7 +20,7 @@ const email = 'owner@example.com';
 const bind = (handler, env) => ({ fetch: (url, init) => handler.fetch(new Request(url, init), env) });
 let index = 0;
 
-async function fixture() {
+async function fixture({unverified=false}={}) {
   const catalog = d1();
   catalog.db.exec(buildSeedSql());
   const account = d1(db => db.exec(readFileSync(new URL('../../../apps/greenput-platform/workspace/schema.sql', import.meta.url), 'utf8')));
@@ -26,7 +28,7 @@ async function fixture() {
   account.db.exec(`
     INSERT INTO workspaces(id,name,slug,billing_status) VALUES('portfolio','Fixture','unrelated','active');
     INSERT INTO users(id,workspace_id,email,first_name,last_name,role,password_hash,email_verified_at)
-      VALUES('subject','portfolio','operator@example.com','Test','Owner','owner','',datetime('now'));
+      VALUES('subject','portfolio','operator@example.com','Test','Owner','owner','',${unverified?"NULL":"datetime('now')"});
   `);
   const sessions = new Map([['session:fixture', JSON.stringify({
     id:'subject', workspaceId:'portfolio', role:'owner', email:'operator@example.com',
@@ -183,6 +185,61 @@ it('keeps DNS plans inert and versioned, checks membership, billing, origin, map
   } finally {x.close();}
 });
 
+it('checks the Dugan Labs hub, scoped publishing, rollback and a different domain owner',async()=>{
+  const x=await fixture();
+  try {
+    const hub='https://private.duganlabs.com/';
+    const editor=hub+'publish';
+    const binding=x.owner.SITE_GRANTS;
+    delete x.owner.SITE_GRANTS;
+    expect(await (await x.run(hub)).text()).toContain('GreenPut publishing is not connected');
+    expect((await x.list()).find(s=>s.siteId==='duganlabs').editor).toBeNull();
+    x.owner.SITE_GRANTS=binding;
+    expect(await (await x.run(hub)).text()).toContain('href="/publish"');
+    expect((await x.run(editor,{headers:{cookie:x.cookies.get('https://private.t4bs.com')}})).status).toBe(403);
+    const command=async(...args)=>(await x.form(editor))(...args);
+    for(const version of ['2','3']){
+      expect((await command('brand',{displayName:'Dugan Labs '+version,primary:'#27644d'})).status).toBe(303);
+      expect((await command('approve',{version})).status).toBe(303);
+      expect((await command('publish',{version})).status).toBe(303);
+    }
+    expect((await command('rollback',{version:'2'})).status).toBe(303);
+    expect((await x.list()).find(s=>s.siteId==='duganlabs').revisions).toMatchObject({marketing:2,visible:1,comingSoon:true});
+    x.account.db.exec("UPDATE workspaces SET billing_status='trial_expired'");
+    expect((await x.run(editor)).status).toBe(403);
+    x.account.db.exec("UPDATE workspaces SET billing_status='active'; UPDATE site_management_grants SET revoked_at=reviewed_at+1 WHERE site_id='duganlabs'");
+    expect((await x.run(editor)).status).toBe(403);
+  } finally { x.close(); }
+});
+
+it('separates a reviewed product invitation from platform, workspace and other product roles',async()=>{
+  let close;
+  const r=await memberRehearsal({after:fn=>{close=fn;}});
+  try {
+    const form={...r.scope,recipient:r.player.email,command:'review'};
+    const post=(data,grant=r.grant)=>r.action({...form,...data},grant);
+    expect((await post({},null)).status).toBe(403);
+    for(const bad of [{role:'admin'},{role:'owner'},{siteId:'boxsized'},{recipient:r.peer.email}])
+      expect((await post(bad)).status).toBe(403);
+    expect(await r.audit()).toEqual([]);
+    const issue={command:'issue',confirmation:(await (await post({})).json()).proof};
+    expect((await post(issue)).status).toBe(200);
+    expect((await post(issue)).status).toBe(403);
+    const token=r.inbox[0].token;
+    await expect(r.accept(r.peer,token)).rejects.toThrow();
+    const pending=await (await post({})).json();
+    expect((await post({command:'revoke',confirmation:pending.proof})).status).toBe(200);
+    await expect(r.accept(r.player,token)).rejects.toThrow();
+    const retry=await (await post({})).json();
+    await post({command:'issue',confirmation:retry.proof});
+    r.advance(7*86400000+1);
+    await expect(r.accept(r.player,r.inbox[1].token)).rejects.toThrow();
+    expect((await r.audit()).map(row=>row.status).sort()).toEqual(['expired','revoked']);
+    expect((await post({})).status).toBe(403);
+    expect((await r.access()).play).toBe(false);
+  } finally {close();}
+});
+
 // Optional built-app proof. All requests terminate in this process and all
 // credentials, accounts and revisions live solely in the synthetic fixture.
 it.runIf(process.env.SITE_BROWSER === '1')('opens the right private editor from the compiled app with a domain passkey',async()=>{
@@ -192,10 +249,14 @@ it.runIf(process.env.SITE_BROWSER === '1')('opens the right private editor from 
   const out=new URL('../../../artifacts/site-management/',import.meta.url);
   mkdirSync(out,{recursive:true});
   const policy=readFileSync(new URL('_headers',build),'utf8').match(/^\s*Content-Security-Policy: (.+)$/m)[1];
-  const domain='boxsized.com', origin='https://private.'+domain;
+
   try {
     for (const width of [390,1440]) for (const colorScheme of ['light','dark']) {
-      const x=await fixture();
+      const siteId=colorScheme==='light'?'duganlabs':'boxsized';
+      const domain=siteId+'.com', origin='https://private.'+domain;
+      const x=await fixture({unverified:true});
+      let closeMembership;
+      const member=await memberRehearsal({after:fn=>{closeMembership=fn;}});
       const page=await browser.newPage({viewport:{width,height:width===390?844:900},colorScheme,serviceWorkers:'block',offline:true});
       try {
         page.setDefaultTimeout(5000);
@@ -219,16 +280,120 @@ it.runIf(process.env.SITE_BROWSER === '1')('opens the right private editor from 
           const req=route.request(), url=new URL(req.url());
           const respond=async res=>route.fulfill({status:res.status,body:Buffer.from(await res.arrayBuffer()),headers:Object.fromEntries(res.headers)});
           if(url.origin===portal && req.method()==='GET'){
-            if(url.pathname==='/settings')return route.fulfill({path:fileURLToPath(new URL('index.html',build)),headers:{'content-security-policy':policy}});
+            if(url.pathname==='/settings'||url.pathname==='/verify-email')return route.fulfill({path:fileURLToPath(new URL('index.html',build)),headers:{'content-security-policy':policy}});
             if(/^\/(assets\/)?[\w./-]+$/.test(url.pathname) && !url.pathname.includes('..')){
               try{return await route.fulfill({path:fileURLToPath(new URL('.'+url.pathname,build))});}catch{return route.abort();}
             }
           }
           const init={method:req.method(),headers:await req.allHeaders(),body:req.postData()??undefined};
+          if(url.origin==='https://account.greenput.com' && url.pathname==='/join/t4bs')
+            return respond(await member.join(new Request(url,init)));
+          if(url.origin===apiBase && url.pathname.startsWith('/api/admin/portal') && req.method()!=='OPTIONS'){
+            const gate=await x.call('/api/admin/portal',{headers:init.headers});
+            if(!gate.ok)return respond(gate);
+            const envelope=await gate.json();
+            const session=init.headers.cookie?.split('; ').find(p=>p.startsWith('gp_admin_session='))?.split('=')[1];
+            const approval=JSON.parse(await x.app.SESSIONS.get('admin_session:'+session))?.adminId===member.grant.administrator
+              ?member.grant:null;
+            if(url.pathname==='/api/admin/portal/rehearsal' && req.method()==='POST'){
+              const result=await member.action(req.postDataJSON(),approval);
+              return respond(new Response(result.body,{status:result.status,headers:gate.headers}));
+            }
+            if(approval)envelope.data.rehearsal=member.scope;
+            return respond(Response.json(envelope,{headers:gate.headers}));
+          }
           if(url.origin===apiBase) return respond(await x.call(url.pathname+url.search,init));
+          if(url.origin==='https://private.greenput.com') return respond(await x.run(url.href,{...init,headers:{...init.headers,cookie:x.cookies.get(url.origin)}}));
           if(url.origin===origin) return respond(await tenant.fetch(new Request(url,init),x.owner));
           return route.abort();
         });
+        // A business owner has no platform projection. Step up on the existing
+        // private origin with an independent, resident virtual admin credential.
+        const review=portal+'/settings?tab=platform';
+        await page.context().addCookies([{name:'gp_session',value:'fixture',domain:'.greenput.com',path:'/',secure:true,httpOnly:true}]);
+        // The private rollout never issues a link. Obtain one from the local
+        // authenticated preview only and redeem it through the compiled page.
+        const issue='/api/auth/email/send-verification';
+        expect((await x.call()).status).toBe(403);
+        expect((await x.call(issue,{method:'POST',headers:{cookie:''}})).status).toBe(401);
+        expect(await (await x.call(issue,{method:'POST'})).json()).toEqual({data:{sent:false}});
+        const count=()=>x.account.db.prepare('SELECT COUNT(*) AS n FROM email_verification_tokens').get().n;
+        expect(count()).toBe(0);
+        x.app.ENVIRONMENT='development';
+        const {data:preview}=await (await x.call(issue,{method:'POST'})).json();
+        x.app.ENVIRONMENT='production';
+        expect(preview.sent).toBe(false);
+        expect(count()).toBe(1);
+        const inbox=[];
+        const local={send:async message=>{inbox.push(message);return {success:true};}};
+        const recipient=x.account.db.prepare("SELECT email FROM users WHERE id='subject'").get().email;
+        const message={to:recipient,text:preview.devVerifyUrl};
+        for(const check of [async()=>true,async()=>{throw new Error('Offline');}])
+          expect((await guardMailer(local,check).send(message)).success).toBe(false);
+        expect(inbox).toHaveLength(0);
+        await guardMailer(local,async address=>address!=='operator@example.com').send(message);
+        expect(inbox).toHaveLength(1);
+        const receipt=new URL(inbox[0].text,portal);
+        expect(receipt.origin).toBe(portal);
+        expect(receipt.pathname).toBe('/verify-email');
+        await page.goto(receipt.href);
+        await page.getByText('Your email address (operator@example.com) is verified.',{exact:true}).waitFor();
+        expect(await page.getByTestId('verify-email-continue').getAttribute('href')).toBe('/dashboard');
+        expect((await x.call('/api/auth/email/verify'+receipt.search)).status).toBe(400);
+        expect((await x.call()).status).toBe(200);
+        await page.goto(review);
+        const verify=page.getByRole('link',{name:'Verify administrator access'});
+        await verify.waitFor();
+        expect(await page.getByText('Rivertown Electric').count()).toBe(0);
+        const key=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+        const point=key.publicKey.export({format:'jwk'});
+        const cose=Buffer.concat([Buffer.from('a5010203262001215820','hex'),Buffer.from(point.x,'base64url'),
+          Buffer.from('225820','hex'),Buffer.from(point.y,'base64url')]);
+        const id=randomBytes(32);
+        x.account.db.exec(`INSERT INTO admin_users(id,email) VALUES('operator','admin@example.com');
+          INSERT INTO workspaces(id,name,slug) VALUES('00000000-0000-4000-8000-000000000001','Rivertown Electric','demo');`);
+        x.account.db.prepare('INSERT INTO admin_webauthn_credentials(id,admin_user_id,credential_id,public_key) VALUES(?,?,?,?)')
+          .run('admin-key','operator',id.toString('base64url'),cose.toString('base64url'));
+        await cdp.send('WebAuthn.addCredential',{authenticatorId,credential:{
+          credentialId:id.toString('base64'),isResidentCredential:true,userHandle:Buffer.from('operator').toString('base64'),
+          rpId:'greenput.com',privateKey:key.privateKey.export({type:'pkcs8',format:'der'}).toString('base64'),signCount:1,
+        }});
+        await verify.click();
+        await page.getByRole('button',{name:'Verify administrator access'}).click();
+        await page.waitForURL(review);
+        await page.getByText('Rivertown Electric',{exact:true}).waitFor();
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+        await page.screenshot({path:fileURLToPath(new URL('platform-'+width+'-'+colorScheme+'.png',out)),fullPage:true});
+        await page.getByLabel('Verified player email').fill(member.player.email);
+        const press=name=>page.getByRole('button',{name,exact:true}).click();
+        await press('Review invitation');
+        await press('Confirm invitation');
+        await press('Replace pending invitation');
+        await page.getByRole('button',{name:'Revoke invitation'}).waitFor();
+        expect(member.inbox).toHaveLength(2);
+        await expect(member.accept(member.player,member.inbox[0].token)).rejects.toThrow();
+        await page.context().addCookies([{name:'gp_portal',value:member.player.token,url:'https://account.greenput.com/',secure:true,httpOnly:true}]);
+        await page.goto('https://account.greenput.com/join/t4bs');
+        await page.getByLabel('Invitation code').fill(member.inbox[1].token);
+        await press('Accept invitation');
+        await page.getByText('Your player access is active.').waitFor();
+        expect(await member.access()).toMatchObject({claim:expect.any(String),play:true,admin:false,other:false});
+        expect((await member.access(member.peer)).play).toBe(false);
+        await page.goto(review);
+        await page.getByLabel('Verified player email').fill(member.player.email);
+        await press('Review invitation');
+        await page.getByText(/Accepted · membership active/).waitFor();
+        await page.getByText(/Accepted · membership active/).scrollIntoViewIfNeeded();
+        await page.screenshot({path:fileURLToPath(new URL('membership-'+width+'-'+colorScheme+'.png',out))});
+        await press('End player access');
+        await page.getByText(/Access ended/).waitFor();
+        expect(await member.access()).toMatchObject({claim:null,play:false});
+        expect((await member.audit()).map(row=>row.status).sort()).toEqual(['accepted','revoked']);
+        await press('Sign out of platform administration');
+        await verify.waitFor();
+        await page.reload();
+        await verify.waitFor();
+        expect(await page.getByText('Rivertown Electric').count()).toBe(0);
         await page.goto(portal+'/settings?tab=branding');
         const color=page.getByTestId('settings-branding-primaryColor');
         const save=page.getByTestId('settings-branding-save');
@@ -243,7 +408,7 @@ it.runIf(process.env.SITE_BROWSER === '1')('opens the right private editor from 
         const choose=root.locator('select[name=site]');
         await choose.waitFor({state:'attached'});
         expect(await choose.locator('option').count()).toBe(11);
-        await choose.selectOption('boxsized',{force:true});
+        await choose.selectOption(siteId,{force:true});
         await root.getByRole('heading',{name:domain,exact:true}).waitFor();
         expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
         await page.screenshot({path:fileURLToPath(new URL('sites-'+width+'-'+colorScheme+'.png',out))});
@@ -261,13 +426,13 @@ it.runIf(process.env.SITE_BROWSER === '1')('opens the right private editor from 
         expect(await page.locator('#displayName').inputValue()).toBe('Studio sample');
         await page.getByRole('link',{name:'Back to sites'}).click();
         await root.getByRole('heading',{name:domain,exact:true}).waitFor();
-        expect(await choose.inputValue()).toBe('boxsized');
+        expect(await choose.inputValue()).toBe(siteId);
         expect(await root.textContent()).toContain('Revision 2');
-        expect(await root.textContent()).toContain('news.boxsized.com');
+        expect(await root.textContent()).toContain('news.'+domain);
         await page.goto(portal+'/settings?tab=branding');
         await page.waitForFunction(()=>document.querySelector('[data-testid="settings-branding-primaryColor"]')?.value==='#436247');
         expect(errors).toEqual([]);
-      } finally {await page.close();x.close();}
+      } finally {await page.close();closeMembership();x.close();}
     }
   } finally {await browser.close();}
 },90000);
