@@ -136,6 +136,15 @@ jobs:
         env:
           ARCHIVE_RESULT: ${{ steps.archive.outcome }}
         run: node tools/deploy/release-receipt.mjs
+      - name: Record approved portfolio evidence
+        if: ${{ always() && inputs.target != 'gp-tenant-site-staging' && !cancelled() && vars.EI_PORTFOLIO_ENABLED == 'true' && github.actor_id == 23459839 }}
+        continue-on-error: true
+        timeout-minutes: 2
+        run: node tools/experience/record.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Preserve release decision and serving evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -181,6 +190,15 @@ jobs:
         run: node tools/deploy/auto-release.mjs production
         env:
           RELEASE_FINGERPRINT: ${{ needs.ready.outputs.fingerprint }}
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Record approved portfolio evidence
+        if: ${{ always() && !cancelled() && vars.EI_PORTFOLIO_ENABLED == 'true' && github.actor_id == 23459839 }}
+        continue-on-error: true
+        timeout-minutes: 2
+        run: node tools/experience/record.mjs
+        env:
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
