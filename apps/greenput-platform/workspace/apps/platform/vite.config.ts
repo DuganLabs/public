@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fontFiles } from '../../../../../libs/basenative/scripts/font-files.mjs';
@@ -20,17 +21,19 @@ const repoRoot = resolve(__dirname, '..', '..');
 // Use the shared renderer at build time. Both dev and production serve the
 // controller as an external script, before the application starts, under
 // the existing application script policy.
+// Only content-addressed assets can be immutable. Use the same paths for
+// the HTML, dev server and production output, including picker-only releases.
+function appearanceAsset(ext: 'js' | 'css', source: string) {
+  const hash = createHash('sha256').update(source).digest('hex').slice(0, 16);
+  const mime = ext === 'js' ? 'text/javascript' : 'text/css';
+  return [`assets/bn-appearance-${hash}.${ext}`, mime, source] as const;
+}
 const appearance = [
-  [
-    'bn-appearance.js',
-    'text/javascript',
-    bnAppearanceSource() + bnPickerSource(),
-  ],
-  [
-    'bn-appearance.css',
-    'text/css',
+  appearanceAsset('js', bnAppearanceSource() + bnPickerSource()),
+  appearanceAsset(
+    'css',
     GLASS_FONTS + APP_APPEARANCE_CSS + GLASS_CSS + PICKER_CSS,
-  ],
+  ),
   ...fontFiles(),
 ] as const;
 
@@ -77,13 +80,13 @@ export default defineConfig({
             .replace('</body>', () => iconSprite() + '</body>'),
           tags: [
             {
-              tag: 'script',
-              attrs: { src: '/bn-appearance.js' },
+              tag: 'link',
+              attrs: { rel: 'stylesheet', href: '/' + appearance[1][0] },
               injectTo: 'head',
             },
             {
-              tag: 'link',
-              attrs: { rel: 'stylesheet', href: '/bn-appearance.css' },
+              tag: 'script',
+              attrs: { src: '/' + appearance[0][0] },
               injectTo: 'head',
             },
           ],

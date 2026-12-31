@@ -8,7 +8,11 @@
 
 import { effect, signal, type Signal } from '@basenative/runtime';
 import { createResource } from '@basenative/fetch';
-import type { ApiResponse, Customer } from '@greenput/shared/models';
+import type {
+  ApiResponse,
+  Customer,
+  PreferredContact,
+} from '@greenput/shared/models';
 import { formatPhone } from '@greenput/shared/utils';
 import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet } from '../../styles/sheet.js';
@@ -17,6 +21,7 @@ import { clear, el, on, type Cleanup } from '../../lib/dom.js';
 import { formatCents, formatRelativeTime } from '../../lib/format.js';
 import { buildPanel } from '../shared/panel.js';
 import { field as formField } from '../shared/field.js';
+import { CONTACT_LABELS } from '../shared/contact.js';
 import {
   fill,
   mountTable,
@@ -33,7 +38,7 @@ type FormState = {
   company: string;
   email: string;
   phone: string;
-  preferredContact: 'email' | 'phone' | 'text';
+  preferredContact: PreferredContact;
   street: string;
   city: string;
   state: string;
@@ -440,7 +445,7 @@ function buildCreatePanel(args: {
     'data-testid': 'customers-form-preferredContact',
   }) as HTMLSelectElement;
   for (const value of ['phone', 'email', 'text'] as const) {
-    select.append(el('option', { value }, value));
+    select.append(el('option', { value }, CONTACT_LABELS[value]));
   }
   on(select, 'change', () => {
     args.form.set({
