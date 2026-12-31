@@ -81,6 +81,12 @@ export const COMING_SOON_FAVICON = Object.freeze({
   ico: '/favicon-coming-soon-v1.ico',
 });
 
+// Only the BaseNative SVGs can have old CDN bytes under the preceding URLs.
+export const BASENATIVE_FAVICON = Object.freeze({
+  brand: '/favicon-brand-v3.svg',
+  lock: '/favicon-coming-soon-v2.svg',
+});
+
 const LOCK_PATH = '<path fill-rule="evenodd" d="M5 7V5a3 3 0 0 1 6 0v2h1a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm2 0h2V5a1 1 0 0 0-2 0z"/>';
 const LOCK = `<g ${SMALL_GROUP}>${LOCK_PATH}</g>`;
 
