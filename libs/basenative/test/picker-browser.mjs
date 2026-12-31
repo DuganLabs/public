@@ -34,7 +34,7 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
           </select></label>
           <button type="button" id="next">Next</button>
           <select multiple aria-label="Multiple"><option>X</option></select>
-          <input type="date" aria-label="Day" value="2096-02-28" name="day">
+          <input type="date" aria-label="Day" aria-describedby="note" value="2096-02-28" name="day" required>
           <span id="note"></span>
         </form>${iconSprite(pickerIcons)}
         <script nonce="test">${setup}
@@ -95,6 +95,21 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
         assert.equal(await control.getAttribute('aria-controls'), id);
       }
       const day = page.getByRole('button',{name:'Day',exact:true});
+      const dayValue = page.locator('input[name="day"]');
+      async function oneTemporalFace(input, control) {
+        assert.deepEqual(await input.evaluate(el => [getComputedStyle(el).display, el.getClientRects().length, el.inert]), ['none',0,true]);
+        assert.equal(await control.evaluate(el => el.parentElement.querySelectorAll('[data-bn-picker-trigger]').length),1);
+        assert.ok((await control.boundingBox()).height>=44);
+      }
+      await oneTemporalFace(dayValue, day);
+      assert.equal(await day.innerText(), 'February 28, 2096');
+      assert.deepEqual(await day.evaluate(el=>el.getAttribute('aria-describedby').split(' ').map(id=>{
+        const node=document.getElementById(id);return [node.textContent,node.hidden];
+      })), [['February 28, 2096',false],['Required',true],['',false]]);
+      assert.equal(await day.getAttribute('aria-required'),null);
+      await dayValue.evaluate(el=>{el.lang='fr'});
+      await page.waitForFunction(()=>document.querySelector('input[name="day"]').parentElement.querySelector('button').innerText==='28 février 2096');
+      await dayValue.evaluate(el=>{el.lang='en-US'});
       await checkTemporal(day, false);
       await day.tap();
       const dialog = page.getByRole('dialog', {name:'Day'});
@@ -106,12 +121,36 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
       await checkTemporal(day, false);
       assert.deepEqual(await page.evaluate(() => Object.fromEntries(new FormData(document.forms[0]))),
         {method:'Boat',day:'2096-02-29'});
+      await dayValue.evaluate(el=>{el.value=''});
+      assert.equal(await day.innerText(),'Choose a date');
+      assert.equal(await dayValue.evaluate(el=>el.reportValidity()),false);
+      assert.equal(await day.getAttribute('aria-invalid'),'true');
+      assert.equal(await day.evaluate(el=>el===document.activeElement),true);
+      assert.ok(await page.locator('[data-bn-picker-error]').textContent());
+      await dayValue.evaluate(el=>{el.valueAsDate=new Date(Date.UTC(2096,3,1))});
+      assert.equal(await day.innerText(),'April 1, 2096');
+      assert.equal(await day.getAttribute('aria-invalid'),null);
+      assert.equal(await page.locator('[data-bn-picker-error]').count(),0);
+      await dayValue.evaluate(el=>el.stepUp());
+      assert.equal(await day.innerText(),'April 2, 2096');
+      await dayValue.evaluate(el=>{el.disabled=true});
+      assert.equal(await day.isDisabled(), true);
+      await dayValue.evaluate(el=>{el.disabled=false});
+      assert.equal(await day.isEnabled(), true);
       await page.evaluate(() => {
         const time = document.createElement('input');
         time.type='time';time.name='hour';time.setAttribute('aria-label','Hour');
         document.forms[0].append(time);
       });
       const time=page.getByRole('button',{name:'Hour',exact:true});
+      const hourValue=page.locator('input[name="hour"]');
+      await oneTemporalFace(hourValue, time);
+      assert.equal(await time.innerText(),'Choose a time');
+      await hourValue.evaluate(el=>{el.placeholder='Choose an arrival time'});
+      assert.equal(await time.innerText(),'Choose an arrival time');
+      await hourValue.evaluate(el=>{el.valueAsNumber=(13*60+45)*60000});
+      assert.equal(await hourValue.inputValue(),'13:45');
+      assert.match(await time.innerText(),/^1:45\s*PM$/);
       await time.tap();
       await page.getByRole('dialog', {name:'Hour'}).waitFor();
       await checkTemporal(time, true);
@@ -186,6 +225,16 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
       });
       const release=page.getByRole('button',{name:'Release',exact:true});
       const calendar=page.getByRole('dialog',{name:'Release'});
+      const releaseValue=page.locator('input[name="release"]');
+      await oneTemporalFace(releaseValue, release);
+      await releaseValue.evaluate(el=>{el.value=''});
+      assert.equal(await release.innerText(),'Choose a date and time');
+      await releaseValue.evaluate(el=>{el.valueAsNumber=Date.UTC(2025,2,31,14,22)});
+      assert.match(await release.innerText(),/^March 31, 2025 at 2:22\s*PM$/);
+      assert.equal(await releaseValue.inputValue(),'2025-03-31T14:22');
+      assert.deepEqual(await releaseValue.evaluate(el=>{
+        try{el.valueAsDate=new Date(0)}catch(error){return [error.name,el.value]}
+      }),['InvalidStateError','2025-03-31T14:22']);
       const landscape={width:568,height:320}, narrow={width:500,height:300};
       const painted=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
       const checkFocus=async selector=>{
@@ -237,4 +286,18 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
       await page.close();
     });
   }
+  await t.test('leaves the native field and label intact without the picker stylesheet', async () => {
+    const page=await browser.newPage({offline:true,bypassCSP:false});
+    try {
+      await page.setContent(`<form><label for="plain-day">Plain date</label><input id="plain-day" name="plain-day" type="date" value="2025-03-31"></form>
+        <script>document.getElementById('plain-day').focus();${bnPickerSource()}</script>`);
+      const plain=page.locator('#plain-day');
+      assert.equal(await page.locator('[data-bn-picker-trigger]').count(),0);
+      assert.deepEqual(await plain.evaluate(el=>[
+        el.getClientRects().length,el.inert,el.labels[0].htmlFor,new FormData(el.form).get(el.name),el===document.activeElement,
+      ]),[1,false,'plain-day','2025-03-31',true]);
+    } finally {
+      await page.close();
+    }
+  });
 });
