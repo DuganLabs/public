@@ -58,7 +58,7 @@ for (const theme of THEMES) {
  * 1024). Widening code by 8% reproduces that locally; the tables that set
  * identifiers must still never break inside a name.
  */
-for (const width of [768, 1024, 1280]) {
+for (const width of [320, 768, 1024, 1280]) {
   test.describe(`layout wide-mono @${width}`, () => {
     test.use({ viewport: { width, height: 900 } });
     for (const route of ['/compare/', '/ai/', '/docs/']) {
