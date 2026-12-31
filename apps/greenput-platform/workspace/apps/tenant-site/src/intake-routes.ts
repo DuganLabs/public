@@ -863,6 +863,7 @@ async function renderBookedFor(
       flowName: flow.fsm.name,
       result,
       timezone: await workspaceTimezone(env, workspace.id),
+      canReschedule: booked.websiteReschedule,
       job: {
         jobNumber: booked.jobNumber,
         scheduledStart: booked.scheduledStart,
@@ -908,6 +909,7 @@ async function rescheduleContext(
   if (!result) return { kind: 'not_priced' };
   const booked = await findBookedJob(env.DB, session);
   if (!booked) return { kind: 'not_booked' };
+  if (!booked.websiteReschedule) return { kind: 'not_bookable' };
   const offer = await offerSlots(env.DB, workspace.id, result, now, {
     excludeJobId: booked.id,
     durationMinutes: jobDurationMinutes(booked),
@@ -989,6 +991,7 @@ async function submitReschedule(
     newId: () => crypto.randomUUID(),
     now,
   });
+  if (moved.kind === 'changed') return toBooked(session);
   if (moved.kind === 'taken') {
     // Lost the race; the batch rolled back and the old time is still theirs.
     const fresh = await offerSlots(env.DB, workspace.id, result, now, {

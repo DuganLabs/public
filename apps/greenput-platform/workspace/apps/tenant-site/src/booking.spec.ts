@@ -589,6 +589,14 @@ describe('rescheduleQuotedJob', () => {
   const START = '2027-06-02T14:00:00.000Z';
 
   async function book(): Promise<string> {
+    sqlite.raw.exec(`
+      INSERT INTO pricing_fsms (id, slug, vertical, name) VALUES ('fsm', 'ev-charger-install', 'ev_charger', 'Test service');
+      INSERT INTO pricing_fsm_versions (id, fsm_id, version_number, graph_json) VALUES ('fsmv', 'fsm', 1, '{}');
+      INSERT INTO rate_cards (id, name) VALUES ('rc', 'Test rates');
+      INSERT INTO rate_card_versions (id, rate_card_id, version_number, rates_json) VALUES ('rcv', 'rc', 1, '{}');
+      INSERT INTO pricing_quote_sessions (id, workspace_id, fsm_id, fsm_version_id, rate_card_version_id, lead_id, status)
+        VALUES ('sess-1', 'ws1', 'fsm', 'fsmv', 'rcv', 'lead-1', 'completed');
+    `);
     const outcome = await bookQuotedJob({
       db: sqlite.db,
       session,
@@ -651,6 +659,54 @@ describe('rescheduleQuotedJob', () => {
         end: '2027-06-02T17:00:00.000Z',
       },
     });
+  });
+
+  it('keeps the committed slot and fee after a concurrent quote reschedule', async () => {
+    await book();
+    const job = await findBookedJob(sqlite.db, session);
+    if (!job) throw new Error('not booked');
+    const input = {
+      db: sqlite.db,
+      session,
+      job,
+      durationMinutes: 120,
+      newId,
+      now: NOW,
+    };
+    const fees = sqlite.rows('lead_meter_events');
+    // D1 serializes the batches. The single-connection fixture needs to queue
+    // them explicitly while both calls retain the same preflight snapshot.
+    const batch = sqlite.db.batch.bind(sqlite.db);
+    let queue = Promise.resolve();
+    sqlite.db.batch = <T>(statements: Parameters<typeof batch>[0]) => {
+      const result = queue.then(() => batch<T>(statements));
+      queue = result.then(
+        () => undefined,
+        () => undefined,
+      );
+      return result;
+    };
+    const attempts = await Promise.all([
+      rescheduleQuotedJob({ ...input, startUtc: '2027-06-02T15:00:00.000Z' }),
+      rescheduleQuotedJob({ ...input, startUtc: '2027-06-03T15:00:00.000Z' }),
+    ]);
+    expect(attempts.map((result) => result.kind).sort()).toEqual([
+      'changed',
+      'moved',
+    ]);
+    const moved = attempts.find((result) => result.kind === 'moved');
+    expect(await findBookedJob(sqlite.db, session)).toMatchObject({
+      id: job.id,
+      scheduledStart: moved?.scheduledStart,
+    });
+    expect(sqlite.rows('jobs')).toHaveLength(1);
+    expect(sqlite.rows('job_slots')).toHaveLength(4);
+    expect(sqlite.rows('lead_meter_events')).toEqual(fees);
+    expect(
+      sqlite
+        .rows<{ action: string }>('activity_log')
+        .filter((entry) => entry.action === 'rescheduled'),
+    ).toHaveLength(1);
   });
 
   it('answers taken — and changes NOTHING — when the new time is held', async () => {

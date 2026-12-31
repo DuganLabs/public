@@ -1052,6 +1052,7 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
       );
       return false;
     }
+    if (block.scheduleAuthority !== 'manual') return false;
 
     // The picker returns a local wall time. Round-trip it to reject
     // impossible slots during a clock change before asking the API to book.
@@ -1172,6 +1173,20 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
         );
         return;
       }
+      if (
+        weekBlocks.some(
+          (block) =>
+            block.status === 'scheduled' && block.scheduleAuthority === 'quote',
+        )
+      ) {
+        calendarHost.append(
+          el(
+            'p',
+            {},
+            'Customers can reschedule website appointments from their quote booking page.',
+          ),
+        );
+      }
       calendarHost.append(
         fromHtml(
           renderCalendar({
@@ -1191,7 +1206,9 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
               start: block.start,
               end: block.end,
               status: block.status,
-              movable: block.status === 'scheduled',
+              movable:
+                block.status === 'scheduled' &&
+                block.scheduleAuthority === 'manual',
             })),
             now: new Date(),
             emptyMessage: 'No scheduled work this week.',

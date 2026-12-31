@@ -888,6 +888,87 @@ describe('double booking against schema.sql (GP-104)', () => {
     expect((await book('Takes the morning', NINE, ELEVEN)).status).toBe(201);
   });
 
+  it.each(['quote', 'account'] as const)(
+    'keeps a %s booking locked against provider rescheduling',
+    async (authority) => {
+      const id = await bookedId('Confirmed appointment', NINE, ELEVEN);
+      linkFsmQuote();
+      sqlite.raw
+        .prepare(
+          `UPDATE activity_log SET meta = ? WHERE entity_type = 'job' AND entity_id = ? AND action = 'created'`,
+        )
+        .run(
+          JSON.stringify({
+            source: 'pricing_quote',
+            quoteSessionId: 'test-quote',
+          }),
+          id,
+        );
+      if (authority === 'account') {
+        sqlite.raw.exec(`
+        INSERT INTO workspace_service_revisions (id, workspace_id, slug, revision, rate_card_version_id, definition_json)
+          VALUES ('test-fsm-v1', '${WS}', 'fixture', 1, 'test-rates-v1', '{}');
+        INSERT INTO consumer_data_businesses (workspace_id, tenant_id, contractor_id, source, access_limit_per_minute)
+          VALUES ('${WS}', 1, 1, 'fixture', 10);
+        INSERT INTO consumer_data_policies (id, workspace_id, version, purpose, explanation, mode, fields_json, access_ms)
+          VALUES ('policy', '${WS}', 'v1', 'booking', 'Fixture', 'grant', '[]', 1000);
+        INSERT INTO consumer_data_grants (id, consumer_id, link_id, workspace_id, tenant_id, contractor_id, policy_id, version,
+          explanation, purpose, mode, fields_json, granted_at, expires_at)
+          VALUES ('grant', 'fixture-account', 'fixture-link', '${WS}', 1, 1, 'policy', 'v1', 'Fixture', 'booking', 'grant', '[]', 1, 2);
+        INSERT INTO consent_records (id, workspace_id, fields, source, consent_text, granted_at)
+          VALUES ('consent', '${WS}', '[]', 'intake_quote', 'Fixture', '2027-03-01');
+        INSERT INTO consumer_service_requests (id, grant_id, session_id, consent_id, revision_id, customer_id, created_at)
+          VALUES ('account-request', 'grant', 'test-quote', 'consent', 'test-fsm-v1', '${CUSTOMER}', '2027-03-01');
+        INSERT INTO consumer_service_bookings (request_id, job_id, booked_at, time_zone)
+          VALUES ('account-request', '${id}', '2027-03-01', 'UTC');
+      `);
+      }
+      const week = await jobsRouter.fetch(
+        withUser(req('/schedule?start=2027-03-01&end=2027-03-07', {})),
+        env,
+      );
+      expect(await week.json()).toMatchObject({
+        data: [
+          { id, scheduleAuthority: authority === 'quote' ? 'quote' : 'review' },
+        ],
+      });
+      const snapshot = () =>
+        [
+          'jobs',
+          'job_slots',
+          'activity_log',
+          'lead_meter_events',
+          'consumer_service_bookings',
+        ].map((table) => sqlite.rows(table));
+      const before = snapshot();
+      const response = await patch(id, {
+        scheduledStart: ONE,
+        scheduledEnd: THREE,
+        title: 'Attempted change',
+      });
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({
+        error: {
+          code: 'BOOKING_SCHEDULE_LOCKED',
+          message:
+            authority === 'quote'
+              ? 'The customer can choose a new time from their quote booking page.'
+              : 'This appointment cannot be rescheduled here.',
+        },
+      });
+      expect(snapshot()).toEqual(before);
+      expect(
+        (
+          await patch(id, {
+            notes: 'Internal update',
+            scheduledStart: NINE,
+            scheduledEnd: ELEVEN,
+          })
+        ).status,
+      ).toBe(200);
+    },
+  );
+
   it('a reschedule onto a taken slot is 409 and the job keeps its old time', async () => {
     const a = await bookedId('Stays', NINE, ELEVEN);
     await bookedId('Afternoon', ONE, THREE);

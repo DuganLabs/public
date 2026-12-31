@@ -1022,6 +1022,7 @@ export interface IntakeBookedOptions {
   flowName: string;
   result: EvaluationResult;
   timezone: string;
+  canReschedule?: boolean;
   job: {
     jobNumber: string;
     scheduledStart: string;
@@ -1052,6 +1053,7 @@ export function renderIntakeBookedPage(
 ): string {
   const { job, timezone } = options;
   const when = bookingWhen(job, timezone);
+  const canReschedule = options.canReschedule ?? true;
 
   const contact = [
     workspace.phone
@@ -1087,19 +1089,24 @@ export function renderIntakeBookedPage(
       <div><dt>Job</dt><dd>${escapeHtml(job.jobNumber)}</dd></div>
     </dl>
     ${glassPanel(
-      '<h2>Need to change or cancel?</h2>',
-      `<p>Plans change. Moving this booking to another time, or cancelling it, costs nothing — and you don't need an account. Keep this page's address: it is yours, and it is where you do both. If anything on site turns out differently from what you told us, we'll talk to you before we change a thing.</p>`,
-      bnButton('Pick a different time', {
-        href: `/quote/s/${options.sessionId}/reschedule`,
-        variant: 'bordered',
-        attrs: 'data-bn-reschedule',
-      }) +
-        bnButton('Cancel this booking', {
-          href: `/quote/s/${options.sessionId}/cancel`,
-          variant: 'borderless',
-          attrs: 'data-bn-cancel',
-        }) +
-        contact,
+      canReschedule
+        ? '<h2>Need to change or cancel?</h2>'
+        : '<h2>Questions about this booking?</h2>',
+      canReschedule
+        ? `<p>Plans change. Moving this booking to another time, or cancelling it, costs nothing — and you don't need an account. Keep this page's address: it is yours, and it is where you do both. If anything on site turns out differently from what you told us, we'll talk to you before we change a thing.</p>`
+        : '<p>Contact the business for help with this appointment.</p>',
+      (canReschedule
+        ? bnButton('Pick a different time', {
+            href: `/quote/s/${options.sessionId}/reschedule`,
+            variant: 'bordered',
+            attrs: 'data-bn-reschedule',
+          }) +
+          bnButton('Cancel this booking', {
+            href: `/quote/s/${options.sessionId}/cancel`,
+            variant: 'borderless',
+            attrs: 'data-bn-cancel',
+          })
+        : '') + contact,
     )}
   `,
     true,

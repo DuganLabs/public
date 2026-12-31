@@ -99,13 +99,13 @@ async function intercept(page, { assets, policy }, { detail = false } = {}) {
           const at = minute => new Date(Date.parse(week.date + 'T08:00Z') + 60_000 * minute).toISOString();
           const data = shortVisits.map(([id, title, start, end]) => {
             const patch = id === 'check' && moves[0];
-            return { id, title, status: 'scheduled',
+            return { id, title, status: 'scheduled', scheduleAuthority: 'manual',
               start: patch ? patch.scheduledStart : at(start),
               end: patch ? patch.scheduledEnd : at(end) };
           });
           return route.fulfill({ headers: cors, json: { data } });
         }
-        const block = { id: 'check-' + week.date, title: 'Safety check', status: 'scheduled',
+        const block = { id: 'check-' + week.date, title: 'Safety check', status: 'scheduled', scheduleAuthority: 'manual',
           start: week.date + 'T' + week.from + ':00Z', end: week.date + 'T' + week.to + ':00Z' };
         const visits = states.map(([status,title], i) => {
           const day = new Date(Date.parse(week.date + 'T00:00:00Z') + (i+1)*86400000).toISOString().slice(0,10);
