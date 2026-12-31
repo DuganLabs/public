@@ -282,7 +282,7 @@ describe('renderCustomerDetailRoute', () => {
       'Edit customer',
     );
     expect(q<HTMLInputElement>('customer-detail-form-phone').value).toBe(
-      '5125550143',
+      '(512) 555-0143',
     );
     expect(q<HTMLInputElement>('customer-detail-form-company').value).toBe(
       'Doe & Co',
@@ -300,8 +300,8 @@ describe('renderCustomerDetailRoute', () => {
 
     const patch = fake.calls.find((c) => c.method === 'PATCH');
     expect(patch?.url).toBe('/api/customers/c1');
-    expect(patch?.body).toEqual({ contact: { phone: '5125550199' } });
-    expect(server.current().contact.phone).toBe('5125550199');
+    expect(patch?.body).toEqual({ contact: { phone: '+15125550199' } });
+    expect(server.current().contact.phone).toBe('+15125550199');
     const patchIndex = patch ? fake.calls.indexOf(patch) : -1;
     expect(
       fake.calls

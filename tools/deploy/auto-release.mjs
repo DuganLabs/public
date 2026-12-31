@@ -43,6 +43,7 @@ const code = /\.(?:[cm]?[jt]sx?|css|html|svg|json|webmanifest)$/i;
 // Existing ordinary browser view modules, not route registration or server
 // handlers. Their enclosing `routes/` directory alone is not a security change.
 const ordinaryPlatformView = /^apps\/platform\/src\/routes\/(?:activity\/activity|chat\/(?:chat|chat-list)|customers\/(?:customers|customer-detail)|dashboard\/dashboard|inventory\/inventory|reports\/reports|jobs\/jobs|opportunities\/opportunities|estimates\/estimates|shared\/field|not-found\/not-found)\.(?:ts|css|html)$/;
+const sharedPhone = new Set(['libs/basenative/src/phone-input.js', 'apps/basenative-framework/workspace/packages/runtime/src/shared/phone-input.js']);
 const sharedAppearance = /^libs\/basenative\/src\/(?:appearance|components|danger|escape|icons|icon-reference|liquid-glass|native-controls|picker|standalone-appearance|temporal-picker)\.js$|^libs\/basenative\/src\/record-detail\.css$/;
 const evidence = /(?:^|\/)(?:test|tests|docs|pm)(?:\/|$)|\.(?:spec|test)\.[cm]?[jt]sx?$/i;
 const waitlistPhotos = 'services/tenant-site/tenants/greenput/photos.json';
@@ -59,11 +60,20 @@ function tenantBrowserEvidence(path) {
     || /^e2e\/responsive\/(?:tenant|marketing)-visual\.spec\.ts-snapshots\/[a-z0-9][a-z0-9-]*-(?:320|768|1280)-(?:light|dark)-chromium-linux\.png$/.test(relative);
 }
 
-// Only these separately built view modules, their tenant test surface and
-// root Markdown guidance are outside both the API and Pages build inputs.
-// Do not infer input equivalence from the ordinary release classifier.
+// Portfolio inputs and the post-promotion evidence recorder are outside the
+// nested API and Pages builds. Match the verified paths individually.
+const greenputPortfolioEvidence = new Set([
+  'libs/pm/src/intelligence.js',
+  'libs/pm/test/portfolio.test.mjs',
+  'tools/experience/history.test.mjs',
+  'tools/experience/record.mjs',
+  'tools/experience/regressions.mjs',
+]);
+
+// The nested targets may reuse an older artifact across known independent inputs.
 function independentGreenPutPath(path) {
-  return /^(?:docs|standards)\/(?:[a-z0-9_-]+\/)*[a-z0-9][a-z0-9_.-]*\.md$/.test(path)
+  return greenputPortfolioEvidence.has(path)
+    || /^(?:docs|standards)\/(?:[a-z0-9_-]+\/)*[a-z0-9][a-z0-9_.-]*\.md$/.test(path)
     || /^services\/tenant-site\/test\/[a-z0-9_-]+\.test\.mjs$/.test(path)
     || /^services\/tenant-site\/src\/(?:overview|workspaces)\.js$/.test(path)
     || /^libs\/greenput\/src\/(?:reader-interface|project-page)\.js$/.test(path);
@@ -130,6 +140,8 @@ export function eligible(target, files, manifest) {
   let changed = false;
   for (const file of files) {
     if (typeof file !== 'string' || !file || file.includes('\\') || file.startsWith('/')) return 'hold';
+    // Shared by recovery, signup and contact validation, including Worker consumers.
+    if (sharedPhone.has(file)) { changed = true; continue; }
     if (file === prBrowserSelector || tenantBrowserEvidence(file) || evidence.test(file) || /\.md$/i.test(file)) continue;
     if (target === 'gp-tenant-site' && file === waitlistPhotos && validWaitlistPhotos(manifest)) {
       changed = true;

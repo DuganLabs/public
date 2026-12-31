@@ -477,6 +477,7 @@ export declare namespace FactoryInputs {
       id?: string | undefined;
       variant?: string | undefined;
       type?: string | undefined;
+      phoneCountry?: "US" | undefined;
       disabled?: boolean | undefined;
       invalid?: boolean | undefined;
       name?: string | undefined;

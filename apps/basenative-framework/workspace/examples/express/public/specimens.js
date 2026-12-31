@@ -59,6 +59,7 @@ import {
   virtualizer,
   bindSpacerCounts,
   bindFieldValidation,
+  bindPhoneInput,
 } from '/basenative.js';
 
 const AGGREGATES = {
@@ -291,5 +292,20 @@ if (popovers.length > 0) {
 }
 
 bindFieldValidation(document);
+const phoneDemo = document.getElementById('demo-input-tel');
+if (phoneDemo) bindPhoneInput(phoneDemo);
+
+const pickerForm = document.querySelector('[data-bn-component-preview][data-bn-picker="shared"] form');
+if (pickerForm) {
+  const output = pickerForm.querySelector('output');
+  pickerForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    output.hidden = false;
+    output.textContent = [...new FormData(pickerForm)]
+      .map(([name, value]) => `${name}: ${value}`)
+      .join(' · ');
+  });
+  pickerForm.querySelector('button[type="submit"]').disabled = false;
+}
 
 document.documentElement.setAttribute('data-bn-specimens-mounted', '');

@@ -15,7 +15,7 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
   for (const fallback of [false, true]) for (const colorScheme of ['light','dark']) {
     await t.test((fallback ? 'viewport layout without anchors or popovers' : 'supported top layer') + ' - ' + colorScheme, async () => {
       const page = await browser.newPage({ offline: true, bypassCSP: false, hasTouch: true,
-        viewport: { width: fallback ? 320 : 1024, height: 740 }, colorScheme, timezoneId: 'America/Los_Angeles' });
+        viewport: { width: fallback ? 320 : 1024, height: 740 }, colorScheme, locale:'en-US', timezoneId: 'America/Los_Angeles' });
       page.setDefaultTimeout(3500);
       const errors = [];
       page.on('pageerror', e => errors.push(e.message));
@@ -114,11 +114,15 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
       await day.tap();
       const dialog = page.getByRole('dialog', {name:'Day'});
       await dialog.waitFor();
+      const dayPreview = dialog.getByRole('status', {name:'Selected value preview'});
+      assert.equal(await dayPreview.innerText(), await day.innerText());
       await checkTemporal(day, true);
       await page.keyboard.press('ArrowRight');
       await page.keyboard.press('Enter');
+      const pendingDay = await dayPreview.innerText();
       await dialog.getByRole('button', {name:'Apply'}).tap();
       await checkTemporal(day, false);
+      assert.equal(await day.innerText(), pendingDay);
       assert.deepEqual(await page.evaluate(() => Object.fromEntries(new FormData(document.forms[0]))),
         {method:'Boat',day:'2096-02-29'});
       await dayValue.evaluate(el=>{el.value=''});
@@ -152,10 +156,18 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
       assert.equal(await hourValue.inputValue(),'13:45');
       assert.match(await time.innerText(),/^1:45\s*PM$/);
       await time.tap();
-      await page.getByRole('dialog', {name:'Hour'}).waitFor();
+      const timeDialog = page.getByRole('dialog', {name:'Hour'});
+      const timePreview = timeDialog.getByRole('status', {name:'Selected value preview'});
+      assert.equal(await timePreview.innerText(), await time.innerText());
       await checkTemporal(time, true);
+      await timeDialog.getByRole('radio', {name:'AM'}).tap();
+      assert.match(await timePreview.innerText(), /^1:45\s*AM$/);
+      assert.equal(await hourValue.inputValue(), '13:45');
       await page.mouse.click(2,2);
       await checkTemporal(time, false);
+      assert.equal(await hourValue.inputValue(), '13:45');
+      await hourValue.evaluate(el=>{el.setAttribute('data-bn-hour-cycle','h23');});
+      assert.equal(await time.innerText(), '13:45');
       assert.equal(await page.getByRole('dialog').count(),0);
       await select.tap();
       await page.evaluate(() => document.forms[0].reset());
@@ -253,6 +265,7 @@ test('one BaseNative picker host for markup and mounted forms with CSP enforced'
       await release.press('Alt+ArrowDown');
       await checkTemporal(release, true);
       await checkFocus('[data-day="2025-03-31"]');
+      assert.equal(await calendar.getByRole('status', {name:'Selected value preview'}).innerText(), await release.innerText());
       assert.ok(await calendar.evaluate(el=>el.scrollHeight<=el.clientHeight+1),'both columns fit');
       await page.setViewportSize(narrow);
       await painted();

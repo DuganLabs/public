@@ -12,7 +12,7 @@ test('temporal panel preserves local form values and native constraints', async 
   t.after(() => browser.close());
   const page = await browser.newPage({
     offline: true, bypassCSP: false, serviceWorkers: 'block', hasTouch: true,
-    timezoneId: 'America/Los_Angeles', viewport: { width: 320, height: 740 },
+    locale: 'en-US', timezoneId: 'America/Los_Angeles', viewport: { width: 320, height: 740 },
   });
   page.setDefaultTimeout(3500);
   const errors = [];
@@ -41,6 +41,9 @@ test('temporal panel preserves local form values and native constraints', async 
     }).focus();
   }, attrs);
   const calls = () => page.evaluate(() => window.calls);
+  const preview = page.getByRole('status', { name: 'Selected value preview' });
+  const period = name => page.getByRole('radio', { name, exact: true });
+  const native = page.locator('[name="slot"]');
   const button = name => page.getByRole('button', { name, exact: true });
   const clock = name => page.getByRole('spinbutton', { name, exact: true });
   const activeDay = () => page.evaluate(() => document.activeElement.dataset.day);
@@ -53,7 +56,7 @@ test('temporal panel preserves local form values and native constraints', async 
     assert.equal(await activeDay(), '2024-01-31');
     await page.keyboard.press('PageDown');
     assert.equal(await activeDay(), '2024-02-29');
-    assert.match(await page.getByRole('status').innerText(), /January 31, 2024/);
+    assert.equal(await preview.innerText(), 'January 31, 2024');
     await page.keyboard.press('Home');
     assert.equal(await activeDay(), '2024-02-25');
     await page.keyboard.press('End');
@@ -66,6 +69,8 @@ test('temporal panel preserves local form values and native constraints', async 
     assert.equal(await page.locator('[role="grid"] [tabindex="0"]').count(), 1);
     await page.keyboard.press('Enter');
     assert.deepEqual(await calls(), []);
+    assert.equal(await preview.innerText(), 'February 29, 2024');
+    assert.equal(await native.inputValue(), '2024-01-31');
     await button('Apply').tap();
     assert.deepEqual(await calls(), [[['slot','2024-02-29']]]);
     await fits();
@@ -83,6 +88,7 @@ test('temporal panel preserves local form values and native constraints', async 
     await button('Thursday, February 29, 2024').tap();
     await button('Cancel').tap();
     assert.deepEqual(await calls(), ['cancel']);
+    assert.equal(await native.inputValue(), '');
     await open({ type: 'time', value: '07:15' });
     await button('Clear').tap();
     assert.deepEqual(await calls(), [[['slot','']]]);
@@ -104,6 +110,60 @@ test('temporal panel preserves local form values and native constraints', async 
     await page.keyboard.press('Enter');
     assert.deepEqual(await calls(), [[['slot','2024-03-10T02:30']]]);
     await fits();
+  });
+
+  await t.test('12-hour controls roll periods with stepped minutes and keep a single tab stop for AM and PM', async () => {
+    await open({ type: 'time', value: '11:45', step: '900' });
+    assert.equal(await clock('Hours').inputValue(), '11');
+    assert.equal(await clock('Hours').getAttribute('aria-valuemin'), '1');
+    assert.equal(await clock('Hours').getAttribute('aria-valuemax'), '12');
+    assert.equal(await period('AM').getAttribute('aria-checked'), 'true');
+    assert.equal(await period('AM').getAttribute('tabindex'), '0');
+    assert.equal(await period('PM').getAttribute('tabindex'), '-1');
+    assert.match(await preview.innerText(), /^11:45\s*AM$/);
+    await clock('Minutes').press('ArrowUp');
+    assert.equal(await clock('Hours').inputValue(), '12');
+    assert.equal(await clock('Minutes').inputValue(), '00');
+    assert.equal(await period('PM').getAttribute('aria-checked'), 'true');
+    assert.match(await preview.innerText(), /^12:00\s*PM$/);
+    await clock('Minutes').press('ArrowDown');
+    assert.equal(await period('AM').getAttribute('aria-checked'), 'true');
+    await clock('Hours').press('ArrowUp');
+    assert.match(await preview.innerText(), /^12:45\s*PM$/);
+    await period('PM').press('ArrowLeft');
+    assert.equal(await period('AM').evaluate(el => el === document.activeElement), true);
+    assert.match(await preview.innerText(), /^12:45\s*AM$/);
+    await period('PM').tap();
+    assert.equal(await period('PM').getAttribute('aria-checked'), 'true');
+    assert.ok((await period('AM').boundingBox()).width >= 44);
+    assert.ok((await period('AM').boundingBox()).height >= 44);
+    await clock('Hours').fill('0');
+    await button('Apply').tap();
+    assert.equal(await clock('Hours').getAttribute('aria-invalid'), 'true');
+    assert.deepEqual(await calls(), []);
+    await clock('Hours').fill('12');
+    await clock('Minutes').fill('00');
+    await period('AM').tap();
+    assert.equal(await native.inputValue(), '11:45');
+    assert.match(await preview.innerText(), /^12:00\s*AM$/);
+    await button('Apply').tap();
+    assert.deepEqual(await calls(), [[['slot','00:00']]]);
+    await fits();
+  });
+
+  await t.test('24-hour locales and explicit configuration keep midnight at 00:00', async () => {
+    await open({ type: 'time', lang: 'fr-FR', value: '23:59' });
+    assert.equal(await page.getByRole('radiogroup', { name: 'Day period' }).count(), 0);
+    assert.equal(await clock('Hours').getAttribute('aria-valuemax'), '23');
+    await clock('Minutes').press('ArrowUp');
+    assert.equal(await preview.innerText(), '00:00');
+    await button('Apply').tap();
+    assert.deepEqual(await calls(), [[['slot','00:00']]]);
+    await open({ type: 'time', lang: 'en-US', 'data-bn-hour-cycle': 'h23', value: '00:00' });
+    assert.equal(await page.getByRole('radiogroup', { name: 'Day period' }).count(), 0);
+    assert.equal(await preview.innerText(), '00:00');
+    await button('Cancel').tap();
+    assert.equal(await native.inputValue(), '00:00');
   });
 
   await t.test('sub-second precision, invalid segments and a wrapping time range', async () => {

@@ -7,6 +7,15 @@ import { escapeAttr, escapeText } from '@basenative/runtime/shared/escape';
  * point, inserted verbatim. See renderDatepicker for the full contract.
  *
  * @param {object} [options]
+ * @param {string} [options.name]
+ * @param {string} [options.label]
+ * @param {string} [options.value]
+ * @param {string} [options.min]
+ * @param {string} [options.max]
+ * @param {number | 'any'} [options.step] Step in seconds, or any time in range.
+ * @param {boolean} [options.required]
+ * @param {boolean} [options.disabled]
+ * @param {string} [options.id]
  * @param {string} [options.attrs]  Raw attribute markup appended to the <input>; not escaped
  * @returns {string}
  */
@@ -30,7 +39,7 @@ export function renderTimepicker(options = {}) {
   const dis = disabled ? ' disabled' : '';
   const minAttr = min ? ` min="${escapeAttr(min)}"` : '';
   const maxAttr = max ? ` max="${escapeAttr(max)}"` : '';
-  const stepAttr = step ? ` step="${escapeAttr(step)}"` : '';
+  const stepAttr = step != null ? ` step="${escapeAttr(step)}"` : '';
   const safeId = escapeAttr(id);
 
   return `<div data-bn="timepicker">

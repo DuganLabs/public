@@ -13,7 +13,7 @@ import { renderDatepicker, renderTimepicker } from '@basenative/date';
 
 const date = renderDatepicker({
   id: 'service-date', name: 'service_date', label: 'Service date',
-  value: '2027-01-14', min: '2027-01-01', max: '2027-01-31', required: true,
+  value: '2027-01-14', min: '2027-01-01', max: '2027-01-31', step: 1, required: true,
 });
 const time = renderTimepicker({
   id: 'arrival-time', name: 'arrival_time', label: 'Arrival time',
@@ -37,8 +37,8 @@ Give each field a visible label and a unique `id`. The renderers associate `labe
 
 | Renderer | Options |
 | --- | --- |
-| `renderDatepicker(options)` | `id`, `name`, `label`, `value`, `min`, `max`, `required`, `disabled`, `attrs` |
-| `renderTimepicker(options)` | Same options as the date renderer. `step` is in seconds, for example `900` for 15 minutes. |
+| `renderDatepicker(options)` | `id`, `name`, `label`, `value`, `min`, `max`, `step`, `required`, `disabled`, `attrs`. Step is in days. |
+| `renderTimepicker(options)` | Same options as the date renderer. `step` is in seconds, for example `900` for 15 minutes. Both renderers accept `step: 'any'`. |
 | `renderDateRange(options)` | `id`, `label` for the legend, `nameStart`, `nameEnd`, `valueStart`, `valueEnd`, and shared `min`, `max`, `required`, `disabled` and `attrs`. The default names are `start_date` and `end_date`. |
 
 `attrs` is trusted raw attribute markup. Date and time renderers append it to their input. The range renderer appends it to the fieldset. For example, a fixed attribute string such as `attrs: 'aria-describedby="service-hint"'` can link a date field to its hint. Keep request input out of this slot. Validate date, time, bounds and step on the server, plus the order of the two dates for a range.

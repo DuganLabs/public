@@ -1,5 +1,6 @@
 // @ts-check
 import { signal } from '@basenative/runtime';
+import { bindPhoneInput } from '@basenative/runtime/shared/phone-input';
 
 export const name = 'input';
 export const root = 'input';
@@ -11,6 +12,7 @@ export const root = 'input';
  * @property {string} [variant] `default`, `sm` (16px type, still a 44px target)
  *   or `lg` (a 52px control).
  * @property {string} [type]
+ * @property {'US'} [phoneCountry] Opt in to US telephone display formatting. Full international numbers keep their spelling.
  * @property {boolean} [disabled]
  * @property {boolean} [invalid]
  * @property {string} [name]
@@ -36,6 +38,7 @@ export function create(props = {}) {
   const controlId = signal(props.id ?? '');
   const variant = signal(props.variant ?? 'default');
   const type = signal(props.type ?? 'text');
+  const phoneCountry = () => props.phoneCountry === 'US' && type() === 'tel' ? 'US' : null;
   const disabled = signal(props.disabled ?? false);
   const isInvalid = signal(props.invalid ?? false);
   /* Constraint attributes: absent (null) unless the caller sets them,
@@ -61,9 +64,37 @@ export function create(props = {}) {
   const accept = attr(props.accept);
   const multiple = signal(props.multiple ?? false);
 
-  /** @param {{ target: { value: string } }} event */
+  /** @type {WeakSet<HTMLInputElement>} */
+  const boundPhones = new WeakSet();
+
+  /** @param {HTMLInputElement} control */
+  function syncPhoneValue(control) {
+    const resetValue = control.defaultValue;
+    value.set(control.value);
+    // The reactive value binding also writes the attribute. Keep the native
+    // form reset default through user edits, including the displayed format.
+    if (control.defaultValue !== resetValue) control.defaultValue = resetValue;
+  }
+
+  /** @param {{ target: HTMLInputElement, type?: string }} event */
+  function connectPhone(event) {
+    const control = event.target;
+    const country = phoneCountry();
+    if (!country || control.type !== 'tel' || boundPhones.has(control)) return;
+    bindPhoneInput(control, {
+      country,
+      formatInitial: event.type !== 'focus',
+      onReset: () => syncPhoneValue(control),
+    });
+    boundPhones.add(control);
+  }
+
+  /** @param {{ target: HTMLInputElement, type?: string, isComposing?: boolean }} event */
   function update(event) {
-    value.set(event.target.value);
+    if (event.isComposing) return;
+    connectPhone(event);
+    if (phoneCountry()) syncPhoneValue(event.target);
+    else value.set(event.target.value);
   }
 
   return {
@@ -71,6 +102,7 @@ export function create(props = {}) {
     controlId,
     variant,
     type,
+    connectPhone,
     disabled,
     isInvalid,
     name,

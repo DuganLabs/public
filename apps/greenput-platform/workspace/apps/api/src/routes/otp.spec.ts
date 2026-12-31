@@ -817,6 +817,38 @@ describe('verify only ever signs in an existing account', () => {
 // ── Binding a recovery number (authenticated) ────────────────────────────
 
 describe('POST /api/auth/otp/recovery/start', () => {
+  it('keeps short international destinations distinct from the domestic fallback', async () => {
+    const env = makeEnv(
+      [{ ...OWNER, recovery_phone: null }],
+      [{ ...WORKSPACE }],
+    );
+    const res = await otpRouter.fetch(
+      post('/recovery/start', { phone: '+47 00 00 00 00' }, { id: OWNER.id }),
+      env,
+    );
+    expect(res.status).toBe(200);
+    expect(storedCode(env, 'otp:enroll:user-1:+4700000000')).toMatch(/^\d{6}$/);
+    expect(storedCode(env, 'otp:enroll:user-1:+14700000000')).toBeUndefined();
+  });
+
+  it.each(['12345', '9495550199 x2', '+1234567890123456'])(
+    'refuses malformed %j without entering the send or quota path',
+    async (phone) => {
+      const env = makeEnv(
+        [{ ...OWNER, recovery_phone: null }],
+        [{ ...WORKSPACE }],
+      );
+      const res = await otpRouter.fetch(
+        post('/recovery/start', { phone }, { id: OWNER.id }),
+        env,
+      );
+      expect(res.status).toBe(400);
+      expect(await bodyOf(res)).toMatchObject({
+        error: { code: 'INVALID_PHONE' },
+      });
+      expect([...env.kv.keys()]).toEqual([]);
+    },
+  );
   it('requires a session', async () => {
     const env = makeEnv([{ ...OWNER }], [{ ...WORKSPACE }]);
     const res = await otpRouter.fetch(

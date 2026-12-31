@@ -4,6 +4,7 @@ export interface DatepickerOptions {
   value?: string;
   min?: string;
   max?: string;
+  step?: number | 'any';
   required?: boolean;
   disabled?: boolean;
   id?: string;
@@ -29,7 +30,7 @@ export interface TimepickerOptions {
   value?: string;
   min?: string;
   max?: string;
-  step?: number;
+  step?: number | 'any';
   required?: boolean;
   disabled?: boolean;
   id?: string;

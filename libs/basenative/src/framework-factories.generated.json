@@ -1254,6 +1254,11 @@
         "optional": true
       },
       {
+        "name": "phoneCountry",
+        "type": "'US'",
+        "optional": true
+      },
+      {
         "name": "disabled",
         "type": "boolean",
         "optional": true

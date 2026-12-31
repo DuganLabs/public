@@ -32,7 +32,11 @@ test('private request keeps errors visible and supports a manual retry', async t
       let posts = 0;
       await page.route('**/*', route => {
         const request = route.request();
-        if (request.url() === url) return route.fulfill({ contentType: 'text/html', body: html });
+        if (request.url() === url) return route.fulfill({
+          contentType: 'text/html',
+          headers: { 'content-security-policy': "default-src 'none'; script-src 'nonce-n' https://challenges.cloudflare.com; style-src 'nonce-n'; connect-src 'self'" },
+          body: html,
+        });
         if (request.url().startsWith('https://challenges.cloudflare.com/')) {
           return route.fulfill({ contentType: 'application/javascript', body: `
             window.turnstile = {
@@ -45,6 +49,7 @@ test('private request keeps errors visible and supports a manual retry', async t
         }
         if (request.url() !== new URL('/api/lead', url).href || request.method() !== 'POST') return route.abort();
         posts++;
+        assert.match(request.postData(), /name="phone"\r\n\r\n\+1202555019[49]\r\n/);
         if (posts === 1) return route.fulfill({ status: 400, json: { error: 'phone', message: 'Check your phone number.' } });
         if (posts === 2) return route.abort();
         return route.fulfill({ json: { ok: true } });
@@ -81,6 +86,20 @@ test('private request keeps errors visible and supports a manual retry', async t
       }
       await checkError('valid US phone', phone);
       assert.equal(posts, 0);
+      for (const invalid of ['(202) 555-0194 ext 4', '202555019412345678901']) {
+        await phone.fill(invalid);
+        assert.equal(await phone.inputValue(), invalid);
+        assert.equal(await phone.evaluate(el => el.validity.patternMismatch), true);
+        await submit.click();
+        await checkError('valid US phone', phone);
+        assert.equal(posts, 0);
+      }
+      await phone.fill('');
+      await phone.pressSequentially('20255');
+      assert.equal(await phone.inputValue(), '(202) 55');
+      await phone.pressSequentially('50194');
+      assert.equal(await phone.inputValue(), '(202) 555-0194');
+      assert.equal(await phone.evaluate(el => el.validity.patternMismatch), false);
       await phone.fill('+1 (202) 555-0194');
       await submit.click();
       await checkError('Check your phone', phone);
@@ -101,7 +120,7 @@ test('private request keeps errors visible and supports a manual retry', async t
       await submit.press('Enter');
       await checkError('Check Leads before trying again', submit);
       assert.equal(posts, 2);
-      assert.equal(await phone.inputValue(), '2025550199');
+      assert.equal(await phone.inputValue(), '(202) 555-0199');
       assert.ok(await page.isChecked('#sms_consent_no'));
       await submit.press('Enter');
       await page.locator('.joined:focus').waitFor();

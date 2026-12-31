@@ -7,6 +7,7 @@ import { actionPage, bookingPage, codePage, leadFormPage, leadsView, message, ER
 import { baseSecurityHeaders, json } from '@duganlabs/basenative/headers';
 import { requireOwner } from '@duganlabs/basenative/auth/access';
 import { PRIVATE_FORM_PATH } from '@duganlabs/basenative/auth/gate';
+import { normalizePhoneNumber } from '@duganlabs/basenative/phone-input';
 import { resolveDoubleOptIn, verificationCodeEmail, noopMailer } from './doi.js';
 import { CONSENT_VERSION, renderedConsent } from './consent.js';
 import { CMP_COOKIE_NAME, CMP_BANNER_VERSION, parseConsentCookie } from './cmp.js';
@@ -358,10 +359,9 @@ export async function submitLead(c, request, env, back = '/', lf = c.leadForm, m
     const name = String(form.get('name') ?? '').trim().slice(0, 120);
     if (lf.fields.includes('name') && !name) return done(false, 'name');
     if (lf.fields.includes('phone')) {
-      const d = String(form.get('phone') ?? '').replace(/\D/g, '');
-      const ten = d.length === 11 && d[0] === '1' ? d.slice(1) : d;
-      if (!/^[2-9]\d{9}$/.test(ten)) return done(false, 'phone');
-      extra.phone = `+1${ten}`;
+      const phone = normalizePhoneNumber(String(form.get('phone') ?? ''));
+      if (!phone?.startsWith('+1')) return done(false, 'phone');
+      extra.phone = phone;
       // The consent version is the one this site's content.json shows; the posted value is only the checkbox.
       const choices = form.getAll('sms_consent');
       if (requireChoice && (choices.length !== 1 || !['yes', 'no'].includes(choices[0]))) return done(false, 'sms_consent');

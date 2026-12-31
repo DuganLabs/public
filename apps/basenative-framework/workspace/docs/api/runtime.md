@@ -578,3 +578,12 @@ sanitizeUrl('/safe/path'); // '/safe/path'
 ### Notes
 
 - `escapeAttr`/`escapeText` do not themselves consult `isUrlAttribute`/`sanitizeUrl` — an attribute binding must call both: sanitize the URL first, then escape what's left for the attribute context. See `packages/runtime/src/bind.js` for the combined usage.
+
+## `phoneInputSource`
+
+The `@basenative/runtime/shared/phone-input` entry exposes the standalone
+JavaScript source for hosts that bundle their own form controls. For module
+consumers use `bindPhoneInput(input, { country: 'US' })` and call the returned
+cleanup function when the field unmounts. Use `formatPhoneNumber` for display
+and `normalizePhoneNumber` for submission. An invalid number returns `null`.
+Always validate the submitted value on the server.

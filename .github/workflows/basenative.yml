@@ -24,11 +24,17 @@ on:
     branches: [main]
     paths:
       - 'apps/basenative-framework/workspace/**'
+      - 'libs/basenative/src/icons.js'
+      - 'libs/basenative/src/picker.js'
+      - 'libs/basenative/src/temporal-picker.js'
       - '.github/workflows/basenative.yml'
   pull_request:
     branches: [main]
     paths:
       - 'apps/basenative-framework/workspace/**'
+      - 'libs/basenative/src/icons.js'
+      - 'libs/basenative/src/picker.js'
+      - 'libs/basenative/src/temporal-picker.js'
       - '.github/workflows/basenative.yml'
 
 permissions:

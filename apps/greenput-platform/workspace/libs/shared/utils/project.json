@@ -4,6 +4,13 @@
   "projectType": "library",
   "sourceRoot": "libs/shared/utils/src",
   "tags": ["scope:shared", "type:utils"],
+  "namedInputs": {
+    "default": [
+      "{projectRoot}/**/*",
+      "sharedGlobals",
+      { "runtime": "node apps/platform/basenative-inputs.mjs phone" }
+    ]
+  },
   "targets": {
     "lint": {
       "executor": "nx:run-commands",

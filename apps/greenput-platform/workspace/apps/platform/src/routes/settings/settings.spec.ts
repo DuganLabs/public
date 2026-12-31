@@ -644,6 +644,12 @@ describe('Security → recovery phone', () => {
     return node;
   }
 
+  function enterRecoveryPhone(root: HTMLElement, value: string): void {
+    const input = q<HTMLInputElement>(root, 'settings-recovery-phone');
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
   // Removing the recovery number used to answer "keep at least two passkeys,
   // or you can be locked out" whatever the account actually had — advice for a
   // situation the reader is not in, one click after their last way in was gone.
@@ -750,9 +756,13 @@ describe('Security → recovery phone', () => {
     });
 
     // Already has its area code; what it lacks is a country code.
-    q<HTMLInputElement>(element, 'settings-recovery-phone').value =
-      '020 7946 0958';
-    q<HTMLButtonElement>(element, 'settings-recovery-send').click();
+    enterRecoveryPhone(element, '020 7946 0958');
+    const send = q<HTMLButtonElement>(element, 'settings-recovery-send');
+    expect(send.disabled).toBe(true);
+    send.click();
+    q<HTMLInputElement>(element, 'settings-recovery-phone').dispatchEvent(
+      new Event('blur'),
+    );
     await tick();
 
     expect(fake.calls.some((c) => c.url.endsWith('/recovery/start'))).toBe(
@@ -778,8 +788,7 @@ describe('Security → recovery phone', () => {
       );
     });
 
-    q<HTMLInputElement>(element, 'settings-recovery-phone').value =
-      '(949) 555-0199';
+    enterRecoveryPhone(element, '(949) 555-0199');
     q<HTMLButtonElement>(element, 'settings-recovery-send').click();
     await tick();
 
@@ -803,8 +812,7 @@ describe('Security → recovery phone', () => {
               ),
         );
       });
-      q<HTMLInputElement>(element, 'settings-recovery-phone').value =
-        '9495550199';
+      enterRecoveryPhone(element, '9495550199');
       q<HTMLButtonElement>(element, 'settings-recovery-send').click();
       await tick();
       expect(
@@ -839,8 +847,7 @@ describe('Security → recovery phone', () => {
       q(element, 'settings-recovery-code').closest('[data-bn-field]'),
     ).toHaveProperty('hidden', true);
 
-    q<HTMLInputElement>(element, 'settings-recovery-phone').value =
-      '9495550199';
+    enterRecoveryPhone(element, '9495550199');
     q<HTMLButtonElement>(element, 'settings-recovery-send').click();
     await tick();
 
@@ -869,7 +876,7 @@ describe('Security → recovery phone', () => {
     const code = q<HTMLInputElement>(element, 'settings-recovery-code');
     const submit = q<HTMLButtonElement>(element, 'settings-recovery-send');
     const confirm = q<HTMLButtonElement>(element, 'settings-recovery-confirm');
-    phone.value = '9495550199';
+    enterRecoveryPhone(element, '9495550199');
     for (const operation of ['edit', 'resend']) {
       submit.click();
       await tick();
@@ -885,7 +892,7 @@ describe('Security → recovery phone', () => {
       await tick();
       expect(code.value).toBe('');
       expect(confirm.hidden).toBe(true);
-      expect(phone.value).toBe('9495550102');
+      expect(phone.value).toBe('(949) 555-0102');
       expect(q(element, 'settings-recovery-summary').textContent).toContain(
         '0101',
       );
@@ -914,8 +921,7 @@ describe('Security → recovery phone', () => {
       );
     });
 
-    q<HTMLInputElement>(element, 'settings-recovery-phone').value =
-      '5551234567';
+    enterRecoveryPhone(element, '5551234567');
     q<HTMLButtonElement>(element, 'settings-recovery-send').click();
     await tick();
 
@@ -947,7 +953,7 @@ describe('Security → recovery phone', () => {
       const phone = q<HTMLInputElement>(element, 'settings-recovery-phone');
       const code = q<HTMLInputElement>(element, 'settings-recovery-code');
       const message = q(element, 'settings-recovery-message');
-      phone.value = '9495550199';
+      enterRecoveryPhone(element, '9495550199');
       q<HTMLButtonElement>(element, 'settings-recovery-send').click();
       await tick();
       expect(message.hasAttribute('data-bn-saved')).toBe(false);
@@ -980,8 +986,7 @@ describe('Security → recovery phone', () => {
       );
     });
 
-    q<HTMLInputElement>(element, 'settings-recovery-phone').value =
-      '9495550199';
+    enterRecoveryPhone(element, '9495550199');
     q<HTMLButtonElement>(element, 'settings-recovery-send').click();
     await tick();
     q<HTMLInputElement>(element, 'settings-recovery-code').value = '123456';

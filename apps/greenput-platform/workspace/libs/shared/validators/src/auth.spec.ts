@@ -48,8 +48,10 @@ describe('OtpSendSchema', () => {
     expect(OtpSendSchema.safeParse({ phone: '5551234567' }).success).toBe(true);
   });
 
-  it('rejects short phone', () => {
-    expect(OtpSendSchema.safeParse({ phone: '123' }).success).toBe(false);
+  it('passes an explicit short international value through to the number parser', () => {
+    expect(OtpSendSchema.parse({ phone: '+290 22158' }).phone).toBe(
+      '+290 22158',
+    );
   });
 
   it('rejects missing phone', () => {
@@ -255,8 +257,10 @@ describe('OtpSendSchema additional', () => {
     expect(OtpSendSchema.safeParse({ phone: '5551234567' }).success).toBe(true);
   });
 
-  it('rejects 9-char phone', () => {
-    expect(OtpSendSchema.safeParse({ phone: '555123456' }).success).toBe(false);
+  it('bounds the raw phone input', () => {
+    expect(OtpSendSchema.safeParse({ phone: '5'.repeat(65) }).success).toBe(
+      false,
+    );
   });
 });
 
@@ -270,9 +274,9 @@ describe('OtpVerifySchema additional', () => {
     expect(result.success).toBe(true); // digits not enforced by schema
   });
 
-  it('rejects short phone with valid code', () => {
+  it('rejects an empty phone with a valid code', () => {
     expect(
-      OtpVerifySchema.safeParse({ phone: '12345', code: '123456' }).success,
+      OtpVerifySchema.safeParse({ phone: '', code: '123456' }).success,
     ).toBe(false);
   });
 });
@@ -310,10 +314,8 @@ describe('SetRecoveryPhoneSchema', () => {
     ).toBe(true);
   });
 
-  it('rejects a number too short to be one', () => {
-    expect(SetRecoveryPhoneSchema.safeParse({ phone: '12345' }).success).toBe(
-      false,
-    );
+  it('rejects an empty phone before normalization', () => {
+    expect(SetRecoveryPhoneSchema.safeParse({ phone: '' }).success).toBe(false);
   });
 
   it('requires the field', () => {

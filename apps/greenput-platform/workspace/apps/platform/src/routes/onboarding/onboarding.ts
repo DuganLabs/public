@@ -44,7 +44,8 @@ import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
-import { field as formField } from '../shared/field.js';
+import { field as formField, INVALID_PHONE_HELP } from '../shared/field.js';
+import { optionalE164 } from '@greenput/shared/utils';
 import {
   registerPhoneVerifyElement,
   type GpPhoneVerifyElement,
@@ -497,7 +498,8 @@ export function renderOnboardingRoute(deps: PlatformDeps): RouteView {
           d.firstName.trim().length > 0 &&
           d.lastName.trim().length > 0 &&
           EMAIL_PATTERN.test(d.ownerEmail) &&
-          d.companyName.trim().length > 0
+          d.companyName.trim().length > 0 &&
+          optionalE164(d.companyPhone) !== null
         );
       case 2:
         return d.serviceTypes.length > 0;
@@ -568,9 +570,15 @@ export function renderOnboardingRoute(deps: PlatformDeps): RouteView {
   }
 
   async function complete(): Promise<void> {
+    const d = data.peek();
+    const phone = optionalE164(d.companyPhone);
+    if (phone === null) {
+      step.set(1);
+      submitError.set({ text: INVALID_PHONE_HELP, duplicate: false });
+      return;
+    }
     submitting.set(true);
     submitError.set(null);
-    const d = data.peek();
     try {
       await deps.api.post('/api/auth/register', {
         firstName: d.firstName,
@@ -581,7 +589,7 @@ export function renderOnboardingRoute(deps: PlatformDeps): RouteView {
         // string; `serviceTypes` is the whole "pick all that apply" answer.
         trade: d.serviceTypes[0] ?? 'General',
         serviceTypes: d.serviceTypes,
-        phone: d.companyPhone,
+        phone,
         street: d.address,
         city: d.city,
         state: d.state,
@@ -1232,7 +1240,12 @@ function fieldInput(
   label: string,
   value: string,
   onChange: (v: string) => void,
-  options: { type?: string; placeholder?: string; testid?: string } = {},
+  options: {
+    type?: string;
+    placeholder?: string;
+    testid?: string;
+    hint?: string;
+  } = {},
 ): HTMLElement {
   const input = el('input', {
     type: options.type ?? 'text',
@@ -1242,7 +1255,15 @@ function fieldInput(
   }) as HTMLInputElement;
   input.value = value;
   input.addEventListener('input', () => onChange(input.value));
-  return formField(label, input);
+  const field = formField(label, input);
+  if (options.hint) {
+    const hintId = `${input.id}-hint`;
+    input.setAttribute('aria-describedby', hintId);
+    field.append(
+      el('p', { id: hintId, 'data-bn-secondary': '' }, options.hint),
+    );
+  }
+  return field;
 }
 
 function renderAccountStep(
@@ -1272,6 +1293,7 @@ function renderAccountStep(
       {
         type: 'tel',
         testid: 'onboarding-companyPhone',
+        hint: `Optional. ${INVALID_PHONE_HELP}`,
       },
     ),
     fieldInput('Street address', d.address, (v) => update('address', v), {

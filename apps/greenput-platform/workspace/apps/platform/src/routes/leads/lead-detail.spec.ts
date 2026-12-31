@@ -181,7 +181,7 @@ describe('renderLeadDetailRoute', () => {
       'Edit lead',
     );
     expect(q<HTMLInputElement>('lead-detail-form-phone').value).toBe(
-      '5551234567',
+      '(555) 123-4567',
     );
     expect(
       q<HTMLInputElement>('lead-detail-form-estimatedValueUsd').value,
@@ -196,8 +196,8 @@ describe('renderLeadDetailRoute', () => {
 
     const patch = fake.calls.find((c) => c.method === 'PATCH');
     expect(patch?.url).toBe('/api/leads/l1');
-    expect(patch?.body).toEqual({ contact: { phone: '5559998888' } });
-    expect(server.current().contact.phone).toBe('5559998888');
+    expect(patch?.body).toEqual({ contact: { phone: '+15559998888' } });
+    expect(server.current().contact.phone).toBe('+15559998888');
     // Re-read after the save: the new value is what renders.
     const patchIndex = patch ? fake.calls.indexOf(patch) : -1;
     expect(

@@ -15,6 +15,7 @@ import {
 import { renderProposalPage } from './proposal';
 import {
   greenputFavicon,
+  platformName,
   minifyCss,
   platformEntry,
 } from '@greenput/shared/design';
@@ -22,6 +23,7 @@ import {
   DEPOSIT_PATH,
   INVOICE_PATH,
   RESERVED_SUBDOMAINS,
+  optionalE164,
   type WeekdayHours,
 } from '@greenput/shared/utils';
 import {
@@ -153,7 +155,7 @@ function renderPreviewLanding(demoUrl: string): string {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Greenput — Tenant Site Preview</title>
+  <title>${platformName} — Tenant Site Preview</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -187,7 +189,7 @@ const LeadSubmissionSchema = z.object({
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
   email: z.string().trim().max(255).optional().default(''),
-  phone: z.string().trim().max(30).optional().default(''),
+  phone: z.string().trim().max(64).optional().default(''),
   serviceType: z.string().trim().max(100).optional().default(''),
   notes: z.string().trim().max(5000).optional().default(''),
   website: z.string().optional().default(''), // honeypot field
@@ -237,7 +239,8 @@ function validateLead(
       error: { field: 'email', reason: 'email', message: FIELD_MESSAGES.email },
     };
   }
-  if (phone && phone.replace(/\D/g, '').length < 10) {
+  const canonicalPhone = optionalE164(phone);
+  if (canonicalPhone === null) {
     return {
       ok: false,
       error: { field: 'phone', reason: 'phone', message: FIELD_MESSAGES.phone },
@@ -254,7 +257,7 @@ function validateLead(
     };
   }
 
-  return { ok: true, data: parsed.data };
+  return { ok: true, data: { ...parsed.data, phone: canonicalPhone } };
 }
 
 function jsonResponse(body: unknown, status = 200): Response {

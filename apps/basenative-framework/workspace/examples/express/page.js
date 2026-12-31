@@ -10,6 +10,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { render } from '@basenative/server';
 import { escapeText, raw } from '@basenative/runtime/shared/escape';
+import { bnPickerSource, PICKER_CSS } from '../../../../../libs/basenative/src/picker.js';
+import { iconSprite, pickerIcons } from '../../../../../libs/basenative/src/icons.js';
 import {
   renderTrinity,
   renderTrinityVm,
@@ -32,6 +34,10 @@ import { getDesignSystemContext } from './design-system-data.js';
 import { getPlaygroundPageContext } from './playground-data.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+export const pickerDemoAssets = Object.freeze({
+  'shared-picker.js': bnPickerSource(),
+  'shared-picker.css': PICKER_CSS,
+});
 
 /**
  * The catalog the whole site presents: the registry's facts (names,
@@ -155,6 +161,7 @@ export function getAssetVersion() {
       /* an asset that is absent in some host mints no weaker version */
     }
   }
+  for (const [name, bytes] of Object.entries(pickerDemoAssets)) hash.update(name).update(bytes);
   assetVersion = hash.digest('hex').slice(0, 10);
   return assetVersion;
 }
@@ -282,7 +289,7 @@ export function renderPage(viewFile, ctx, opts) {
       .replace('<!--APP_SHELL-->', () => {
         const { headerHtml, sidebarHtml, appBarHtml } = renderSiteChrome(activePage);
         const isDocs = activePage === 'docs';
-        const sprite = renderReferenceSymbols();
+        const sprite = renderReferenceSymbols() + (path === '/components/input' ? iconSprite(pickerIcons) : '');
         const reference = renderReferenceHeader(pkgVersion('runtime'), activePage) + (isDocs ? renderReferenceRail() : '');
         return sprite + reference + renderTrinity('app-shell', {
           headerHtml,
@@ -297,7 +304,8 @@ export function renderPage(viewFile, ctx, opts) {
       .replaceAll('__ACTIVE__', escapeAttr(activePage))
       .replace(
         '<!--EXTRA_CSS-->',
-        path === '/builder' ? '<link rel="stylesheet" href="/bn-builder-css/builder.css" />' : '',
+        path === '/builder' ? '<link rel="stylesheet" href="/bn-builder-css/builder.css" />'
+          : path === '/components/input' ? '<link rel="stylesheet" href="/shared-picker.css" />' : '',
       )
       .replace('<!--SCRIPTS-->', '<script type="module" src="/reference-nav.js"></script>' + scripts)
       .replace(/((?:href|src)=")(\/[^"]+\.(?:css|js|svg|ico|png|json))"/g, `$1$2?v=${version}"`)
@@ -765,6 +773,7 @@ export function renderComponentPage(slug) {
     examples: demos.list.map((demo) => ({
       title: demo.title,
       controlId: demo.controlId ?? '',
+      pickerMode: slug === 'input' ? (demo.sharedPicker ? 'shared' : 'native') : null,
       description: demo.note ?? '',
       html: raw(demo.html),
     })),
@@ -804,9 +813,10 @@ export function renderComponentPage(slug) {
     // recorded specs it hydrates each specimen with its component's
     // own view model and template, so the behaviours on the page are
     // the components' own.
-    scripts: demos.liveSpecimens.length
+    scripts: (demos.liveSpecimens.length
       ? liveSpecimenScripts(demos.liveSpecimens)
-      : '<script type="module" src="/specimens.js"></script>',
+      : '<script type="module" src="/specimens.js"></script>') +
+      (slug === 'input' ? '<script defer src="/shared-picker.js"></script>' : ''),
   });
 }
 

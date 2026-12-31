@@ -16,6 +16,10 @@
       "types": "./types/shared/escape.d.ts",
       "default": "./src/shared/escape.js"
     },
+    "./shared/phone-input": {
+      "types": "./types/shared/phone-input.d.ts",
+      "default": "./src/shared/phone-input.js"
+    },
     "./shared/directives": {
       "types": "./types/shared/directives.d.ts",
       "default": "./src/shared/directives.js"

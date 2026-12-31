@@ -301,9 +301,12 @@ export function renderRecoverRoute(deps: PlatformDeps): RouteView {
   }
 
   async function requestCode(phoneRaw: string): Promise<boolean> {
+    if (busy.peek()) return false;
     const phone = toE164(phoneRaw);
     if (!phone) {
       failure.set('invalid-phone');
+      phoneInput.setAttribute('aria-invalid', 'true');
+      phoneInput.focus();
       return false;
     }
 
@@ -323,6 +326,10 @@ export function renderRecoverRoute(deps: PlatformDeps): RouteView {
   }
 
   cleanups.push(
+    on(phoneInput, 'input', () => {
+      if (failure.peek() === 'invalid-phone') failure.set(null);
+      phoneInput.removeAttribute('aria-invalid');
+    }),
     on(phoneStep, 'submit', (event) => {
       event.preventDefault();
       void (async () => {

@@ -9,6 +9,7 @@
  * behavior lives in the components' create() now.
  */
 export * from '../../packages/runtime/src/index.js';
+export { bindPhoneInput } from '../../packages/runtime/src/shared/phone-input.js';
 export { accordion } from '../../packages/components/src/accordion/index.js';
 export { alert } from '../../packages/components/src/alert/index.js';
 export { appBar } from '../../packages/components/src/app-bar/index.js';

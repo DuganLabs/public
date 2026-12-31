@@ -9,6 +9,7 @@ import {
   OG_CARDS,
   getAssetVersion,
   SITE_URL,
+  pickerDemoAssets,
   renderComponentPage,
   renderNotFoundPage,
   renderPlaygroundPreview,
@@ -124,6 +125,7 @@ console.log('  404.html');
 
 // Copy & minify static assets
 writeFileSync(join(dist, 'site.css'), siteBundleCss());
+for (const [file, bytes] of Object.entries(pickerDemoAssets)) writeFileSync(join(dist, file), bytes);
 writeFileSync(
   join(dist, 'styles.css'),
   minifyStylesheet(readFileSync(join(express, 'public', 'styles.css'), 'utf8')),
