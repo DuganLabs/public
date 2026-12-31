@@ -1976,6 +1976,61 @@ describe('renderSettingsRoute team invite link (GP-008)', () => {
     },
   );
 
+  it('requires owner confirmation before removing a teammate', async () => {
+    const fake = createFakeFetch();
+    const owner = user({});
+    const teammate = user({ id: 'u2', firstName: 'Bea', role: 'tech' });
+    let removed = false;
+    fake.respond(/\/api\/workspace\/users$/, () =>
+      jsonResponse({ data: removed ? [owner] : [owner, teammate] }),
+    );
+    fake.respond('/api/workspace/users/u2', () => {
+      removed = true;
+      return jsonResponse({ data: { deleted: true } });
+    });
+    fake.respond('/api/workspace/users/invitations', () =>
+      jsonResponse({ data: [] }),
+    );
+    fake.respond(/\/api\/workspace$/, () => jsonResponse({ data: WORKSPACE }));
+    const deps = buildTestDeps({ fetch: fake.fetch });
+    deps.auth.user.set({ ...owner, workspaceId: WORKSPACE.id });
+    const view = renderSettingsRoute(deps);
+    dispose = view.dispose;
+    document.body.append(view.element);
+    q(view.element, 'settings-tab-team').click();
+    await tick();
+    await tick();
+
+    const remove = q(view.element, 'settings-team-remove-u2');
+    const management = remove.parentElement!;
+    const manage = view.element.querySelector<HTMLButtonElement>(
+      '[aria-controls="settings-team-management-u2"]',
+    )!;
+    expect(management.hidden).toBe(true);
+    manage.click();
+    expect(manage.getAttribute('aria-expanded')).toBe('true');
+    expect(management.hidden).toBe(false);
+    remove.click();
+    const cancel = q(document.body, 'settings-remove-teammate-cancel');
+    expect(document.activeElement).toBe(cancel);
+    cancel.click();
+    await tick();
+    expect(fake.calls.filter(({ method }) => method === 'DELETE')).toHaveLength(
+      0,
+    );
+    expect(document.activeElement).toBe(remove);
+    remove.click();
+    q(document.body, 'settings-remove-teammate-confirm').click();
+    await tick();
+    await tick();
+    expect(fake.calls.filter(({ method }) => method === 'DELETE')).toHaveLength(
+      1,
+    );
+    expect(
+      view.element.querySelector('[data-testid="settings-team-remove-u2"]'),
+    ).toBeNull();
+  });
+
   it('resends the exact open invite and keeps the replacement link when email is rate-limited', async () => {
     const fake = createFakeFetch();
     const teammate = user({ id: 'u2', firstName: 'Bea', role: 'tech' });

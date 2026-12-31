@@ -64,6 +64,8 @@ export {
   type GpIconName,
   GP_ICON_MENU,
   GP_ICON_BACK,
+  GP_ICON_VIDEO,
+  GP_ICON_SEND,
   GP_ICON_ALERT,
   GP_ICON_CLOSE,
   GP_ICON_PLUS,
