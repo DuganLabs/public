@@ -174,21 +174,33 @@ describe('renderShell', () => {
       appearance,
     );
     expect(footer.isConnected).toBe(false);
-    const logout = shell.element.querySelector('[data-testid="shell-sheet-logout"]');
+    const logout = shell.element.querySelector(
+      '[data-testid="shell-sheet-logout"]',
+    );
     expect(logout).not.toBeNull();
-    expect(shell.element.querySelector('[data-bn-shell-sheet]')?.contains(logout)).toBe(true);
+    expect(
+      shell.element.querySelector('[data-bn-shell-sheet]')?.contains(logout),
+    ).toBe(true);
 
     breakpoint.matches = true;
     breakpoint.dispatchEvent(new Event('change'));
     expect(footer.firstElementChild).toBe(appearance);
     expect(footer.isConnected).toBe(true);
-    expect(shell.element.querySelector('[data-testid="shell-logout"]')).toBe(logout);
-    expect(shell.element.querySelector('[data-bn-profile-popover]')?.contains(logout)).toBe(true);
+    expect(shell.element.querySelector('[data-testid="shell-logout"]')).toBe(
+      logout,
+    );
+    expect(
+      shell.element
+        .querySelector('[data-bn-profile-popover]')
+        ?.contains(logout),
+    ).toBe(true);
 
     breakpoint.matches = false;
     breakpoint.dispatchEvent(new Event('change'));
     expect(footer.isConnected).toBe(false);
-    expect(shell.element.querySelector('[data-testid="shell-sheet-logout"]')).toBe(logout);
+    expect(
+      shell.element.querySelector('[data-testid="shell-sheet-logout"]'),
+    ).toBe(logout);
 
     await deps.router.navigate('/portal/login');
     await tick();

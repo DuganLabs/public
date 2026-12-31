@@ -23,7 +23,7 @@ export const APP_APPEARANCE_CSS = STANDALONE_APPEARANCE_CSS + `
   :root[data-theme="light"]{color-scheme:light}
 }
 @layer components {
-  :root{--bn-app-footer-control-size:max(44px,var(--size-target-min,2.75rem),var(--size-control-height,2.75rem))}
+  :root{--size-app-footer-control:max(44px,var(--size-target-min,2.75rem),var(--size-control-height,2.75rem))}
   :is(footer[data-bn="site-footer"][data-bn-app-footer], [data-bn-shell-rail] > [data-bn-rail-foot]){
     box-sizing:border-box;align-items:center;
     padding:var(--spacing-4,1rem) var(--spacing-3,.75rem);
@@ -35,7 +35,7 @@ export const APP_APPEARANCE_CSS = STANDALONE_APPEARANCE_CSS + `
     font:var(--font-subheadline,.9375rem/1.4 system-ui,sans-serif);
     --color-fill-3:var(--color-fill-tertiary,var(--color-tint-fill))}
   [data-bn-app-footer] [data-bn="appearance"]{scroll-margin-block:var(--spacing-4,1rem)}
-  [data-bn-app-footer] [data-bn="appearance"] span{min-block-size:var(--bn-app-footer-control-size)}
+  [data-bn-app-footer] [data-bn="appearance"] span{min-block-size:var(--size-app-footer-control)}
 }`;
 
 // Standalone clients can opt in where their heading reset and dense table

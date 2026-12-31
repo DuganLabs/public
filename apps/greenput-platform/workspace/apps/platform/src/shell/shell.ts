@@ -247,10 +247,10 @@ const SHEET = defineSheet(`
   gap: var(--gp-space-2);
   inline-size: 100%;
   min-inline-size: 0;
-  anchor-name: --bn-profile-trigger;
+  anchor-name: --gp-profile-trigger;
 }
 [data-bn-shell-rail] [data-bn-profile-trigger][data-bn-button] {
-  min-block-size: var(--bn-app-footer-control-size);
+  min-block-size: var(--size-app-footer-control);
   padding-block: var(--gp-space-1);
 }
 [data-bn-profile-trigger] :is(svg, [data-bn-avatar]) { flex: none; }
@@ -272,7 +272,7 @@ const SHEET = defineSheet(`
   position: fixed;
   inset: auto;
   inset-inline-start: var(--gp-space-3);
-  inset-block-end: calc((var(--bn-app-footer-height, 5rem) + var(--bn-app-footer-control-size)) / 2 + var(--gp-space-1));
+  inset-block-end: calc((var(--gp-app-footer-height, 5rem) + var(--size-app-footer-control)) / 2 + var(--gp-space-1));
   margin: 0;
   min-inline-size: 10rem;
   max-inline-size: calc(100vw - 2 * var(--gp-space-3));
@@ -287,7 +287,7 @@ const SHEET = defineSheet(`
 [data-bn-profile-popover] [data-bn-button] { inline-size: 100%; justify-content: flex-start; }
 @supports (bottom: anchor(top)) {
   [data-bn-profile-popover] {
-    position-anchor: --bn-profile-trigger;
+    position-anchor: --gp-profile-trigger;
     inset-inline-start: anchor(start);
     inset-block-end: calc(anchor(top) + var(--gp-space-1));
   }
@@ -455,7 +455,7 @@ const SHEET = defineSheet(`
   }
   [data-bn-shell-rail] > [data-bn-rail-foot] {
     display: grid;
-    min-block-size: var(--bn-app-footer-height, auto);
+    min-block-size: var(--gp-app-footer-height, auto);
   }
 }
 
@@ -630,13 +630,23 @@ export function renderShell(
 
   const logout = el(
     'button',
-    { type: 'button', 'data-bn-button': '', 'data-bn-variant': 'ghost', hidden: true },
+    {
+      type: 'button',
+      'data-bn-button': '',
+      'data-bn-variant': 'ghost',
+      hidden: true,
+    },
     'Sign out',
   );
   const profileId = 'shell-profile-actions';
   const profilePopover = el(
     'div',
-    { id: profileId, 'data-bn-profile-popover': '', role: 'group', 'aria-label': 'Account actions' },
+    {
+      id: profileId,
+      'data-bn-profile-popover': '',
+      role: 'group',
+      'aria-label': 'Account actions',
+    },
     logout,
   );
   const nativePopover = typeof profilePopover.showPopover === 'function';
@@ -808,7 +818,8 @@ export function renderShell(
   if (footer && typeof ResizeObserver === 'function') {
     const observer = new ResizeObserver(() => {
       const height = footer.getBoundingClientRect().height;
-      if (height > 0) shellRoot.style.setProperty('--bn-app-footer-height', `${height}px`);
+      if (height > 0)
+        shellRoot.style.setProperty('--gp-app-footer-height', `${height}px`);
     });
     observer.observe(footer);
     cleanups.push(() => observer.disconnect());
@@ -1038,7 +1049,9 @@ export function renderShell(
   );
 
   function profileOpen(): boolean {
-    return nativePopover ? profilePopover.matches(':popover-open') : !profilePopover.hidden;
+    return nativePopover
+      ? profilePopover.matches(':popover-open')
+      : !profilePopover.hidden;
   }
 
   function closeProfile(restoreFocus = false): void {
@@ -1050,13 +1063,20 @@ export function renderShell(
   }
 
   if (nativePopover) {
-    cleanups.push(on(profilePopover, 'toggle', () => {
-      const open = profileOpen();
-      const wasOpen = profile.getAttribute('aria-expanded') === 'true';
-      profile.setAttribute('aria-expanded', String(open));
-      if (!open && wasOpen && document.activeElement === document.body && !profile.hidden)
-        profile.focus({ preventScroll: true });
-    }));
+    cleanups.push(
+      on(profilePopover, 'toggle', () => {
+        const open = profileOpen();
+        const wasOpen = profile.getAttribute('aria-expanded') === 'true';
+        profile.setAttribute('aria-expanded', String(open));
+        if (
+          !open &&
+          wasOpen &&
+          document.activeElement === document.body &&
+          !profile.hidden
+        )
+          profile.focus({ preventScroll: true });
+      }),
+    );
   } else {
     cleanups.push(
       on(profile, 'click', () => {
@@ -1070,7 +1090,9 @@ export function renderShell(
       on(document, 'click', (event) => {
         if (event.target instanceof Node && !railFoot.contains(event.target)) {
           const active = document.activeElement;
-          closeProfile(active === document.body || profilePopover.contains(active));
+          closeProfile(
+            active === document.body || profilePopover.contains(active),
+          );
         }
       }),
       on(root, 'keydown', (event) => {
