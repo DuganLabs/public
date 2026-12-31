@@ -26,7 +26,7 @@ describe('marketing worker', () => {
     );
   });
 
-  it('serves /robots.txt with the canonical Greenput sitemap pointer', async () => {
+  it('serves /robots.txt with the canonical GreenPut sitemap pointer', async () => {
     const res = await fetchUrl('/robots.txt');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toMatch(/text\/plain/);
@@ -54,7 +54,7 @@ describe('marketing worker', () => {
     expect(html).toMatch(
       /<link rel="canonical" href="https:\/\/greenput\.com">/,
     );
-    expect(html).toMatch(/<meta property="og:site_name" content="Greenput">/);
+    expect(html).toMatch(/<meta property="og:site_name" content="GreenPut">/);
     expect(html).toMatch(/<meta property="og:type" content="website">/);
     expect(html).toMatch(
       /<meta property="og:url" content="https:\/\/greenput\.com">/,
@@ -86,7 +86,7 @@ describe('marketing worker', () => {
     const [, nonce, payload] = match ?? [];
     const data = JSON.parse(payload ?? '{}') as Record<string, unknown>;
     expect(data['@type']).toBe('Organization');
-    expect(data.name).toBe('Greenput');
+    expect(data.name).toBe('GreenPut');
     expect(data.legalName).toBe(OPERATOR_LEGAL_NAME);
     expect(JSON.stringify(data)).not.toContain('LLC');
     expect(data.url).toBe('https://greenput.com');
@@ -105,7 +105,7 @@ describe('marketing worker', () => {
     expect(home).toContain('href="/terms"');
     expect(home).toContain(operatorByline());
     expect(home).toContain('support@greenput.com');
-    expect(home).not.toContain('Greenput LLC');
+    expect(home).not.toContain('GreenPut LLC');
     expect(home).not.toContain('GreenPut LLC');
     expect(home).not.toContain('7 Ninos');
     expect(home).not.toContain('92620');
@@ -126,7 +126,7 @@ describe('marketing worker', () => {
     );
     expect(privacyText).toContain(`© 2026 GreenPut. ${operatorByline()}.`);
     expect(privacyText).toContain('support@greenput.com');
-    expect(privacyText).not.toContain('Greenput LLC');
+    expect(privacyText).not.toContain('GreenPut LLC');
     expect(privacyText).not.toContain('7 Ninos');
     // Verbatim carrier-required non-sharing clause for Twilio A2P 10DLC review
     expect(privacyText).toContain(
@@ -146,7 +146,7 @@ describe('marketing worker', () => {
     );
     expect(termsText).toContain(`© 2026 GreenPut. ${operatorByline()}.`);
     expect(termsText).toContain('support@greenput.com');
-    expect(termsText).not.toContain('Greenput LLC');
+    expect(termsText).not.toContain('GreenPut LLC');
     expect(termsText).not.toContain('7 Ninos');
     expect(termsText).not.toContain('92620');
     expect(termsText).toContain(
@@ -246,7 +246,7 @@ describe('marketing worker', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toMatch(/text\/plain/);
     const body = await res.text();
-    expect(body).toContain('# Greenput');
+    expect(body).toContain('# GreenPut');
     expect(body).toContain(
       'qualified lead at confirmed booking, not at inquiry, delivery or acceptance',
     );
@@ -295,7 +295,7 @@ describe('marketing worker', () => {
     // plainly instead of implying an existing user base (Fix 1)
     expect(html).toContain('Every job makes the next one sharper');
     expect(html).toContain(
-      'Greenput is in beta, onboarding its first contractors now.',
+      'GreenPut is in beta, onboarding its first contractors now.',
     );
     // llms.txt states the same fee event
     const llms = await (await fetchUrl('/llms.txt')).text();
@@ -380,7 +380,7 @@ describe('AI assistants page (/ai)', () => {
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain(
-      '<title>Greenput for AI Assistants — Greenput</title>',
+      '<title>GreenPut for AI Assistants — GreenPut</title>',
     );
     expect(html).toContain('greenput-discovery');
     expect(html).toContain('find_contractors');
@@ -389,68 +389,43 @@ describe('AI assistants page (/ai)', () => {
     expect(html).toContain('request_booking');
   });
 
-  it('walks the homeowner journey: ask, verified answer, grant, receipt', async () => {
+  it('shows the planned booking in order from questions to confirmation and changes', async () => {
     const html = await (await fetchUrl('/ai')).text();
-    // labeled as what it is: an illustrated walkthrough on demo data
-    expect(html).toContain('Illustrated walkthrough · Demo data');
-    expect(html).toContain('an illustrated walkthrough, not screenshots');
-    // step 1 — the ask, in the homeowner’s own words
-    expect(html).toContain(
-      'I need an electrician near Irvine to install a Tesla Wall Connector this week.',
-    );
-    // step 2 — verified results as cards, and no homeowner price: the
-    // price lives only inside the quote, where the engine’s questions take
-    // it to one exact number the customer books at, and a booked job lands
-    // on the shop’s schedule — no response-time badges
-    expect(html).toContain('Irvine Electric Co.');
-    expect(html).toContain('Greenput Verified');
-    expect(html).not.toContain('$850–$1,450');
-    expect(html).not.toContain('$900–$1,600');
-    expect(html).toContain('answer a few questions to start your quote');
-    expect(html).toContain('Book Irvine Electric Co.');
-    expect(html).toContain('No price is shown yet.');
-    expect(html).toContain('you book at one exact number');
-    expect(html).not.toContain('turns the range into a quote');
-    expect(html).toContain(
-      'Books into their schedule — they confirm the details with you',
-    );
-    expect(html).not.toContain('Books straight into their schedule');
-    expect(html).not.toContain('a range, not a quote');
-    expect(html).not.toContain('confirms the exact price');
-    expect(html).not.toContain('Responds within 1 business day');
-    expect(html).not.toContain('Responds the same business day');
-    // step 3 — the grant screen: who is asking, the fields, the purpose,
-    // and the network reroute as a separate, unchecked opt-in
-    expect(html).toContain(
-      'asked Greenput to book your Wall Connector install',
-    );
-    expect(html).toContain('Name');
-    expect(html).toContain('Phone number');
-    expect(html).toContain('Service address');
-    expect(html).toContain('Job details');
-    expect(html).toContain(
-      'Purpose: so they can quote and schedule your install',
-    );
-    expect(html).toContain(
-      'share my details with another verified contractor instead',
-    );
-    expect(html).toContain('data-state="off"');
-    expect(html).toContain('Grant &amp; book');
-    expect(html).toContain('Cancel');
-    // step 4 — the receipt: what was shared, with whom, and revocation;
-    // the booking lands in an open slot — the shop confirms the booking
-    // and the details with the customer, who can cancel or switch shops
-    expect(html).toContain('Booked with Irvine Electric Co.');
-    expect(html).toContain('books the job into an open slot on their calendar');
-    expect(html).toContain(
-      'The shop confirms the booking and the details with the customer directly',
-    );
-    expect(html).toContain('take the job to a different shop, at any point');
-    expect(html).not.toContain('confirmed slot');
-    expect(html).not.toContain('no booking is promised');
-    expect(html).toContain('Name, phone number, service address, job details');
-    expect(html).toContain('Not shared');
-    expect(html).toContain('Revoke this grant');
+    const start = html.indexOf('id="ai-demo-heading"');
+    const end = html.indexOf('id="ai-tools-heading"');
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const walkthrough = html.slice(start, end);
+    expect(walkthrough.match(/<li><header><h3>/g)).toHaveLength(4);
+    expect(walkthrough).not.toMatch(/<(?:button|input|form)\b/);
+    const stages = [
+      'Illustrated walkthrough · Demo data',
+      'shared questions for the job type',
+      'reuses valid details',
+      'Job details checked',
+      'Only after all required answers are in',
+      'qualifications, service area, configured pricing, availability and scope',
+      'a person reviews it',
+      '$1,180',
+      '$1,240',
+      'Automatic rerouting is off',
+      'Friday, January 8 at 10 a.m. Pacific',
+      'Review and approve the invoice and payment separately',
+      'Sharing approval',
+      'Booking approval',
+      'Only a qualified, confirmed booking counts as a paid lead',
+      'Booking confirmed',
+      'Sharing receipt',
+      'Request a change',
+      'Cancel the booking',
+      'Revoke sharing',
+    ];
+    let previous = -1;
+    for (const stage of stages) {
+      const position = walkthrough.indexOf(stage);
+      expect(position, stage).toBeGreaterThan(previous);
+      previous = position;
+    }
   });
 
   it('shows no protocol captures: the JSON frames are gone', async () => {
@@ -476,10 +451,10 @@ describe('Investors page (/investors)', () => {
     const res = await fetchUrl('/investors');
     expect(res.status).toBe(200);
     const html = await res.text();
-    expect(html).toContain('<title>For Investors — Greenput</title>');
+    expect(html).toContain('<title>For Investors — GreenPut</title>');
     // the canonical entity sentence, verbatim
     expect(html).toContain(
-      'Greenput is the operating system for trade contractors — a lead-to-payment platform designed to charge the receiving contractor for a qualified lead only when the job is booked.',
+      'GreenPut is the operating system for trade contractors — a lead-to-payment platform designed to charge the receiving contractor for a qualified lead only when the job is booked.',
     );
     expect(html).toContain('post-money SAFE');
     expect(html).toContain('$8M cap');
@@ -489,7 +464,7 @@ describe('Investors page (/investors)', () => {
     expect(html).toContain('35+ countries');
     expect(html).toContain('1M+');
     expect(html).toContain(
-      'Tesla One handles Tesla product ordering and quoting; Greenput runs all of the shop’s work, Tesla and non-Tesla, from first click to payment.',
+      'Tesla One handles Tesla product ordering and quoting; GreenPut runs all of the shop’s work, Tesla and non-Tesla, from first click to payment.',
     );
     // the model’s settled terms (Canonical Model v14, 2026-10-24: deposit
     // abolished, referral fees abolished — the fee bills at booking, and
@@ -534,7 +509,7 @@ describe('Investors page (/investors)', () => {
     expect(home).toContain('href="/investors"');
     const llms = await (await fetchUrl('/llms.txt')).text();
     expect(llms).toContain(
-      '- [Investors](https://greenput.com/investors): The pre-seed round — the model, the wedge, and where Greenput stands.',
+      '- [Investors](https://greenput.com/investors): The pre-seed round — the model, the wedge, and where GreenPut stands.',
     );
     // the shared nav row is width-critical (the 72rem breakpoint was
     // measured for its current links): /investors stays out of it

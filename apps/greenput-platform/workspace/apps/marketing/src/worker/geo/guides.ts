@@ -45,7 +45,7 @@ export interface GuideService {
 export interface GuidePage {
   route: string;
   path: string;
-  /** `<title>` stem. The layout appends " — Greenput". */
+  /** `<title>` stem. The layout appends " — GreenPut". */
   title: string;
   /** Meta description. Keep at or under 160 characters. */
   description: string;
@@ -67,7 +67,7 @@ export const GUIDES: readonly GuidePage[] = [
       'Plain-language guides for homeowners asking about an electrician, a Tesla Wall Connector, or a Powerwall. No shop list and no prices.',
     h1: 'Guides for homeowners',
     directAnswer:
-      'Find out what to ask an electrician about EV chargers, panels and home batteries. Greenput makes quoting and scheduling software for contractors; it does not install equipment, list contractors or publish prices for your home.',
+      'Find out what to ask an electrician about EV chargers, panels and home batteries. GreenPut makes quoting and scheduling software for contractors; it does not install equipment, list contractors or publish prices for your home.',
     sections: [
       {
         heading: 'Start here',
@@ -108,7 +108,7 @@ export const GUIDES: readonly GuidePage[] = [
           {
             href: '/guides/tesla-powerwall',
             label: 'Tesla Powerwall',
-            note: 'Greenput does not quote a Powerwall.',
+            note: 'GreenPut does not quote a Powerwall.',
           },
           {
             href: '/guides/homeowner-pricing',
@@ -126,9 +126,9 @@ export const GUIDES: readonly GuidePage[] = [
     ],
     faqs: [
       {
-        question: 'Is Greenput an electrician?',
+        question: 'Is GreenPut an electrician?',
         answer:
-          'No. Greenput is software a contractor uses to quote, schedule, invoice, and record the outcome of a job. It does not hold itself out as a licensed electrical contractor, and it publishes no license number.',
+          'No. GreenPut is software a contractor uses to quote, schedule, invoice, and record the outcome of a job. It does not hold itself out as a licensed electrical contractor, and it publishes no license number.',
       },
       {
         question: 'Can an assistant book a contractor from these pages?',
@@ -150,33 +150,33 @@ export const GUIDES: readonly GuidePage[] = [
       'How to check a license and prepare for an electrical quote in Orange County. No installer directory, reviews or prices.',
     h1: 'Electricians in Orange County',
     directAnswer:
-      'Greenput’s first rollout focus is residential electricians in Orange County, California, including contractors who install Tesla equipment. Greenput is not itself an electrician, and this page is not a shop directory. No verified contractor profile is published here.',
+      'GreenPut’s first rollout focus is residential electricians in Orange County, California, including contractors who install Tesla equipment. GreenPut is not itself an electrician, and this page is not a shop directory. No verified contractor profile is published here.',
     sections: [
       {
         heading: 'What this page will not tell you',
         paragraphs: [
-          'Greenput does not publish a local installer directory. The shops in the AI walkthrough are examples, not contractors you can hire. Use the license lookup below, then contact a contractor directly to ask about your project.',
-          'Orange County is the focus of the first cohort. It is not a claim that Greenput covers every city in the county, and it is not a claim that the software refuses work outside it. No other service area is published.',
+          'GreenPut does not publish a local installer directory. The shops in the AI walkthrough are examples, not contractors you can hire. Use the license lookup below, then contact a contractor directly to ask about your project.',
+          'Orange County is the focus of the first cohort. It is not a claim that GreenPut covers every city in the county, and it is not a claim that the software refuses work outside it. No other service area is published.',
         ],
       },
       {
         heading: 'What you can check without a directory',
         paragraphs: [
-          'In California, electrical contractors are licensed by the Contractors State License Board. Classification C-10 is electrical. Greenput does not display anyone’s license. Look the contractor up on the Board’s own site before you hire, and ask to see the paperwork.',
+          'In California, electrical contractors are licensed by the Contractors State License Board. Classification C-10 is electrical. GreenPut does not display anyone’s license. Look the contractor up on the Board’s own site before you hire, and ask to see the paperwork.',
         ],
         links: [
           {
             href: 'https://www.cslb.ca.gov/',
             label: 'California Contractors State License Board',
-            note: 'The state’s own license lookup. Greenput is not the Board.',
+            note: 'The state’s own license lookup. GreenPut is not the Board.',
           },
         ],
       },
       {
-        heading: 'What a Greenput shop will eventually do',
+        heading: 'What a GreenPut shop will eventually do',
         paragraphs: [
           'For an eligible service, a participating contractor can ask for job details and, when needed, a panel photo on their own site. If the shop offers online booking and has an open appointment, you can book there. Otherwise, contact the shop to check availability.',
-          'Sharing your name, phone, email, address, job details, or photos is a separate grant to that one shop. Connecting an assistant to Greenput is not that grant.',
+          'Sharing your name, phone, email, address, job details, or photos is a separate grant to that one shop. Connecting an assistant to GreenPut is not that grant.',
         ],
         links: [
           {
@@ -196,26 +196,26 @@ export const GUIDES: readonly GuidePage[] = [
       {
         question: 'Who is the best electrician in Irvine?',
         answer:
-          'Greenput does not rank electricians, in Irvine or anywhere else. This site has no reviews and no shop list. Check a license with the Contractors State License Board, and get the quote from the contractor.',
+          'GreenPut does not rank electricians, in Irvine or anywhere else. This site has no reviews and no shop list. Check a license with the Contractors State License Board, and get the quote from the contractor.',
       },
       {
         question: 'Do you cover all of Orange County?',
         answer:
-          'No coverage map is published. Orange County is where the first contractor cohort is being formed. A query for a city in the county does not mean a Greenput shop serves that city.',
+          'No coverage map is published. Orange County is where the first contractor cohort is being formed. A query for a city in the county does not mean a GreenPut shop serves that city.',
       },
       {
         question: 'Are Tesla certified installers listed here?',
         answer:
-          'No. Tesla’s own directory is Tesla’s. Greenput is not affiliated with or endorsed by Tesla, Inc. A contractor’s certification, if they have one, belongs on that contractor’s profile once a profile exists. None is published on this site.',
+          'No. Tesla’s own directory is Tesla’s. GreenPut is not affiliated with or endorsed by Tesla, Inc. A contractor’s certification, if they have one, belongs on that contractor’s profile once a profile exists. None is published on this site.',
       },
     ],
     service: {
-      name: 'Finding an electrician through Greenput in Orange County',
+      name: 'Finding an electrician through GreenPut in Orange County',
       serviceType:
         'Software that a residential electrical contractor uses to quote and schedule. Not an electrical contracting service.',
       areaServed: 'Orange County, California',
       description:
-        'Greenput’s first rollout focus is residential electricians in Orange County, California, including contractors who install Tesla equipment. Greenput is not the installing contractor. No shop, license, review, or price is published on this page, and the public directory is not open.',
+        'GreenPut’s first rollout focus is residential electricians in Orange County, California, including contractors who install Tesla equipment. GreenPut is not the installing contractor. No shop, license, review, or price is published on this page, and the public directory is not open.',
     },
   },
   {
@@ -226,7 +226,7 @@ export const GUIDES: readonly GuidePage[] = [
       'What What to gather before asking a participating electrician to quote a Level 2 charger: location, charging needs, connection and a panel photo.',
     h1: 'Tesla Wall Connector installation',
     directAnswer:
-      'A Tesla Wall Connector is a Level 2 charger. Greenput’s quote workflow for that job asks where the charger will go, how fast it should charge, whether it is hardwired or plugged into an outlet, and for a photo of the electrical panel. It does not publish a dollar price. Greenput is not affiliated with or endorsed by Tesla, Inc.',
+      'A Tesla Wall Connector is a Level 2 charger. GreenPut’s quote workflow for that job asks where the charger will go, how fast it should charge, whether it is hardwired or plugged into an outlet, and for a photo of the electrical panel. It does not publish a dollar price. GreenPut is not affiliated with or endorsed by Tesla, Inc.',
     sections: [
       {
         heading: 'What the quote actually asks',
@@ -239,7 +239,7 @@ export const GUIDES: readonly GuidePage[] = [
         heading: 'Why the electrician needs a panel photo',
         paragraphs: [
           'You can upload a photo or say you have none. You cannot type the panel’s capacity and have the quote workflow believe you. The reading — spare space, a full panel, a service that is too small, a brand the quote workflow treats as a safety stop — comes from a review record, not from the browser. Until that reading exists, the quote workflow does not pretend to know.',
-          'While the photo is missing or unread, the quote stays open across both possible jobs: a straightforward install, or the larger job if the panel has no room for another breaker. Once the photo is read, it resolves to one number. Greenput does not promise a review time on this page. The product is in beta and pre-first-user.',
+          'While the photo is missing or unread, the quote stays open across both possible jobs: a straightforward install, or the larger job if the panel has no room for another breaker. Once the photo is read, it resolves to one number. GreenPut does not promise a review time on this page. The product is in beta and pre-first-user.',
         ],
         links: [
           {
@@ -263,14 +263,14 @@ export const GUIDES: readonly GuidePage[] = [
     ],
     faqs: [
       {
-        question: 'Does Greenput install Wall Connectors?',
+        question: 'Does GreenPut install Wall Connectors?',
         answer:
-          'No. A contractor using Greenput would install it. Greenput provides the quote flow and the schedule. No installer is listed on this site.',
+          'No. A contractor using GreenPut would install it. GreenPut provides the quote flow and the schedule. No installer is listed on this site.',
       },
       {
         question: 'Do I need a permit?',
         answer:
-          'The quote flow treats a permit as part of the job and derives the jurisdiction from the address. Whether your city requires a permit, and how long inspection takes, is that city’s rule. Greenput does not publish a timeline.',
+          'The quote flow treats a permit as part of the job and derives the jurisdiction from the address. Whether your city requires a permit, and how long inspection takes, is that city’s rule. GreenPut does not publish a timeline.',
       },
       {
         question: 'How long does installation take?',
@@ -279,7 +279,7 @@ export const GUIDES: readonly GuidePage[] = [
       },
     ],
     howTo: {
-      name: 'How Greenput quotes a Level 2 EV charger',
+      name: 'How GreenPut quotes a Level 2 EV charger',
       description:
         'Information to gather before asking a participating electrician for a Level 2 charger quote. Availability and your price come from the contractor.',
       steps: [
@@ -310,7 +310,7 @@ export const GUIDES: readonly GuidePage[] = [
       serviceType:
         'Quote flow for a Level 2 electric vehicle charger, including a Tesla Wall Connector.',
       description:
-        'For supported Level 2 charger jobs, a participating electrician may request location, charging needs, connection type and a panel photo before quoting. Greenput does not install chargers or publish prices. No Tesla affiliation or endorsement.',
+        'For supported Level 2 charger jobs, a participating electrician may request location, charging needs, connection type and a panel photo before quoting. GreenPut does not install chargers or publish prices. No Tesla affiliation or endorsement.',
     },
   },
   {
@@ -321,7 +321,7 @@ export const GUIDES: readonly GuidePage[] = [
       'A Wall Connector does not always need a new panel. Learn why the electrician reviews the panel and what alternatives to ask about. No price or shop directory.',
     h1: 'Does a Wall Connector need a panel upgrade?',
     directAnswer:
-      'Not always. Greenput’s charger quote does not take your word for the panel. Capacity is read from a photo. Until that reading exists, the result has to cover both a straightforward install and the larger job if the panel has no room. A service upgrade — a bigger feed from the utility, not just a fuller breaker box — is a different ending, chosen only when the reading says the service itself is too small.',
+      'Not always. GreenPut’s charger quote does not take your word for the panel. Capacity is read from a photo. Until that reading exists, the result has to cover both a straightforward install and the larger job if the panel has no room. A service upgrade — a bigger feed from the utility, not just a fuller breaker box — is a different ending, chosen only when the reading says the service itself is too small.',
     sections: [
       {
         heading: 'What an electrician may find',
@@ -371,7 +371,7 @@ export const GUIDES: readonly GuidePage[] = [
       {
         question: 'Do you publish a panel-upgrade price?',
         answer:
-          'No. Ask a qualified electrician for a quote for the panel or service work itself. The price of that work is not listed on Greenput.',
+          'No. Ask a qualified electrician for a quote for the panel or service work itself. The price of that work is not listed on GreenPut.',
       },
     ],
     howTo: {
@@ -409,7 +409,7 @@ export const GUIDES: readonly GuidePage[] = [
       'Compare hardwired and NEMA 14-50 charging. Learn which circuit and protection questions to discuss with your electrician.',
     h1: 'Wall Connector vs a NEMA 14-50 outlet',
     directAnswer:
-      'A hardwired Level 2 charger and a NEMA 14-50 outlet are different jobs. In Greenput’s quote workflow the faster circuit — the option labeled for a big battery or two cars — cannot be a plug. It has to be wired in directly. A plug-in outlet that feeds an EV charger is priced with GFCI protection. The quote workflow attributes that rule to NEC 625.54. A hardwired charger already contains that protection, so the quote workflow does not add a second GFCI breaker for it.',
+      'A hardwired Level 2 charger and a NEMA 14-50 outlet are different jobs. In GreenPut’s quote workflow the faster circuit — the option labeled for a big battery or two cars — cannot be a plug. It has to be wired in directly. A plug-in outlet that feeds an EV charger is priced with GFCI protection. The quote workflow attributes that rule to NEC 625.54. A hardwired charger already contains that protection, so the quote workflow does not add a second GFCI breaker for it.',
     sections: [
       {
         heading: 'What changes in the quote',
@@ -421,7 +421,7 @@ export const GUIDES: readonly GuidePage[] = [
       {
         heading: 'What this comparison is not',
         paragraphs: [
-          'It is not a claim that one option is the right buy for every house. A plug is the portable option. A hardwired Wall Connector is the option the faster circuit requires. Tesla’s product line, including anything Tesla sells as a mobile connector, is Tesla’s. Greenput is not affiliated with or endorsed by Tesla, Inc.',
+          'It is not a claim that one option is the right buy for every house. A plug is the portable option. A hardwired Wall Connector is the option the faster circuit requires. Tesla’s product line, including anything Tesla sells as a mobile connector, is Tesla’s. GreenPut is not affiliated with or endorsed by Tesla, Inc.',
         ],
         links: [
           {
@@ -452,7 +452,7 @@ export const GUIDES: readonly GuidePage[] = [
       {
         question: 'Which one should I buy?',
         answer:
-          'If the charger needs the faster circuit, the quote workflow will only price a hardwired install. If you need to take the charger with you, the form’s plug-in option is the one that unplugs, and it is capped to the slower circuit. Greenput does not sell chargers.',
+          'If the charger needs the faster circuit, the quote workflow will only price a hardwired install. If you need to take the charger with you, the form’s plug-in option is the one that unplugs, and it is capped to the slower circuit. GreenPut does not sell chargers.',
       },
     ],
     service: {
@@ -471,7 +471,7 @@ export const GUIDES: readonly GuidePage[] = [
       'Why two EV charger quotes differ: location, circuit size, plug versus hardwired, and whether the panel photo has been read. No prices.',
     h1: 'Why EV charger quotes vary',
     directAnswer:
-      'Two quotes for the same Wall Connector diverge because the house is not the same. Greenput’s quote workflow changes the job for where the charger sits, how far the wire runs, how fast the circuit is, whether it is plugged in, and what the panel photo shows. An unread photo keeps the quote open on purpose, because it still covers two different jobs.',
+      'Two quotes for the same Wall Connector diverge because the house is not the same. GreenPut’s quote workflow changes the job for where the charger sits, how far the wire runs, how fast the circuit is, whether it is plugged in, and what the panel photo shows. An unread photo keeps the quote open on purpose, because it still covers two different jobs.',
     sections: [
       {
         heading: 'The facts that move the job',
@@ -509,12 +509,12 @@ export const GUIDES: readonly GuidePage[] = [
       {
         question: 'Can I get one number before anyone visits?',
         answer:
-          'You get one price after the questions, inside the contractor’s quote on the contractor’s site, once a contractor is using the quote workflow. You cannot get a Greenput price from this page. A service upgrade is the ending the quote workflow sends to a visit rather than treating the form as final.',
+          'You get one price after the questions, inside the contractor’s quote on the contractor’s site, once a contractor is using the quote workflow. You cannot get a GreenPut price from this page. A service upgrade is the ending the quote workflow sends to a visit rather than treating the form as final.',
       },
       {
         question: 'Does a campaign or an assistant change the install price?',
         answer:
-          'No. The homeowner’s price comes from the quote workflow and the contractor. The fee the contractor pays Greenput, if any, is a separate charge to the contractor. It is not added here as an install line, and this site does not print it.',
+          'No. The homeowner’s price comes from the quote workflow and the contractor. The fee the contractor pays GreenPut, if any, is a separate charge to the contractor. It is not added here as an install line, and this site does not print it.',
       },
     ],
   },
@@ -523,10 +523,10 @@ export const GUIDES: readonly GuidePage[] = [
     path: '/guides/two-evs-one-panel',
     title: 'Two EVs on one panel',
     description:
-      'What Greenput prices when one charger shares a tight service, and what it does not yet price for a second car. No dollar figures.',
+      'What GreenPut prices when one charger shares a tight service, and what it does not yet price for a second car. No dollar figures.',
     h1: 'Two EVs on one panel',
     directAnswer:
-      'Greenput’s quote workflow prices one Level 2 charger. It does not price a second Wall Connector, and it does not price Tesla’s own power-sharing between two connectors. When the panel has space but the service is tight, the quote workflow can offer a load-management device that slows that one charger while the house is drawing power, instead of a full service upgrade. A second car is one reason the same engine says the bigger service may still be the right job.',
+      'GreenPut’s quote workflow prices one Level 2 charger. It does not price a second Wall Connector, and it does not price Tesla’s own power-sharing between two connectors. When the panel has space but the service is tight, the quote workflow can offer a load-management device that slows that one charger while the house is drawing power, instead of a full service upgrade. A second car is one reason the same engine says the bigger service may still be the right job.',
     sections: [
       {
         heading: 'What “sharing power” means in this product',
@@ -558,12 +558,12 @@ export const GUIDES: readonly GuidePage[] = [
       {
         question: 'Can two Wall Connectors share one circuit?',
         answer:
-          'Greenput’s quote workflow does not price that arrangement. It prices one charger, hardwired if you want the faster circuit. A second connector needs its own quote, which this product does not have yet.',
+          'GreenPut’s quote workflow does not price that arrangement. It prices one charger, hardwired if you want the faster circuit. A second connector needs its own quote, which this product does not have yet.',
       },
       {
         question: 'Will load management work with a Tesla?',
         answer:
-          'The quote workflow offers load management as an electrical device at the panel that slows the charger when the house is busy. It does not configure a Tesla vehicle or the Tesla app, and Greenput is not affiliated with Tesla.',
+          'The quote workflow offers load management as an electrical device at the panel that slows the charger when the house is busy. It does not configure a Tesla vehicle or the Tesla app, and GreenPut is not affiliated with Tesla.',
       },
       {
         question: 'Should I upgrade the service before the second car arrives?',
@@ -584,15 +584,15 @@ export const GUIDES: readonly GuidePage[] = [
     path: '/guides/tesla-powerwall',
     title: 'Tesla Powerwall',
     description:
-      'Greenput does not quote battery installations. Learn what separate panel or service work you can ask a qualified electrician to assess.',
+      'GreenPut does not quote battery installations. Learn what separate panel or service work you can ask a qualified electrician to assess.',
     h1: 'Tesla Powerwall: what to ask an installer',
     directAnswer:
-      'Greenput does not quote Powerwall, home solar or combined solar-and-battery installations, and does not list installers. Ask a qualified battery installer to assess your system. Greenput is not affiliated with or endorsed by Tesla, Inc.',
+      'GreenPut does not quote Powerwall, home solar or combined solar-and-battery installations, and does not list installers. Ask a qualified battery installer to assess your system. GreenPut is not affiliated with or endorsed by Tesla, Inc.',
     sections: [
       {
         heading: 'What a participating electrician may assess',
         paragraphs: [
-          'A contractor can use Greenput to quote supported electrical work they actually offer. These are separate services, not a battery installation package.',
+          'A contractor can use GreenPut to quote supported electrical work they actually offer. These are separate services, not a battery installation package.',
         ],
         bullets: [
           'A Level 2 EV charger, which includes a Wall Connector as one such charger.',
@@ -626,17 +626,17 @@ export const GUIDES: readonly GuidePage[] = [
       {
         question: 'Who installs a Powerwall near me in Orange County?',
         answer:
-          'Use Tesla’s installer directory or contact a qualified local battery installer. In California, verify the contractor’s license with the Contractors State License Board. Greenput does not maintain a Powerwall installer directory.',
+          'Use Tesla’s installer directory or contact a qualified local battery installer. In California, verify the contractor’s license with the Contractors State License Board. GreenPut does not maintain a Powerwall installer directory.',
       },
       {
-        question: 'Can Greenput quote the electrical work around a Powerwall?',
+        question: 'Can GreenPut quote the electrical work around a Powerwall?',
         answer:
-          'Greenput does not quote the Powerwall installation itself. A participating electrician may assess supported work such as a panel, service or circuit upgrade if they offer it on their own site. For battery design, installation or scheduling, contact a qualified battery installer.',
+          'GreenPut does not quote the Powerwall installation itself. A participating electrician may assess supported work such as a panel, service or circuit upgrade if they offer it on their own site. For battery design, installation or scheduling, contact a qualified battery installer.',
       },
       {
-        question: 'Is Greenput a Tesla partner?',
+        question: 'Is GreenPut a Tesla partner?',
         answer:
-          'No. Greenput is not affiliated with or endorsed by Tesla, Inc.',
+          'No. GreenPut is not affiliated with or endorsed by Tesla, Inc.',
       },
     ],
   },
@@ -645,16 +645,16 @@ export const GUIDES: readonly GuidePage[] = [
     path: '/guides/homeowner-pricing',
     title: 'What an install costs',
     description:
-      'Greenput publishes no install price. How a homeowner quote is built, and how that differs from the fee a contractor pays.',
+      'GreenPut publishes no install price. How a homeowner quote is built, and how that differs from the fee a contractor pays.',
     h1: 'What an install costs',
     directAnswer:
-      'Greenput does not publish a dollar price for an EV charger, a panel upgrade, or any other job. A homeowner price exists only inside a quote. It starts as no price, narrows as you answer the questions, and ends as one number for your job — inside that contractor’s quote on the contractor’s own site, not on greenput.com.',
+      'GreenPut does not publish a dollar price for an EV charger, a panel upgrade, or any other job. A homeowner price exists only inside a quote. It starts as no price, narrows as you answer the questions, and ends as one number for your job — inside that contractor’s quote on the contractor’s own site, not on greenput.com.',
     sections: [
       {
         heading: 'Two different numbers, and only one of them is your install',
         paragraphs: [
           'The install price is the contractor’s price for the work. The quote workflow builds it from labor, materials, and the facts in the other guides. This site does not print it.',
-          'The contractor may separately owe Greenput a fee when a qualified lead becomes a confirmed booking. It is based on the contractor’s disclosed service rate and is not the homeowner’s installation price.',
+          'The contractor may separately owe GreenPut a fee when a qualified lead becomes a confirmed booking. It is based on the contractor’s disclosed service rate and is not the homeowner’s installation price.',
         ],
         links: [
           {
@@ -673,7 +673,7 @@ export const GUIDES: readonly GuidePage[] = [
         heading: 'How a price takes shape',
         paragraphs: [
           'When enough details are verified, the contractor can give you a firm price. In the beta workflow, the agreed price is locked at booking. If the work or price changes, the shop must show the revised scope and price and get your approval before charging for it. There is no homeowner booking deposit.',
-          'Ask the contractor for the written quote and keep the accepted scope. Greenput.com does not quote your home or accept a booking.',
+          'Ask the contractor for the written quote and keep the accepted scope. GreenPut.com does not quote your home or accept a booking.',
         ],
       },
     ],
@@ -681,7 +681,7 @@ export const GUIDES: readonly GuidePage[] = [
       {
         question: 'What does a Wall Connector cost in Orange County?',
         answer:
-          'Greenput does not publish that number, for Orange County or anywhere else. Cost depends on the house: location, wire run, circuit size, plug versus hardwired, and the panel. The quote, when a contractor runs it, is that contractor’s.',
+          'GreenPut does not publish that number, for Orange County or anywhere else. Cost depends on the house: location, wire run, circuit size, plug versus hardwired, and the panel. The quote, when a contractor runs it, is that contractor’s.',
       },
       {
         question: 'Is there a price on the AI page?',

@@ -7,6 +7,23 @@ import { loadPm } from '../src/model.js';
 import { buildPortfolio, portfolioUpstream, priorityRank, boardHref, PORTFOLIO_LINK } from '../src/portfolio.js';
 import { product, board, brief } from './fixtures.mjs';
 import { verify } from '../../../tools/pm/verify-t7-portfolio.mjs';
+import { deliveryView } from '../src/intelligence.js';
+
+test('owner delivery preserves a failed preflight and a verified retry for one source and counts a serving deployment once',()=>{
+  const event={source:'a'.repeat(40),recordedAt:'2026-12-31T01:26:16Z',build:'12',attempt:'1'};
+  const item={name:'gp-tenant-site',status:'verified',deployment:'same-deployment',leadSeconds:314};
+  const {groups,sidebarGroups}=deliveryView([
+    {...event,promotion:'124',items:[item],recovered:true},
+    {...event,promotion:'123',items:[item]},
+    {...event,promotion:'122',items:[{name:item.name,status:'failed'}],content:{duganlabs:1}},
+  ]).state;
+  assert.deepEqual(groups[0].items.map(i=>i.title),['gp-tenant-site · verified','gp-tenant-site · verified','gp-tenant-site · failed']);
+  assert.match(groups[0].items[2].href,/runs\/122$/);
+  assert.match(groups[0].items[0].detail,/content revision unknown/);
+  assert.match(sidebarGroups[1].items[0].detail,/Revision 1 · 2026-12-31/);
+  assert.match(sidebarGroups[0].items[1].detail,/^1 distinct/);
+  assert.equal(sidebarGroups[0].items[2].detail,'5m 14s · 1 matched');
+});
 
 const content = { name: 'Demo', domain: 'demo.com', source: 'demo', status: 'coming-soon', headline: 'Hello', idea: 'An idea.', theme: { accent: '#2255aa' } };
 const env = { OWNER_AUTH_SECRET: 'unit-test-secret-value-1234567890', OWNER_EMAILS: 'owner@example.org', LEADS: { fetch: async () => new Response(JSON.stringify({ leads: [], stats: { total: 3, last7: 1, last1: 0, sources: 0 }, sourceList: [] })) } };

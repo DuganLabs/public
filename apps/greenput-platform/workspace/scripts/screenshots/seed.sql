@@ -111,9 +111,8 @@ VALUES
   ('00000000-0000-4000-8000-000000000806', '00000000-0000-4000-8000-000000000001', 'Priya',  'Raman',  NULL,                        'priya.raman@example.com',  '5125550119', 'phone', '77 Example Bend',   'Rivertown', 'TX', '00000', '', 96000,  1, strftime('%Y-%m-%dT%H:%M:%SZ','now','-21 days'), strftime('%Y-%m-%dT%H:%M:%SZ','now','-9 days'),  '00000000-0000-4000-8000-000000000002');
 
 -- ── Opportunities ────────────────────────────────────────────
--- Eight won deals that became the jobs below (converted_to_job_id set), two
--- won deals not yet on the calendar — those are the cards the calendar's
--- "Drag won deals" sidebar offers — and two still out for approval.
+-- Eight won opportunities link to jobs below, two have no job yet, and two
+-- are awaiting approval. The calendar displays the jobs, including history.
 INSERT INTO opportunities
   (id, workspace_id, lead_id, customer_id, title, status, value, service_type, notes, proposal_sent_at, closed_at, converted_to_job_id, created_at, updated_at, created_by)
 VALUES

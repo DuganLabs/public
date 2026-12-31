@@ -1,13 +1,11 @@
 /**
  * Per-route Open Graph images, generated — do not edit the base64 by hand.
  *
- * One 1200×630 card per marketing route: ink background, the leaf mark,
- * the route's headline in Archivo. The PNGs ride inside these modules as
+ * One 1200×630 card per marketing route with the BaseNative GreenPut mark.
+ * The PNGs ride inside these modules as
  * base64 because the change pipeline for this app is text-only; the
  * worker decodes them and serves the bytes at /og/<slug>.png (see
- * index.ts). The cards live in og-images-1..6.ts (split for transport)
- * and are merged here. Regenerate with
- * apps/marketing/scripts/generate-og-images.mjs.
+ * index.ts). Regenerate with apps/marketing/scripts/generate-og-images.mjs.
  */
 import { OG_IMAGES_PART_1 } from './og-images-1';
 import { OG_IMAGES_PART_2 } from './og-images-2';

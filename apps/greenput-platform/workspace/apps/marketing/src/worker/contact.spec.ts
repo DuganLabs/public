@@ -12,7 +12,7 @@ const HOUSE_OWNER = 'u-greenput-owner';
 
 const HOUSE_SEED = `
   INSERT INTO workspaces (id, name, slug, trade, phone, email)
-  VALUES ('${HOUSE_WORKSPACE}', 'Greenput', 'duganlabs', 'electrical', '', 'hello@greenput.com');
+  VALUES ('${HOUSE_WORKSPACE}', 'GreenPut', 'duganlabs', 'electrical', '', 'hello@greenput.com');
   INSERT INTO users (id, workspace_id, first_name, last_name, email, role, password_hash)
   VALUES ('${HOUSE_OWNER}', '${HOUSE_WORKSPACE}', 'Warren', 'Dugan', 'owner@greenput.com', 'owner', '');
 `;

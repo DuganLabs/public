@@ -331,6 +331,12 @@ export const WIRE_SCHEDULE_BLOCK: WireEntity = {
     status: oneOf('status', JOB_STATUSES),
     start: ts('scheduled_start'),
     end: ts('scheduled_end'),
+    scheduleAuthority: {
+      kind: 'string',
+      column: 'opportunity_id',
+      values: ['manual', 'quote', 'review'],
+      derive: (row) => row['schedule_authority'] ?? 'review',
+    },
     customerId: str('customer_id'),
     customerName: {
       kind: 'string',

@@ -6,7 +6,7 @@ import { d1 } from '../../services/leads/test/_d1.mjs';
 import { buildSeedSql } from '../greenput/seed-all-domains.mjs';
 import { createTenantSiteWorker } from '../../services/tenant-site/src/index.js';
 import { signOwnerSession,OWNER_SESSION_COOKIE } from '../../libs/basenative/src/index.js';
-import { delivery, sourceStatement, eventStatement } from './record.mjs';
+import { delivery, sourceStatement, eventStatement, recover, queryD1 } from './record.mjs';
 
 const envelope = JSON.parse(readFileSync(process.env.EI_FILE,'utf8'));
 const {snapshot:s}=envelope;
@@ -17,6 +17,62 @@ const record={schema:1,source:s.source,mode:'production',recordedAt:'2026-12-31T
   run:'12',promotion:'123',attempt:'1',targets:{'gp-tenant-site':item}};
 const proof={source:s.source,scope:'tenant-production-offline',schemaVersion:1,sha256:item.moduleSha256,
   run:'12',attempt:'1',total:66,screenshots:132};
+
+test('reconcile an absent successful retry without changing the earlier failure or inferring past content',async t=>{
+  const {db}=d1();
+  t.after(()=>db.close());
+  db.exec(buildSeedSql());
+  db.exec(sql);
+  const time='2026-12-31T01:21:03Z';
+  const query=({sql,params})=>db.prepare(sql).all(...params);
+  const failure=delivery({...record,promotion:'122',targets:{'gp-tenant-site':{status:'failed'}}},time);
+  query(eventStatement(failure));
+  const owner={id:23459839};
+  const run={id:123,head_sha:s.source,head_branch:'main',head_repository:{full_name:'DuganLabs/public'},
+    path:'.github/workflows/promote.yml',run_attempt:1,actor:owner,triggering_actor:owner,event:'workflow_dispatch',conclusion:'success'};
+  const api=async path=>{
+    if(path.startsWith('actions/workflows/')) return {workflow_runs:[{...run,id:124,actor:{id:1}},run,{...run,id:122}]};
+    if(path==='actions/runs/123/attempts/1/jobs') return {jobs:[{name:'promote',head_sha:s.source,
+      steps:[{name:'Record approved portfolio evidence',conclusion:'failure'}]}]};
+    if(path.startsWith('actions/runs?event=push')) return {total_count:1,workflow_runs:[{...run,id:12,
+      event:'push',path:'.github/workflows/ci.yml',head_commit:{timestamp:time}}]};
+    if(path.startsWith('actions/runs/12/jobs')) return {jobs:[],total_count:0};
+    assert.fail('Unexpected lookup '+path);
+  };
+  let calls=0;
+  const archive=async (id,name,file)=>{
+    calls++;
+    if(file==='receipt.json') return proof;
+    assert.deepEqual([id,name,file],[123,'release-promote-123-1','release.json']);
+    return {...record,buildAttempt:1};
+  };
+  await assert.rejects(recover(query,api,async()=>({...record,promotion:'122',buildAttempt:1})));
+  await recover(query,api,archive);
+  await recover(query,api,archive);
+  assert.equal(calls,2);
+  const rows=db.prepare('SELECT payload FROM ei_receipt ORDER BY event_id').all().map(r=>JSON.parse(r.payload));
+  assert.deepEqual(rows.map(r=>r.items[0].status),['failed','verified']);
+  assert.equal(rows[1].content,undefined);
+  assert.equal(rows[1].items[0].synthetic.journeys,66);
+  assert.equal(rows[1].items[0].deployment,item.deployment);
+});
+
+test('bounded D1 retry after ambiguous network result preserves exact statement and stops on denial',async()=>{
+  const statement=eventStatement(delivery(record,s.committedAt,proof));
+  const env={CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32)};
+  let calls=0;
+  const request=async (_,options)=>{
+    assert.equal(options.body,JSON.stringify(statement));
+    calls++;
+    if(calls===1) throw Error('lost response');
+    if(calls===2) return Response.json({},{status:503});
+    return Response.json({result:[{success:true,results:[]}]});
+  };
+  assert.deepEqual(await queryD1(statement,request,async()=>{},env),[]);
+  assert.equal(calls,3);
+  await assert.rejects(queryD1(statement,async()=>{calls++;return Response.json({},{status:403});},async()=>{},env));
+  assert.equal(calls,4);
+});
 
 test('queue, green build, timestamp, deployment, failure and synthetic evidence remain distinct',()=>{
   const project=(target=item,data=proof)=>delivery({...record,targets:{'gp-tenant-site':target}},

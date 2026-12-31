@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { marketingAssets, marketingCopyOnly, marketingPublicChecks, marketingRelease, verifyMarketingModule } from '../verify-marketing.mjs';
+import { marketingAssets, marketingCopyOnly, marketingPublicChecks, marketingRelease, marketingReleaseFromServing, verifyMarketingModule } from '../verify-marketing.mjs';
 import { runAutomatic } from '../auto-release.mjs';
 
 const workspace = 'apps/greenput-platform/workspace';
@@ -122,6 +122,129 @@ test('module must match the selected marketing archive, run, source and digest',
     assert.throws(() => verifyMarketingModule({ ...options, receipt: { ...receipt, ...change } }), /receipt mismatch/);
   }
   assert.throws(() => verifyMarketingModule({ ...options, bytes: Buffer.from('changed'), receipt }), /receipt mismatch/);
+});
+
+test('brand release is bound to the serving source, exact asset delta and canonical mark', async () => {
+  const serving = '9'.repeat(40);
+  const worker = marketing + '/src/worker/';
+  const brand = workspace + '/libs/shared/design/src/brand.generated.ts';
+  const inherited = workspace + '/libs/shared/design/src/platform.ts';
+  const css = marketing + '/assets/css/gp4.css';
+  const screen = marketing + '/assets/screens/scheduling-week.webp';
+  const untouched = marketing + '/assets/screens/jobs.webp';
+  const pathData = 'M0 0H1V1Z';
+  const put = (revision, file) => revision + ':' + file;
+  const image = marker => {
+    const png = Buffer.alloc(34, marker);
+    Buffer.from('89504e470d0a1a0a', 'hex').copy(png);
+    png.write('IHDR', 12);
+    png.writeUInt32BE(1200, 16);
+    png.writeUInt32BE(630, 20);
+    return png;
+  };
+  const bytes = marker => {
+    const webp = Buffer.alloc(32, marker);
+    webp.write('RIFF');
+    webp.writeUInt32LE(24, 4);
+    webp.write('WEBP', 8);
+    return webp;
+  };
+  const old = new Map([[css, Buffer.from('old css')], [screen, bytes(1)], [untouched, bytes(4)]]);
+  const next = new Map([[css, Buffer.from('reviewed CTA')], [screen, bytes(2)], [untouched, bytes(4)]]);
+  const diff = [['A', brand], ['M', worker + 'gp4-shell.ts'], ['M', worker + 'gp4-sprite.ts'],
+    ['M', worker + 'og-images-1.ts'], ['M', worker + 'index.ts'], ['M', css], ['M', screen], ['M', inherited]];
+  const fixture = ({ changes = diff, active = true, changedInherited = false,
+    generated = pathData, updates = next, sameImages = false, routeCode = '' } = {}) => {
+    const objects = new Map();
+    return args => {
+      const [command, a, b, c, d] = args;
+      if (command === 'rev-parse') {
+        if (a === 'HEAD') return Buffer.from(source);
+        assert.ok(a.endsWith(':' + inherited));
+        return Buffer.from(changedInherited && a.startsWith(source) ? otherDigest : blob);
+      }
+      if (command === 'merge-base') {
+        assert.equal(a, '--is-ancestor');
+        if (b === serving) {
+          assert.equal(c, source);
+          if (!active) throw new Error('not the verified predecessor');
+        } else assert.equal(b, source);
+        return Buffer.alloc(0);
+      }
+      if (command === 'log') return Buffer.from(source);
+      if (command === 'diff') {
+        if (a === '--name-only') return Buffer.alloc(0);
+        assert.deepEqual([a,b,c,d,args[5]], ['--name-status','--no-renames','-z',serving,source]);
+        return Buffer.from(changes.flat().join('\0') + '\0');
+      }
+      if (command === 'ls-tree') {
+        assert.equal(a, '-rz');
+        return Buffer.from([...(b === serving ? old : updates)].map(([path, content]) => {
+          const key = hash(content).slice(0, 40);
+          objects.set(key, content);
+          return '100644 blob ' + key + '\t' + path + '\0';
+        }).join(''));
+      }
+      if (command === 'cat-file') return objects.get(b);
+      if (command === 'show') {
+        if (a === put(source, 'libs/basenative/src/marks/greenput.js')) return Buffer.from('body: `<path d="' + pathData + '"/>`');
+        if (a === put(source, brand)) return Buffer.from(generated);
+        if (a === put(serving, worker + 'index.ts')) return Buffer.from("title: 'Greenput for AI Assistants', description: 'Mock example'");
+        if (a === put(source, worker + 'index.ts')) return Buffer.from("title: 'GreenPut for AI Assistants', description: 'Planned flow'" + routeCode);
+        if (a === put(serving, worker + 'gp4-shell.ts')) return Buffer.from('<use href="#i-leaf"/>');
+        if (/og-images-1\.ts$/.test(a)) {
+          const marker = a.startsWith(serving) || sameImages ? 1 : 2;
+          return Buffer.from(['home','features'].map(slug => "  " + slug + ": { alt: 'GreenPut', base64: '" + image(marker).toString('base64') + "', },").join('\n'));
+        }
+        if (/og-images-[2-6]\.ts$/.test(a)) return Buffer.from('unchanged images');
+      }
+      assert.fail(args.join(' '));
+    };
+  };
+  const evaluate = (options, prior = serving) => marketingReleaseFromServing(source, source, prior, fixture(options));
+  const result = evaluate();
+  assert.deepEqual(result.files.map(file => file.path), ['/css/gp4.css', '/screens/scheduling-week.webp', '/screens/jobs.webp']);
+  assert.ok(result.brand.images.every(probe => probe.sha256 === hash(image(2))));
+  assert.ok(result.brand.oldImages.every(probe => probe.sha256 === hash(image(1))));
+  assert.throws(() => evaluate({ active: false }), /outside the retained build history/);
+  assert.throws(() => evaluate({}, source), /distinct verified/);
+  assert.throws(() => evaluate({ changedInherited: true }), /unreviewed cumulative inputs/);
+  assert.throws(() => evaluate({ routeCode: ' + dynamic()' }), /unreviewed cumulative inputs/);
+  assert.throws(() => evaluate({ changes: [...diff, ['M', worker + 'contact-handler.ts']] }), /unreviewed cumulative inputs/);
+  assert.throws(() => evaluate({ changes: [...diff, ['M', untouched]] }), /unreviewed cumulative inputs/);
+  assert.throws(() => evaluate({ updates: new Map(next).set(untouched, bytes(8)) }), /unexpected static assets/);
+  assert.throws(() => evaluate({ updates: new Map(next).set(screen, Buffer.from('bad image')) }), /verified marketing screenshot/);
+  assert.throws(() => evaluate({ generated: 'wrong mark' }), /canonical artwork/);
+  assert.throws(() => evaluate({ sameImages: true }), /not refreshed/);
+
+  let phase, incorrect = '';
+  const verify = marketingPublicChecks(result.after, async url => {
+    const { pathname } = new URL(url);
+    const updated = phase === 'candidate' || phase === 'post';
+    const staticAsset = (updated ? next : old).get(marketing + '/assets' + pathname);
+    if (staticAsset) return new Response(staticAsset, { headers: { 'content-type': pathname.endsWith('css') ? 'text/css' : 'image/webp' } });
+    if (pathname.startsWith('/og/')) return new Response(image(incorrect === 'image' ? 3 : updated ? 2 : 1), { headers: { 'content-type': 'image/png' } });
+    const id = updated && incorrect !== 'mark' ? 'i-greenput' : 'i-leaf';
+    const docs = {
+      '/': '<h1 id="home-s1-title">Home</h1><img src="/screens/jobs.webp"><svg><symbol id="' + id
+        + '"><path d="' + pathData + '"/></symbol><use href="#' + id + '"/><use href="#' + id + '"/></svg>',
+      '/features': '<h1 id="features-s1-title">Features</h1><img src="/screens/today.webp"><img src="/screens/customer-portal.webp"><img src="/screens/signup-confirmation.webp">',
+      '/about': '<h1 id="about-s1-title">About</h1><img src="/screens/scheduling-week.webp">',
+      '/pricing': '<title>Pricing | GreenPut</title><p>Homeowners do not pay a booking deposit.</p>',
+      '/guides': '<h1>Guides for homeowners</h1>',
+      '/guides/why-ev-charger-quotes-vary': '<h1>Why EV charger quotes vary</h1><a href="/guides/homeowner-pricing">Pricing</a>',
+      '/guides/homeowner-pricing': '<h1>What an install costs</h1><p>There is no homeowner booking deposit.</p>',
+    };
+    assert.ok(docs[pathname]);
+    return new Response(docs[pathname], { headers: { 'content-type': 'text/html' } });
+  }, result.before, result.brand);
+  for (phase of ['pre', 'candidate', 'post', 'rollback'])
+    await verify(phase, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+  phase = 'post';
+  incorrect = 'image';
+  await assert.rejects(verify(phase), /public asset mismatch/);
+  incorrect = 'mark';
+  await assert.rejects(verify(phase), /public brand/);
 });
 
 test('the pinned release rejects a different successful run or self-consistent archive receipt', () => {

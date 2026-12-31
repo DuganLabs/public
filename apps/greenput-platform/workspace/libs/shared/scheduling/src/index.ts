@@ -39,6 +39,7 @@ export {
   SLOT_MINUTES,
   SLOT_TAKEN_CODE,
   SLOT_TAKEN_MESSAGE,
+  WEBSITE_BOOKING_RECEIPT,
   bookInFreeLane,
   isSlotConflict,
   slotDeleteStatement,

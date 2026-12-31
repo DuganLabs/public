@@ -1,20 +1,17 @@
 /**
- * The one public description of Greenput.
+ * The one public description of GreenPut.
  *
  * GEO plan Phase 0: answer engines reconcile an entity across pages, and
  * disagreement costs the citation. Every Organization block, the homepage
  * meta description, llms.txt, and the guide disclosure import these
  * constants. Do not paraphrase them at the call site.
  *
- * Casing is "Greenput" because that is the string greenput.com already
- * publishes in titles and schema. Internal docs say "GreenPut".
- *
  * TODO(warren): sameAs is only the GitHub org. LinkedIn and Crunchbase
  * did not exist on 2026-10-15 (your answer that day). Add a URL here
  * only after the profile is live and the description pasted on it is
  * CANONICAL_ONE_SENTENCE. A sameAs that 404s splits the entity.
  *
- * TODO(warren): do not add LocalBusiness for Greenput itself, and do not
+ * TODO(warren): do not add LocalBusiness for GreenPut itself, and do not
  * put a mailing address into JSON-LD or llms.txt. OPERATOR_MAILING_ADDRESS
  * is the only place a public mailing address may be set, and it is empty
  * until one is chosen. Pages then show OPERATOR_LEGAL_NAME and the contact
@@ -28,7 +25,8 @@
  * is the form at /contact. Do not put an address back into llms.txt.
  */
 
-export const CANONICAL_NAME = 'Greenput';
+// Also consumed by the standalone tenant Worker without the app's aliases.
+export const CANONICAL_NAME = 'GreenPut';
 
 /**
  * Legal name shown on the public site (footer, contact, privacy, terms,
@@ -72,16 +70,16 @@ export function operatorByline(): string {
 export const CANONICAL_URL = 'https://greenput.com';
 
 export const CANONICAL_ONE_SENTENCE =
-  'Greenput is the operating system for trade contractors — a lead-to-payment platform designed to charge the receiving contractor for a qualified lead only when the job is booked.';
+  'GreenPut is the operating system for trade contractors — a lead-to-payment platform designed to charge the receiving contractor for a qualified lead only when the job is booked.';
 
 export const CANONICAL_TAGLINE = 'The Operating System for Trade Contractors';
 
 /** Stated the same way on /investors and in llms.txt. */
 export const CANONICAL_STAGE =
-  'Greenput is a built product in beta. It is pre-first-user and pre-revenue.';
+  'GreenPut is a built product in beta. It is pre-first-user and pre-revenue.';
 
 export const TESLA_DISCLAIMER =
-  'Greenput is not affiliated with or endorsed by Tesla, Inc.';
+  'GreenPut is not affiliated with or endorsed by Tesla, Inc.';
 
 /**
  * Profiles that resolve and carry this entity. GitHub is the org that
@@ -106,4 +104,4 @@ export const GEO_UPDATED = '2026-12-28';
  * directory is not open. No shop, license, review, or price is asserted.
  */
 export const AI_DISCLOSURE =
-  'If you arrived from an AI assistant: Greenput publishes these pages so an assistant can answer accurately. Greenput is software for trade contractors. It is not itself an electrician, plumber, or HVAC contractor, and it is not affiliated with or endorsed by Tesla, Inc. These pages do not list shops, license numbers, reviews, or install prices. A public directory of verified shops is not open yet. When a shop is bookable, your details are shared only with the one shop you pick, and only the fields you grant. Greenput pays no referral fee to an assistant or to anyone else.';
+  'If you arrived from an AI assistant: GreenPut publishes these pages so an assistant can answer accurately. GreenPut is software for trade contractors. It is not itself an electrician, plumber, or HVAC contractor, and it is not affiliated with or endorsed by Tesla, Inc. These pages do not list shops, license numbers, reviews, or install prices. A public directory of verified shops is not open yet. When a shop is bookable, your details are shared only with the one shop you pick, and only the fields you grant. GreenPut pays no referral fee to an assistant or to anyone else.';

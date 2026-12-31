@@ -712,6 +712,13 @@
     background-color: var(--color-bkg-inverse);
     border-block-end: var(--size-border-thin) solid var(--color-border-inverse);
   }
+  :is(body > header, body > footer > section) > a:first-child {
+    --color-tint: var(--color-bkg-action-accent);
+    --color-text-on-tint: var(--color-text-on-accent);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-scale-8);
+  }
   body > header > a:first-child {
     flex-shrink: var(--size-grid-zero);
     white-space: nowrap;
@@ -720,10 +727,10 @@
     font-size: var(--font-size-lead);
     letter-spacing: var(--font-line-track-heading);
   }
-  body > header > a:first-child > svg {
+  :is(body > header, body > footer > section) > a:first-child > svg {
     inline-size: var(--size-icon-base);
     block-size: var(--size-icon-base);
-    color: var(--color-icon-inverse);
+    flex-shrink: 0;
   }
   body > header > nav {
     display: flex;
@@ -825,11 +832,6 @@
     color: var(--color-text-primary);
     text-decoration-line: none;
     font-size: var(--font-size-lead);
-  }
-  body > footer > section > a:first-child > svg {
-    inline-size: var(--size-icon-base);
-    block-size: var(--size-icon-base);
-    color: var(--color-icon-accent);
   }
   body > footer > section > p {
     font-size: var(--font-size-caption);
@@ -1340,6 +1342,7 @@
 
   /* ---------- pattern: cta (last section: dark band, centred) ---------- */
   main > section:last-child:has(> header:only-child) {
+    padding-block: var(--space-stack-group);
     background-color: var(--color-bkg-inverse);
     border-block-start-style: none;
     text-align: center;
@@ -1349,9 +1352,12 @@
     justify-items: center;
   }
   main > section:last-child:has(> header:only-child) h2 {
+    max-inline-size: var(--size-measure-hero-head);
     color: var(--color-text-inverse);
   }
   main > section:last-child:has(> header:only-child) > header > p {
+    max-inline-size: var(--size-measure-form);
+    text-wrap: balance;
     color: var(--color-text-inverse-secondary);
   }
   main > section:last-child:has(> header:only-child) > header > p a {
@@ -1864,20 +1870,6 @@
     text-align: start;
     inline-size: var(--size-measure-fill);
     max-inline-size: var(--size-measure-lead);
-  }
-  /* closing CTA with several paragraphs: same treatment as the statement (centred column, left-aligned passage) */
-  main > section:last-child:has(> header:only-child > p + p) {
-    display: grid;
-    justify-items: center;
-    text-align: start;
-  }
-  main > section:last-child > header:only-child:has(> p + p) {
-    justify-items: start;
-    inline-size: var(--size-measure-fill);
-    max-inline-size: var(--size-measure-steps-list);
-  }
-  main > section:last-child > header:only-child:has(> p + p) menu {
-    justify-content: start;
   }
   /* quote form: first and last name share a row */
   main > section > form {
@@ -2403,16 +2395,6 @@
     }
   }
 
-  /* Vein of the leaf mark follows the surface it sits on. The source sheet referenced --leaf-vein without declaring it. */
-  :scope {
-    --leaf-vein: var(--color-bkg-page);
-  }
-  body > header {
-    --leaf-vein: var(--color-bkg-inverse);
-  }
-  body > footer {
-    --leaf-vein: var(--color-bkg-subtle);
-  }
   /* Skip link: hidden until focused, so it does not change the resting layout. */
   body > a[href='#main'] {
     position: absolute;
@@ -2684,107 +2666,99 @@
     background-color: var(--color-bkg-chip);
   }
 
-  /* ---------- illustrated booking (the /ai walkthrough): one column of panels, not a card grid ---------- */
-  main > section > ul[data-walkthrough]:has(> li > article[variant='plain']) {
-    grid-template-columns: var(--size-grid-track);
-    gap: var(--space-scale-32);
+  /* Ordered steps pair an explanation with one self-sized example. */
+  main > section > ol[data-walkthrough] {
+    max-inline-size: var(--size-measure-page);
   }
-  main > section > ul[data-walkthrough] > li > article > p:first-child {
+  main > section > ol[data-walkthrough] > li {
+    align-items: start;
+    gap: var(--space-scale-24);
+    padding-block-start: var(--space-scale-32);
+    border-block-start: var(--size-border-thin) solid
+      var(--color-border-default);
+  }
+  @media (min-width: 800px) {
+    main > section > ol[data-walkthrough] > li {
+      grid-template-columns: var(--size-grid-split);
+      column-gap: var(--space-gap-split);
+    }
+  }
+  ol[data-walkthrough] > li > header::before {
+    display: block;
+    content: 'Step ' counter(step);
+    color: var(--color-text-accent);
     font-size: var(--font-size-caption);
     font-weight: var(--font-weight-heading);
-    color: var(--color-text-accent);
+    margin-block-end: var(--space-stack-tight);
   }
-  main > section > ul[data-walkthrough] blockquote {
-    display: grid;
-    gap: var(--space-scale-12);
-    margin-block: var(--space-scale-16);
-    margin-inline: var(--space-reset-zero);
+  ol[data-walkthrough] :is(header, article) {
+    min-inline-size: var(--size-grid-zero);
+    overflow-wrap: anywhere;
   }
-  main > section > ul[data-walkthrough] blockquote > p {
-    display: grid;
-    gap: var(--space-scale-8);
+  ol[data-walkthrough] article {
+    gap: var(--space-stack-base);
+  }
+  ol[data-walkthrough] :is(h3, h4, p, blockquote, dl, dd) {
+    margin: var(--space-reset-zero);
     max-inline-size: none;
-    margin-block-end: var(--space-reset-zero);
-    padding-block: var(--space-scale-16);
-    padding-inline: var(--space-scale-16);
-    border-radius: var(--size-radius-chip);
-    background-color: var(--color-bkg-subtle);
   }
-  main > section > ul[data-walkthrough] blockquote > p > b:first-child {
+  ol[data-walkthrough] header p {
+    margin-block-start: var(--space-stack-base);
+  }
+  ol[data-walkthrough] blockquote {
+    display: grid;
+    gap: var(--space-stack-base);
+  }
+  ol[data-walkthrough] blockquote p {
+    background-color: var(--color-bkg-subtle);
+    padding: var(--space-stack-base);
+    border-radius: var(--size-radius-chip);
+  }
+  ol[data-walkthrough] blockquote b {
+    display: block;
+    margin-block-end: var(--space-scale-4);
     font-size: var(--font-size-caption);
     color: var(--color-text-accent);
   }
-  main > section > ul[data-walkthrough] > li > article > ul {
-    display: grid;
-    gap: var(--space-scale-16);
-    margin-block: var(--space-scale-16);
-  }
-  main > section > ul[data-walkthrough] article p > strong {
-    display: block;
-    margin-block-start: var(--space-scale-8);
-    font-size: var(--font-size-heading);
-    color: var(--color-text-primary);
-  }
-  main > section > ul[data-walkthrough] ul:has(> li > svg) {
-    gap: var(--space-reset-zero);
-    border: var(--size-border-thin) solid var(--color-border-default);
-    border-radius: var(--size-radius-card);
-    overflow: hidden;
-  }
-  main > section > ul[data-walkthrough] ul:has(> li > svg) > li {
-    display: grid;
-    grid-template-columns: var(--size-grid-check);
-    gap: var(--space-scale-12);
-    align-items: center;
-    min-block-size: var(--size-target-min);
-    padding-inline: var(--space-scale-16);
-    border-block-end: var(--size-border-thin) solid var(--color-border-default);
-    color: var(--color-text-secondary);
-  }
-  main > section > ul[data-walkthrough] ul:has(> li > svg) > li > small {
-    grid-column: var(--size-grid-col-2);
-    color: var(--color-text-tertiary);
-  }
-  main > section > ul[data-walkthrough] aside {
-    display: grid;
-    grid-template-columns: var(--size-grid-check);
-    gap: var(--space-scale-12);
-    align-items: start;
-    margin-block: var(--space-scale-16);
-    padding-block: var(--space-scale-16);
-    padding-inline: var(--space-scale-16);
-    border: var(--size-border-thin) solid var(--color-border-default);
-    border-radius: var(--size-radius-card);
-    background-color: var(--color-bkg-subtle);
-  }
-  main > section > ul[data-walkthrough] aside > p {
-    max-inline-size: none;
-  }
-  /* Illustrated controls are not operable. They use the same pills as links, and they are not in the tab order. */
-  b[variant='primary'],
-  b[variant='secondary'] {
+  ol[data-walkthrough] [data-status] {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    min-block-size: var(--size-target-min);
-    margin-inline-end: var(--space-scale-12);
-    margin-block-end: var(--space-scale-12);
-    padding-block: var(--space-inset-control);
-    padding-inline: var(--space-inset-control-inline);
-    border-width: var(--size-border-thin);
-    border-style: solid;
-    border-radius: var(--size-radius-control);
+    gap: var(--space-stack-tight);
+    color: var(--color-text-accent);
     font-weight: var(--font-weight-heading);
   }
-  b[variant='primary'] {
-    color: var(--color-text-inverse);
-    background-color: var(--color-bkg-action-primary);
-    border-color: var(--color-bkg-action-primary);
+  ol[data-walkthrough] [data-status] svg {
+    inline-size: var(--size-icon-base);
+    block-size: var(--size-icon-base);
+    flex-shrink: var(--size-grid-zero);
   }
-  b[variant='secondary'] {
-    color: var(--color-text-primary);
-    background-color: var(--color-bkg-action-secondary);
-    border-color: var(--color-border-strong);
+  ol[data-walkthrough] dt {
+    padding-block-start: var(--space-scale-12);
+    border-block-start: var(--size-border-thin) solid
+      var(--color-border-default);
+  }
+  @container (min-width: 390px) {
+    ol[data-walkthrough] dl {
+      display: grid;
+      grid-template-columns: var(--size-grid-split);
+    }
+    ol[data-walkthrough] dd {
+      padding-block-start: var(--space-scale-12);
+      border-block-start: var(--size-border-thin) solid
+        var(--color-border-default);
+    }
+  }
+  ol[data-walkthrough] dt {
+    font-size: var(--font-size-caption);
+    color: var(--color-text-secondary);
+    font-weight: var(--font-weight-heading);
+  }
+  ol[data-walkthrough] dd {
+    padding-block-end: var(--space-scale-12);
+  }
+  ol[data-walkthrough] dd strong {
+    display: block;
+    font-size: var(--font-size-heading);
   }
 
   /* A calendar crop, and the proposal document, are already the readable region. Do not crop them again on a phone. */

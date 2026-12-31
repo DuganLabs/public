@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import timers from 'node:timers/promises';
-import { inspectTenantWorker, promoteWorker, verifyLeadsBoundary } from '../promote-worker.mjs';
+import { inspectMarketingPredecessor, inspectTenantWorker, promoteWorker, verifyLeadsBoundary } from '../promote-worker.mjs';
 import { runAutomatic } from '../auto-release.mjs';
 import { verifyTenantSites } from '../verify-tenant-sites.mjs';
 
@@ -106,6 +106,7 @@ function fixture(project = 'greenput-api') {
     throw new Error('unexpected route');
   }
   state.inspect = () => inspectTenantWorker({ fetcher });
+  state.inspectMarketing = previous => inspectMarketingPredecessor(previous, fetcher);
   state.run = overrides => promoteWorker({
     project, previous, source, bytes, sha256, fetcher, verify: async () => { state.checks++; }, ...overrides,
   });
@@ -365,6 +366,20 @@ test('marketing inherits bindings and the pinned asset bundle without an asset u
     keep_assets: true, annotations: { 'workers/message': source },
   });
   assert.deepEqual(f.traffic.map(t => t.versions), [[{ version_id: candidate, percentage: 100 }]]);
+});
+
+test('marketing predecessor inspection binds the active UUID to an exact annotated source', async () => {
+  const f = fixture('greenput-marketing');
+  f.originalLabel = { 'workers/message': source };
+  f.active.annotations = { 'workers/message': source };
+  assert.equal(await f.inspectMarketing(previous), source);
+  assert.ok(f.calls.every(call => call.startsWith('GET ')));
+  f.active.annotations['workers/message'] = 'b'.repeat(40);
+  await assert.rejects(f.inspectMarketing(previous), /Unverified marketing serving source/);
+  f.active.annotations['workers/message'] = source;
+  f.latest = id('8');
+  await assert.rejects(f.inspectMarketing(previous), /Latest Worker version changed/);
+  assert.equal(f.traffic.length, 0);
 });
 
 test('reviewed marketing files attach to one version only after validating its live predecessor', async t => {

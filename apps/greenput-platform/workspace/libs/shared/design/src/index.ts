@@ -5,6 +5,7 @@
  * Rationale and usage: `duganlabs-survey/greenput-visual-language.md`.
  */
 
+export { platformName, platformMark } from './brand.generated.js';
 export { faviconLinks } from './favicon.generated.js';
 export { greenputFavicon } from './favicon.js';
 export { platformEntry } from './platform-entry.js';
@@ -21,6 +22,7 @@ export {
 
 export {
   greenputMark,
+  platformSymbol,
   initialsFor,
   HOUSE_LINE_SVG,
   BOLT_SVG,

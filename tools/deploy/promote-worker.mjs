@@ -223,6 +223,16 @@ export async function inspectTenantWorker({ fetcher = fetch } = {}) {
   return { previous, ...(source && { source }) };
 }
 
+export async function inspectMarketingPredecessor(previous, fetcher = fetch) {
+  check(uuid(previous), 'Missing marketing rollback version');
+  const { current, inspect } = workerApi('greenput-marketing', fetcher);
+  const version = await inspect(previous);
+  const active = await current(previous, previous);
+  check(typeof version.message === 'string' && /^[a-f0-9]{40}$/.test(version.message)
+    && version.message === active.message, 'Unverified marketing serving source');
+  return version.message;
+}
+
 export async function promoteWorker({ project, previous, source, bytes, sha256, verify, marketingFiles, beforeActivate = async () => {}, fetcher = fetch }) {
   const leads = project === 'dl-leads';
   const tenant = project === 'greenput-tenant';

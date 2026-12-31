@@ -160,7 +160,10 @@ test('PNG and ICO variants render the exact same normal or lock artwork at tab s
 test('contractor install artwork and phone and desktop tiles come from the GreenPut tenant', async () => {
   const platform = 'apps/greenput-platform/workspace/apps/platform';
   const raw = load('greenput');
-  const src = readFileSync(platform + '/src/brand.generated.ts', 'utf8');
+  const src = readFileSync('apps/greenput-platform/workspace/libs/shared/design/src/brand.generated.ts', 'utf8');
+  const { CANONICAL_NAME } = await import('../../../apps/greenput-platform/workspace/apps/marketing/src/worker/geo/entity.ts');
+  assert.equal(CANONICAL_NAME, raw.name);
+  assert.match(readFileSync(platform + '/src/brand.generated.ts', 'utf8'), /export { platformMark, platformName } from '@greenput\/shared\/design'/);
   const manifest = JSON.parse(readFileSync(platform + '/public/manifest.json', 'utf8'));
   assert.equal(manifest.name, raw.name);
   assert.equal(manifest.short_name, raw.name);

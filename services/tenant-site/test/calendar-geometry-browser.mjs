@@ -99,13 +99,13 @@ async function intercept(page, { assets, policy }, { detail = false } = {}) {
           const at = minute => new Date(Date.parse(week.date + 'T08:00Z') + 60_000 * minute).toISOString();
           const data = shortVisits.map(([id, title, start, end]) => {
             const patch = id === 'check' && moves[0];
-            return { id, title, status: 'scheduled',
+            return { id, title, status: 'scheduled', scheduleAuthority: 'manual',
               start: patch ? patch.scheduledStart : at(start),
               end: patch ? patch.scheduledEnd : at(end) };
           });
           return route.fulfill({ headers: cors, json: { data } });
         }
-        const block = { id: 'check-' + week.date, title: 'Safety check', status: 'scheduled',
+        const block = { id: 'check-' + week.date, title: 'Safety check', status: 'scheduled', scheduleAuthority: 'manual',
           start: week.date + 'T' + week.from + ':00Z', end: week.date + 'T' + week.to + ':00Z' };
         const visits = states.map(([status,title], i) => {
           const day = new Date(Date.parse(week.date + 'T00:00:00Z') + (i+1)*86400000).toISOString().slice(0,10);
@@ -127,7 +127,7 @@ async function measure(page, week) {
   await page.evaluate(() => document.fonts.ready);
   // Leave room for the fixed mobile toolbar above the visible day headings.
   await event.evaluate(el => {
-    const anchor = document.querySelector(innerHeight < 750 ? '[data-bn-jobs-sidebar]' : '[data-bn-week-nav]');
+    const anchor = document.querySelector('[data-bn-week-nav]');
     scrollTo(0, innerWidth < 768 ? scrollY + anchor.getBoundingClientRect().top - 72 : 0);
   });
   const data = await event.evaluate((el, { from, to }) => {
@@ -140,6 +140,8 @@ async function measure(page, week) {
       return cell.top + minute / 60 * cell.height;
     };
     const lines = getComputedStyle(slot(10));
+    const style = getComputedStyle(el);
+    const marker = getComputedStyle(el, '::before');
     const text = [...el.querySelectorAll('[data-bn="calendar-event-title"],[data-bn="calendar-event-time"]')];
     return {
       startInset: rect.top - at(from), endInset: at(to) - rect.bottom,
@@ -148,7 +150,11 @@ async function measure(page, week) {
       visible: el.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)),
       visibleGrid: parseFloat(lines.borderBottomWidth) > 0,
       pageFits: document.documentElement.scrollWidth <= innerWidth + 1,
-      background: getComputedStyle(el).backgroundColor,
+      background: style.backgroundColor,
+      marker: { start: Number.parseFloat(marker.insetInlineStart), before: Number.parseFloat(marker.insetBlockStart),
+        after: Number.parseFloat(marker.insetBlockEnd), width: Number.parseFloat(marker.inlineSize),
+        radius: Number.parseFloat(marker.borderStartStartRadius), eventBorder: Number.parseFloat(style.borderInlineStartWidth),
+        pointerEvents: marker.pointerEvents },
       labels: text.map(node => ({ ink: getComputedStyle(node).color,
         fits: node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1 })),
     };
@@ -160,8 +166,14 @@ async function measure(page, week) {
   assert.ok(data.contained && data.pageFits && data.visibleGrid && data.visible, JSON.stringify(data));
   assert.ok(data.height >= 44 && data.width >= 44);
   assert.equal(data.labels.length, 2);
+  assert.ok(data.marker.start > 0 && data.marker.before > 0 && data.marker.after > 0 && data.marker.radius > 0,
+    'the rounded status marker stays inside the tile on all three edges');
+  assert.equal(data.marker.width, 3);
+  assert.equal(data.marker.eventBorder, 0);
+  assert.equal(data.marker.pointerEvents, 'none');
   const variants = await page.locator('[data-bn="calendar-event"]').evaluateAll(nodes => nodes.map(el=>({
     status:el.dataset.status, opacity:getComputedStyle(el).opacity, background:getComputedStyle(el).backgroundColor,
+    movable:el.getAttribute('draggable'), tabindex:el.getAttribute('tabindex'),
     labels:[...el.querySelectorAll('[data-bn="calendar-event-title"],[data-bn="calendar-event-time"]')].map(node=>({
       ink:getComputedStyle(node).color, fits:node.scrollWidth<=node.clientWidth+1 && node.scrollHeight<=node.clientHeight+1,
     })),
@@ -176,6 +188,8 @@ async function measure(page, week) {
   };
   for (const variant of variants) {
     assert.equal(variant.opacity, '1', variant.status+' must preserve label contrast');
+    assert.equal(variant.movable, variant.status === 'scheduled' ? 'true' : 'false');
+    assert.equal(variant.tabindex, variant.status === 'scheduled' ? '0' : null);
     assert.equal(variant.labels.length, 2);
     for (const label of variant.labels) {
       assert.ok(label.fits, variant.status+' calendar title and time must remain readable');

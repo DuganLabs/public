@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setTimeout as pause } from 'node:timers/promises';
 import { TENANT_EXPERIENCES } from '../../libs/greenput/src/experiences.js';
 import { summarize } from './summary.mjs';
 
@@ -55,8 +56,11 @@ export function delivery(record,committedAt,proof=null) {
     build:String(record.run),promotion:String(record.promotion),attempt:String(record.attempt),items};
 }
 
-export function eventStatement(event) {
+export function eventStatement(event, historical=false) {
   const id = 'promotion/'+event.promotion+'/'+event.attempt;
+  // An archived promotion cannot tell us which content was published then.
+  if (historical) return {sql:'INSERT INTO ei_receipt VALUES(?,?,?,?) ON CONFLICT(event_id) DO NOTHING',
+    params:[id,event.source,event.recordedAt,JSON.stringify(event)]};
   // Read only the published version pointer at observation time. Replaying
   // the same promotion after a content edit must preserve its original data.
   const slugs=Object.keys(TENANT_EXPERIENCES);
@@ -100,65 +104,112 @@ async function artifact(run,name,file) {
   return extract(bytes,file);
 }
 
-export async function observe(record,write) {
+export async function observe(record,write,{historical=false,api=github,archive=artifact}={}) {
   assert(sha.test(record.source) && number.test(record.run));
   const source=record.source;
-  const list=await github('actions/runs?event=push&branch=main&per_page=100&head_sha='+source);
+  const list=await api('actions/runs?event=push&branch=main&per_page=100&head_sha='+source);
   const runs=list.workflow_runs.filter(r=>r.head_sha===source && r.head_branch==='main' && r.event==='push' &&
     r.head_repository.full_name===repo && r.actor.id===23459839);
   const build=runs.find(r=>String(r.id)===String(record.run));
-  assert(build && build.conclusion==='success' && build.run_attempt===1);
+  assert(build && build.conclusion==='success' && build.run_attempt===1 &&
+    ['.github/workflows/ci.yml','.github/workflows/greenput.yml'].includes(build.path));
   const ci=runs.find(r=>r.path==='.github/workflows/ci.yml' && r.conclusion==='success' && r.run_attempt===1);
   const time=build.head_commit.timestamp;
   const event=delivery(record,time);
+  if (historical) event.recovered=true;
   const peers=runs.filter(r=>r.workflow_id===build.workflow_id);
   event.repeatBuilds=list.total_count<=100?peers.length-1:null;
   event.workflow=build.workflow_id;
   event.buildAt=build.created_at;
   try {
-    const jobs=await github('actions/runs/'+build.id+'/jobs?per_page=100&filter=all');
+    const jobs=await api('actions/runs/'+build.id+'/jobs?per_page=100&filter=all');
     const names=jobs.jobs.map(job=>job.name);
     const warm=jobs.jobs.flatMap(job=>job.steps??[]).filter(step=>step.name==='Synthetic warm picker upgrade');
     event.warm=warm.length===1 && ['success','failure'].includes(warm[0].conclusion)?warm[0].conclusion:null;
     event.repeatJobs=jobs.total_count===names.length?names.length-new Set(names).size:null;
   } catch { event.repeatJobs=null; }
-  if (ci) {
+  if (ci?.id===build.id && event.items.some(i=>i.name==='gp-tenant-site' && i.status==='verified')) {
     try {
-      const graph=await artifact(ci.id,'repo-index-'+source,'ei.json');
+      const proof=await archive(ci.id,'tenant-product-review-'+source+'-1','receipt.json');
+      event.items=delivery(record,time,proof).items;
+    } catch { console.warn('::warning::EI synthetic coverage unknown'); }
+  }
+  // Persist the small receipt independently of the optional index archive.
+  await write(eventStatement(event,historical));
+  console.log('EI receipt retained',record.promotion,record.attempt,historical?'recovered':'current');
+  if (ci && !historical) {
+    try {
+      const graph=await archive(ci.id,'repo-index-'+source,'ei.json');
       if (graph) await write(sourceStatement(graph,source));
       else console.warn('::warning::EI source index unavailable');
     } catch { console.warn('::warning::EI source not retained. Check archive or schema.'); }
   }
-  if (ci?.id===build.id && event.items.some(i=>i.name==='gp-tenant-site' && i.status==='verified')) {
-    try {
-      const proof=await artifact(ci.id,'tenant-product-review-'+source+'-1','receipt.json');
-      event.items=delivery(record,time,proof).items;
-    } catch { console.warn('::warning::EI synthetic coverage unknown'); }
-  }
-  await write(eventStatement(event));
 }
 
-async function insert(statement) {
-  const env=process.env;
+// Reconcile only recent, trusted promotion jobs that actually ran the EI
+// step. Never rerun a deploy, infer success from a job, or execute an archive.
+export async function recover(query,api=github,archive=artifact) {
+  const {workflow_runs:runs}=await api('actions/workflows/promote.yml/runs?branch=main&status=completed&per_page=12');
+  const candidates=runs.filter(r=>r.path==='.github/workflows/promote.yml' && r.head_branch==='main' &&
+    r.head_repository?.full_name===repo && r.actor?.id===23459839 && r.triggering_actor?.id===23459839 &&
+    ['workflow_dispatch','workflow_run'].includes(r.event) && ['success','failure'].includes(r.conclusion) &&
+    number.test(r.id) && number.test(r.run_attempt) && sha.test(r.head_sha));
+  if (!candidates.length) return;
+  const ids=candidates.map(r=>'promotion/'+r.id+'/'+r.run_attempt);
+  const present=await query({sql:'SELECT event_id FROM ei_receipt WHERE event_id IN ('+ids.map(()=>'?').join(',')+')',params:ids});
+  const missing=candidates.filter((_,i)=>!present.some(row=>row.event_id===ids[i]));
+  for (const run of missing.slice(0,3)) {
+    const name=run.event==='workflow_dispatch'?'promote':'auto-promote';
+    const {jobs}=await api('actions/runs/'+run.id+'/attempts/'+run.run_attempt+'/jobs');
+    const eligible=jobs.some(job=>job.name===name && job.head_sha===run.head_sha &&
+      job.steps?.some(step=>step.name==='Record approved portfolio evidence' &&
+        ['success','failure'].includes(step.conclusion)));
+    if (!eligible) continue;
+    const record=await archive(run.id,'release-'+name+'-'+run.id+'-'+run.run_attempt,'release.json');
+    if (!record) continue;
+    assert(record.promotion===String(run.id) && record.attempt===String(run.run_attempt) &&
+      record.mode==='production' && record.buildAttempt===1 && sha.test(record.source));
+    await observe(record,query,{historical:true,api,archive});
+    return;
+  }
+}
+
+export async function queryD1(statement,request=fetch,wait=pause,env=process.env) {
   const config=readFileSync('services/tenant-site/wrangler.toml','utf8');
   const database=/binding = "DB"\s+database_name = "dl-leads"\s+database_id = "([a-f0-9-]+)"/.exec(config)?.[1];
   assert(uuid.test(database) && /^[a-f0-9]{32}$/.test(env.CLOUDFLARE_ACCOUNT_ID));
-  const response=await fetch('https://api.cloudflare.com/client/v4/accounts/'+env.CLOUDFLARE_ACCOUNT_ID+'/d1/database/'+database+'/query',{
-    method:'POST',headers:{Authorization:'Bearer '+env.CLOUDFLARE_API_TOKEN,'Content-Type':'application/json'},
-    body:JSON.stringify(statement),signal:AbortSignal.timeout(10000),redirect:'error',
-  });
-  assert(response.ok && (await response.json()).result?.[0]?.success===true);
+  const operation=statement.sql.startsWith('SELECT')?'lookup':statement.sql.includes('ei_receipt')?'receipt':'source';
+  for (let attempt=1;attempt<=3;attempt++) {
+    let status=0;
+    try {
+      const response=await request('https://api.cloudflare.com/client/v4/accounts/'+env.CLOUDFLARE_ACCOUNT_ID+'/d1/database/'+database+'/query',{
+        method:'POST',headers:{Authorization:'Bearer '+env.CLOUDFLARE_API_TOKEN,'Content-Type':'application/json'},
+        body:JSON.stringify(statement),signal:AbortSignal.timeout(8000),redirect:'error',
+      });
+      status=response.status;
+      const result=(await response.json()).result?.[0];
+      if(response.ok && result?.success===true) return result.results;
+    } catch { /* A lost response may follow a commit. Retry the same immutable key. */ }
+    console.warn('::warning::EI D1 '+operation+' attempt '+attempt+' HTTP '+status);
+    if(status>=400 && status<500 && ![408,429].includes(status)) break;
+    if(attempt<3) await wait(attempt*500);
+  }
+  throw Error('D1 observation failed');
 }
 
 if (import.meta.main) {
+  let phase='identity';
   try {
     const env=process.env;
     assert(env.GITHUB_REPOSITORY===repo && env.GITHUB_REF==='refs/heads/main' && env.GITHUB_ACTOR_ID==='23459839');
     const record=JSON.parse(readFileSync(join(env.RUNNER_TEMP,'release.json'),'utf8'));
     assert(record.promotion===env.GITHUB_RUN_ID && record.attempt===env.GITHUB_RUN_ATTEMPT);
-    await observe(record,insert);
+    phase='current promotion';
+    await observe(record,queryD1);
+    phase='prior promotion reconciliation';
+    await recover(queryD1);
   } catch {
-    console.warn('::warning::EI observation unavailable. Verify the approved schema, build identity and binding.');
+    console.warn('::warning::EI observation unavailable during '+phase+'.');
     process.exitCode=1;
   }
 }

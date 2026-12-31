@@ -81,7 +81,7 @@ export function regressionCorpus(files) {
       // reviewed source and the manual promotion's completed serving check.
       serving:id==='control.dual-picker'?{
         target:'greenput-app',source:'91a050c1c22544fde096ce87c56314b1f5c67dc8',
-        committedAt:'2026-12-31T01:21:03Z',verifiedAt:'2026-12-31T01:26:16Z',
+        committedAt:'2026-12-31T01:21:03Z',verifiedAt:'2026-12-31T01:26:16.589Z',
         deployment:'933a558d-a65f-412b-8044-1aaef2134e5b',promotion:'52878470153',attempt:1,
       }:null,confirmedReturnAfterFix:null};
   });

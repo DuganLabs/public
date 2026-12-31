@@ -1,6 +1,14 @@
 import { IRequest, Router } from 'itty-router';
 import { z } from 'zod';
 import type { Env } from '../env';
+import {
+  FSM_QUOTE_LINK,
+  JOB_SCHEDULE_AUTHORITY,
+  MANUAL_JOB_OPPORTUNITY,
+  manualAppointment,
+  fsmBookingRequired,
+  refusedJobOpportunity,
+} from '../lib/job-opportunity';
 import { changeOrderRequired } from '../lib/change-order-required';
 import { json, error, notFound, newId, paginate } from '../lib/response';
 import {
@@ -184,7 +192,8 @@ jobsRouter.get('/schedule', async (req: IRequest, env: Env) => {
     SELECT j.id, j.title, j.job_number, j.status, j.scheduled_start, j.scheduled_end,
            j.customer_id, c.first_name AS customer_first_name, c.last_name AS customer_last_name,
            j.street, j.city,
-           j.assigned_to, a.first_name AS assignee_first_name, a.last_name AS assignee_last_name
+           j.assigned_to, a.first_name AS assignee_first_name, a.last_name AS assignee_last_name,
+           ${JOB_SCHEDULE_AUTHORITY} AS schedule_authority
     FROM jobs j
     LEFT JOIN customers c ON j.customer_id = c.id
     LEFT JOIN users a ON j.assigned_to = a.id
@@ -259,6 +268,17 @@ jobsRouter.post(
     const rejected = await assigneeRejection(env, workspaceId, body.assignedTo);
     if (rejected) return rejected;
 
+    const opportunity = await env.DB.prepare(
+      `SELECT (${FSM_QUOTE_LINK}) AS fsm_owned FROM opportunities o WHERE o.id = ? AND o.workspace_id = ?`,
+    )
+      .bind(body.opportunityId, workspaceId)
+      .first<{ fsm_owned: number }>();
+    if (!opportunity) return notFound('Opportunity');
+    if (opportunity.fsm_owned) return fsmBookingRequired();
+    const interval = manualAppointment(body);
+    if (interval instanceof Response) return interval;
+    const { scheduledStart, scheduledEnd } = interval;
+
     const id = newId();
     const now = new Date().toISOString();
 
@@ -274,8 +294,6 @@ jobsRouter.post(
       : 1000;
     const jobNumber = `#${lastNum + 1}`;
 
-    const scheduledStart = (body.scheduledStart as string | undefined) ?? now;
-    const scheduledEnd = (body.scheduledEnd as string | undefined) ?? now;
     const lineItems = (body.lineItems as Array<Record<string, unknown>>) ?? [];
     // GP-104: a cancelled job holds no time; everything else claims its
     // half-hours. The job, its slot rows, its line items and the audit row
@@ -290,12 +308,13 @@ jobsRouter.post(
       id, workspace_id, opportunity_id, customer_id, job_number, title, status,
       street, city, state, zip, scheduled_start, scheduled_end,
       total, notes, created_at, updated_at, created_by, assigned_to
-    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    ) VALUES (?,?,(${MANUAL_JOB_OPPORTUNITY}),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
   `,
       ).bind(
         id,
         workspaceId,
         body.opportunityId,
+        workspaceId,
         body.customerId,
         jobNumber,
         body.title,
@@ -346,7 +365,11 @@ jobsRouter.post(
     VALUES (?, ?, ?, 'job', ?, 'created', ?)
   `,
       ).bind(newId(), workspaceId, user.id, id, now),
-    ]);
+    ]).catch((err: unknown) => {
+      if (refusedJobOpportunity(err)) return false;
+      throw err;
+    });
+    if (lane === false) return fsmBookingRequired();
     if (lane === null) return slotTaken();
 
     const job = await env.DB.prepare('SELECT * FROM jobs WHERE id = ?')
@@ -374,12 +397,15 @@ type JobSnapshot = {
   scheduled_start: string;
   scheduled_end: string;
   updated_at: string;
+  schedule_authority: 'manual' | 'quote' | 'review';
 };
 
 function readJobSnapshot(db: Env['DB'], workspaceId: string, jobId: string) {
   return db
     .prepare(
-      'SELECT id, status, scheduled_start, scheduled_end, updated_at, total FROM jobs WHERE id = ? AND workspace_id = ?',
+      `SELECT j.id, j.status, j.scheduled_start, j.scheduled_end, j.updated_at, j.total,
+              ${JOB_SCHEDULE_AUTHORITY} AS schedule_authority
+         FROM jobs j WHERE j.id = ? AND j.workspace_id = ?`,
     )
     .bind(jobId, workspaceId)
     .first<JobSnapshot>();
@@ -395,6 +421,7 @@ function jobEdit(
   job: JobSnapshot,
   action: 'updated' | 'no_show',
   now: string,
+  needsScheduleAuthority = false,
 ) {
   const id = newId();
   const claimed = 'EXISTS (SELECT 1 FROM activity_log WHERE id = ?)';
@@ -404,8 +431,9 @@ function jobEdit(
       db
         .prepare(
           `INSERT INTO activity_log (id, workspace_id, user_id, entity_type, entity_id, action, meta, created_at)
-         SELECT ?, workspace_id, ?, 'job', id, ?, ?, ? FROM jobs
-         WHERE id = ? AND workspace_id = ? AND status = ? AND scheduled_start = ? AND scheduled_end = ? AND updated_at = ? AND total = ?`,
+         SELECT ?, workspace_id, ?, 'job', id, ?, ?, ? FROM jobs j
+         WHERE id = ? AND workspace_id = ? AND status = ? AND scheduled_start = ? AND scheduled_end = ? AND updated_at = ? AND total = ?
+         ${needsScheduleAuthority ? `AND (${JOB_SCHEDULE_AUTHORITY}) = 'manual'` : ''}`,
         )
         .bind(
           id,
@@ -527,16 +555,6 @@ jobsRouter.patch(
       }
     }
 
-    const edit = jobEdit(
-      env.DB,
-      workspaceId,
-      user.id,
-      existing,
-      'updated',
-      now,
-    );
-    const update = () => edit.write(sets.join(', '), vals);
-
     // GP-104: the update and the slot bookkeeping are one batch. Cancelling
     // frees the job's half-hours; a new schedule (the panel, or the calendar
     // drag, which PATCHes the same way) drops the old rows and claims the new
@@ -544,17 +562,67 @@ jobsRouter.patch(
     // itself, and a taken slot rolls the whole PATCH back.
     const nextStatus = (body.status as string | undefined) ?? existing.status;
     const scheduleChanged =
-      body.scheduledStart !== undefined || body.scheduledEnd !== undefined;
+      (body.scheduledStart !== undefined &&
+        body.scheduledStart !== existing.scheduled_start) ||
+      (body.scheduledEnd !== undefined &&
+        body.scheduledEnd !== existing.scheduled_end);
+    const reinstating =
+      existing.status === 'cancelled' && nextStatus === 'scheduled';
+    if (
+      (scheduleChanged || reinstating) &&
+      existing.schedule_authority !== 'manual'
+    ) {
+      return error(
+        existing.schedule_authority === 'quote' &&
+          existing.status === 'scheduled'
+          ? 'The customer can choose a new time from their quote booking page.'
+          : 'This appointment cannot be rescheduled here.',
+        409,
+        'BOOKING_SCHEDULE_LOCKED',
+      );
+    }
+    if (
+      scheduleChanged &&
+      !reinstating &&
+      (existing.status !== 'scheduled' || nextStatus !== 'scheduled')
+    ) {
+      return error(
+        'Only a scheduled job can be rescheduled.',
+        409,
+        'INVALID_TRANSITION',
+      );
+    }
+    const start =
+      (body.scheduledStart as string | undefined) ?? existing.scheduled_start;
+    const end =
+      (body.scheduledEnd as string | undefined) ?? existing.scheduled_end;
+    if (
+      (scheduleChanged || reinstating) &&
+      !(Date.parse(start) < Date.parse(end))
+    ) {
+      return error(
+        'The scheduled end must be after the start.',
+        400,
+        'INVALID_SCHEDULE',
+      );
+    }
+    const edit = jobEdit(
+      env.DB,
+      workspaceId,
+      user.id,
+      existing,
+      'updated',
+      now,
+      scheduleChanged || reinstating,
+    );
+    const update = () => edit.write(sets.join(', '), vals);
     if (nextStatus === 'cancelled') {
       await env.DB.batch([
         ...update(),
         slotDeleteStatement(env.DB, jobId, edit.id),
       ]);
     } else if (scheduleChanged || existing.status === 'cancelled') {
-      const slotStarts = slotStartsFor(
-        (body.scheduledStart as string | undefined) ?? existing.scheduled_start,
-        (body.scheduledEnd as string | undefined) ?? existing.scheduled_end,
-      );
+      const slotStarts = slotStartsFor(start, end);
       const lane = await bookInFreeLane(env.DB, workspaceId, (lane) => [
         ...update(),
         slotDeleteStatement(env.DB, jobId, edit.id),

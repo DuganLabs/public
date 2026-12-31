@@ -74,12 +74,17 @@ async function move(page, { assets, csp }, minutes, touch, capture) {
   const errors = [],
     writes = [];
   const expected = { scheduledStart: to(0), scheduledEnd: to(minutes) };
-  const next = { id: 'next', title: 'Follow up', status: 'scheduled', start: to(minutes), end: to(minutes + 15) };
+  const next = { id: 'next', title: 'Follow up', status: 'scheduled', scheduleAuthority: 'manual', start: to(minutes), end: to(minutes + 15) };
+  const quote = {
+    id: 'quote', title: 'Confirmed website visit', status: 'scheduled', scheduleAuthority: 'quote',
+    start: '2027-01-13T08:00:00.000Z', end: '2027-01-13T09:00:00.000Z',
+  };
   const start = '2027-01-11T08:00:00.000Z';
   const job = {
     id: 'visit',
     title: 'Service',
     status: 'scheduled',
+    scheduleAuthority: 'manual',
     start,
     end: new Date(Date.parse(start) + minutes * 60000).toISOString(),
   };
@@ -114,7 +119,7 @@ async function move(page, { assets, csp }, minutes, touch, capture) {
       if (method === 'GET' && pathname === '/api/jobs/schedule') {
         assert.equal(searchParams.get('start'), '2027-01-09');
         schedules++;
-        return await route.fulfill({ headers: cors, json: { data: [next, job] } });
+        return await route.fulfill({ headers: cors, json: { data: [next, job, quote] } });
       }
       assert.equal(method, 'PATCH');
       assert.equal(req.url(), api + '/api/jobs/visit');
@@ -137,6 +142,10 @@ async function move(page, { assets, csp }, minutes, touch, capture) {
     const target = page.locator('[data-bn="calendar-slot"][data-date="2027-01-12"][data-hour="8"]');
     const neighbor = page.locator('[data-event-id="next"]');
     await source.waitFor();
+    const websiteVisit = page.locator('[data-event-id="quote"]');
+    assert.equal(await websiteVisit.getAttribute('draggable'), 'false');
+    assert.equal(await websiteVisit.getAttribute('tabindex'), null);
+    assert.ok(await page.getByText('Customers can reschedule website appointments from their quote booking page.').isVisible());
     await page.evaluate(() => document.fonts.ready);
     const reveal = (control) => control.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }));
     const tabTo = async (control) => {

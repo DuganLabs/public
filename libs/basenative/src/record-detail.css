@@ -304,11 +304,25 @@
     min-inline-size: 0;
     overflow-wrap: anywhere;
     background: var(--glass-fill);
-    border-inline-start: 3px solid var(--calendar-event-color, var(--glass-primary));
+    border: 0;
+    padding-inline-start: calc(2 * var(--space-1) + 3px);
     color: var(--glass-ink);
     border-radius: .5rem;
     line-height: 1.3;
     font-variant-numeric: tabular-nums;
+  }
+  [data-bn="calendar"] [data-bn="calendar-event"]::before {
+    content: '';
+    position: absolute;
+    inset-block: var(--space-1);
+    inset-inline-start: var(--space-1);
+    inline-size: 3px;
+    border-radius: var(--space-1);
+    background: var(--calendar-event-color, var(--glass-primary));
+    pointer-events: none;
+  }
+  [data-bn="calendar"] [data-bn="calendar-event"][draggable="false"] {
+    cursor: default;
   }
   /* Cancellation uses a struck-through title. Fading the entire card
      also fades the time and breaks the foreground/background pair. */
