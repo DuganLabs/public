@@ -1,7 +1,8 @@
 /**
  * `greenput-brand` — the Worker behind `brand.greenput.com`.
  *
- * One job: answer `GET /:slug/:version/card.png` and `/mark.png` with a PNG,
+ * The root offers first-party GreenPut icons. Workspace artwork is served
+ * separately at `GET /:slug/:version/card.png` and `/mark.png` as a PNG,
  * drawn by `routes/brand.ts` from the workspace row and cached at the edge.
  * `apps/api` and `apps/tenant-site` only ever *build* those URLs, through
  * `brandAssetUrls` in `libs/shared/design`; neither carries the rasterizer.
@@ -16,6 +17,7 @@ import type { Env } from './env';
 import { error, json, notFound } from './lib/response';
 import { brandAssetRateLimit } from './lib/rate-limit';
 import { handleBrandAsset, type BrandAssetDeps } from './routes/brand';
+import { publicBrandAsset } from './routes/public';
 
 /** `/<slug>/<version>/<asset>` — exactly three non-empty segments. */
 const ASSET_PATH = /^\/([^/]+)\/([^/]+)\/([^/]+)$/;
@@ -28,18 +30,16 @@ function decodeSegment(raw: string): string | null {
   }
 }
 
-/**
- * The headers every response leaves with. Smaller than `apps/api`'s set on
- * purpose: there is no HTML here to frame, no script to police, and the one
- * thing worth stating is that these bytes may be embedded cross-origin.
- */
+/** Only the static index needs to load local styles and images. */
 function finish(response: Response, env: Env, method: string): Response {
   const headers = new Headers(response.headers);
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   headers.set(
     'Content-Security-Policy',
-    "default-src 'none'; frame-ancestors 'none'",
+    headers.get('Content-Type')?.startsWith('text/html')
+      ? "default-src 'none'; style-src 'self'; img-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
+      : "default-src 'none'; frame-ancestors 'none'",
   );
   if (!headers.has('Cross-Origin-Resource-Policy')) {
     headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
@@ -86,7 +86,13 @@ export async function handleRequest(
   }
 
   const match = ASSET_PATH.exec(url.pathname);
-  if (!match) return finish(notFound('Brand asset'), env, method);
+  if (!match) {
+    return finish(
+      publicBrandAsset(request, url.pathname) ?? notFound('Brand asset'),
+      env,
+      method,
+    );
+  }
 
   const slug = decodeSegment(match[1]);
   const version = decodeSegment(match[2]);

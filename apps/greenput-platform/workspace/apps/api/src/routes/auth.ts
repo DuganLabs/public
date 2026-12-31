@@ -13,7 +13,8 @@ import { computeTrialEndsAt } from '../lib/billing';
 import { validate } from '../middleware/validate';
 import { RegisterSchema } from '@greenput/shared/validators';
 import { DEFAULT_BRAND_PRIMARY_COLOR } from '@greenput/shared/models';
-import { toE164, workspaceSlugCandidates } from '@greenput/shared/utils';
+import { toE164 } from '@greenput/shared/utils';
+import { workspaceSlugCandidates } from '../../../../libs/shared/utils/src/workspace-slug';
 import {
   brandAssetUrls,
   generatedIdentityFor,

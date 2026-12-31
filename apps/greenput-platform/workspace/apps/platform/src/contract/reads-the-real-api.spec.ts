@@ -20,6 +20,9 @@
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createSqliteD1, type SqliteD1 } from '@greenput/shared/testing';
+import { brandingRouter } from '../../../api/src/routes/branding';
+import { requireBillingActive } from '../../../api/src/middleware/billing-gate';
+import { renderSettingsRoute } from '../routes/settings/settings.js';
 import { campaignsRouter } from '../../../api/src/routes/campaigns';
 import { changeOrdersRouter } from '../../../api/src/routes/change-orders';
 import { chatRouter } from '../../../api/src/routes/chat';
@@ -154,6 +157,93 @@ describe('the platform reads what the API actually sends', () => {
     dispose?.();
     dispose = null;
     sqlite.close();
+  });
+
+  it('keeps branding edits on a billing hold and reloads the confirmed save', async () => {
+    await stub(workspaceRouter, '/api/workspace');
+    fake.respond(
+      '/api/custom-domain',
+      () =>
+        new Response(JSON.stringify({ data: { status: 'none' } }), {
+          headers: { 'content-type': 'application/json' },
+        }),
+    );
+    sqlite.raw.exec(`
+      UPDATE workspaces SET billing_status='trial_expired';
+      INSERT INTO branding (id,workspace_id,primary_color) VALUES ('brand','${WS}','#111111');
+    `);
+    const reason =
+      'Billing is trial expired. Add a payment method to continue.';
+    const fetch: typeof globalThis.fetch = async (input, init) => {
+      if (!String(input).endsWith('/api/branding'))
+        return fake.fetch(input, init);
+      const req = Object.assign(
+        new Request('https://api.greenput.com/api/branding', init),
+        {
+          workspaceId: WS,
+          user: { id: USER, workspaceId: WS, role: 'owner' },
+        },
+      );
+      req.headers.set('origin', 'https://app.greenput.com');
+      const env = { DB: sqlite.db, ENVIRONMENT: 'production' };
+      return (
+        (await requireBillingActive(req as never, env as never)) ||
+        brandingRouter.fetch(req, env)
+      );
+    };
+    const view = renderSettingsRoute(buildTestDeps({ fetch }));
+    dispose = view.dispose;
+    document.body.append(view.element);
+    const field = <T extends HTMLElement>(name: string) => {
+      const node = view.element.querySelector<T>(
+        `[data-testid="settings-${name}"]`,
+      );
+      if (!node) throw new Error('Missing field ' + name);
+      return node;
+    };
+    const open = async () => {
+      field('tab-branding').click();
+      await tick();
+      await tick();
+    };
+    await open();
+    const color = field<HTMLInputElement>('branding-primaryColor');
+    expect(color.value).toBe('#111111');
+    color.value = '#335577';
+    color.dispatchEvent(new Event('input', { bubbles: true }));
+    await tick();
+    expect(
+      getComputedStyle(field('branding-preview')).getPropertyValue(
+        '--gp-button-fill',
+      ),
+    ).toBe('#335577');
+    const save = async () => {
+      field('branding-save').click();
+      await tick();
+      await tick();
+    };
+    await save();
+    expect(view.element.querySelector('[role="alert"]')?.textContent).toContain(
+      reason,
+    );
+    expect(
+      view.element.querySelector('[data-bn-saved]')?.hasAttribute('hidden'),
+    ).toBe(true);
+    expect(color.value).toBe('#335577');
+    expect(sqlite.rows('branding')[0]).toMatchObject({
+      primary_color: '#111111',
+    });
+    sqlite.raw.exec("UPDATE workspaces SET billing_status='active'");
+    await save();
+    expect(
+      view.element.querySelector('[data-bn-saved]')?.hasAttribute('hidden'),
+    ).toBe(false);
+    field('tab-workspace').click();
+    await tick();
+    await open();
+    expect(field<HTMLInputElement>('branding-primaryColor').value).toBe(
+      '#335577',
+    );
   });
 
   it('/leads shows the lead’s email and value', async () => {

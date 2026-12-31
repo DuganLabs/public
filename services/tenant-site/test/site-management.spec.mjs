@@ -1,0 +1,273 @@
+// Same API dispatcher, owner Worker and two independent SQLite stores as the
+// deployed topology. Only KV, the two private bindings and test logins are local.
+import { readFileSync, mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { randomBytes, generateKeyPairSync } from 'node:crypto';
+import leads from '../../leads/src/index.js';
+import { signOwnerSession, OWNER_SESSION_COOKIE } from '@duganlabs/basenative';
+import { passkeySubject } from '@duganlabs/basenative/auth/webauthn';
+import api, { PublicationGrants } from '../../../apps/greenput-platform/workspace/apps/api/src/index.ts';
+import tenant, { SiteDirectory } from '../src/index.js';
+import { buildSeedSql } from '../../../tools/greenput/seed-all-domains.mjs';
+import { d1 } from '../../leads/test/_d1.mjs';
+
+const portal = 'https://app.greenput.com';
+const apiBase = 'https://api.greenput.com';
+const email = 'owner@example.com';
+const bind = (handler, env) => ({ fetch: (url, init) => handler.fetch(new Request(url, init), env) });
+let index = 0;
+
+async function fixture() {
+  const catalog = d1();
+  catalog.db.exec(buildSeedSql());
+  const account = d1(db => db.exec(readFileSync(new URL('../../../apps/greenput-platform/workspace/schema.sql', import.meta.url), 'utf8')));
+  const now = Date.now();
+  account.db.exec(`
+    INSERT INTO workspaces(id,name,slug,billing_status) VALUES('portfolio','Fixture','unrelated','active');
+    INSERT INTO users(id,workspace_id,email,first_name,last_name,role,password_hash,email_verified_at)
+      VALUES('subject','portfolio','operator@example.com','Test','Owner','owner','',datetime('now'));
+  `);
+  const sessions = new Map([['session:fixture', JSON.stringify({
+    id:'subject', workspaceId:'portfolio', role:'owner', email:'operator@example.com',
+    firstName:'Test',lastName:'Owner',createdAt:now,expiresAt:now+3600000,
+  })]]);
+  const owner = { DB:catalog.DB, OWNER_AUTH_SECRET:crypto.randomUUID(), OWNER_EMAILS:email,
+    LEADS:bind(leads,{DB:catalog.DB}) };
+  const app = { DB:account.DB, ENVIRONMENT:'production', SITE_DIRECTORY:bind(SiteDirectory,owner),
+    SESSIONS:{get:async key=>sessions.get(key)??null, put:async(key,value)=>sessions.set(key,value),delete:async key=>sessions.delete(key)} };
+  owner.SITE_GRANTS = bind(PublicationGrants,app);
+  const cookies = new Map();
+  for (const {id,slug,domain} of catalog.db.prepare('SELECT id,slug,domain FROM tenants WHERE domain IS NOT NULL').all()) {
+    const origin='https://private.'+domain;
+    const credential=randomBytes(32).toString('base64url');
+    const subject=await passkeySubject(origin,domain,credential);
+    catalog.db.prepare('INSERT INTO owner_passkeys(credential_id,email,public_key_spki,rp_id) VALUES(?,?,?,?)')
+      .run(credential,email,'synthetic',domain);
+    account.db.prepare(`INSERT INTO site_management_grants(id,workspace_id,user_id,tenant_id,site_id,apex_host,owner_subject,can_plan_dns,reviewed_at,expires_at)
+      VALUES(?,'portfolio','subject',?,?,?,?,1,?,?)`).run(slug,id,slug,domain,subject,now-1000,now+3600000);
+    cookies.set(origin,OWNER_SESSION_COOKIE+'='+await signOwnerSession(email,owner.OWNER_AUTH_SECRET,now,{origin,rpId:domain,subject}));
+  }
+  const ip='192.0.2.'+ ++index;
+  const call=(path='/api/sites',options={})=>api.fetch(new Request(apiBase+path,{
+    ...options, headers:{'cf-connecting-ip':ip,origin:portal,cookie:'gp_session=fixture',...options.headers},
+  }),app,{waitUntil(){}});
+  const run=(url,init={})=>tenant.fetch(new Request(url,{...init,headers:{
+    cookie:cookies.get(new URL(url).origin)??'',...init.headers,
+  }}),owner);
+  const list=async()=>{
+    const res=await call();
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toContain('no-store');
+    return (await res.json()).data.sites;
+  };
+  async function form(editor) {
+    const page=await run(editor);
+    expect(page.status).toBe(200);
+    const html=await page.text();
+    const token=html.match(/name="token" value="([^"]+)"/)?.[1];
+    const generation=html.match(/name="generation" value="(\d+)"/)?.[1];
+    const origin=new URL(editor).origin;
+    const cookie=cookies.get(origin)+'; '+page.headers.get('set-cookie')?.split(';')[0];
+    expect(token && generation).toBeTruthy();
+    return (action,fields={})=>run(editor,{method:'POST',headers:{origin,cookie},
+      body:new URLSearchParams({token,generation,action,...fields})});
+  }
+  return {catalog,account,app,owner,call,list,run,cookies,form,close(){catalog.db.close();account.db.close();}};
+}
+
+it('selects 11 real site mappings from one unrelated workspace and keeps two revision histories independent',async()=>{
+  const x=await fixture();
+  try {
+    const sites=await x.list();
+    expect(sites).toHaveLength(11);
+    expect(sites.flatMap(s=>s.hosts)).toHaveLength(73);
+    expect(sites.flatMap(s=>s.hosts).filter(h=>h.catalogTls==='active')).toHaveLength(43);
+    expect(JSON.stringify(sites)).not.toMatch(/manifest|subject|credential|@example|@|portfolio/);
+    const a=sites.find(s=>s.siteId==='boxsized'), b=sites.find(s=>s.siteId==='t4bs');
+    expect(a.editor).toBe('https://private.boxsized.com/publish');
+    expect(b.editor).toBe('https://private.t4bs.com/owner/publish');
+    const stale=await x.form(a.editor);
+    const command=async(site,...args)=>(await x.form(site.editor))(...args);
+    for(const n of [2,3]) {
+      for (const site of [a,b]) {
+        const version=String(n);
+        const name=site.siteId+' sample '+version;
+        expect((await command(site,'brand',{displayName:name,primary:'#27644d'})).status).toBe(303);
+        const preview=await x.run(site.editor.replace('/publish','/preview')+'?revision='+version);
+        expect(preview.status).toBe(200);
+        expect(await preview.text()).toContain(name);
+        expect((await command(site,'publish',{version})).status).toBe(409);
+        expect((await command(site,'approve',{version})).status).toBe(303);
+        expect((await command(site,'publish',{version})).status).toBe(303);
+        expect((await command(site,'launch')).status).toBe(403);
+      }
+    }
+    expect((await stale('brand',{displayName:'stale',primary:'#27644d'})).status).toBe(409);
+    expect((await command(a,'rollback',{version:'2'})).status).toBe(303);
+    const after=await x.list();
+    expect(after.find(s=>s.siteId===a.siteId).revisions).toMatchObject({marketing:2,visible:1,comingSoon:true});
+    expect(after.find(s=>s.siteId===b.siteId).revisions).toMatchObject({marketing:3,visible:1,comingSoon:true});
+    expect(after.filter(s=>s.revisions.marketing===null)).toHaveLength(9);
+    expect((await x.run(a.editor,{headers:{cookie:x.cookies.get(new URL(b.editor).origin)}})).status).toBe(403);
+    expect((await x.run(a.editor,{headers:{cookie:'gp_session=fixture'}})).status).toBe(403);
+    const pending=await x.form(b.editor);
+    x.account.db.exec("UPDATE site_management_grants SET revoked_at=reviewed_at+1 WHERE site_id='t4bs'");
+    expect((await pending('rollback',{version:'2'})).status).toBe(403);
+    expect(await x.list()).toHaveLength(10);
+    x.catalog.db.exec("DELETE FROM owner_passkeys WHERE rp_id='boxsized.com'");
+    expect((await x.run(a.editor)).status).toBe(403);
+  } finally {x.close();}
+});
+
+it('round-trips a distinct brand and BaseNative information page through every portfolio owner mount',async()=>{
+  const x=await fixture();
+  try {
+    const sites=await x.list();
+    expect(sites).toHaveLength(11);
+    for (const {editor,siteId} of sites) {
+      const displayName='Studio '+siteId;
+      const brand=await x.form(editor);
+      expect((await brand('brand',{displayName,primary:'#27644d'})).status,siteId).toBe(303);
+      const page=await x.form(editor+'/pages');
+      const title='About '+siteId;
+      expect((await page('page',{slug:'about',title,summary:'Draft only',title1:'First',body1:'Sample text'})).status,siteId).toBe(303);
+      const preview=await x.run(editor.replace('/publish','/preview/pages/about')+'?revision=3');
+      expect(preview.status,siteId).toBe(200);
+      const html=await preview.text();
+      expect(html).toContain(displayName);
+      expect(html).toContain(title);
+      expect(html).toContain('Sample text');
+    }
+    for (const site of await x.list()) {
+      expect(site.revisions).toMatchObject({visible:1,draft:3,approved:false,marketing:null,comingSoon:true});
+      expect(await (await x.run(site.editor)).text()).toContain('Studio '+site.siteId);
+    }
+  } finally {x.close();}
+});
+
+it('keeps DNS plans inert and versioned, checks membership, billing, origin, mapping and scope',async()=>{
+  const x=await fixture();
+  try {
+    const plan=(site,label,revision=0)=>x.call('/api/sites/'+site+'/hostname-plan',{method:'PUT',
+      headers:{'content-type':'application/json'},body:JSON.stringify({label,revision})});
+    expect((await x.call('/api/sites',{headers:{cookie:''}})).status).toBe(401);
+    expect((await x.call('/api/sites',{headers:{origin:'https://demo.greenput.com'}})).status).toBe(403);
+    expect((await x.call('/api/sites?workspace=portfolio')).status).toBe(404);
+    expect((await x.call('/api/sites',{headers:{authorization:'Bearer invalid'}})).status).toBe(403);
+    expect((await plan('t4bs','play')).status).toBe(409);
+    expect((await plan('t4bs','private')).status).toBe(422);
+    expect((await plan('t4bs','elsewhere.com')).status).toBe(422);
+    expect((await plan('greenput','other')).status).toBe(403);
+    expect((await plan('t4bs','news')).status).toBe(200);
+    expect((await plan('t4bs','blog')).status).toBe(409);
+    expect((await plan('t4bs','blog',1)).status).toBe(200);
+    const site=(await x.list()).find(s=>s.siteId==='t4bs');
+    expect(site.plan).toEqual({hostname:'blog.t4bs.com',revision:2});
+    expect(site.hosts.some(h=>h.hostname==='blog.t4bs.com')).toBe(false);
+    x.account.db.exec("UPDATE workspaces SET billing_status='past_due'");
+    expect((await plan('t4bs','blog',2)).status).toBe(402);
+    expect((await x.run(site.editor)).status).toBe(403);
+    expect((await x.list()).every(s=>!s.editor)).toBe(true);
+    x.account.db.exec("UPDATE workspaces SET billing_status='active'; UPDATE users SET role='admin'");
+    expect((await x.call()).status).toBe(403);
+    expect((await x.run(site.editor)).status).toBe(403);
+    x.account.db.exec("UPDATE users SET role='owner'; UPDATE site_management_grants SET apex_host='other.example.com' WHERE site_id='t4bs'");
+    const healthy=await x.list();
+    expect(healthy).toHaveLength(10);
+    expect(healthy.some(row=>row.siteId==='t4bs')).toBe(false);
+    expect((await plan('t4bs','blog',2)).status).toBe(404);
+    expect((await x.run(site.editor)).status).toBe(403);
+    delete x.app.SITE_DIRECTORY;
+    expect((await x.call()).status).toBe(503);
+  } finally {x.close();}
+});
+
+// Optional built-app proof. All requests terminate in this process and all
+// credentials, accounts and revisions live solely in the synthetic fixture.
+it.runIf(process.env.SITE_BROWSER === '1')('opens the right private editor from the compiled app with a domain passkey',async()=>{
+  const {chromium}=createRequire(new URL('../../../tools/audit/package.json',import.meta.url))('playwright');
+  const browser=await chromium.launch({headless:true,channel:process.env.VISUAL_QA_BROWSER_CHANNEL || undefined});
+  const build=new URL('../../../apps/greenput-platform/workspace/dist/apps/platform/',import.meta.url);
+  const out=new URL('../../../artifacts/site-management/',import.meta.url);
+  mkdirSync(out,{recursive:true});
+  const policy=readFileSync(new URL('_headers',build),'utf8').match(/^\s*Content-Security-Policy: (.+)$/m)[1];
+  const domain='boxsized.com', origin='https://private.'+domain;
+  try {
+    for (const width of [390,1440]) for (const colorScheme of ['light','dark']) {
+      const x=await fixture();
+      const page=await browser.newPage({viewport:{width,height:width===390?844:900},colorScheme,serviceWorkers:'block',offline:true});
+      try {
+        page.setDefaultTimeout(5000);
+        const errors=[];
+        page.on('pageerror',e=>errors.push(e.message));
+        const {privateKey,publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+        const row=x.catalog.db.prepare('SELECT credential_id FROM owner_passkeys WHERE rp_id=?').get(domain);
+        x.catalog.db.prepare('UPDATE owner_passkeys SET public_key_spki=? WHERE rp_id=?')
+          .run(publicKey.export({type:'spki',format:'der'}).toString('base64url'),domain);
+        const cdp=await page.context().newCDPSession(page);
+        await cdp.send('WebAuthn.enable');
+        const {authenticatorId}=await cdp.send('WebAuthn.addVirtualAuthenticator',{options:{
+          protocol:'ctap2',transport:'internal',hasResidentKey:true,hasUserVerification:true,
+          isUserVerified:true,automaticPresenceSimulation:true,
+        }});
+        await cdp.send('WebAuthn.addCredential',{authenticatorId,credential:{
+          credentialId:Buffer.from(row.credential_id,'base64url').toString('base64'),
+          isResidentCredential:false,rpId:domain,privateKey:privateKey.export({type:'pkcs8',format:'der'}).toString('base64'),signCount:1,
+        }});
+        await page.route('**/*',async route=>{
+          const req=route.request(), url=new URL(req.url());
+          const respond=async res=>route.fulfill({status:res.status,body:Buffer.from(await res.arrayBuffer()),headers:Object.fromEntries(res.headers)});
+          if(url.origin===portal && req.method()==='GET'){
+            if(url.pathname==='/settings')return route.fulfill({path:fileURLToPath(new URL('index.html',build)),headers:{'content-security-policy':policy}});
+            if(/^\/(assets\/)?[\w./-]+$/.test(url.pathname) && !url.pathname.includes('..')){
+              try{return await route.fulfill({path:fileURLToPath(new URL('.'+url.pathname,build))});}catch{return route.abort();}
+            }
+          }
+          const init={method:req.method(),headers:await req.allHeaders(),body:req.postData()??undefined};
+          if(url.origin===apiBase) return respond(await x.call(url.pathname+url.search,init));
+          if(url.origin===origin) return respond(await tenant.fetch(new Request(url,init),x.owner));
+          return route.abort();
+        });
+        await page.goto(portal+'/settings?tab=branding');
+        const color=page.getByTestId('settings-branding-primaryColor');
+        const save=page.getByTestId('settings-branding-save');
+        await page.locator('[data-testid="settings-branding-primaryColor"]:enabled').waitFor();
+        await color.fill('#436247');
+        await save.click();
+        await page.getByText('Saved',{exact:true}).waitFor();
+        await page.reload();
+        await page.waitForFunction(()=>document.querySelector('[data-testid="settings-branding-primaryColor"]')?.value==='#436247');
+        await page.getByRole('button',{name:'Manage sites and domains'}).click();
+        const root=page.getByTestId('managed-sites');
+        const choose=root.locator('select[name=site]');
+        await choose.waitFor({state:'attached'});
+        expect(await choose.locator('option').count()).toBe(11);
+        await choose.selectOption('boxsized',{force:true});
+        await root.getByRole('heading',{name:domain,exact:true}).waitFor();
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+        await page.screenshot({path:fileURLToPath(new URL('sites-'+width+'-'+colorScheme+'.png',out))});
+        await root.locator('input[name=label]').fill('news');
+        await root.getByRole('button',{name:'Save plan'}).click();
+        await root.getByText('Plan saved for review. No DNS records changed.').waitFor();
+        await root.getByRole('link',{name:'Open site editor'}).click();
+        await page.getByRole('button',{name:'Sign in with passkey'}).click();
+        await page.waitForURL(origin+'/publish');
+        await page.locator('#displayName').fill('Studio sample');
+        await page.locator('#primary').fill('#27644d');
+        await page.getByRole('button',{name:'Save brand'}).click();
+        await page.waitForURL(origin+'/publish?result=brand');
+        await page.reload();
+        expect(await page.locator('#displayName').inputValue()).toBe('Studio sample');
+        await page.getByRole('link',{name:'Back to sites'}).click();
+        await root.getByRole('heading',{name:domain,exact:true}).waitFor();
+        expect(await choose.inputValue()).toBe('boxsized');
+        expect(await root.textContent()).toContain('Revision 2');
+        expect(await root.textContent()).toContain('news.boxsized.com');
+        await page.goto(portal+'/settings?tab=branding');
+        await page.waitForFunction(()=>document.querySelector('[data-testid="settings-branding-primaryColor"]')?.value==='#436247');
+        expect(errors).toEqual([]);
+      } finally {await page.close();x.close();}
+    }
+  } finally {await browser.close();}
+},90000);

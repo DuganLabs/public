@@ -14,6 +14,7 @@ import {
   minifyCss,
   shareCardFactsFor,
   stylesheetVersion,
+  workspaceBrandCss,
 } from '@greenput/shared/design';
 import {
   displayTrade,
@@ -40,6 +41,10 @@ import {
 } from './surface-pages';
 
 export interface WorkspaceData {
+  primaryColor?: string | null;
+  secondaryColor?: string | null;
+  accentColor?: string | null;
+  fontFamily?: string | null;
   id: string;
   name: string;
   slug: string;
@@ -886,7 +891,7 @@ export function renderTenantShell(
       contactActive: options.activeNav === 'contact' ? '' : null,
       hasQuote: options.hasQuote === true,
     },
-    { criticalCss },
+    { criticalCss: criticalCss + workspaceBrandCss(workspace, 'site') },
   );
   // No JSON-LD: the marker is part of the shared layout template and would
   // otherwise be served to the browser as a literal HTML comment.
@@ -1255,7 +1260,9 @@ export function renderTenantPage(
   // BaseNative server skips <script> interpolation for type !== 'application/json',
   // so we splice the JSON-LD block(s) in post-render via a comment marker.
   // Skip entirely on the 404 — there's no page to describe.
-  const layout = render(layoutTemplate, layoutCtx, { criticalCss });
+  const layout = render(layoutTemplate, layoutCtx, {
+    criticalCss: criticalCss + workspaceBrandCss(workspace, 'site'),
+  });
   const structuredDataScripts = notFound
     ? ''
     : `<script type="application/ld+json">${structuredData}</script>` +

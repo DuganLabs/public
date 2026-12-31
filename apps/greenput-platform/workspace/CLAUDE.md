@@ -1259,7 +1259,26 @@ portal button — starting a subscription is staff-assisted today; nothing in
 | Method | Path            | Description              | Auth |
 | ------ | --------------- | ------------------------ | ---- |
 | GET    | `/api/branding` | Get workspace branding   | Yes  |
-| PATCH  | `/api/branding` | Update branding settings | Yes  |
+| PATCH  | `/api/branding` | Save a workspace owner's or administrator's changes and record the audit event together | Yes  |
+
+Settings → Branding previews the public workspace site's buttons and local font.
+The workspace Worker reads only those public fields from `branding`, keyed by
+the workspace ID. Its generated logo, domain provisioning and email footer are
+separate. A billing hold leaves reads available and blocks saves with HTTP 402.
+A rejected save keeps the edits in the open panel. Existing public page caches
+can retain the previous appearance for up to 30 minutes.
+
+### 6.16.1 Managed sites
+
+| Method | Path | Description | Auth |
+| ------ | ---- | ----------- | ---- |
+| GET | `/api/sites` | List sites mapped to this verified workspace owner by an active reviewed grant. | Yes |
+| PUT | `/api/sites/:siteId/hostname-plan` | Save a revision-checked proposal for a public subdomain when planning is enabled for this grant. | Yes |
+
+Settings → Sites uses the site directory binding to match each reviewed tenant,
+site ID and apex. A matching workspace slug grants no authority. Publication
+requires the selected site's own private-host sign-in and the applicable grant.
+Saving a hostname proposal makes no DNS, route or certificate change.
 
 ### 6.17 API Keys
 
@@ -1511,7 +1530,7 @@ Routes live in [`apps/platform/src/routes/table.ts`](apps/platform/src/routes/ta
 | `/reviews`              | `renderReviewsRoute`           | Stats card + reviews/requests tabs; connected to no platform, so the copy promises none (GP-047)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `/plugins`              | `renderPluginsRoute`           | Marketplace / Installed tabs + categories                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `/reports`              | `renderReportsRoute`           | 4-tab analytics: revenue / pipeline / etc.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `/settings`             | `renderSettingsRoute`          | 9 tabs incl. availability (booking hours, GP-101; `?tab=availability` opens it — onboarding's last step links there) and passkey enrollment                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `/settings`             | `renderSettingsRoute`          | Manage the business workspace, booking hours (`?tab=availability`), workspace branding (`?tab=branding`), reviewed sites (`?tab=sites`) and passkeys.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `/chat`                 | `renderChatListRoute`          | Messages (GP-055): every room in the workspace, linked to `/chat/:id`, what each is about and its unread count (`GET /api/chat/rooms` + `/unread`); "New conversation" starts one for the crew. In the nav under The work                                                                                                                                                                                                                                                                                                                                                                 |
 | `/chat/:id`             | `renderChatRoute`              | One room: WebSocket messaging + Cloudflare Calls video. Named from `GET /api/chat/rooms/:id`, links to the customer or job it is about, back to `/chat`. The socket goes to the API origin (`chatSocketUrl`: `resolveGreenPutApiBase` with `wss:`), never to the page's host. Video degrades to a plain message on `CALLS_NOT_CONFIGURED`, before any camera prompt; there is no "send as SMS" (GP-110). Reached from Message on `/customers/:id` and `/jobs/:id` (`routes/shared/conversation.ts`: look the room up by entity, create it named after the record only when there is none) |
 

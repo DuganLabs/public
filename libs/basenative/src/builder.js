@@ -675,6 +675,8 @@ export function validateSiteManifest(manifest) {
   const brandLabel = typeof manifest.siteId === 'string' ? manifest.siteId : 'brand';
   const brandErrors = validateBrand(manifest.brand, brandLabel);
   if (brandErrors.length > 0) errors.push(...brandErrors);
+  if (typeof manifest.brand?.displayName === 'string')
+    scanValue(manifest.brand.displayName, 'brand.displayName', errors);
 
   if (manifest.navigation !== undefined) {
     if (!isPlainObject(manifest.navigation)) {
@@ -812,7 +814,8 @@ function renderValidatedPage(manifest, page, css, runtimeHooks = {}) {
   };
 
   const headerProps = {
-    siteName: ctx.siteName,
+    // Marketing labels never rename the operator, legal notices or sign-in screens.
+    siteName: page.template === 'LandingPage' ? ctx.brand.displayName ?? ctx.siteName : ctx.siteName,
     links: runtimeHooks.headerLinks ?? manifest.navigation?.header,
     ownerLoginHref: runtimeHooks.ownerLoginHref,
     ...(isPlainObject(manifest.header) ? manifest.header : {}),

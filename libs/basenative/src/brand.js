@@ -236,6 +236,7 @@ export function themeColors(theme) {
 }
 
 export const isHex = (v) => typeof v === 'string' && HEX.test(v);
+export const DISPLAY_NAME_LIMIT = 60;
 
 /** basenative F6/F11/F12 hue gate: the largest OKLCH hue drift (degrees) a derived or override colour may sit from the brand primary. */
 export const HUE_GATE = 5;
@@ -264,6 +265,11 @@ export function validateBrand(brand, name = 'brand') {
   need(brand && typeof brand === 'object', `${name} must be an object`);
   if (errors.length) return errors;
   need(isHex(brand.primary), `${name}.primary: #rrggbb`);
+  if (brand.displayName !== undefined) {
+    need(typeof brand.displayName === 'string' && brand.displayName.trim() &&
+      brand.displayName.length <= DISPLAY_NAME_LIMIT && !/[<>\p{Cc}\p{Bidi_Control}]/u.test(brand.displayName),
+      `${name}.displayName must be a single line of plain text up to ${DISPLAY_NAME_LIMIT} characters`);
+  }
   need(brand.secondary === undefined || isHex(brand.secondary), `${name}.secondary: #rrggbb`);
   if (brand.ring !== undefined) {
     // T278216: optional light-mode ring override. Hard errors so no invalid or unused ring ships.

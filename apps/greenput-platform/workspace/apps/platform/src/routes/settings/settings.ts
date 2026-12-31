@@ -5,6 +5,7 @@
  *
  *   workspace     — name, trade, contact, address, license number
  *   services      — service areas, booking rules and published services
+ *   sites         — managed sites, revisions, owner editors and domain plans
  *   availability  — weekly hours, dated exceptions, time zone and the four
  *                   booking numbers (GP-101); the only screen that can make a
  *                   contractor bookable, reachable as `/settings?tab=availability`
@@ -21,6 +22,7 @@
 
 import { computed, effect, signal } from '@basenative/runtime';
 import { createResource, isApiError } from '@basenative/fetch';
+import { workspaceBrandCss } from '@greenput/shared/design';
 import {
   createWebAuthnClient,
   PASSKEY_PROMPT_TIMEOUT_MS,
@@ -79,9 +81,11 @@ import { SHARE_LINK_SHEET, mountShareLink } from '../shared/share-link.js';
 import type { RouteView } from '../types.js';
 
 import { renderServiceProfile } from './service-profile.js';
+import { renderSites } from './sites.js';
 
 type TabId =
   | 'workspace'
+  | 'sites'
   | 'services'
   | 'availability'
   | 'notifications'
@@ -96,6 +100,7 @@ const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: 'workspace', label: 'Workspace' },
   { id: 'services', label: 'Services' },
   { id: 'availability', label: 'Availability' },
+  { id: 'sites', label: 'Sites' },
   { id: 'notifications', label: 'Notifications' },
   { id: 'team', label: 'Team' },
   { id: 'billing', label: 'Billing' },
@@ -352,7 +357,11 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
       'div',
       {},
       el('h1', {}, 'Settings'),
-      el('p', {}, 'Manage your business profile, services, schedule and team.'),
+      el(
+        'p',
+        {},
+        'Manage your sites, business profile, services, schedule and team.',
+      ),
     ),
   );
 
@@ -469,6 +478,7 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
     clear(panelSlot);
     const tabFns: Record<TabId, () => { node: Node; dispose?: Cleanup }> = {
       workspace: () => renderWorkspacePanel(deps),
+      sites: () => renderSites(deps),
       services: () =>
         renderServiceProfile(deps, () => {
           void selectTab('availability').then((navigated) => {
@@ -486,7 +496,11 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
       team: () => renderTeamPanel(deps),
       billing: () => renderBillingPanel(deps),
       webhooks: () => renderWebhooksPanel(deps),
-      branding: () => renderBrandingPanel(deps),
+      branding: () =>
+        renderBrandingPanel(deps, () => {
+          tab.set('sites');
+          focusSection();
+        }),
       'api-keys': () => renderApiKeysPanel(deps),
       security: () => renderSecurityPanel(deps),
     };
@@ -3178,15 +3192,19 @@ const WEBHOOK_COLUMNS: readonly TableColumn<Webhook>[] = [
 ];
 
 // ── Branding panel ───────────────────────────────────────────────────────
-function renderBrandingPanel(deps: PlatformDeps): {
+function renderBrandingPanel(
+  deps: PlatformDeps,
+  openSites: () => void,
+): {
   node: Node;
   dispose: Cleanup;
 } {
   const cleanups: Cleanup[] = [];
   const resource = createResource<{ data: Branding }>(
     () => deps.branding.get(),
-    { auto: true },
+    { auto: false },
   );
+  void resource.reload();
 
   type Form = {
     primaryColor: string;
@@ -3214,6 +3232,7 @@ function renderBrandingPanel(deps: PlatformDeps): {
   ] as const) {
     const input = el('input', {
       type: 'color',
+      name: key,
       'data-testid': `settings-branding-${key}`,
     }) as HTMLInputElement;
     input.value = form.peek()[key];
@@ -3233,6 +3252,12 @@ function renderBrandingPanel(deps: PlatformDeps): {
   }
   const fontInput = el('input', {
     type: 'text',
+    name: 'fontFamily',
+    required: true,
+    maxlength: '200',
+    pattern: '[A-Za-z][A-Za-z0-9 \\-]*',
+    title:
+      'Enter one local font name using letters, numbers, spaces or hyphens.',
     'data-bn-input': '',
     'data-testid': 'settings-branding-fontFamily',
   }) as HTMLInputElement;
@@ -3242,6 +3267,8 @@ function renderBrandingPanel(deps: PlatformDeps): {
   });
 
   const footerInput = el('textarea', {
+    name: 'emailFooter',
+    maxlength: '5000',
     'data-bn-input': '',
     'data-testid': 'settings-branding-emailFooter',
     placeholder: 'Custom email footer text…',
@@ -3278,41 +3305,101 @@ function renderBrandingPanel(deps: PlatformDeps): {
     },
     'Save branding',
   );
-  cleanups.push(
-    effect(() => {
-      submitBtn.disabled = saving();
-      submitBtn.textContent = saving() ? 'Saving…' : 'Save branding';
-    }).dispose,
+  const preview = el(
+    'span',
+    {
+      'data-bn': 'bn-button',
+      'data-variant': 'prominent',
+      'data-size': 'large',
+      'data-bn-brand-preview': '',
+      'data-testid': 'settings-branding-preview',
+    },
+    'Button preview',
   );
+  const previewSheet = defineSheet('');
+  adoptSheet(previewSheet);
+  cleanups.push(() => {
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
+      (sheet) => sheet !== previewSheet,
+    );
+  });
+  const issue = el('p', { 'data-bn-error': '', role: 'alert', hidden: true });
+  const loading = el('p', { role: 'status' }, 'Loading branding…');
+  const retry = el(
+    'button',
+    { type: 'button', 'data-bn-button': '', hidden: true },
+    'Retry loading branding',
+  );
+  cleanups.push(on(retry, 'click', () => void resource.reload()));
   const savedNode = el(
     'span',
     { 'data-bn-saved': '', hidden: true, role: 'status' },
     'Saved',
   );
-  cleanups.push(
-    effect(() => {
-      if (saved()) savedNode.removeAttribute('hidden');
-      else savedNode.setAttribute('hidden', '');
-    }).dispose,
-  );
-
   const formEl = el(
     'form',
-    {},
+    { 'aria-label': 'Workspace branding' },
     swatches,
-    formField('Font family', fontInput),
+    formField('Local font name (required)', fontInput),
     formField('Email footer', footerInput),
+    preview,
     el('footer', { 'data-bn-form-footer': '' }, savedNode, submitBtn),
   );
   cleanups.push(
+    effect(() => {
+      const ready = !!resource.data()?.data?.workspaceId;
+      loading.hidden = !resource.loading();
+      retry.hidden = ready || resource.loading();
+      formEl.hidden = !ready;
+      if (!ready) {
+        issue.hidden = resource.loading();
+        issue.textContent = 'Could not load workspace branding. Try again.';
+      }
+      const disabled = !ready || saving();
+      for (const input of [
+        ...colorInputs.values(),
+        fontInput,
+        footerInput,
+        submitBtn,
+      ]) {
+        input.disabled = disabled;
+      }
+      submitBtn.textContent = saving() ? 'Saving…' : 'Save branding';
+      savedNode.hidden = !saved();
+    }).dispose,
+    effect(() => previewSheet.replaceSync(workspaceBrandCss(form(), 'preview')))
+      .dispose,
+    on(formEl, 'input', () => {
+      saved.set(false);
+      issue.hidden = true;
+    }),
     on(formEl, 'submit', async (event) => {
       event.preventDefault();
+      const workspaceId = resource.data.peek()?.data?.workspaceId;
+      if (!workspaceId || saving.peek()) return;
+      issue.hidden = true;
       saving.set(true);
       saved.set(false);
       try {
-        await deps.branding.update(form.peek());
+        const draft = form.peek();
+        const result = await deps.branding.update(draft);
+        if (
+          result.data?.workspaceId !== workspaceId ||
+          (Object.keys(draft) as (keyof Form)[]).some(
+            (key) => result.data[key] !== draft[key],
+          )
+        )
+          throw new Error('Unconfirmed branding update');
+        resource.set(result);
         saved.set(true);
-        setTimeout(() => saved.set(false), 2500);
+      } catch (err) {
+        issue.textContent =
+          isApiError(err) && err.status === 402
+            ? `Branding was not saved. ${err.message} Your edits are still here.`
+            : isApiError(err) && err.status === 403
+              ? 'Branding was not saved. Sign in as a workspace owner or administrator on the business portal.'
+              : 'Could not confirm the save. Your edits are still here. Try again.';
+        issue.hidden = false;
       } finally {
         saving.set(false);
       }
@@ -3343,11 +3430,15 @@ function renderBrandingPanel(deps: PlatformDeps): {
   const domainCnameEl = el('code', {
     'data-testid': 'settings-custom-domain-cname',
   });
-  const domainNoteEl = el('p', { 'data-bn-secondary': '', hidden: true });
+  const domainNoteEl = el('p', {
+    'data-bn-secondary': '',
+    role: 'status',
+    hidden: true,
+  });
   const domainEmptyEl = el(
     'p',
     { 'data-bn-secondary': '', 'data-testid': 'settings-custom-domain-empty' },
-    'No custom domain configured. Contact Greenput to set one up — it carries a one-time setup fee.',
+    'No custom domain is configured for this workspace. For managed domains, open Sites.',
   );
   const domainDetail = el(
     'div',
@@ -3382,7 +3473,7 @@ function renderBrandingPanel(deps: PlatformDeps): {
     effect(() => {
       const domain = domainResource.data()?.data;
       const hasDomain = !!domain && domain.status !== 'none';
-      domainEmptyEl.toggleAttribute('hidden', hasDomain);
+      domainEmptyEl.toggleAttribute('hidden', !domain || hasDomain);
       domainDetail.toggleAttribute('hidden', !hasDomain);
       recheckBtn.toggleAttribute(
         'hidden',
@@ -3402,7 +3493,9 @@ function renderBrandingPanel(deps: PlatformDeps): {
   );
   cleanups.push(
     effect(() => {
-      const note = recheckNote();
+      const note = domainResource.error()
+        ? 'Could not load the workspace domain status.'
+        : recheckNote();
       domainNoteEl.textContent = note ?? '';
       domainNoteEl.toggleAttribute('hidden', !note);
     }).dispose,
@@ -3414,12 +3507,24 @@ function renderBrandingPanel(deps: PlatformDeps): {
         const result = await deps.customDomain.recheck();
         recheckNote.set(result.data.note ?? null);
         await domainResource.reload();
+      } catch {
+        recheckNote.set('Could not refresh the workspace domain status.');
       } finally {
         rechecking.set(false);
       }
     }),
   );
 
+  const manageSites = el(
+    'button',
+    {
+      type: 'button',
+      'data-bn-button': '',
+      'data-bn-variant': 'secondary',
+    },
+    'Manage sites and domains',
+  );
+  cleanups.push(on(manageSites, 'click', openSites));
   const domainSection = el(
     'div',
     { 'data-bn-subsection': '' },
@@ -3428,6 +3533,7 @@ function renderBrandingPanel(deps: PlatformDeps): {
     domainDetail,
     domainNoteEl,
     recheckBtn,
+    manageSites,
   );
 
   const node = el(
@@ -3437,8 +3543,11 @@ function renderBrandingPanel(deps: PlatformDeps): {
     el(
       'p',
       { 'data-bn-secondary': '' },
-      'Colors, fonts, and email footer applied to outbound communications.',
+      'These colors and the local font apply to the workspace microsite. The email footer stays off the site. For a separately managed domain, open Sites to edit its own brand and pages.',
     ),
+    loading,
+    issue,
+    retry,
     formEl,
     domainSection,
   );

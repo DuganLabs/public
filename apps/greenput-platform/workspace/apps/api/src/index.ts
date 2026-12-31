@@ -43,6 +43,8 @@ import { inventoryRouter } from './routes/inventory';
 import { vehiclesRouter } from './routes/vehicles';
 import { pluginsRouter } from './routes/plugins';
 import { brandingRouter } from './routes/branding';
+import { manageSites } from './routes/sites';
+export { PublicationGrants } from './routes/sites';
 import { customDomainRouter } from './routes/custom-domains';
 import { reviewsRouter } from './routes/reviews';
 import { assetsRouter } from './routes/assets';
@@ -469,6 +471,8 @@ router.all<IRequest, WorkerArgs>(
       return vehiclesRouter.fetch(req as unknown as Request, env);
     if (url.pathname.startsWith('/api/plugins'))
       return pluginsRouter.fetch(req as unknown as Request, env);
+    if (url.pathname === '/api/sites' || url.pathname.startsWith('/api/sites/'))
+      return manageSites(req as Request, env);
     if (url.pathname.startsWith('/api/branding'))
       return brandingRouter.fetch(req as unknown as Request, env);
     if (url.pathname.startsWith('/api/custom-domain'))

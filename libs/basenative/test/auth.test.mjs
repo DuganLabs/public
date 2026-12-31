@@ -3,13 +3,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  b64urlEncode, b64urlDecode, randomChallenge, timingSafeEqual, signOwnerSession, verifyOwnerSession,
+  b64urlEncode, b64urlDecode, randomChallenge, timingSafeEqual, passkeySubject, signOwnerSession, verifyOwnerSession,
   buildOwnerSessionCookie, derToP1363, verifyWebAuthnRegistration, verifyWebAuthnAssertion, OWNER_SESSION_COOKIE, SESSION_TTL_SECONDS,
 } from '../src/auth/webauthn.js';
 import { coseToSpki } from '../src/auth/cose.js';
 import { allowedOwners, readerOwners, requireOwner } from '../src/auth/access.js';
 import { createPrivateGate, isPrivateHost, PRIVATE_FORM_SITE_PATHS } from '../src/auth/gate.js';
 import { memoryPasskeyStore } from '../src/auth-store.js';
+import { createPasskeyAuth } from '../src/auth/passkeys.js';
 
 const enc = new TextEncoder();
 const ORIGIN = 'https://private.example.com';
@@ -108,6 +109,41 @@ test('a full owner login through the PasskeyStore contract', async () => {
   assert.equal(await store.consumeChallenge({ challenge, purpose: 'login', rpId: RP }), false, 'challenge replay refused');
 });
 
+test('verified owner login binds the subject to this HTTPS origin, relying party and enrolled key', async () => {
+  const store = memoryPasskeyStore();
+  const auth = createPasskeyAuth({ passkeyStore: () => store });
+  const site = { domain: 'example.com' };
+  const email = 'owner@example.com';
+  const sibling = 'https://admin.example.com';
+  const credentialId = 'synthetic-owner-key';
+  const a = await authenticator();
+  await store.savePasskey({ credentialId, email, publicKeySpki: a.spki, rpId: site.domain });
+  const options = await auth.authLoginOptions(site, new URL(ORIGIN + '/api/auth/login/options'), ENV);
+  const { rpId, challenge } = await options.json();
+  assert.equal(rpId, site.domain);
+  const url = new URL(ORIGIN + '/api/auth/login/verify');
+  const request = new Request(url, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ credentialId, challenge, ...await a.assertion(challenge, { rpId }) }),
+  });
+  const response = await auth.authLoginVerify(site, url, request, ENV);
+  assert.equal(response.status, 200);
+  const cookie = response.headers.get('set-cookie').split(';')[0];
+  const claims = await verifyOwnerSession(cookie.slice(OWNER_SESSION_COOKIE.length + 1), SECRET);
+  const subject = await passkeySubject(ORIGIN, rpId, credentialId);
+  assert.match(subject, /^[\w-]{43}$/);
+  assert.deepEqual(claims.assertion, { origin: ORIGIN, rpId, subject });
+  assert.notEqual(subject, await passkeySubject(sibling, rpId, credentialId));
+  assert.notEqual(subject, await passkeySubject(ORIGIN, RP, credentialId));
+  assert.notEqual(subject, await passkeySubject(ORIGIN, rpId, 'another-synthetic-key'));
+  const owner = origin => requireOwner(new Request(origin + '/', { headers: { cookie } }), ENV);
+  assert.deepEqual(await owner(ORIGIN), {
+    email, method: 'passkey', role: 'owner', assertion: claims.assertion, expiresAt: claims.exp * 1000,
+  });
+  assert.deepEqual(await owner(sibling), { deny: 'wrong-origin' });
+  assert.deepEqual(await owner(ORIGIN + ':8443'), { deny: 'wrong-origin' });
+});
+
 test('coseToSpki turns an EC2 P-256 COSE key into the same SPKI Web Crypto exports', async () => {
   const a = await authenticator();
   const cose = Uint8Array.of(0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20, ...a.x, 0x22, 0x58, 0x20, ...a.y);
@@ -121,7 +157,9 @@ test('requireOwner accepts only a valid session for a listed owner', async () =>
   assert.deepEqual(allowedOwners(ENV), ['owner@example.com', 'second@example.com']);
   const req = (cookie) => new Request(ORIGIN + '/', { headers: cookie ? { cookie } : {} });
   const good = await signOwnerSession('owner@example.com', SECRET);
-  assert.deepEqual(await requireOwner(req(`${OWNER_SESSION_COOKIE}=${good}`), ENV), { email: 'owner@example.com', method: 'passkey', role: 'owner' });
+  assert.deepEqual(await requireOwner(req(`${OWNER_SESSION_COOKIE}=${good}`), ENV),
+    { email: 'owner@example.com', method: 'passkey', role: 'owner' },
+    'legacy sessions still identify the owner in the hub without a scoped assertion');
   const stranger = await signOwnerSession('stranger@example.com', SECRET);
   assert.deepEqual(await requireOwner(req(`${OWNER_SESSION_COOKIE}=${stranger}`), ENV), { deny: 'bad-token' });
   assert.deepEqual(await requireOwner(req(), ENV), { deny: 'no-token' });

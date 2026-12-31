@@ -9,6 +9,7 @@ import {
   b64urlEncode,
   buildOwnerSessionCookie,
   randomChallenge,
+  passkeySubject,
   signOwnerSession,
   timingSafeEqual,
   verifyWebAuthnAssertion,
@@ -247,7 +248,13 @@ export function createPasskeyAuth({ passkeyStore = () => null, storeLabel = 'pas
 
     await bumpPasskeyCounter(env, match, verified.counter, rpId);
 
-    const token = await signOwnerSession(email, env.OWNER_AUTH_SECRET);
+    // Only a verified login assertion can carry an origin-bound subject.
+    // Registration, delegated app keys and legacy sessions retain hub access only.
+    const assertion = !member && match.source !== 'app' && url.origin === 'https://private.' + rpId ? {
+      origin: url.origin, rpId,
+      subject: await passkeySubject(url.origin, rpId, match.credential_id),
+    } : undefined;
+    const token = await signOwnerSession(email, env.OWNER_AUTH_SECRET, Date.now(), assertion);
     // A member has no hub access (requireOwner refuses the session there), so without a
     // ?next= return path they land on the app root instead of the owner hub.
     const redirect = member && options.ownerMount ? '/' : landingPath(url, env, options);

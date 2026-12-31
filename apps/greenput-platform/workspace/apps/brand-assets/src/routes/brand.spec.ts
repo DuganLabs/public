@@ -499,7 +499,7 @@ describe('producer and consumer, from the one fixture table', () => {
     const { env } = createEnv({ 'reed-hvac': REED });
     const { rasterize } = createRasterizer();
     for (const path of [
-      '/',
+      '/unlisted-asset',
       '/reed-hvac',
       '/reed-hvac/deadbeef',
       '/reed-hvac/deadbeef/card.png/extra',

@@ -1,6 +1,7 @@
 // The caller authenticates the actor and resolves the tenant from the exact
-// hostname. Never accept a tenant, policy, manifest or brand from the form.
+// hostname. Never accept a tenant, policy, manifest or brand object from the form.
 import { compileSiteManifest, validateSiteManifest } from '@duganlabs/basenative';
+import { DISPLAY_NAME_LIMIT, isHex, validateBrand } from '@duganlabs/basenative/brand';
 import { ARTICLE_LIMITS, COLLECTION_ARTICLE_LIMITS, makeEditorialArticle, editorialRecord, articleHeld, isEditorialSite, articleProfiles, profileFrom, validArticleCredits, articleCollections } from './editorial-collections.js';
 
 export { createAccessPublishingAuthorizer } from './publishing-access.js';
@@ -18,6 +19,11 @@ function check(condition, message, status) {
 }
 
 export const COPY_LIMITS = Object.freeze({ headline: 120, summary: 360 });
+export const BRAND_LIMITS = Object.freeze({ displayName: DISPLAY_NAME_LIMIT, primary: 7 });
+export const PAGE_LIMITS = Object.freeze({
+  slug: 64, title: 120, summary: 360,
+  title1: 80, body1: 300, title2: 80, body2: 300, title3: 80, body3: 300,
+});
 const conflict = 'This site changed in another window. Reload the latest revision before continuing.';
 export { ARTICLE_LIMITS, COLLECTION_ARTICLE_LIMITS };
 
@@ -59,11 +65,83 @@ function validate(manifest, siteId) {
   return hero.props;
 }
 
-function input(value, field) {
+function input(value, field, limits = COPY_LIMITS) {
   const text = typeof value === 'string' ? value.trim() : '';
-  check(text && text.length <= COPY_LIMITS[field] && !/[<>\u0000-\u001f]/.test(text),
-    'Use plain text within the character limits for both fields.');
+  if (!text || text.length > limits[field] || /[<>\p{Cc}\p{Bidi_Control}]/u.test(text))
+    throw new PublicationError('Use plain text within the character limit for each field.', 422, field);
   return text;
+}
+
+function changeBrand(manifest, fields) {
+  const displayName = input(fields.displayName, 'displayName', BRAND_LIMITS);
+  if (!isHex(fields.primary)) throw new PublicationError('Use # followed by six hexadecimal digits.', 422, 'primary');
+  // Keep existing artwork, dark palette and ring overrides. BaseNative validates
+  // the complete combination and derives any missing variants.
+  const brand = { ...manifest.brand, displayName, primary: fields.primary.toLowerCase() };
+  if (validateBrand(brand).length)
+    throw new PublicationError('Choose a primary color with accessible contrast for this brand.', 422, 'primary');
+  manifest.brand = brand;
+}
+
+// Pages live in their own path namespace. Only the specific information-page
+// layout is editable here, even if another template uses the same URL.
+const informationPath = path => /^\/pages\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)
+  && path.length <= '/pages/'.length + PAGE_LIMITS.slug;
+
+export function informationPage(page) {
+  if (!page || !informationPath(page.path) || page.template !== 'LandingPage' ||
+      page.meta.kind !== 'information' || page.sections[0]?.type !== 'hero' ||
+      !(page.sections.length === 1 || page.sections.length === 2 && page.sections[1].type === 'points-grid')) return null;
+  const { headline, subheadline } = page.sections[0].props ?? {};
+  if (typeof headline !== 'string' || typeof subheadline !== 'string') return null;
+  const values = { slug: page.path.slice('/pages/'.length), title: headline, summary: subheadline };
+  const items = page.sections[1]?.props?.items ?? [];
+  if (!Array.isArray(items) || items.length > 3 ||
+      items.some(item => typeof item?.title !== 'string' || typeof item?.body !== 'string')) return null;
+  items.forEach(({ title, body }, i) => {
+    values['title' + (i + 1)] = title;
+    values['body' + (i + 1)] = body;
+  });
+  return values;
+}
+
+function buildInformationPage(fields) {
+  const path = '/pages/' + fields.slug;
+  if (typeof fields.slug !== 'string' || !informationPath(path))
+    throw new PublicationError('Use lowercase letters, numbers and single hyphens for the URL ending.', 422, 'slug');
+  const title = input(fields.title, 'title', PAGE_LIMITS);
+  const summary = input(fields.summary, 'summary', PAGE_LIMITS);
+  const sections = [{ id: 'heading', type: 'hero', props: { headline: title, subheadline: summary } }];
+  const items = [];
+  for (let n = 1; n <= 3; n++) {
+    const heading = 'title' + n, body = 'body' + n;
+    if (!fields[heading]?.trim() && !fields[body]?.trim()) continue;
+    items.push({ title: input(fields[heading], heading, PAGE_LIMITS), body: input(fields[body], body, PAGE_LIMITS) });
+  }
+  if (items.length) sections.push({ id: 'highlights', type: 'points-grid', props: { items } });
+  return { path, template: 'LandingPage', meta: { kind: 'information', title, description: summary }, sections };
+}
+
+// Rebuild only the owner form's canonical, plain-text layout. Do not render
+// unrecognized metadata, action links, form controls or imported sections.
+export function publicInformationPage(page) {
+  const values = informationPage(page);
+  if (!values) return null;
+  try {
+    const safe = buildInformationPage(values);
+    return JSON.stringify(safe) === JSON.stringify(page) ? safe : null;
+  } catch {
+    return null;
+  }
+}
+
+function changePage(manifest, fields) {
+  const page = buildInformationPage(fields);
+  const index = manifest.pages.findIndex(item => item.path === page.path);
+  check(index < 0 ? !fields.editing : fields.editing === fields.slug && publicInformationPage(manifest.pages[index]),
+    'That address is unavailable. Open the saved page or choose another URL ending.', 409);
+  if (index < 0) manifest.pages.push(page);
+  else manifest.pages[index] = page;
 }
 
 // Compare the released revision, not the working draft.
@@ -192,6 +270,8 @@ export function tenantPublisher(db, { tenantId, siteId, authority }) {
       const articles = manifest.pages.filter(p => p.sections[0]?.type === 'article');
       page.review = {
         version, publishedAt, headline: props.headline, summary: props.subheadline ?? '',
+        displayName: manifest.brand.displayName ?? manifest.siteName, primary: manifest.brand.primary,
+        information: manifest.pages.filter(informationPage).map(page => ({ title: page.meta.title, detail: page.path })),
         visibility: await visibilityChanges(state, manifest),
         pages: manifest.pages.length,
         holds: articles.filter(articleHeld).length,
@@ -212,10 +292,14 @@ export function tenantPublisher(db, { tenantId, siteId, authority }) {
     check(!state.invalidDraft || action === 'rollback' || action === 'pause',
       'Revision integrity check failed. Editing and publishing are unavailable.');
     let result;
-    if (action === 'save' || action === 'article' || action === 'author' || action === 'category' || action === 'hold' || action === 'resume') {
+    if (['save', 'brand', 'page', 'article', 'author', 'category', 'hold', 'resume'].includes(action)) {
       const manifest = state.manifest;
       const props = validate(manifest, siteId);
-      if (action === 'hold' || action === 'resume') {
+      if (action === 'brand') {
+        changeBrand(manifest, fields);
+      } else if (action === 'page') {
+        changePage(manifest, fields);
+      } else if (action === 'hold' || action === 'resume') {
         check(isEditorialSite(siteId), 'Articles are unavailable.', 403);
         check(typeof fields.slug === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(fields.slug), 'Choose an article.', 400);
         const page = manifest.pages.find(item => item.path === '/articles/' + fields.slug);

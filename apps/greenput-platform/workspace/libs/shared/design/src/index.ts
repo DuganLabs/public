@@ -98,6 +98,7 @@ export {
   GP_PLAT_TINT_TEXT,
   GP_PLAT_TINT_TEXT_DARK,
   renderBnButton,
+  workspaceBrandCss,
   type BnButtonOptions,
 } from './platform.js';
 export { initPlatform } from './platform-browser.js';

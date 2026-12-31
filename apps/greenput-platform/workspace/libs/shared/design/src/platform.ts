@@ -13,11 +13,56 @@
  *     light mode and `GP_PLAT_TINT_TEXT_DARK` in dark mode (both clear 4.5:1).
  *   - Increased contrast darkens the tint to `GP_PLAT_TINT_CONTRAST`.
  */
-import { GP_BRAND_INK, GP_BRAND_LEAF } from './tokens.js';
+import { contrastRatio } from './contrast.js';
+import { GP_BLACK, GP_BRAND_INK, GP_BRAND_LEAF, GP_PAPER } from './tokens.js';
 import {
   PLATFORM_COMPONENTS_CSS,
   PLATFORM_TOKENS_CSS,
 } from './platform-sheet.js';
+
+/**
+ * One set of BaseNative button and type tokens for the workspace site's
+ * public shell and its Settings sample. Stored strings are untrusted. Never
+ * interpolate arbitrary CSS or fetch fonts on the visitor's behalf.
+ */
+export function workspaceBrandCss(
+  brand: {
+    primaryColor?: string | null;
+    secondaryColor?: string | null;
+    accentColor?: string | null;
+    fontFamily?: string | null;
+  },
+  scope: 'site' | 'preview',
+): string {
+  const hex = (value: unknown): value is string =>
+    typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+  const { primaryColor: fill, secondaryColor, accentColor, fontFamily } = brand;
+  const tokens: string[] = [];
+  if (hex(fill)) {
+    const ink =
+      [secondaryColor, GP_BRAND_INK, GP_PAPER].find(
+        (color) => hex(color) && contrastRatio(fill, color) >= 4.5,
+      ) ?? GP_BLACK;
+    const hover =
+      hex(accentColor) && contrastRatio(accentColor, ink) >= 4.5
+        ? accentColor
+        : fill;
+    tokens.push(
+      `--gp-button-fill:${fill}`,
+      `--gp-button-fg:${ink}`,
+      `--gp-button-fill-hover:${hover}`,
+    );
+  }
+  if (
+    typeof fontFamily === 'string' &&
+    /^[A-Za-z][A-Za-z0-9 -]{0,199}$/.test(fontFamily)
+  ) {
+    tokens.push(`--font-family:${fontFamily},system-ui,sans-serif`);
+  }
+  const selector =
+    scope === 'site' ? ':root[data-bn-platform]' : '[data-bn-brand-preview]';
+  return tokens.length ? `${selector}{${tokens.join(';')}}` : '';
+}
 
 /** Leaf. The value written onto `--color-accent`. */
 export const GP_PLAT_TINT = GP_BRAND_LEAF;

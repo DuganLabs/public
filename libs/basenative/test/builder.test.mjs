@@ -163,6 +163,21 @@ test('valid SiteManifest passes validateSiteManifest', () => {
   assert.deepEqual(res.errors, []);
 });
 
+test('marketing display names are escaped and do not rename the operator or protected screens', () => {
+  const manifest = validManifest();
+  manifest.brand.displayName = 'Example & Co';
+  const home = renderSitePage(manifest, '/').html;
+  assert.match(home, /Example &amp; Co/);
+  assert.match(home, /© Acme Studio/);
+  assert.doesNotMatch(renderSitePage(manifest, '/privacy').html, /Example &amp; Co/);
+  manifest.pages[0].template = 'PasskeyAuthPage';
+  assert.doesNotMatch(renderSitePage(manifest, '/').html, /Example &amp; Co/);
+  for (const displayName of ['', 'x'.repeat(61), 'A\nB', 'A\u202eB', '<em>example</em>', ...FORBIDDEN_STRINGS]) {
+    manifest.brand.displayName = displayName;
+    assert.equal(validateSiteManifest(manifest).valid, false);
+  }
+});
+
 test('rejects invalid schemaVersion, siteId, brand, template, section.type, and duplicate path', () => {
   assert.equal(validateSiteManifest(validManifest({ schemaVersion: 2 })).valid, false);
   assert.equal(validateSiteManifest(validManifest({ siteId: 'BAD_ID!' })).valid, false);
