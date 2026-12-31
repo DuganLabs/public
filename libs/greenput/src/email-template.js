@@ -108,6 +108,19 @@ function greenPutUnsubscribeFooter(postalAddress, unsubscribeUrl) {
     '<p class="mu" style="margin:0;color:' + LIGHT.muted + ';font-size:16px;line-height:24px;"><a class="ln" style="color:' + LIGHT.text + ';text-decoration:underline;" href="' + esc(unsubscribeUrl) + '">Unsubscribe</a></p>';
 }
 
+export function ownerVerificationMessage(code) {
+  if (!/^[a-f0-9]{12}$/.test(code)) throw new Error('Invalid owner code');
+  const subject = 'Verify your GreenPut owner email';
+  const lines = [
+    'You asked to verify your email in GreenPut. Enter this code in Settings → Sites at app.greenput.com.',
+    code,
+    'The code expires in 15 minutes. Do not share it. If you did not request it, ignore this email.',
+  ];
+  return { subject, text: lines.join('\n\n'), html: greenPutEmailHtml({
+    subject, body: lines.map(line => greenPutParagraph(line)).join(''),
+  }) };
+}
+
 export function greenPutWelcomeEmail({ postalAddress, unsubscribeUrl }) {
   const postal = usablePostalAddress(postalAddress);
   if (!postal) throw new Error('email: postal-address-missing');

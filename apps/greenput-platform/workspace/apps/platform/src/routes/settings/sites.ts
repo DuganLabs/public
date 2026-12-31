@@ -1,3 +1,4 @@
+import { ownerVerification } from './owner-verification.js';
 import { siteEditor, websiteSetup } from './site-editor.js';
 import { effect } from '@basenative/runtime';
 import { isApiError } from '@basenative/fetch';
@@ -343,6 +344,24 @@ export function renderSites(deps: PlatformDeps) {
         ),
       );
       body.replaceChildren(guidance, retry);
+      if (isApiError(err) && err.status === 403) {
+        const current = () => active() && body.contains(retry);
+        const verification = await ownerVerification(
+          deps,
+          current,
+          async () => {
+            await load();
+            if (active())
+              status.textContent = 'Email verified. ' + status.textContent;
+          },
+        );
+        if (verification && current()) {
+          status.textContent =
+            'Verify your account email to check which sites are linked to this workspace.';
+          retry.textContent = 'Check request status';
+          guidance.replaceWith(verification);
+        }
+      }
     }
   };
   void load();
