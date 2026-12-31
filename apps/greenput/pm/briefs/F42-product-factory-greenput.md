@@ -37,3 +37,4 @@ Median setup time and manual steps, zero per-tenant source changes, independent 
 ## Links
 
 - [Canonical plan](../../../../docs/architecture/product-factory-plan.md)
+- [Owner journey and release evidence including T971016 and T971017](../../../../docs/architecture/greenput-owner-delivery.md)
