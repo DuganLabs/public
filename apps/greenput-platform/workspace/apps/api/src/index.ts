@@ -203,7 +203,8 @@ router.post<IRequest, WorkerArgs>(
   '/api/auth/email/owner-verification',
   generalRateLimit,
   requireAuth,
-  (req: IRequest, env: Env) => ownerVerification(req as unknown as Request, env),
+  (req: IRequest, env: Env) =>
+    ownerVerification(req as unknown as Request, env),
 );
 // /me requires auth middleware to populate req.user — must be before the catch-all
 router.get<IRequest, WorkerArgs>(
