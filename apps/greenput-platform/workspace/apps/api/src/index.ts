@@ -4,6 +4,7 @@ import { drainSelfBookedLeadFees } from './lib/lead-fee-billing';
 import { requireAuth, corsHeaders } from './middleware/auth';
 import { applySecurityHeaders } from './middleware/security';
 import { withErrorHandler } from './middleware/error-handler';
+import { ownerVerification } from './routes/owner-verification';
 import { authRouter } from './routes/auth';
 import { webauthnRouter } from './routes/webauthn';
 import { commsRouter } from './routes/comms';
@@ -197,6 +198,13 @@ router.post<IRequest, WorkerArgs>(
   generalRateLimit,
   requireAuth,
   (req: IRequest, env: Env) => authRouter.fetch(req as unknown as Request, env),
+);
+router.post<IRequest, WorkerArgs>(
+  '/api/auth/email/owner-verification',
+  generalRateLimit,
+  requireAuth,
+  (req: IRequest, env: Env) =>
+    ownerVerification(req as unknown as Request, env),
 );
 // /me requires auth middleware to populate req.user — must be before the catch-all
 router.get<IRequest, WorkerArgs>(

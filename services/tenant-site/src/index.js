@@ -1181,6 +1181,7 @@ export function createTenantSiteWorker({
 }
 
 export default createTenantSiteWorker();
+export { OwnerVerification } from './owner-verification.js';
 
 // A named service binding only. No route in the public fetch handler.
 export const SiteDirectory = {

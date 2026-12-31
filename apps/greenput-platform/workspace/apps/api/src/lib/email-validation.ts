@@ -87,7 +87,7 @@ export function validateEmailAddress(raw: string): EmailValidationResult {
   return { valid: true, email };
 }
 
-async function sha256Hex(value: string): Promise<string> {
+export async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest(
     'SHA-256',
     new TextEncoder().encode(value),

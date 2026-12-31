@@ -5,6 +5,9 @@ export interface Env {
   ENVIRONMENT: string;
   // Private named entrypoint on the serving Worker. Never a public fallback.
   SITE_DIRECTORY?: Fetcher;
+  // Absent by default. One reviewed request to the current owner address.
+  OWNER_VERIFICATION?: Fetcher;
+  OWNER_EMAIL_PILOT?: string;
 
   // Opt-in isolated staging proof only. Both Workers must use the same
   // reviewed workspace and database. Absent from committed deployments.

@@ -10,7 +10,9 @@ import leads from '../../leads/src/index.js';
 import { signOwnerSession, OWNER_SESSION_COOKIE } from '@duganlabs/basenative';
 import { passkeySubject } from '@duganlabs/basenative/auth/webauthn';
 import api, { PublicationGrants } from '../../../apps/greenput-platform/workspace/apps/api/src/index.ts';
-import tenant, { SiteDirectory } from '../src/index.js';
+import { hashEmail } from '../../leads/src/suppression.js';
+import { createHash } from 'node:crypto';
+import tenant, { SiteDirectory, OwnerVerification } from '../src/index.js';
 import { buildSeedSql } from '../../../tools/greenput/seed-all-domains.mjs';
 import { d1 } from '../../leads/test/_d1.mjs';
 
@@ -84,6 +86,111 @@ async function fixture({unverified=false}={}) {
   }
   return {catalog,account,app,owner,call,list,run,cookies,form,close(){catalog.db.close();account.db.close();}};
 }
+
+const verifyPath='/api/auth/email/owner-verification';
+const postOwner=(x,body,headers={})=>x.call(verifyPath,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)});
+function localDelivery(x,approvalId='test-approval') {
+  const inbox=[];
+  const scope={approvalId,expiresAt:Date.now()+3600000,
+    emailSha256:createHash('sha256').update('operator@example.com').digest('hex')};
+  const transport={OWNER_EMAIL_SCOPE:JSON.stringify(scope),LEADS:x.owner.LEADS,
+    MAIL_SENDING:'on',EMAIL_FROM:'hello@notify.greenput.com',
+    EMAIL:{send:async message=>{inbox.push(message);return {messageId:'fixture'};}}};
+  x.app.OWNER_VERIFICATION=bind(OwnerVerification,transport);
+  x.app.OWNER_EMAIL_PILOT=JSON.stringify({...scope,userId:'subject',workspaceId:'portfolio'});
+  const receipt='owner-email:'+approvalId;
+  return {inbox,transport,scope,receipt,request:{action:'request',receipt},
+    code:()=>inbox[0].text.split('\n\n')[1],confirm:code=>postOwner(x,{action:'confirm',receipt,code})};
+}
+
+it('requires explicit owner action, spends one approval once and never adds a grant',async()=>{
+  const x=await fixture({unverified:true});
+  try {
+    x.account.db.exec('DELETE FROM site_management_grants');
+    const status=async()=> (await (await postOwner(x,{action:'status'})).json()).data;
+    expect(await status()).toEqual({state:'unavailable'});
+    const m=localDelivery(x);
+    expect((await status()).state).toBe('ready');
+    expect(m.inbox).toHaveLength(0);
+    for (const headers of [{origin:'https://private.greenput.com'},{authorization:'Bearer fixture'},{cookie:''}])
+      expect((await postOwner(x,m.request,headers)).ok).toBe(false);
+    expect((await postOwner(x,{...m.request,to:'other@example.com'})).status).toBe(403);
+    x.account.db.exec("UPDATE users SET role='admin'");
+    expect((await postOwner(x,m.request)).status).toBe(403);
+    x.account.db.exec("UPDATE users SET role='owner'");
+    expect(m.inbox).toHaveLength(0);
+    const requests=await Promise.all([postOwner(x,m.request),postOwner(x,m.request)]);
+    expect(requests.map(r=>r.status).sort()).toEqual([200,429]);
+    expect(m.inbox).toHaveLength(1);
+    expect(m.inbox[0].from.email).toBe('hello@notify.greenput.com');
+    expect(m.inbox[0].to).toBe('operator@example.com');
+    expect(m.inbox[0].text).not.toMatch(/waitlist|unsubscribe|https:/);
+    expect(m.inbox[0].html).toContain(m.code());
+    const result=await status();
+    expect(result.state).toBe('accepted');
+    expect(JSON.stringify(result)).not.toContain(m.code());
+    expect((await x.call('/api/auth/email/verify?token='+m.code())).ok).toBe(false);
+    expect((await x.call()).status).toBe(403);
+    x.account.db.exec("UPDATE users SET email='other@example.com'");
+    expect((await m.confirm(m.code())).status).toBe(403);
+    x.account.db.exec("UPDATE users SET email='operator@example.com'");
+    const changed=await Promise.all([m.confirm(m.code()),m.confirm(m.code())]);
+    expect(changed.filter(r=>r.ok)).toHaveLength(1);
+    expect((await m.confirm(m.code())).ok).toBe(false);
+    expect(await x.list()).toHaveLength(0);
+    expect(x.account.db.prepare('SELECT count(*) n FROM email_verification_tokens WHERE used_at IS NOT NULL').get().n).toBe(1);
+    expect(x.account.db.prepare("SELECT count(*) n FROM activity_log WHERE action='owner_email_verified'").get().n).toBe(1);
+  } finally { x.close(); }
+});
+
+it('fails closed for suppression, unknown suppression, disabled or wrong sender, mismatched scope and missing acceptance',async()=>{
+  for(const reason of ['suppressed','unknown','off','sender','scope','no-receipt','timeout']) {
+    const x=await fixture({unverified:true});
+    try {
+      const m=localDelivery(x);
+      if(reason==='suppressed') x.catalog.db.prepare("INSERT INTO suppressions(email_hash,reason,created_at) VALUES(?,'complaint',datetime('now'))")
+        .run(await hashEmail({},'operator@example.com'));
+      if(reason==='unknown') m.transport.LEADS={fetch:async()=>Response.json({})};
+      if(reason==='off') m.transport.MAIL_SENDING='off';
+      if(reason==='sender') m.transport.EMAIL_FROM='another@example.com';
+      if(reason==='scope') m.transport.OWNER_EMAIL_SCOPE=JSON.stringify({...m.scope,emailSha256:'mismatch'});
+      if(reason==='no-receipt') m.transport.EMAIL={send:async()=>({})};
+      if(reason==='timeout') x.app.OWNER_VERIFICATION={fetch:async()=>{throw Error('offline');}};
+      expect((await (await postOwner(x,m.request)).json()).data.state).toBe('closed');
+      expect((await postOwner(x,m.request)).status).toBe(429);
+      const next=localDelivery(x,'second-review');
+      expect((await postOwner(x,next.request)).status).toBe(429);
+      expect(m.inbox.concat(next.inbox)).toHaveLength(0);
+      expect(x.account.db.prepare('SELECT count(*) n FROM email_verification_tokens').get().n).toBe(0);
+      expect((await x.call()).status).toBe(403);
+    } finally { x.close(); }
+  }
+});
+
+it('rejects expired approvals, expired codes and confirmation after five guesses',async()=>{
+  for(const reason of ['approval','code','limit']) {
+    const x=await fixture({unverified:true});
+    try {
+      const m=localDelivery(x);
+      if(reason==='approval') {
+        x.app.OWNER_EMAIL_PILOT=JSON.stringify({...JSON.parse(x.app.OWNER_EMAIL_PILOT),expiresAt:Date.now()-1});
+        expect((await postOwner(x,m.request)).status).toBe(403);
+        expect(m.inbox).toHaveLength(0);
+      } else {
+        await postOwner(x,m.request);
+        if(reason==='code') {
+          x.account.db.exec("UPDATE email_verification_tokens SET expires_at=datetime('now','-1 second')");
+          expect((await (await m.confirm(m.code())).json()).data.state).toBe('closed');
+        } else {
+          const wrong=(m.code()[0]==='0'?'1':'0')+m.code().slice(1);
+          for(let i=0;i<5;i++) expect((await m.confirm(wrong)).status).toBe(400);
+          expect((await m.confirm(m.code())).status).toBe(429);
+        }
+      }
+      expect((await x.call()).status).toBe(403);
+    } finally { x.close(); }
+  }
+});
 
 it('selects 11 real site mappings from one unrelated workspace and keeps two revision histories independent',async()=>{
   const x=await fixture();
@@ -318,8 +425,8 @@ it.runIf(process.env.SITE_BROWSER === '1')('opens the right private editor from 
         // private origin with an independent, resident virtual admin credential.
         const review=portal+'/settings?tab=platform';
         await page.context().addCookies([{name:'gp_session',value:'fixture',domain:'.greenput.com',path:'/',secure:true,httpOnly:true}]);
-        // The private rollout never issues a link. Obtain one from the local
-        // authenticated preview only and redeem it through the compiled page.
+        // With no approval there is no email action. Preserve the separate
+        // local preview journey and then exercise the owner-only sender.
         await page.goto(portal+'/settings?tab=sites');
         const restricted=page.getByTestId('managed-sites');
         await restricted.getByText('Website setup',{exact:true}).waitFor();
@@ -355,6 +462,27 @@ it.runIf(process.env.SITE_BROWSER === '1')('opens the right private editor from 
         expect(await page.getByTestId('verify-email-continue').getAttribute('href')).toBe('/dashboard');
         expect((await x.call('/api/auth/email/verify'+receipt.search)).status).toBe(400);
         expect((await x.call()).status).toBe(200);
+        x.account.db.exec("UPDATE users SET email_verified_at=NULL WHERE id='subject'");
+        const mailbox=localDelivery(x);
+        await page.goto(portal+'/settings?tab=sites');
+        const send=restricted.getByRole('button',{name:'Send verification code'});
+        await send.waitFor();
+        await restricted.getByRole('button',{name:'Check request status'}).click();
+        await send.waitFor();
+        expect(mailbox.inbox).toHaveLength(0);
+        expect(await restricted.innerText()).toContain('operator@example.com');
+        await page.screenshot({path:fileURLToPath(new URL(width+'-'+colorScheme+'-owner-request.png',out))});
+        await send.click();
+        const codeField=restricted.getByLabel('12-character code (required)');
+        await codeField.waitFor();
+        expect(mailbox.inbox).toHaveLength(1);
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+        await page.screenshot({path:fileURLToPath(new URL(width+'-'+colorScheme+'-owner-code.png',out))});
+        await page.reload();
+        await codeField.fill(mailbox.code());
+        await restricted.getByRole('button',{name:'Verify email'}).click();
+        await restricted.getByText(/Email verified\. Choose a site/).waitFor();
+        expect(mailbox.inbox).toHaveLength(1);
         await page.goto(review);
         const verify=page.getByRole('link',{name:'Verify administrator access'});
         await verify.waitFor();

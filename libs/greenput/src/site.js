@@ -147,6 +147,10 @@ async function suppressedAtLeads(env, email) {
   return (await r.json()).suppressed !== false;
 }
 
+export function suppressionCheckedMailer(env, mailer) {
+  return guardMailer(mailer, to => suppressedAtLeads(env, to));
+}
+
 /**
  * T32 (greenput F29): tell dl-leads the outcome of a real confirmation email attempt, for the per-domain send and flow
  * error counters. Only the domain and the result are sent, never the address. Best effort: never throws or delays the flow.
@@ -169,7 +173,7 @@ async function mailDoi({ c, request, env, doi, mailer, d }) {
     // T22: the branded template with the CAN-SPAM footer when MAIL_POSTAL_ADDRESS is usable; otherwise the plain code email.
     const branded = verificationEmail({ content: c, ...fields, postalAddress: env?.MAIL_POSTAL_ADDRESS });
     const { branded: _b, fromName: _f, ...msg } = branded.branded ? branded : verificationCodeEmail(fields);
-    const r = await guardMailer(mailer, (to) => suppressedAtLeads(env, to)).send({ to: d.doi.email, ...msg });
+    const r = await suppressionCheckedMailer(env, mailer).send({ to: d.doi.email, ...msg });
     if (r?.error === 'suppressed') { logMailEvent({ event: 'mail-send', status: 'suppressed', count: 0 }); return 'suppressed'; }
     if (!r?.success) logMailEvent({ event: 'mail-send', status: 'failed', code: r?.error === 'no-sender-configured' ? 'no-sender-configured' : mailErrorCode(r?.error), count: 0 });
     const result = r?.success === true ? 'sent' : 'failed';
