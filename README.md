@@ -8,6 +8,7 @@ The repo also holds the shared site libraries (`libs/basenative`, `libs/greenput
 
 - **Map:** [repo-index/INDEX.md](repo-index/INDEX.md) (read this first; regenerate with `pnpm repo-index`)
 - **Rules:** [AGENTS.md](AGENTS.md) and [standards/](standards/README.md)
+- [GreenPut competitive evidence and pilot questions](docs/greenput/research/README.md)
 - **Local tenant testing** — [Run GreenPut in a Codex worktree](services/tenant-site/README.md#local-browser-testing)
 - **CI/CD:** [.github/workflows/ci.yml](.github/workflows/ci.yml): Nx affected, build once,
   staging -> production
