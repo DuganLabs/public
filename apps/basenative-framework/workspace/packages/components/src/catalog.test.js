@@ -404,14 +404,14 @@ test('table renders semantic structure with row headers and a caption', async ()
     ],
     variant: 'striped',
   });
-  assert.match(html, /<table data-variant="striped">/);
+  assert.match(html, /<table data-variant="striped" role="table">/);
   assert.match(html, /<caption>Delivered leads<\/caption>/);
-  assert.match(html, /<th scope="col">Service<\/th>/);
+  assert.match(html, /<th role="columnheader" scope="col">Service<\/th>/);
   // Every data cell carries its column heading as an aria-hidden key (shown
   // visually when the table restacks narrow, hidden from double-announcement).
   assert.match(
     html,
-    /<th scope="row">Garcia<\/th>\s*<td><b aria-hidden="true">Service<\/b>Panel upgrade<\/td>\s*<td><b aria-hidden="true">Fee<\/b>\$85<\/td>/,
+    /<th role="rowheader" scope="row"[^>]*>Garcia<\/th>\s*<td role="cell"[^>]*><b aria-hidden="true">Service<\/b>Panel upgrade<\/td>\s*<td role="cell"[^>]*><b aria-hidden="true">Fee<\/b>\$85<\/td>/,
   );
 });
 
@@ -435,16 +435,17 @@ test('datagrid nests sort buttons and selection checkboxes in the table skeleton
     ],
     rows: [{ cells: ['Garcia', '$85'], selectHtml: box }],
   });
-  assert.match(html, /<table data-variant="datagrid" role="grid">/);
+  assert.match(html, /<table data-variant="datagrid" data-align="item" role="grid">/);
   assert.match(
     html,
-    /<th scope="col" aria-sort="ascending" tabindex="-1">\s*<button data-variant="ghost" type="button">Lead<\/button>\s*<svg/,
+    /<th role="columnheader" scope="col"[^>]*aria-sort="ascending" tabindex="-1">\s*<button data-variant="ghost" type="button">Lead<\/button>\s*<svg aria-hidden="true" focusable="false"/,
   );
   /* The roving cell tabindex starts on the first header cell. */
-  assert.match(html, /<th scope="col" tabindex="0">\s*<label>/);
+  assert.match(html, /<th role="columnheader" scope="col"[^>]*tabindex="0">\s*<label>/);
+  assert.equal(html.match(/<t[dh]\b[^>]*tabindex="0"/g)?.length, 1);
   assert.match(
     html,
-    /<td tabindex="-1">\s*<label>\s*<input data-variant="checkbox" type="checkbox">\s*Select Garcia\s*<\/label>\s*<\/td>/,
+    /<td role="gridcell"[^>]*tabindex="-1"><b data-slot="label" aria-hidden="true">Select record<\/b>\s*<label>\s*<input data-variant="checkbox" type="checkbox">\s*Select Garcia\s*<\/label>\s*<\/td>/,
   );
 });
 
@@ -621,8 +622,9 @@ test('table cells carry aria-current and de-emphasis for the calendar compositio
       ],
     ],
   });
-  assert.match(html, /<td><b aria-hidden="true">Sun<\/b><small>27<\/small><\/td>/);
-  assert.match(html, /<td aria-current="date"><b aria-hidden="true">Mon<\/b>28<\/td>/);
+  assert.doesNotMatch(html, /<table[^>]*data-align=/, "calendar tables keep their month layout");
+  assert.match(html, /<td role="cell"[^>]*><b aria-hidden="true">Sun<\/b><small>27<\/small><\/td>/);
+  assert.match(html, /<td role="cell"[^>]*aria-current="date"><b aria-hidden="true">Mon<\/b>28<\/td>/);
 });
 
 test('form composes heading, summary, fields, and actions, and owns the submit moment', async () => {
@@ -1085,12 +1087,16 @@ test('the form takes its invalid cue from declared state, never native validity'
 
 test('the datagrid shows its sort direction with a chevron that flips', async () => {
   const { readFile } = await import('node:fs/promises');
-  const html = await readFile(new URL('./datagrid/index.html', import.meta.url), 'utf8');
   const css = await readFile(new URL('./datagrid/styles.css', import.meta.url), 'utf8');
-  assert.match(
-    html,
-    /:aria-sort="column\.sort" :tabindex="headerTabIndex\(column\)" @click="sortClick\(\$event, column\)">\{\{ raw\(column\.sortHtml\) \}\}<svg/,
-  );
+  const registry = await loadRegistry();
+  const { viewModel } = renderComponent(registry, render, 'datagrid', {
+    orientation: 'metric',
+    columns: [{ key: 'lead', label: 'Lead', sort: 'ascending', sortHtml: '<button>Lead</button>' }],
+    rows: [{ cells: ['Garcia'] }],
+  });
+  viewModel.sortBy(viewModel.columns()[0]);
+  const html = render(registry.getComponent('datagrid').template, viewModel);
+  assert.match(html, /<th role="rowheader" scope="row"[^>]*aria-sort="descending"[^>]*>\s*<button>Lead<\/button>\s*<svg aria-hidden="true" focusable="false"/);
   assert.match(css, /--transform-datagrid-sort-icon-ascending: rotate\(180deg\)/);
   assert.match(
     css,
@@ -1103,7 +1109,7 @@ test('a grid header button paints no pill: the cell owns the surface', async () 
   const css = await readFile(new URL('./datagrid/styles.css', import.meta.url), 'utf8');
   assert.match(
     css,
-    /thead th > button \{\s*--color-bkg-button-hover: var\(--palette-transparent\);\s*--color-bkg-button-active: var\(--palette-transparent\);/,
+    /table\[data-variant="datagrid"\] th > button \{\s*--color-bkg-button-hover: var\(--palette-transparent\);\s*--color-bkg-button-active: var\(--palette-transparent\);/,
   );
 });
 
