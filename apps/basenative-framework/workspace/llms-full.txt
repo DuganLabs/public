@@ -3135,10 +3135,8 @@ sanitizeUrl('javascript:alert(1)'); // null
 sanitizeUrl('/safe/path'); // '/safe/path'
 ```
 
-#### Undocumented exports (source-only — not in docs/api/runtime.md)
-
-#### `phoneInputSource` (const)
-packages/runtime/src/shared/phone-input.js · `import { phoneInputSource } from '@basenative/runtime';`
+### `phoneInputSource`
+The `@basenative/runtime/shared/phone-input` entry exposes the standalone JavaScript source for hosts that bundle their own form controls. For module consumers use `bindPhoneInput(input, { country: 'US' })` and call the returned cleanup fu…
 
 ### `@basenative/server` (v3.3.1)
 
@@ -3878,7 +3876,6 @@ Everything below is a real, mechanically-detected gap between source/package.jso
 - `@basenative/realtime`: `RtcDataChannelTransport` is exported (packages/realtime/src/rtc-transport.js) but not mentioned in docs/api/realtime.md.
 - `@basenative/realtime`: `LocalFirstSyncEngine` is exported (packages/realtime/src/sync-engine.js) but not mentioned in docs/api/realtime.md.
 - `@basenative/realtime`: `DRAIN_OUTBOX_SYNC_TAG` is exported (packages/realtime/src/sync-engine.js) but not mentioned in docs/api/realtime.md.
-- `@basenative/runtime`: `phoneInputSource` is exported (packages/runtime/src/shared/phone-input.js) but not mentioned in docs/api/runtime.md.
 - `@basenative/theme` — no docs/api/theme.md; API below is extracted directly from source signatures/JSDoc only (43 exports).
 - `@basenative/validate`: `spanAt` is exported (packages/validate/src/scan.js) but not mentioned in docs/api/validate.md.
 - `@basenative/validate`: `scanTags` is exported (packages/validate/src/scan.js) but not mentioned in docs/api/validate.md.
