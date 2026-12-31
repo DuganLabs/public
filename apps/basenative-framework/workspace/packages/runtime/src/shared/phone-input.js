@@ -75,6 +75,21 @@ function createPhoneInput() {
         beforeInput(event) {
           const edit = /** @type {InputEvent} */ (event);
           const cursor = input.selectionStart;
+          // Limit individual keystrokes only. Preserve the full contents of
+          // pasted/autofilled numbers so validation can reject excess digits.
+          if (edit.inputType === 'insertText' && edit.cancelable && !composing && !edit.isComposing
+            && !input.disabled && !input.readOnly && cursor !== null && input.selectionEnd !== null
+            && /^[0-9]$/.test(edit.data ?? '')) {
+            const next = behavior.parts(input.value.slice(0, cursor) + edit.data + input.value.slice(input.selectionEnd));
+            if (next) {
+              const limit = next.digits.startsWith('1') ? 11 : next.international ? 15 : 10;
+              if (next.digits.length > limit) {
+                beforeEdit = null;
+                edit.preventDefault();
+                return;
+              }
+            }
+          }
           beforeEdit = !composing && !edit.isComposing && cursor !== null
             && cursor === input.selectionEnd && /^deleteContent(?:Backward|Forward)$/.test(edit.inputType)
             ? { value: input.value, cursor }
@@ -130,8 +145,14 @@ function createPhoneInput() {
       input.addEventListener('input', handlers.refresh, true);
       input.addEventListener('compositionstart', handlers.startComposition, true);
       input.addEventListener('compositionend', handlers.endComposition, true);
+      const form = input.form;
+      const reset = () => queueMicrotask(() => handlers.refresh());
+      form?.addEventListener('reset', reset);
+      input.addEventListener('change', handlers.refresh);
       handlers.refresh();
       return () => {
+        form?.removeEventListener('reset', reset);
+        input.removeEventListener('change', handlers.refresh);
         input.removeEventListener('beforeinput', handlers.beforeInput, true);
         input.removeEventListener('input', handlers.refresh, true);
         input.removeEventListener('compositionstart', handlers.startComposition, true);

@@ -421,6 +421,8 @@ test.describe('Specimens — telephone and native constraints', () => {
       await expect(phone).toHaveValue('(202) 5');
       await phone.pressSequentially('550110');
       await expect(phone).toHaveValue('(202) 555-0110');
+      await phone.pressSequentially('777');
+      await expect(phone).toHaveValue('(202) 555-0110');
       await phone.evaluate((input) => input.setSelectionRange(6, 7));
       await phone.press('8');
       await expect(phone).toHaveValue('(202) 855-0110');

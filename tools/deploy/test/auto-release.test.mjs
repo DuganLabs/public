@@ -159,6 +159,11 @@ test('ordinary Messages, customer and read-only Reports UI views are eligible, n
   const views=['platform/src/routes/chat/chat.ts','platform/src/routes/chat/chat-list.ts','platform/src/routes/customers/customer-detail.ts','platform/src/routes/reports/reports.ts'].map(p=>base+p);
   assert.equal(eligible('greenput-app',views),'eligible');
   assert.equal(eligible('greenput-api',views),'unchanged');
+  const phone = ['libs/basenative/src/phone-input.js','apps/basenative-framework/workspace/packages/runtime/src/shared/phone-input.js'];
+  for (const target of ['greenput-app','greenput-api','gp-tenant-site']) {
+    for (const path of phone) assert.equal(eligible(target,[path]),'eligible');
+  }
+  assert.equal(eligible('greenput-api',[...phone,base+'api/src/routes/auth.ts']),'hold');
   const external = ['libs/basenative/src/native-controls.js','libs/basenative/src/temporal-picker.js','libs/basenative/src/record-detail.css'];
   assert.equal(eligible('greenput-app',external),'eligible');
   assert.equal(eligible('greenput-api',external),'unchanged');

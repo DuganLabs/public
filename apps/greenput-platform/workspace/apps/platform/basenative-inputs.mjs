@@ -15,11 +15,11 @@ const build = [
 ];
 
 export function platformInputs(target, read = readFileSync) {
-  if (target !== 'test' && target !== 'build') {
-    throw new Error('Expected platform target build or test');
+  if (target !== 'test' && target !== 'build' && target !== 'phone') {
+    throw new Error('Expected build, test or phone inputs');
   }
   const sheets = target === 'build' ? build : [];
-  const files = [...shared, ...sheets].map(name => 'libs/basenative/src/' + name);
+  const files = (target === 'phone' ? ['phone-input.js'] : [...shared, ...sheets]).map(name => 'libs/basenative/src/' + name);
   files.push(phone);
   if (target === 'build') {
     files.push(

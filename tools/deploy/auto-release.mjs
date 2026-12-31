@@ -43,6 +43,7 @@ const code = /\.(?:[cm]?[jt]sx?|css|html|svg|json|webmanifest)$/i;
 // Existing ordinary browser view modules, not route registration or server
 // handlers. Their enclosing `routes/` directory alone is not a security change.
 const ordinaryPlatformView = /^apps\/platform\/src\/routes\/(?:activity\/activity|chat\/(?:chat|chat-list)|customers\/(?:customers|customer-detail)|dashboard\/dashboard|inventory\/inventory|reports\/reports|jobs\/jobs|opportunities\/opportunities|estimates\/estimates|shared\/field|not-found\/not-found)\.(?:ts|css|html)$/;
+const sharedPhone = new Set(['libs/basenative/src/phone-input.js', 'apps/basenative-framework/workspace/packages/runtime/src/shared/phone-input.js']);
 const sharedAppearance = /^libs\/basenative\/src\/(?:appearance|components|danger|escape|icons|icon-reference|liquid-glass|native-controls|picker|standalone-appearance|temporal-picker)\.js$|^libs\/basenative\/src\/record-detail\.css$/;
 const evidence = /(?:^|\/)(?:test|tests|docs|pm)(?:\/|$)|\.(?:spec|test)\.[cm]?[jt]sx?$/i;
 const waitlistPhotos = 'services/tenant-site/tenants/greenput/photos.json';
@@ -130,6 +131,8 @@ export function eligible(target, files, manifest) {
   let changed = false;
   for (const file of files) {
     if (typeof file !== 'string' || !file || file.includes('\\') || file.startsWith('/')) return 'hold';
+    // Shared by recovery, signup and contact validation, including Worker consumers.
+    if (sharedPhone.has(file)) { changed = true; continue; }
     if (file === prBrowserSelector || tenantBrowserEvidence(file) || evidence.test(file) || /\.md$/i.test(file)) continue;
     if (target === 'gp-tenant-site' && file === waitlistPhotos && validWaitlistPhotos(manifest)) {
       changed = true;
