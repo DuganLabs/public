@@ -387,7 +387,7 @@ function recalledAnswers(
   const input = undoneInputFor(events, stateId);
   const state = flow.machine.states.find((s) => s.id === stateId);
   if (!input || !state) return {};
-  const coerced = coerceScreenAnswers(state, input);
+  const coerced = coerceScreenAnswers(state, input, { historical: true });
   return coerced.ok ? coerced.answers : {};
 }
 

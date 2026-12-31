@@ -614,9 +614,13 @@ describe('tenant-site page routing', () => {
   });
 
   it('serves /js/app.js with a submit handler that restores the button on every exit (GP-043)', async () => {
-    const res = await get('/js/app.js');
+    const html = await (await get('/contact')).text();
+    const src = /src="(\/js\/app\.js\?v=[a-z0-9]+)"/.exec(html)?.[1];
+    expect(src).toBeDefined();
+    const res = await get(src!);
     expect(res.status).toBe(200);
     const js = await res.text();
+    expect(await (await get('/js/app.js')).text()).toBe(js);
     // One restore, in a finally: success, honeypot, validation and network
     // failure all leave through it. tenant-script.spec.ts drives each path.
     expect(js).toMatch(
