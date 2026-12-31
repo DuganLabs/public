@@ -35,8 +35,20 @@ export function tileSvg(c, { fill, ink, size, radius = 16 } = {}) {
   return `<svg ${NS} viewBox="0 0 64 64"${dim}><rect width="64" height="64" rx="${radius}" fill="${fill}"/><g transform="translate(6.4 6.4) scale(.8)" ${GROUP} color="${ink}">${body(c)}</g></svg>`;
 }
 
-/** Inline tile for page chrome; colors come from the page's CSS variables via classes. */
+/** The BaseNative monogram tile retains its brand colors in either scheme. */
+export function basenativeTileColors(c) {
+  const brand = c.brand;
+  return brand?.mark === 'basenative' && isHex(brand.primary) && isHex(brand.secondary)
+    ? { fill: brand.primary, ink: brand.secondary }
+    : null;
+}
+
+/** Inline tile for page chrome. Other marks follow the page's theme colors. */
 export function inlineMark(c) {
+  const colors = basenativeTileColors(c);
+  if (colors) {
+    return tileSvg(c, colors).replace('<svg ', '<svg class="mk" aria-hidden="true" focusable="false" ');
+  }
   return `<svg class="mk" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect class="mk-t" width="64" height="64" rx="16"/><g class="mk-g" transform="translate(6.4 6.4) scale(.8)" ${GROUP}>${body(c)}</g></svg>`;
 }
 
@@ -58,6 +70,11 @@ export function greenputIconPath(path) {
 
 /** The default is a transparent monochrome glyph. Use the small path at tab scale. */
 export function faviconSvg(c) {
+  const colors = basenativeTileColors(c);
+  if (colors) {
+    const { fill, ink } = colors;
+    return `<svg ${NS} viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="${fill}" stroke="${ink}" stroke-width="4"/><g transform="translate(4 4) scale(.875)" color="${ink}">${markGroup(c, true)}</g></svg>`;
+  }
   if (c.brand?.mark === 'greenput' && isHex(c.brand.primary) && isHex(c.brand.secondary)) {
     // A custom tab strip can be light even when the document prefers dark.
     // Keep the mint tile, its dark edge and the GP ink together in either mode.

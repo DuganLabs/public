@@ -76,7 +76,7 @@ test('light-primary brands (electric yellow, tan, sage) use dark ink and a darke
   }
 });
 
-test('GreenPut uses a fixed mint tile and ink, other favicons stay transparent black/white', () => {
+test('GreenPut and BaseNative use fixed branded tabs alongside legacy themed glyphs', () => {
   assert.equal(FAVICON_LIGHT, '#000000');
   assert.equal(FAVICON_DARK, '#ffffff');
   for (const app of Object.keys(SHEET)) {
@@ -89,6 +89,14 @@ test('GreenPut uses a fixed mint tile and ink, other favicons stay transparent b
       assert.ok(svg.includes(marks.greenput.small));
       assert.match(svg, /fill="#6ee7b7" stroke="#0b6b45"/);
       assert.match(svg, /color="#0c0c0e"/);
+      assert.equal(svg, readFileSync(appDir(app) + '/brand/favicon.svg', 'utf8'));
+      continue;
+    }
+    if (app === 'basenative') {
+      assert.doesNotMatch(svg, /prefers-color-scheme|@media/);
+      assert.ok(svg.includes(marks.basenative.small));
+      assert.match(svg, /fill="#f5c518" stroke="#0c0b09"/);
+      assert.match(svg, /color="#0c0b09"/);
       assert.equal(svg, readFileSync(appDir(app) + '/brand/favicon.svg', 'utf8'));
       continue;
     }
@@ -135,12 +143,12 @@ function pngPixels(png, side, label) {
   </svg>`, { font: { loadSystemFonts: false } }).render().pixels;
 }
 
-test('both shipped tab PNGs use the fixed GreenPut tile or the small themed glyph', () => {
+test('both shipped tab PNGs use the fixed brand tile or the small themed glyph', () => {
   for (const app of Object.keys(SHEET)) {
     const site = withBrand(load(app));
     for (const [scheme, color] of [['light', '#000000'], ['dark', '#ffffff']]) {
       const file = `${appDir(app)}/brand/favicon-${scheme}.png`;
-      if (app === 'greenput') {
+      if (app === 'greenput' || app === 'basenative') {
         const expected = new Resvg(faviconSvg(site), { fitTo: { mode: 'width', value: 32 } }).render().asPng();
         assert.ok(readFileSync(file).equals(expected), file);
         continue;
@@ -276,7 +284,7 @@ test('all site favicons use a 16-grid glyph with at most two paths', () => {
       assert.ok(Number(n) >= 0 && Number(n) <= SMALL_GRID, `${app}: ${n} off the 16 grid`);
       assert.equal(Number(n), Math.round(Number(n)), `${app}: ${n} is not pixel-snapped`);
     }
-    if (app !== 'greenput') assert.match(fav, /\.g\{color:#000000\}@media\(prefers-color-scheme:dark\)\{\.g\{color:#ffffff\}\}/, app);
+    if (app !== 'greenput' && app !== 'basenative') assert.match(fav, /\.g\{color:#000000\}@media\(prefers-color-scheme:dark\)\{\.g\{color:#ffffff\}\}/, app);
     assert.match(glyphSvg(c, { color: '#ffffff', size: 32, small: true }), /color="#ffffff"/, app);
   }
   // The browser can choose the tab-sized glyph directly from the ICO.

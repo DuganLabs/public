@@ -32,9 +32,9 @@ test('dark rows: dark paints accentDark with no ring, so dark is unchanged and c
   }
 });
 
-test('ring dE2000: printed for the HiPowerInc light-mode ring fallback', () => {
+test('ring dE2000: printed for both yellow light-mode ring fallbacks', () => {
   const ringed = r.filter((x) => x.ring);
-  assert.deepEqual(ringed.map((x) => x.app + '/' + x.scheme), ['hipowerinc/light']);
+  assert.deepEqual(ringed.map((x) => x.app + '/' + x.scheme), ['basenative/light', 'hipowerinc/light']);
   for (const x of ringed) {
     assert.ok(x.ringDE > 10, x.app + ' ring dE ' + x.ringDE);
     assert.equal(note(x), 'ring ' + x.ring + ' ' + x.ringMin.toFixed(2) + ':1, ring dE2000 ' + x.ringDE.toFixed(1));
@@ -46,7 +46,7 @@ test('markdown: keeps the ring dE2000 column and lists every light and dark row'
   const md = markdown(r).split('\n');
   assert.match(md[0], /\| ring dE2000 \|$/);
   assert.equal(md.length, r.length + 2);
-  assert.match(md.find((l) => l.startsWith('| basenative | light')), /\| #1c1c1c \|.*\| none \|.*\| - \|$/);
+  assert.match(md.find((l) => l.startsWith('| basenative | light')), /\| #f5c518 \|.*\| #b28d00 \|/);
   assert.match(md.find((l) => l.startsWith('| hipowerinc | light')), /\| 22\.7 \|$/);
   assert.equal(md.filter((l) => l.includes(' | dark | ')).length, brands.length);
 });

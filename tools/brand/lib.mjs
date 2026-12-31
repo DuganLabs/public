@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import opentype from 'opentype.js';
 import { Resvg } from '@resvg/resvg-js';
 import { withBrand, faviconColors, themeColors, SURFACE_DARK } from '../../libs/basenative/src/brand.js';
-import { glyphSvg, tileSvg, faviconSvg, hasSmallMark } from '../../libs/basenative/src/logo.js';
+import { basenativeTileColors, glyphSvg, tileSvg, faviconSvg, hasSmallMark } from '../../libs/basenative/src/logo.js';
 
 const require = createRequire(import.meta.url);
 const fontDir = require.resolve('@fontsource/inter/package.json').replace(/package\.json$/, 'files/');
@@ -98,7 +98,8 @@ export function ogSvg(c, { title, description }) {
   const descPaths = descLines.map((ln, i) => `<path d="${textPath(SEMI, ln, left, descY + i * 42, 30).d}" fill="#a3a7b0"/>`).join('');
   const word = textPath(SEMI, c.name, left + 88, 125, 38);
   const dom = textPath(SEMI, c.domain, left, 566, 26);
-  const mark = tileSvg(c, { fill: t.accentDark, ink: t.accentInkDark, size: 64 }).replace('<svg ', `<svg x="${left}" y="76" `);
+  const tile = basenativeTileColors(c) ?? { fill: t.accentDark, ink: t.accentInkDark };
+  const mark = tileSvg(c, { ...tile, size: 64 }).replace('<svg ', `<svg x="${left}" y="76" `);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><radialGradient id="a" cx="14%" cy="12%" r="70%"><stop offset="0" stop-color="${t.accentDark}" stop-opacity=".26"/><stop offset="1" stop-color="${t.accentDark}" stop-opacity="0"/></radialGradient><radialGradient id="b" cx="100%" cy="100%" r="55%"><stop offset="0" stop-color="${t.accentDark}" stop-opacity=".13"/><stop offset="1" stop-color="${t.accentDark}" stop-opacity="0"/></radialGradient></defs><rect width="${W}" height="${H}" fill="${SURFACE_DARK}"/><rect width="${W}" height="${H}" fill="url(#a)"/><rect width="${W}" height="${H}" fill="url(#b)"/><rect width="10" height="${H}" fill="${t.accentDark}"/>${mark}<path d="${word.d}" fill="#f3f4f6"/>${titlePaths}${descPaths}<path d="${dom.d}" fill="#9499a3"/></svg>`;
 }
 
@@ -110,7 +111,8 @@ export function lockupSvg(c, mode) {
   const size = 44;
   const word = textPath(SEMI, c.name, 84, 52, size);
   const w = Math.ceil(84 + word.width + 8);
-  const mark = glyphSvg(c, { color, size: 64 }).replace(' role="img" aria-label="' + c.name + ' logo"', '').replace('<svg ', '<svg x="0" y="0" ');
+  const tile = basenativeTileColors(c);
+  const mark = (tile ? tileSvg(c, { ...tile, size: 64 }) : glyphSvg(c, { color, size: 64 })).replace(' role="img" aria-label="' + c.name + ' logo"', '').replace('<svg ', '<svg x="0" y="0" ');
   const bg = mode === 'dark' ? `<rect width="${w}" height="72" fill="${SURFACE_DARK}"/>` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="72" viewBox="0 0 ${w} 72" role="img" aria-label="${esc(c.name)} logo (draft)">${bg}<g transform="translate(4 4)">${mark}</g><path d="${word.d}" fill="${ink}"/></svg>`;
 }
@@ -153,9 +155,12 @@ export function buildSite(raw) {
   const c = withBrand(raw);
   const svg = {};
   for (const [key, p] of Object.entries(pagesFor(c))) svg[`og-${key}`] = ogSvg(c, p);
-  svg['apple-touch-icon'] = tileSvg(c, { fill: c.theme.accent, ink: c.theme.accentInk, size: 180, radius: 0 });
+  const basenative = basenativeTileColors(c);
+  const touchColors = basenative ?? { fill: c.theme.accent, ink: c.theme.accentInk };
+  svg['apple-touch-icon'] = tileSvg(c, { ...touchColors, size: 180, radius: 0 });
   svg.favicon = faviconSvg(c);
-  const fixedTile = c.brand.mark === 'greenput';
+  const fixedTile = c.brand.mark === 'greenput' || basenative !== null;
+  if (basenative) svg['logo-basenative'] = tileSvg(c, { ...basenative, size: 64 });
   svg['favicon-light'] = fixedTile ? svg.favicon : glyphSvg(c, { color: '#000000', size: 32, small: true }).replace(/ role="img" aria-label="[^"]*"/, '');
   svg['favicon-dark'] = fixedTile ? svg.favicon : glyphSvg(c, { color: '#ffffff', size: 32, small: true }).replace(/ role="img" aria-label="[^"]*"/, '');
   svg['logo-light'] = lockupSvg(c, 'light');
@@ -172,6 +177,7 @@ export function buildSite(raw) {
     'logo-light.svg': svg['logo-light'],
     'logo-dark.svg': svg['logo-dark'],
     'favicon.svg': svg.favicon,
+    ...(basenative ? { 'logo-basenative.svg': svg['logo-basenative'] } : {}),
   };
   return { c, svg, files, hashes: Object.fromEntries(Object.entries(svg).map(([k, v]) => [k, sha(v)])) };
 }
