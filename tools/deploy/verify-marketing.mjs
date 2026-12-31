@@ -21,7 +21,11 @@ const deploymentInputs = [marketing, ...['design', 'notifications', 'utils', 'mo
   workspace + '/pnpm-lock.yaml', workspace + '/pnpm-workspace.yaml', workspace + '/tsconfig.json',
   '.nvmrc', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/greenput.yml',
   brandArtwork, 'libs/basenative/src/logo.js', 'libs/basenative/src/icon-reference.js'];
-const brandScreens = new Set(['/css/gp4.css', '/screens/scheduling-week.webp']);
+const bookingRevision = 'c1d1e6ba72ff2d96876c987c4574c32952c090a7';
+const bookingInputs = new Set([design + '/src/bn-calendar-pipeline.ts',
+  ...['index.ts', 'wire.ts', 'wire.spec.ts'].map(name => workspace + '/libs/shared/models/src/' + name)]);
+const demoFixture = workspace + '/libs/shared/models/src/demo-workspace.ts';
+const demoScreens = new Set(['invoicing', 'signup-confirmation', 'customer-portal', 'jobs', 'today', 'leads', 'customers', 'scheduling-week'].map(name => '/screens/' + name + '.webp'));
 const brandModules = new Set(['chrome.ts', 'gp4-content.ts', 'gp4-pages.ts', 'page-data.ts',
   'gp4-shell.ts', 'gp4-sprite.ts', 'og-images.ts', 'geo/documents.ts', 'geo/entity.ts', 'geo/guides.ts',
   'geo/schema.ts', ...Array.from({ length: 6 }, (_, i) => 'og-images-' + (i + 1) + '.ts')]);
@@ -182,18 +186,27 @@ export function marketingReleaseFromServing(source, control, servingSource, read
     throw new Error('Missing distinct verified marketing serving source');
   try { readGit(['merge-base', '--is-ancestor', servingSource, source]); }
   catch { throw new Error('Marketing serving source is outside the retained build history'); }
-  const changes = changedInputs(readGit, servingSource, source).filter(([, path]) =>
-    !auditedSharedInputs.has(path) || readGit(['rev-parse', source + ':' + path]).toString().trim()
-      !== readGit(['rev-parse', auditedSharedRevision + ':' + path]).toString().trim());
+  const changes = changedInputs(readGit, servingSource, source).filter(([, path]) => {
+    const reviewed = bookingInputs.has(path) ? bookingRevision : auditedSharedInputs.has(path) ? auditedSharedRevision : null;
+    return !reviewed || readGit(['rev-parse', source + ':' + path]).toString().trim()
+      !== readGit(['rev-parse', reviewed + ':' + path]).toString().trim();
+  });
   if (marketingCopyOnly(changes.map(([, path]) => path)) && changes.every(([status]) => /^[AM]$/.test(status))) {
     const assets = copyOnlyAssets(source, change, readGit);
     return { before: assets, after: assets };
   }
+  const gallery = changes.some(([, path]) => path === demoFixture);
+  const brandScreens = new Set(['/css/gp4.css', ...(gallery ? demoScreens : ['/screens/scheduling-week.webp'])]);
   const required = new Set([worker + 'gp4-shell.ts', worker + 'gp4-sprite.ts', brandModule,
     ...[...brandScreens].map(path => marketing + '/assets' + path)]);
   if (source !== control || changes.some(([status, path]) => {
     if (!/^[AM]$/.test(status)) return true;
     if (path.startsWith(assetRoot)) return status !== 'M' || !brandScreens.has(path.slice(assetRoot.length - 1));
+    if (path === demoFixture) {
+      // Only the public demo name can be added. The existing billing predicate stays byte-identical.
+      return content(readGit, source, path) !== content(readGit, bookingRevision, path)
+        .replace("export const DEMO_WORKSPACE_SLUG = 'demo';", "export const DEMO_WORKSPACE_SLUG = 'demo';\n// Display name only. Billing decisions must keep using the workspace slug.\nexport const DEMO_WORKSPACE_NAME = 'Rivertown Electric';");
+    }
     if (path === design + '/src/index.ts') {
       return content(readGit, source, path)
         .replace("export { platformName, platformMark } from './brand.generated.js';\n", '')
@@ -226,10 +239,11 @@ export function marketingReleaseFromServing(source, control, servingSource, read
     !oldAssets.has(path) || (oldAssets.get(path) !== sha256) !== brandScreens.has(path))) {
     throw new Error('Marketing brand release changed unexpected static assets');
   }
-  const screenshot = after.find(asset => asset.path === '/screens/scheduling-week.webp').bytes;
-  if (screenshot.length < 20 || screenshot.length > 240000 || screenshot.toString('ascii', 0, 4) !== 'RIFF'
-    || screenshot.toString('ascii', 8, 12) !== 'WEBP' || screenshot.readUInt32LE(4) !== screenshot.length - 8) {
-    throw new Error('Invalid verified marketing screenshot');
+  for (const { path, bytes } of after) {
+    if (!brandScreens.has(path) || !path.endsWith('.webp')) continue;
+    if (bytes.length < 20 || bytes.length > 240000 || bytes.toString('ascii', 0, 4) !== 'RIFF'
+      || bytes.toString('ascii', 8, 12) !== 'WEBP' || bytes.readUInt32LE(4) !== bytes.length - 8)
+      throw new Error('Invalid verified marketing screenshot');
   }
   const oldImages = imageProof(readGit, servingSource);
   const images = imageProof(readGit, source);

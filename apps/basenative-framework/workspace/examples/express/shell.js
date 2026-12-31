@@ -15,7 +15,7 @@ const GROUPS = [
 ];
 
 // The mobile bar keeps the common learn-and-try destinations in one tap.
-const MOBILE_PRIMARY = ['/', '/components', '/docs', '/playground'];
+export const MOBILE_PRIMARY = ['/', '/components', '/docs', '/playground'];
 
 const toItem = (item) => ({
   label: item.label,
@@ -27,11 +27,7 @@ const toItem = (item) => ({
 /** The shell's two chrome pieces; page.js composes them via app-shell. */
 export { REPO_URL };
 
-const BRAND_MARK =
-  '<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false">' +
-  '<rect width="32" height="32" fill="currentColor"/>' +
-  '<path d="m16 8 7 5-7 5-7-5 7-5Zm-7 9 7 5 7-5" fill="none" stroke="var(--color-background)" stroke-width="1.7"/>' +
-  '</svg>';
+export const BRAND_MARK = '<img src="/logo-basenative.svg" width="30" height="30" alt="" />';
 
 const GITHUB_MARK =
   '<svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false" fill="currentColor">' +
@@ -115,5 +111,5 @@ export function renderSiteFooter() {
       links: group.hrefs.map(byHref).filter(Boolean),
     })),
   ];
-  return renderTrinity('site-footer', { groups });
+  return renderTrinity('site-footer', { groups, noteHtml: BRAND_MARK });
 }

@@ -36,7 +36,7 @@ for (const width of WIDTHS) {
           readingRight: hero?.getBoundingClientRect().right ?? 0,
         };
       });
-      const stickyOrigin = path === '/docs' ? box.headerBottom : 0;
+      const stickyOrigin = box.headerBottom;
       expect(box.top, 'the subnav clears the sticky header').toBeGreaterThanOrEqual(
         stickyOrigin - 1,
       );
@@ -177,7 +177,7 @@ test('phone navigation exposes Docs and Playground and restores focus from More'
   await expect(destinations).toBeHidden();
   await expect(
     page
-      .getByRole('navigation', { name: 'Sections', exact: true })
+      .getByRole('navigation', { name: 'Documentation navigation', exact: true })
       .getByRole('link', { name: 'Playground', exact: true }),
   ).toHaveAttribute('aria-current', 'page');
 });

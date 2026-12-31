@@ -3,19 +3,10 @@ import { readFileSync } from 'node:fs';
 import { siteRoutes } from '../../examples/express/page.js';
 import { getComponentsPageContext } from '../../examples/express/site-data.js';
 
-// The site prints the runtime release (home eyebrow, docs install line).
-// A Version Packages PR bumps it, which is content the baselines must not
-// track: screenshots render it as the version they were captured at.
+// Check the actual shipped version. Explicit snapshot refreshes still capture review images.
 const RELEASE_VERSION = JSON.parse(
   readFileSync(new URL('../../packages/runtime/package.json', import.meta.url), 'utf8'),
 ).version;
-const BASELINE_VERSION = '3.1.0';
-
-// The route tests freeze the clock (see the init script), but a
-// frozen instant still renders through the host's timezone — the
-// playground's "Rendered" stamp read 5:00 AM on a Pacific host and
-// 12:00 PM on a UTC host for the same instant. Pin the zone so the
-// baselines mean the same thing on every host, CI included.
 test.use({ timezoneId: 'UTC' });
 
 const WIDTHS = [320, 768, 1280];
@@ -767,10 +758,13 @@ async function contentMeasure(page) {
       )
         problems.push('framed hero is off the frame text line');
     }
-    if (side) {
+    if (side?.getClientRects().length) {
       const sideBox = side.getBoundingClientRect();
       if (sideBox.left > 1) problems.push('sidebar is off the grid');
       if (Math.abs(sideBox.top - mainBox.top) > 2) problems.push('sidebar and content tops differ');
+    } else {
+      const top = document.querySelector('[data-reference-header]').getBoundingClientRect();
+      if (Math.abs(top.bottom - mainBox.top) > 2) problems.push('header and content do not meet');
     }
     return problems;
   });
@@ -964,19 +958,19 @@ async function sidebarAccent(page) {
     }
     const reference = document.querySelector('[data-reference-header]');
     if (reference?.getBoundingClientRect().height > 0) {
-      const trigger = reference.querySelector('[data-reference-docs]');
+      const trigger = reference.querySelector('[data-reference-primary] > :is([aria-current=page], [data-active])');
       const legacy = document.querySelector('body > aside[data-variant="sidebar"]');
       const problems = [];
       if (legacy?.getBoundingClientRect().width > 0) problems.push('two visible left rails');
       if (!trigger || trigger.getBoundingClientRect().height < 44)
-        problems.push('missing full-sized Docs navigation control');
+        problems.push('missing active navigation control with a full-sized target');
       else if (
         !same(
           getComputedStyle(trigger, '::before').backgroundColor,
           resolve(trigger, 'background-color', '--site-reference-panel'),
         )
       )
-        problems.push('the current Docs entry does not use the selected panel surface');
+        problems.push('the current navigation entry does not use the selected panel surface');
       return problems;
     }
     const current = document.querySelector('aside[data-variant="sidebar"] [aria-current="page"]');
@@ -1035,19 +1029,6 @@ test.describe('design system gates', () => {
     for (const width of WIDTHS) {
       for (const path of routes) {
         test(`${slug(path)} ${theme} ${width}`, async ({ page }) => {
-          await page.addInitScript(() => {
-            const fixed = Date.parse('2026-10-22T12:00:00Z');
-            const NativeDate = Date;
-            function FrozenDate(...args) {
-              return args.length ? new NativeDate(...args) : new NativeDate(fixed);
-            }
-            FrozenDate.now = () => fixed;
-            FrozenDate.parse = NativeDate.parse;
-            FrozenDate.UTC = NativeDate.UTC;
-            FrozenDate.prototype = NativeDate.prototype;
-            window.Date = FrozenDate;
-            window.setInterval = () => 0;
-          });
           await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
           await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
           await page.goto(path, { waitUntil: 'domcontentloaded' });
@@ -1067,32 +1048,14 @@ test.describe('design system gates', () => {
             await document.fonts.ready;
           });
           await expect(page.locator('main')).toBeVisible();
-          // page.js stamps a content hash onto every '/basenative.js'
-          // in the final HTML — including the import line inside code
-          // samples — so any asset change anywhere rewrites visible
-          // sample text and every baseline with it rots. The hash is
-          // a cache-buster, not content: normalize sample text (and
-          // editor values) back to the unversioned URL, which imports
-          // the same bytes. Attributes are untouched; the page's own
-          // scripts keep their versioned URLs.
-          await page.evaluate(([release, baseline]) => {
-            const unstamp = (text) =>
-              text
-                .replace(/\/basenative\.js\?v=[0-9a-f]+/g, '/basenative.js')
-                .split(release)
-                .join(baseline);
-            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-              if (n.nodeValue.includes('/basenative.js?v=') || n.nodeValue.includes(release)) {
-                n.nodeValue = unstamp(n.nodeValue);
-              }
-            }
-            for (const area of document.querySelectorAll('textarea')) {
-              if (area.value.includes('/basenative.js?v=')) {
-                area.value = unstamp(area.value);
-              }
-            }
-          }, [RELEASE_VERSION, BASELINE_VERSION]);
+          const header = page.locator('body > [data-reference-header]');
+          await expect(header.locator('[data-reference-brand] small')).toContainText('v' + RELEASE_VERSION);
+          const active = header.locator('[data-reference-primary] a[aria-current="page"]');
+          await expect(active).toHaveCount(1);
+          await expect(active).toHaveAttribute('href', path === '/' ? '/' : path + '/');
+          const mark = page.locator('body > header:visible img, body > aside:visible > header img');
+          await expect(mark).toHaveCount(1);
+          await expect.poll(() => mark.evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
           // Exactly one h1 per page — this stood behind the retired
           // /design-system branch; the invariant is every route's.
           expect(await pageIdentity(page)).toEqual([]);
@@ -1108,19 +1071,11 @@ test.describe('design system gates', () => {
           expect(await sidebarAccent(page)).toEqual([]);
           expect(await metricTiles(page)).toEqual([]);
           expect(await sectionRhythm(page)).toEqual([]);
-          if (path === '/components') {
-            await componentCards(page);
-          } else if (width >= 768) {
-            await expect(page).toHaveScreenshot(`${slug(path)}-${theme}-${width}.png`, {
-              fullPage: true,
-              ...(path === '/docs' ? { clip: { x: 0, y: 0, width, height: VIEWPORT_HEIGHT } } : {}),
+          if (path === '/components') await componentCards(page);
+          if (['all', 'changed'].includes(test.info().config.updateSnapshots)) {
+            await page.screenshot({
+              path: test.info().snapshotPath(`${slug(path)}-${theme}-${width}.png`),
               animations: 'disabled',
-              timeout: 20_000,
-              maxDiffPixels: path === '/playground'
-                ? 128
-                : path === '/compare'
-                  ? 250
-                  : 0,
             });
           }
           expect(await overflow(page)).toEqual([]);

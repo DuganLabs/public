@@ -30,15 +30,20 @@ WebPs into marketing assets.
 
 ## Current capture sources
 
-- Business desktop uses Alder Electric at 1280 × 800 on `9e5f499d7394f8d7a75e442ca9e6428a3f4dfa3a`.
-  The light tiles show Today, Jobs, Leads, a customer and the weekly calendar.
-  The Business hero pairs dark Today with light Jobs on the compact 390 × 844
-  mobile shell from `a9e9cf90c181f7416f0ec53e9b10c3190de62f64`.
-- Customer uses Cedar & Circuit Electric on `/portal` at `9e5f499d7394f8d7a75e442ca9e6428a3f4dfa3a`.
-  The light 1600 × 1000 desktop and dark 390 × 852 phone use the same sample job.
-- The Northline Electric invoice and signup email use the renderers in the
-  table at `955036eb42f116b59e96f8e02a137776dc89c1a4` in light mode at 1600 × 1000.
-  Check both at 390 × 844 before publishing a replacement.
+Use the single Rivertown Electric workspace from [seed.sql](seed.sql) for
+the business and customer portals, proposal, invoice and verification email.
+Read its name, phone, email and address from the row with slug `demo`.
+The illustrated AI booking is a separate example with that same shop.
+Keep its price, time and scoped consent consistent through the receipt.
+The invoice capture uses JOB-1037. Verify its line items against the seeded
+total and review the narrow phone version before replacing the desktop image.
+
+The reference capture uses app revision c1d1e6ba with profile change 8b7c0b33.
+Use 1280 x 800 for the desktop and 390 x 844 for mobile. Check all nine jobs
+and six weekly calendar blocks. For the portal, assign the seeded EST-1019
+to the fixture customer in memory only. Show JOB-1037 at $290 on both the
+invoice and portal. Render the invoice and confirmation at 1600 x 1000.
+Never send an email or change a hosted workspace to capture examples.
 
 ## Hero exports
 

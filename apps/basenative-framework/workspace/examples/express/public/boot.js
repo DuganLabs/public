@@ -47,6 +47,14 @@
     // The gateway reserves / for the owner hub and mounts this site's home at /site.
     document.addEventListener('DOMContentLoaded', () => {
       for (const link of document.querySelectorAll('a[href="/"]')) link.href = '/site';
+      for (const list of document.querySelectorAll('#site-tabs-more, #reference-more-links ul, body > aside[data-variant="sidebar"] nav section:last-child ul')) {
+        const item = document.createElement('li');
+        const hub = document.createElement('a');
+        hub.href = '/';
+        hub.textContent = 'Private hub';
+        item.append(hub);
+        list.append(item);
+      }
     });
   }
   apply(storedMode());

@@ -33,13 +33,13 @@ test('hue gate is the existing +-5 deg OKLCH gate and brand.js hueDelta matches 
   }
 });
 
-test('omitted: computed rings stay byte-identical (yellow fixture #b28d00, hipowerinc #a39300, none for neutral fills)', () => {
+test('omitted: computed rings stay byte-identical (BaseNative and the yellow fixture #b28d00, HiPowerInc #a39300, none for contrasting fills)', () => {
   assert.equal(deriveTheme('#f5c518').accentRing, '#b28d00');
   assert.equal(deriveTheme('#ffe600').accentRing, '#a39300');
   assert.equal('accentRing' in deriveTheme('#0b6b45'), false);
   for (const [app, raw, ring] of [
     ['yellow fixture', yellow, '#b28d00'], ['hipowerinc', load('hipowerinc'), '#a39300'],
-    ['basenative', load('basenative'), 'transparent'], ['greenput', load('greenput'), 'transparent'],
+    ['basenative', load('basenative'), '#b28d00'], ['greenput', load('greenput'), 'transparent'],
   ]) {
     assert.equal(raw.brand.ring, undefined, app + ': no existing content.json sets brand.ring');
     assert.deepEqual(validateBrand(raw.brand), [], app);
@@ -98,7 +98,7 @@ test('OKLCH hue gate: an override more than +-5 deg from brand.primary is a hard
 });
 
 test('redundant: an override on a brand whose fill already passes 3:1 is a hard error', () => {
-  for (const app of ['basenative', 'greenput', 'duganlabs', 'boxsized']) {
+  for (const app of ['t4bs', 'greenput', 'duganlabs', 'boxsized']) {
     const raw = load(app);
     assert.ok(contrast(deriveTheme(raw.brand.primary, raw.brand.secondary).accentFill, SURFACE_LIGHT) >= 3, app);
     const errs = ringErrors({ ...raw.brand, ring: raw.brand.primary });

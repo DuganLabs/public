@@ -35,9 +35,9 @@ function solid(size, rgb) {
 }
 
 function colorProbe(files) {
-  const svg = files.get('/favicon.svg').toString();
-  assert.ok(svg.includes('#000000') && svg.includes('#ffffff'));
-  files.set('/favicon.svg', Buffer.from(svg.replace('#000000', '#0000ff').replace('#ffffff', '#00ffff')));
+  files.set('/favicon.svg', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">' +
+    '<style>rect{fill:#0000ff}@media(prefers-color-scheme:dark){rect{fill:#00ffff}}</style>' +
+    '<rect width="32" height="32"/></svg>'));
   files.set('/favicon-light.png', solid(32, [0, 255, 0]));
   files.set('/favicon-dark.png', solid(32, [255, 0, 255]));
   files.set('/apple-touch-icon.png', solid(180, [255, 128, 0]));

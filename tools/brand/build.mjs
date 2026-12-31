@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { appDir, siteNames } from '../deploy/app-dir.mjs';
 import { dirname } from 'node:path';
 import { createHash } from 'node:crypto';
-import { glyphSvg, tileSvg, GREENPUT_ICO_PATH, GREENPUT_FAVICON_PATH, GREENPUT_ICON_LINKS } from '../../libs/basenative/src/logo.js';
+import { basenativeTileColors, glyphSvg, tileSvg, GREENPUT_ICO_PATH, GREENPUT_FAVICON_PATH, GREENPUT_ICON_LINKS } from '../../libs/basenative/src/logo.js';
 import { emitBrandCss, emitBrandTokens, validateBrand, withBrand } from '../../libs/basenative/src/brand.js';
 
 const platform = 'apps/greenput-platform/workspace/apps/platform';
@@ -31,7 +31,9 @@ const privateDirectories = {
 };
 function mirroredAssets(app) {
   if (app === 'basenative') {
-    return ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png'].map(name => [name, `${frameworkPublic}/${name}`]);
+    const files = ['favicon.svg', 'favicon.ico', 'apple-touch-icon.png', 'logo-basenative.svg'];
+    return [...files.map(name => [name, `${frameworkPublic}/${name}`]),
+      ['og-home.png', frameworkPublic + '/og-default.png']];
   }
   const dir = privateDirectories[app];
   if (!dir) return [];
@@ -62,7 +64,7 @@ export const faviconIcoBase64 =
 const platformSource = 'apps/greenput-platform/workspace/libs/shared/design/src/brand.generated.ts';
 function installImages(raw) {
   const c = withBrand(raw);
-  const tile = { fill: c.theme.accent, ink: c.theme.accentInk };
+  const tile = basenativeTileColors(c) ?? { fill: c.theme.accent, ink: c.theme.accentInk };
   // Keep the full glyph inside the guaranteed 40% radius while
   // filling the entire background. https://www.w3.org/TR/appmanifest/#icon-masks
   const maskable = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">

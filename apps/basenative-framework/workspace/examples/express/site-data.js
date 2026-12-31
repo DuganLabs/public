@@ -13,7 +13,7 @@ export const REPO_URL =
 const sourceUrl = REPO_URL.replace('/tree/', '/blob/');
 const siteDir = dirname(fileURLToPath(import.meta.url));
 
-function pkgVersion(name) {
+export function pkgVersion(name) {
   return JSON.parse(readFileSync(join(siteDir, '../../packages', name, 'package.json'), 'utf8'))
     .version;
 }

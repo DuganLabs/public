@@ -9,6 +9,7 @@ import { withProductHome } from './product-home.js';
 import { createPrivateGate, originUpstream, serviceUpstream } from '@duganlabs/basenative';
 import { ownerSessionProbe, OWNER_SESSION_PROBE_PATH } from '@duganlabs/basenative/auth/session-probe';
 import { json } from '@duganlabs/basenative/headers';
+import { COMING_SOON_FAVICON } from '@duganlabs/basenative/logo';
 import { createTenant } from '@duganlabs/greenput';
 import { ADMIN_LINK, adminRoute } from '@duganlabs/greenput/admin';
 import { auditLogRoute } from '@duganlabs/greenput/audit-log';
@@ -103,6 +104,8 @@ const brands = new Map([
 const iconKeys = new Map([
   ['/favicon.ico', 'faviconIco'], ['/favicon-light.png', 'faviconLight'],
   ['/favicon-dark.png', 'faviconDark'], ['/apple-touch-icon.png', 'appleTouchIcon'],
+  [COMING_SOON_FAVICON.png, 'comingSoonFaviconPng'],
+  [COMING_SOON_FAVICON.ico, 'comingSoonFaviconIco'],
 ]);
 export function siteIcon(siteId, path) {
   const key = iconKeys.get(path);
@@ -255,8 +258,7 @@ const PRIVATE_HANDLERS = {
     pm: basenativePm,
     createSite: createTenant,
     links: [
-      { href: privateMounts.basenative.path, icon: 'layers', title: 'BaseNative docs', text: 'API reference and guides' },
-      { href: '/site', icon: 'layers', title: 'BaseNative tools', text: 'Components, builder and playground' },
+      { href: privateMounts.basenative.path, icon: 'layers', title: 'BaseNative docs and tools', text: 'API reference, guides, components, builder and playground' },
     ],
     next: originUpstream('https://basenative-docs.pages.dev'),
   }),
