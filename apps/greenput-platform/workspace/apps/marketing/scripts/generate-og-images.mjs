@@ -113,9 +113,9 @@ export const CARDS = [
   {
     slug: 'ai',
     path: '/ai',
-    lines: ['When a customer asks', 'an AI, the AI can', 'call GreenPut'],
+    lines: ['How an assistant', 'could help you', 'book a job'],
     size: 78,
-    alt: 'GreenPut for AI assistants — how ChatGPT and Claude find verified contractors, prices and bookings through GreenPut',
+    alt: 'GreenPut booking demo — job questions, comparable offers and customer approval',
   },
   {
     slug: 'investors',
