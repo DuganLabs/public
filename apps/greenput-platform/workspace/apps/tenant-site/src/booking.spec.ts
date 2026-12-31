@@ -299,7 +299,8 @@ describe('bookQuotedJob', () => {
   it('numbers the job after the last one, like POST /api/jobs', async () => {
     sqlite.raw.exec(`
       INSERT INTO customers (id, workspace_id, first_name, last_name, created_by) VALUES ('c1', 'ws1', 'A', 'B', 'u1');
-      INSERT INTO opportunities (id, workspace_id, lead_id, title, created_by) VALUES ('o1', 'ws1', 'lead-1', 'Other', 'u1');
+      INSERT INTO leads (id, workspace_id, first_name, last_name, created_by) VALUES ('other-lead', 'ws1', 'Other', 'Request', 'u1');
+      INSERT INTO opportunities (id, workspace_id, lead_id, title, created_by) VALUES ('o1', 'ws1', 'other-lead', 'Other', 'u1');
       INSERT INTO jobs (id, workspace_id, opportunity_id, customer_id, job_number, title, status, scheduled_start, scheduled_end, created_at, created_by)
         VALUES ('j1', 'ws1', 'o1', 'c1', '#1042', 'Other', 'completed', '2027-05-02T14:00:00.000Z', '2027-05-02T16:00:00.000Z', '2027-05-01T00:00:00.000Z', 'u1');
     `);
@@ -324,7 +325,8 @@ describe('bookQuotedJob', () => {
   it('answers taken — and writes NOTHING — when the half-hour is held', async () => {
     sqlite.raw.exec(`
       INSERT INTO customers (id, workspace_id, first_name, last_name, created_by) VALUES ('c1', 'ws1', 'A', 'B', 'u1');
-      INSERT INTO opportunities (id, workspace_id, lead_id, title, created_by) VALUES ('o1', 'ws1', 'lead-1', 'Other', 'u1');
+      INSERT INTO leads (id, workspace_id, first_name, last_name, created_by) VALUES ('other-lead', 'ws1', 'Other', 'Request', 'u1');
+      INSERT INTO opportunities (id, workspace_id, lead_id, title, created_by) VALUES ('o1', 'ws1', 'other-lead', 'Other', 'u1');
       INSERT INTO jobs (id, workspace_id, opportunity_id, customer_id, job_number, title, status, scheduled_start, scheduled_end, created_by)
         VALUES ('j1', 'ws1', 'o1', 'c1', '#1001', 'Other', 'scheduled', '2027-06-02T15:00:00.000Z', '2027-06-02T15:30:00.000Z', 'u1');
       INSERT INTO job_slots (workspace_id, slot_start, lane, job_id) VALUES ('ws1', '2027-06-02T15:00:00.000Z', 0, 'j1');
@@ -354,7 +356,8 @@ describe('bookQuotedJob', () => {
     sqlite.raw.exec(`
       UPDATE workspaces SET concurrent_jobs = 2 WHERE id = 'ws1';
       INSERT INTO customers (id, workspace_id, first_name, last_name, created_by) VALUES ('c1', 'ws1', 'A', 'B', 'u1');
-      INSERT INTO opportunities (id, workspace_id, lead_id, title, created_by) VALUES ('o1', 'ws1', 'lead-1', 'Other', 'u1');
+      INSERT INTO leads (id, workspace_id, first_name, last_name, created_by) VALUES ('other-lead', 'ws1', 'Other', 'Request', 'u1');
+      INSERT INTO opportunities (id, workspace_id, lead_id, title, created_by) VALUES ('o1', 'ws1', 'other-lead', 'Other', 'u1');
       INSERT INTO jobs (id, workspace_id, opportunity_id, customer_id, job_number, title, status, scheduled_start, scheduled_end, created_by)
         VALUES ('j1', 'ws1', 'o1', 'c1', '#1001', 'Other', 'scheduled', '2027-06-02T14:00:00.000Z', '2027-06-02T14:30:00.000Z', 'u1');
       INSERT INTO job_slots (workspace_id, slot_start, lane, job_id) VALUES ('ws1', '2027-06-02T14:00:00.000Z', 0, 'j1');
@@ -376,6 +379,60 @@ describe('bookQuotedJob', () => {
       .map((r) => r['lane'])
       .sort();
     expect(lanes).toEqual([0, 1]);
+  });
+
+  it('commits one job, one opportunity, and one fee when the same quote confirms two different slots', async () => {
+    sqlite.raw.exec(
+      "UPDATE workspaces SET concurrent_jobs = 2 WHERE id = 'ws1';",
+    );
+    const confirm = (startUtc: string) =>
+      bookQuotedJob({
+        db: sqlite.db,
+        session,
+        flow,
+        result: quote(),
+        startUtc,
+        durationMinutes: 120,
+        newId,
+        now: NOW,
+      });
+    // Both requests finish their reads before the first real write. The
+    // test adapter has one SQLite connection, so queue its transactions
+    // as D1 does rather than nesting BEGIN on the same connection.
+    const batch = sqlite.db.batch.bind(sqlite.db);
+    let waiting = 0;
+    let begin: () => void = () => undefined;
+    const barrier = new Promise<void>((resolve) => {
+      begin = resolve;
+    });
+    let writes = Promise.resolve();
+    sqlite.db.batch = async <T>(statements: D1PreparedStatement[]) => {
+      if (++waiting === 2) begin();
+      await barrier;
+      const write = writes.then(() => batch<T>(statements));
+      writes = write.then(
+        () => undefined,
+        () => undefined,
+      );
+      return write;
+    };
+    const results = await Promise.all([
+      confirm(START),
+      confirm('2027-06-02T18:00:00.000Z'),
+    ]);
+    expect(waiting).toBe(2);
+    expect(results.map(({ kind }) => kind).sort()).toEqual(['booked', 'taken']);
+    const confirmed = results.find((result) => result.kind === 'booked');
+    expect(await findBookedJob(sqlite.db, session)).toMatchObject({
+      id: confirmed?.jobId,
+    });
+    expect(sqlite.rows('jobs')).toHaveLength(1);
+    expect(sqlite.rows('customers')).toHaveLength(1);
+    expect(sqlite.rows('opportunities')).toHaveLength(1);
+    expect(sqlite.rows('job_slots')).toHaveLength(4);
+    expect(sqlite.rows('lead_meter_events')).toHaveLength(1);
+    expect((await confirm('2027-06-02T19:00:00.000Z')).kind).toBe('taken');
+    expect(sqlite.rows('jobs')).toHaveLength(1);
   });
 
   it('books nobody when the session has no lead', async () => {

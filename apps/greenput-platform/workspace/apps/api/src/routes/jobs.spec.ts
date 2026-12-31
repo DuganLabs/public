@@ -13,6 +13,7 @@ import type { Env } from '../env';
 import { INVOICE_CSP } from '@greenput/shared/documents';
 import * as deposits from '../lib/deposits';
 import { jobsRouter } from './jobs';
+import { opportunitiesRouter } from './opportunities';
 
 function makeEnv() {
   const firstMock = vi.fn().mockResolvedValue(null);
@@ -253,12 +254,15 @@ describe('POST /api/jobs', () => {
 
   it('creates job and returns 201', async () => {
     const { env, firstMock, allMock } = makeEnv();
-    firstMock.mockResolvedValueOnce(null).mockResolvedValueOnce({
-      id: 'j-new',
-      job_number: '#1001',
-      title: 'Panel',
-      status: 'scheduled',
-    });
+    firstMock
+      .mockResolvedValueOnce({ fsm_owned: 0 })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: 'j-new',
+        job_number: '#1001',
+        title: 'Panel',
+        status: 'scheduled',
+      });
     allMock.mockResolvedValue({ results: [] });
 
     const res = await jobsRouter.fetch(
@@ -274,11 +278,14 @@ describe('POST /api/jobs', () => {
 
   it('generates #1001 when no prior jobs exist', async () => {
     const { env, firstMock, allMock, bindMock } = makeEnv();
-    firstMock.mockResolvedValueOnce(null).mockResolvedValueOnce({
-      id: 'j-new',
-      job_number: '#1001',
-      title: 'Panel',
-    });
+    firstMock
+      .mockResolvedValueOnce({ fsm_owned: 0 })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: 'j-new',
+        job_number: '#1001',
+        title: 'Panel',
+      });
     allMock.mockResolvedValue({ results: [] });
 
     await jobsRouter.fetch(
@@ -296,6 +303,7 @@ describe('POST /api/jobs', () => {
   it('increments job number from last existing job', async () => {
     const { env, firstMock, allMock, bindMock } = makeEnv();
     firstMock
+      .mockResolvedValueOnce({ fsm_owned: 0 })
       .mockResolvedValueOnce({ job_number: '#1005' })
       .mockResolvedValueOnce({
         id: 'j-new',
@@ -318,11 +326,14 @@ describe('POST /api/jobs', () => {
 
   it('inserts line items when provided', async () => {
     const { env, firstMock, allMock, runMock } = makeEnv();
-    firstMock.mockResolvedValueOnce(null).mockResolvedValueOnce({
-      id: 'j-new',
-      job_number: '#1001',
-      title: 'Job',
-    });
+    firstMock
+      .mockResolvedValueOnce({ fsm_owned: 0 })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: 'j-new',
+        job_number: '#1001',
+        title: 'Job',
+      });
     allMock.mockResolvedValue({ results: [] });
 
     await jobsRouter.fetch(
@@ -716,6 +727,70 @@ describe('double booking against schema.sql (GP-104)', () => {
   const HALF_ELEVEN = '2027-03-04T11:30:00.000Z';
   const ONE = '2027-03-04T13:00:00.000Z';
   const THREE = '2027-03-04T15:00:00.000Z';
+
+  function linkFsmQuote() {
+    sqlite.raw.exec(`
+      INSERT INTO pricing_fsms (id, slug, vertical, name) VALUES ('test-fsm', 'service', 'electrical', 'Fixture service');
+      INSERT INTO pricing_fsm_versions (id, fsm_id, version_number, graph_json) VALUES ('test-fsm-v1', 'test-fsm', 1, '{}');
+      INSERT INTO rate_cards (id, name) VALUES ('test-rates', 'Fixture rates');
+      INSERT INTO rate_card_versions (id, rate_card_id, version_number, rates_json) VALUES ('test-rates-v1', 'test-rates', 1, '{}');
+      INSERT INTO pricing_quote_sessions (id, workspace_id, fsm_id, fsm_version_id, rate_card_version_id, lead_id, status)
+      SELECT 'test-quote', workspace_id, 'test-fsm', 'test-fsm-v1', 'test-rates-v1', lead_id, 'completed'
+      FROM opportunities WHERE id = '${OPP}';
+    `);
+  }
+
+  it('refuses both legacy job creation routes for an FSM-linked won opportunity', async () => {
+    linkFsmQuote();
+    const snapshot = () =>
+      [
+        'customers',
+        'jobs',
+        'job_slots',
+        'opportunities',
+        'activity_log',
+        'lead_meter_events',
+      ].map((table) => sqlite.rows(table));
+    const original = snapshot();
+    const direct = await book('Bypass', NINE, ELEVEN);
+    const convertRequest = new Request(
+      `https://api.greenput.com/api/opportunities/${OPP}/convert`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scheduledStart: NINE, scheduledEnd: ELEVEN }),
+      },
+    );
+    Object.assign(convertRequest, { workspaceId: WS });
+    const convert = await opportunitiesRouter.fetch(
+      withUser(convertRequest),
+      env,
+    );
+    for (const res of [direct, convert]) {
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({
+        error: { code: 'FSM_BOOKING_REQUIRED' },
+      });
+    }
+    expect(snapshot()).toEqual(original);
+  });
+
+  it('refuses manual creation if quote provenance arrives between the read and the write', async () => {
+    const batch = env.DB.batch.bind(env.DB);
+    env.DB.batch = async <T>(statements: D1PreparedStatement[]) => {
+      env.DB.batch = batch;
+      linkFsmQuote();
+      return batch<T>(statements);
+    };
+    const res = await book('Stale direct request', NINE, ELEVEN);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({
+      error: { code: 'FSM_BOOKING_REQUIRED' },
+    });
+    expect(sqlite.rows('jobs')).toEqual([]);
+    expect(sqlite.rows('job_slots')).toEqual([]);
+    expect(sqlite.rows('activity_log')).toEqual([]);
+  });
 
   it('writes one slot row per half-hour, five for 09:00–11:30', async () => {
     const id = await bookedId('Panel', NINE, HALF_ELEVEN);

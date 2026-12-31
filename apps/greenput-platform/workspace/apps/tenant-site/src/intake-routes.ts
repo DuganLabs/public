@@ -754,6 +754,9 @@ async function submitBooking(
   });
 
   if (booked.kind === 'taken') {
+    if (await findBookedJob(env.DB, session)) {
+      return { kind: 'redirect', location: `/quote/s/${session.id}/booked` };
+    }
     // Lost the race. Re-offer from the rows as they now are, so the slot
     // that went is already gone from the page.
     const fresh = await offerSlots(env.DB, workspace.id, result, now);

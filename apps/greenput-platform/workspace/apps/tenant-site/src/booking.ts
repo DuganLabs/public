@@ -292,7 +292,7 @@ export async function findBookedJob(
   const row = await db
     .prepare(
       `SELECT j.id, j.job_number, j.title, j.status, j.scheduled_start, j.scheduled_end
-       FROM jobs j JOIN opportunities o ON o.id = j.opportunity_id
+       FROM jobs j JOIN opportunities o ON o.id = j.opportunity_id AND o.workspace_id = j.workspace_id
        WHERE j.workspace_id = ? AND o.lead_id = ? AND j.status <> 'cancelled'
        ORDER BY j.created_at DESC LIMIT 1`,
     )
@@ -685,6 +685,13 @@ export async function bookQuotedJob(
         WHERE c.id = ? AND c.workspace_id = ? AND o.id = ?
           AND o.lead_id = ? AND o.converted_to_job_id = ?)`
     : '?';
+  // Slot collisions alone cannot protect two confirmations at different
+  // times. A second active job for this quote lead fails the required
+  // opportunity column and rolls back the same atomic booking batch.
+  const unbookedOpportunity = `(SELECT ? WHERE NOT EXISTS (
+    SELECT 1 FROM jobs j JOIN opportunities o ON o.id = j.opportunity_id AND o.workspace_id = j.workspace_id
+    WHERE j.workspace_id = ? AND o.lead_id = ? AND j.status <> 'cancelled'
+  ))`;
   const lane = await bookInFreeLane(db, workspaceId, (lane) => [
     ...customerStatements,
     opportunityStatement,
@@ -694,12 +701,14 @@ export async function bookQuotedJob(
            id, workspace_id, opportunity_id, customer_id, job_number, title, status,
            street, city, state, zip, scheduled_start, scheduled_end,
            total, notes, created_at, updated_at, created_by
-         ) VALUES (?,?,?,${jobCustomer},?,?,'scheduled',?,?,?,?,?,?,?,?,?,?,?)`,
+         ) VALUES (?,?,${unbookedOpportunity},${jobCustomer},?,?,'scheduled',?,?,?,?,?,?,?,?,?,?,?)`,
       )
       .bind(
         jobId,
         workspaceId,
         opportunityId,
+        workspaceId,
+        lead.id,
         customerId,
         ...(linked ? [workspaceId, opportunityId, lead.id, jobId] : []),
         jobNumber,
@@ -778,7 +787,15 @@ export async function bookQuotedJob(
          VALUES (?,?,?,'job',?,'created',?,?)`,
       )
       .bind(newId(), workspaceId, attributedTo, jobId, meta, nowIso),
-  ]);
+  ]).catch(async (err: unknown) => {
+    if (
+      err instanceof Error &&
+      err.message.includes('NOT NULL constraint failed: jobs.opportunity_id') &&
+      (await findBookedJob(db, session))
+    )
+      return null;
+    throw err;
+  });
 
   if (lane === null) return { kind: 'taken' };
   return { kind: 'booked', jobId, scheduledStart, scheduledEnd };

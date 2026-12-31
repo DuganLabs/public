@@ -1,6 +1,12 @@
 import { IRequest, Router } from 'itty-router';
 import { z } from 'zod';
 import type { Env } from '../env';
+import {
+  FSM_QUOTE_LINK,
+  MANUAL_JOB_OPPORTUNITY,
+  fsmBookingRequired,
+  refusedJobOpportunity,
+} from '../lib/job-opportunity';
 import { changeOrderRequired } from '../lib/change-order-required';
 import { json, error, notFound, newId, paginate } from '../lib/response';
 import {
@@ -259,6 +265,14 @@ jobsRouter.post(
     const rejected = await assigneeRejection(env, workspaceId, body.assignedTo);
     if (rejected) return rejected;
 
+    const opportunity = await env.DB.prepare(
+      `SELECT (${FSM_QUOTE_LINK}) AS fsm_owned FROM opportunities o WHERE o.id = ? AND o.workspace_id = ?`,
+    )
+      .bind(body.opportunityId, workspaceId)
+      .first<{ fsm_owned: number }>();
+    if (!opportunity) return notFound('Opportunity');
+    if (opportunity.fsm_owned) return fsmBookingRequired();
+
     const id = newId();
     const now = new Date().toISOString();
 
@@ -290,12 +304,13 @@ jobsRouter.post(
       id, workspace_id, opportunity_id, customer_id, job_number, title, status,
       street, city, state, zip, scheduled_start, scheduled_end,
       total, notes, created_at, updated_at, created_by, assigned_to
-    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    ) VALUES (?,?,(${MANUAL_JOB_OPPORTUNITY}),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
   `,
       ).bind(
         id,
         workspaceId,
         body.opportunityId,
+        workspaceId,
         body.customerId,
         jobNumber,
         body.title,
@@ -346,7 +361,11 @@ jobsRouter.post(
     VALUES (?, ?, ?, 'job', ?, 'created', ?)
   `,
       ).bind(newId(), workspaceId, user.id, id, now),
-    ]);
+    ]).catch((err: unknown) => {
+      if (refusedJobOpportunity(err)) return false;
+      throw err;
+    });
+    if (lane === false) return fsmBookingRequired();
     if (lane === null) return slotTaken();
 
     const job = await env.DB.prepare('SELECT * FROM jobs WHERE id = ?')
