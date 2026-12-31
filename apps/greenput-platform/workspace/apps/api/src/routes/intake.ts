@@ -1,6 +1,7 @@
 import { IRequest, Router } from 'itty-router';
 import type { Env } from '../env';
 import { json, error, notFound, newId, paginate } from '../lib/response';
+import { verticalIntake } from './vertical-intake';
 import {
   attributionUserId,
   coerceScreenAnswers,
@@ -572,6 +573,10 @@ async function finish(
 // ── Contractor-facing: what came of it ───────────────────────
 
 export const intakeRouter = Router({ base: '/api/intake' });
+
+intakeRouter.all('/vertical', (req: IRequest, env: Env) =>
+  verticalIntake(req as unknown as Request, env),
+);
 
 const workspaceOf = (req: IRequest): string =>
   (req as unknown as { workspaceId: string }).workspaceId;

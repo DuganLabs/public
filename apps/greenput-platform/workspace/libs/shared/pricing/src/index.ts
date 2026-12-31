@@ -11,6 +11,10 @@
  */
 
 export * from './types.ts';
+export { canonicalJoin } from './canonical.ts';
+export { compileContribution } from './contribution.ts';
+export { qualifyVertical, RESIDENTIAL_ELECTRICAL } from './vertical.ts';
+export type { VerticalStep } from './vertical.ts';
 export { compileServiceDefinition } from './service-definition.ts';
 export { rcGet, rcNum, catGet } from './rate-card.ts';
 export { evalPredicate, readVarOf, rawValue } from './predicates.ts';

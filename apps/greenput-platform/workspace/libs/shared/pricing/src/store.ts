@@ -306,7 +306,7 @@ async function loadRateCardVersion(
       `SELECT v.id, v.rate_card_id, v.version_number, v.rates_json, v.status
        FROM rate_card_versions v
        JOIN rate_cards c ON c.id = v.rate_card_id
-       WHERE c.workspace_id = ? AND v.status = 'published' ${exclude}
+       WHERE c.workspace_id = ? AND v.status = 'published' AND v.id NOT LIKE 'vertical:%' ${exclude}
        ORDER BY v.version_number DESC LIMIT 1`,
     )
     .bind(workspaceId)

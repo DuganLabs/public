@@ -4,6 +4,7 @@ import { BN_EDITOR_CSS } from '@greenput/shared/design';
 import type { PlatformDeps } from '../../deps.js';
 import { field } from '../shared/field.js';
 import { el } from '../../lib/dom.js';
+import { contributionReview } from './service-contributions.js';
 import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 
 const sheet = defineSheet(BN_EDITOR_CSS);
@@ -11,6 +12,7 @@ type Amount = { count: number; cents: number } | null;
 type Review = {
   administrator: string;
   brandingQaUntil?: number;
+  serviceReview?: boolean;
   // Supplied only by the offline acceptance fixture. No deployed adapter.
   rehearsal?: { siteId: 't4bs'; role: 'player' };
   expiresAt: number;
@@ -279,7 +281,9 @@ export function renderPlatformReview(deps: PlatformDeps) {
       timer = setTimeout(locked, Math.min(remaining, 900000));
       const m = data.metrics;
       status.textContent =
-        'Read-only review as ' +
+        (data.serviceReview === true
+          ? 'Service publisher and read-only records review as '
+          : 'Read-only review as ') +
         data.administrator +
         ' until ' +
         new Date(data.expiresAt).toLocaleTimeString() +
@@ -344,6 +348,8 @@ export function renderPlatformReview(deps: PlatformDeps) {
           ),
         ),
       );
+      if (data.serviceReview === true)
+        body.append(contributionReview(active.signal));
       if (
         data.rehearsal?.siteId === 't4bs' &&
         data.rehearsal.role === 'player'

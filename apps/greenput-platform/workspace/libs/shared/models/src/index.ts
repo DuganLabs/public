@@ -54,7 +54,11 @@ export * from './wire';
 // The per-booked-lead rate card and meter insert (WS-1), shared by the
 // API and the tenant site's booking commits.
 export * from './lead-rate-card';
-export type { ServiceDefinition } from './service-definition';
+export type {
+  ServiceDefinition,
+  ServiceProposal,
+  ServiceSubmission,
+} from './service-definition';
 // The D1 half of the lead-receive gate (CARD_REQUIRED / DELIVERY_PAUSED).
 export * from './lead-receive-gate';
 // The demo shop is never billed.
@@ -895,9 +899,17 @@ export interface ManagedSite {
   siteId: string;
   apex: string;
   editor: string | null;
-  hosts: { hostname: string; role: string; catalogTls: string | null }[];
+  hosts: {
+    hostname: string;
+    role: string;
+    catalogTls: string | null;
+    surface?: string;
+    access?: string;
+    paths?: string[];
+  }[];
   revisions: {
     visible: number;
+    private?: boolean;
     comingSoon: boolean;
     draft: number | null;
     approved: boolean;

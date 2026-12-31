@@ -15,6 +15,8 @@ export interface Env {
 
   // Optional internal workspace pilot. Absent by default in every environment.
   SERVICE_AUTHORING_WORKSPACE_ID?: string;
+  // Explicitly authorized platform reviewer. Absent by default.
+  SERVICE_LIBRARY_ADMIN_ID?: string;
 
   // Approved release configuration only. No default allocation or billing change.
   INTERNAL_QA_BRANDING?: {
