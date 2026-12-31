@@ -2,7 +2,7 @@
 
 ## Owner journey
 
-1. Complete business setup at `/onboarding`. Use an independently verified workspace owner account. The workspace's usual editing restrictions still apply. A trial can prepare a site without a card, scheduling or service setup.
+1. Sign in as an invited workspace owner. During private rollout `/onboarding` only resumes pending credential setup. The API rejects public self-registration. A new business needs an approved workspace and separate owner email verification. Production verification delivery is disabled pending [review](../greenput/administration.md#owner-email-verification). A verified trial owner can prepare a site without a card, scheduling or service setup.
 2. In [Settings → Sites](https://app.greenput.com/settings?tab=sites), open **Create a website**. Choose purpose, domain and brand, then save a proposal. The proposed address remains unserved. A booking purpose describes intent only. Use Settings → Services to select a shared offering and set provider pricing and availability.
 3. An operator must independently verify the business, domain and aliases, DNS, TLS, routing, consent and requested capabilities. The offline `provisionReviewedSite` operation matches the exact workspace, slug, purpose, digest and revision and creates a private site. It cannot issue an owner grant. There is no self-service verification or production provisioning writer here.
 4. Select a linked site. Review the domain inventory, app paths, policy-only entries, catalog TLS and historical deployment evidence. A recent deployment receipt alone cannot establish live host or content parity. A separate, current domain review must allow workspace editing. Specialized owner apps retain their existing mounts and authentication.

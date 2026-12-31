@@ -121,6 +121,13 @@ export async function submitProposal(x, fields) {
     const purpose = { booking: 'Bookable services', intake: 'Coming soon with email signup' };
     await form.getByRole('combobox', { name: 'Purpose' }).click();
     await page.getByRole('listbox').getByRole('option', { name: purpose[fields.purpose], exact: true }).click();
+    if (fields.purpose==='intake') {
+      await form.getByText(/No trade, schedule or payment method/).waitFor();
+      expect(await form.getByRole('link').count()).toBe(0);
+    } else {
+      expect(await form.getByRole('link',{name:'Review services and pricing'}).getAttribute('href')).toBe('/settings?tab=services');
+    }
+    await page.screenshot({path:fileURLToPath(new URL(mode.width+'-purpose.png',output))});
     for (const [key, label] of Object.entries({
       name: 'Business name', slug: 'Site key', domain: 'Domain without www',
       primary: 'Brand color', headline: 'Headline', summary: 'Description',

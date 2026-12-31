@@ -320,6 +320,13 @@ it.runIf(process.env.SITE_BROWSER === '1')('opens the right private editor from 
         await page.context().addCookies([{name:'gp_session',value:'fixture',domain:'.greenput.com',path:'/',secure:true,httpOnly:true}]);
         // The private rollout never issues a link. Obtain one from the local
         // authenticated preview only and redeem it through the compiled page.
+        await page.goto(portal+'/settings?tab=sites');
+        const restricted=page.getByTestId('managed-sites');
+        await restricted.getByText('Website setup',{exact:true}).waitFor();
+        expect(await restricted.locator('form').count()).toBe(0);
+        expect(await restricted.innerText()).not.toContain(domain);
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+        await page.screenshot({path:fileURLToPath(new URL(width+'-'+colorScheme+'-verification.png',out))});
         const issue='/api/auth/email/send-verification';
         expect((await x.call()).status).toBe(403);
         expect((await x.call(issue,{method:'POST',headers:{cookie:''}})).status).toBe(401);
