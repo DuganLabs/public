@@ -498,8 +498,10 @@ export function renderSettingsRoute(deps: PlatformDeps): RouteView {
       webhooks: () => renderWebhooksPanel(deps),
       branding: () =>
         renderBrandingPanel(deps, () => {
-          tab.set('sites');
-          focusSection();
+          void selectTab('sites').then((navigated) => {
+            if (navigated && tab() === 'sites' && panelSlot.isConnected)
+              focusSection();
+          });
         }),
       'api-keys': () => renderApiKeysPanel(deps),
       security: () => renderSecurityPanel(deps),

@@ -17,7 +17,7 @@ import type { Env } from './env';
 import { error, json, notFound } from './lib/response';
 import { brandAssetRateLimit } from './lib/rate-limit';
 import { handleBrandAsset, type BrandAssetDeps } from './routes/brand';
-import { publicBrandAsset } from './routes/public';
+import { platformEntry } from '@greenput/shared/design';
 
 /** `/<slug>/<version>/<asset>` — exactly three non-empty segments. */
 const ASSET_PATH = /^\/([^/]+)\/([^/]+)\/([^/]+)$/;
@@ -88,7 +88,7 @@ export async function handleRequest(
   const match = ASSET_PATH.exec(url.pathname);
   if (!match) {
     return finish(
-      publicBrandAsset(request, url.pathname) ?? notFound('Brand asset'),
+      platformEntry(request, 'brand') ?? notFound('Brand asset'),
       env,
       method,
     );

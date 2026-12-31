@@ -13,7 +13,11 @@ import {
   tenantScript,
 } from './render';
 import { renderProposalPage } from './proposal';
-import { greenputFavicon, minifyCss } from '@greenput/shared/design';
+import {
+  greenputFavicon,
+  minifyCss,
+  platformEntry,
+} from '@greenput/shared/design';
 import {
   DEPOSIT_PATH,
   INVOICE_PATH,
@@ -550,6 +554,23 @@ const site = {
     resetIds();
     const url = new URL(request.url);
     const pathname = url.pathname;
+    // The wildcard reaches these two first-party hosts today. Present the
+    // existing sign-in choices only. Dedicated protected subroutes require
+    // their own reviewed bindings and must never fall through to a workspace.
+    const entry =
+      url.origin === 'https://account.greenput.com'
+        ? 'account'
+        : url.origin === 'https://admin.greenput.com'
+          ? 'admin'
+          : null;
+    if (entry)
+      return (
+        platformEntry(request, entry) ??
+        new Response(null, {
+          status: 404,
+          headers: { 'Cache-Control': 'no-store' },
+        })
+      );
     // Per-request nonce for the page's inline JSON-LD.
     const nonce = crypto.randomUUID().replace(/-/g, '');
 

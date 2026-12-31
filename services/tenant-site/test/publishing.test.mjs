@@ -266,6 +266,20 @@ test('publication requires the exact enabled host, primary owner, bounded form a
   assert.equal(db.prepare('SELECT SUM(site_generation) AS edits FROM tenants').get().edits, 0);
 });
 
+test('BoxSized and GreenPut show owners how to check publishing access without granting it', async t => {
+  for (const site of ['boxsized', 'greenput']) {
+    const { env, signed, get, editor } = await fixture(t, site);
+    delete env.TENANT_PUBLICATION_SITE;
+    const hub = 'private.' + site + '.com/';
+    const html = await (await get(hub)).text();
+    assert.ok(html.includes('app.greenput.com/settings?tab=sites&amp;site=' + site));
+    assert.doesNotMatch(html, /href="\/publish"/);
+    assert.doesNotMatch(await (await get(editor)).text(), /Save draft/);
+    const reader = await get(hub, await signed('reader@example.com'));
+    assert.doesNotMatch(await reader.text(), /Publishing access|href="\/publish"/);
+  }
+});
+
 test('owner shortcuts and previews follow the two existing mounts and the ordinary private hub', async t => {
   for (const site of ['t4bs', 'pendingbusiness', 'boxsized']) {
     const mount = site === 'boxsized' ? '' : '/owner';

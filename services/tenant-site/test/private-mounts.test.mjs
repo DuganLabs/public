@@ -12,7 +12,7 @@ import { decidePlayBoot } from '../../../apps/t4bs/private/src/bn/client/play-bo
 
 const hub = {
   OWNER_EMAILS: 'owner@example.com', TEST_OWNER_EMAILS: 'reader@example.com',
-  OWNER_AUTH_SECRET: 'test-private-mounts-fixture-32bytes-min',
+  OWNER_AUTH_SECRET: crypto.randomUUID(),
 };
 const cookieFor = async (email = hub.OWNER_EMAILS) =>
   OWNER_SESSION_COOKIE + '=' + encodeURIComponent(await signOwnerSession(email, hub.OWNER_AUTH_SECRET));

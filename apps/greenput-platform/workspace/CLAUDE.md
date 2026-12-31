@@ -1265,8 +1265,8 @@ Settings → Branding previews the public workspace site's buttons and local fon
 The workspace Worker reads only those public fields from `branding`, keyed by
 the workspace ID. Its generated logo, domain provisioning and email footer are
 separate. A billing hold leaves reads available and blocks saves with HTTP 402.
-A rejected save keeps the edits in the open panel. Existing public page caches
-can retain the previous appearance for up to 30 minutes.
+A rejected save keeps the edits in the open panel. Workspace pages request
+revalidation on reload so the renderer sees the current branding.
 
 ### 6.16.1 Managed sites
 

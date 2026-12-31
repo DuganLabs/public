@@ -7,6 +7,7 @@
 
 export { faviconLinks } from './favicon.generated.js';
 export { greenputFavicon } from './favicon.js';
+export { platformEntry } from './platform-entry.js';
 
 export {
   GP_BRAND_INK,

@@ -161,8 +161,17 @@ export function renderSites(deps: PlatformDeps) {
         ...sites.map((site) => el('option', { value: site.siteId }, site.apex)),
       );
       const requested = new URLSearchParams(location.search).get('site');
-      if (requested && sites.some((s) => s.siteId === requested))
+      if (requested && sites.some((s) => s.siteId === requested)) {
         picker.value = requested;
+      } else if (requested) {
+        // Never silently open a different tenant after a revoked or stale link.
+        picker.prepend(
+          el('option', { value: '', disabled: true }, 'Choose a site'),
+        );
+        picker.value = '';
+        status.textContent =
+          'The requested site is unavailable to this account. Choose another site.';
+      }
       const detail = el('div', { 'data-bn-editor-body': '' });
       const render = () => {
         detail.replaceChildren();
@@ -268,7 +277,7 @@ export function renderSites(deps: PlatformDeps) {
       status.textContent =
         isApiError(err) && err.status === 403
           ? 'Sign in with a verified workspace owner account to view managed sites.'
-          : 'Site management is unavailable. Check the workspace connection and access.';
+          : 'Site management is unavailable. GreenPut could not connect this workspace to the site catalog.';
       const retry = el(
         'button',
         { type: 'button', 'data-bn-button': '' },

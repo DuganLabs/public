@@ -738,8 +738,17 @@ export function createTenantSiteWorker({
         const mount = OWNER_MOUNTS[siteId] ?? '';
         const hubPath = pathname.replace(/\/+$/, '') || '/';
         if (isRead && [mount || '/', mount + '/app'].includes(hubPath) &&
-            url.origin === 'https://' + entry.hostname && await authorize(entry)) {
-          editor = { href: mount + '/publish', title: 'Site publishing', text: 'Edit, preview and restore revisions' };
+            url.origin === 'https://' + entry.hostname) {
+          if (await authorize(entry)) {
+            editor = { href: mount + '/publish', title: 'Site publishing', text: 'Edit, preview and restore revisions' };
+          } else if ((await requireOwner(request, env)).role === 'owner') {
+            // A hub login may navigate to GreenPut. It cannot enable the editor.
+            editor = {
+              href: 'https://app.greenput.com/settings?tab=sites&site=' + encodeURIComponent(siteId),
+              title: 'Publishing access',
+              text: 'The editor is unavailable here. Check site access in GreenPut.',
+            };
+          }
         }
         const privateEnv = editor ? { ...env, [ownerPublishingLink]: editor } : env;
         const privateRes = await handlePrivateHost(siteId, request, privateEnv, ctx);
