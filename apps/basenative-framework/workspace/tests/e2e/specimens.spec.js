@@ -286,15 +286,44 @@ test.describe('Specimens — tree disclosure', () => {
 
 test.describe('Specimens — datagrid', () => {
   test('the sort button flips the order and the aria-sort direction', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await mounted(page, '/components/datagrid');
     const table = page.locator(`${PREVIEW} table`);
-    const leads = () => table.locator('tbody tr').locator('td:nth-child(2)').allTextContents();
-    await expect.poll(leads).toEqual(['Garcia', 'Nguyen']);
+    const leads = () => table.locator('tbody tr > :nth-child(2)').allInnerTexts();
+    await expect.poll(leads).toEqual(['Garcia', 'Lee', 'Nguyen', 'Patel']);
     await table.locator('thead th[aria-sort] button').click();
-    await expect.poll(leads).toEqual(['Nguyen', 'Garcia']);
+    await expect.poll(leads).toEqual(['Patel', 'Nguyen', 'Lee', 'Garcia']);
     await expect(table.locator('thead th[aria-sort]')).toHaveAttribute('aria-sort', 'descending');
   });
 });
+
+for (const name of ['table', 'datagrid']) {
+  test(`Specimens — ${name} uses the same records at narrow widths`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mounted(page, `/components/${name}`);
+    const preview = page.locator('[data-bn-responsive-preview]');
+    const table = preview.locator('table');
+    await expect(table.locator('tbody tr')).toHaveCount(4);
+    await page.locator('[data-bn-responsive-controls]').getByText('320', { exact: true }).click();
+    await expect(preview).toHaveCSS('width', '320px');
+
+    if (name === 'datagrid') await table.getByRole('checkbox', { name: 'Select Garcia' }).check();
+    const byItem = page.getByRole('radio', { name: 'By item' });
+    await byItem.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('radio', { name: 'By metric' })).toBeChecked();
+    await expect(table).toHaveCount(1);
+    await expect(table.getByRole('rowheader', { name: 'Service', exact: true })).toBeVisible();
+    await expect(table.getByRole('columnheader', { name: 'Garcia', exact: true })).toBeAttached();
+    await expect(table.getByText('Panel upgrade', { exact: true })).toBeVisible();
+    await page.keyboard.press('ArrowLeft');
+    await expect(byItem).toBeChecked();
+    await expect(table.locator('tbody tr')).toHaveCount(4);
+    if (name === 'datagrid') {
+      await expect(table.getByRole('checkbox', { name: 'Select Garcia' })).toBeChecked();
+    }
+  });
+}
 
 test.describe('Specimens — toolbar', () => {
   test('More toggles the overflow menu; Escape inside the bar closes it', async ({ page }) => {
