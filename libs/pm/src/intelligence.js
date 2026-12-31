@@ -17,6 +17,7 @@ const seconds = n => n==null?'Unknown':Math.floor(n/60)+'m '+n%60+'s';
 const view = (title,groups,sidebarGroups=[])=>({title,state:{readOnly:true,groups,sidebarGroups}});
 
 export function deliveryView(events) {
+  const publication = events.find(e=>Object.keys(e.content??{}).length);
   const deployments = new Map();
   for (const e of events) for (const item of e.items) {
     if (item.status==='verified' && item.deployment) deployments.set(item.name+'/'+item.deployment,item);
@@ -33,6 +34,7 @@ export function deliveryView(events) {
         i.deployment && 'deployment '+i.deployment,i.version && 'version '+i.version,
         i.status==='verified' && 'commit to verification '+seconds(i.leadSeconds),
         'repeat builds '+(e.repeatBuilds??'unknown'),'repeat job names '+(e.repeatJobs??'unknown'),
+        e.recovered && 'recovered from the release archive · content revision unknown',
         e.warm && 'synthetic warm picker '+e.warm,
         i.synthetic && i.synthetic.journeys+' synthetic journeys · '+i.synthetic.screenshots+' screenshots',
       ].filter(Boolean).join(' · '),run(e.promotion))))),
@@ -43,8 +45,8 @@ export function deliveryView(events) {
       row('Median change lead time',seconds(median)+' · '+lead.length+' matched'),
       row('Change failures, recovery and rework','Unknown · incident and corrective-release links unavailable. A hold is not a failed deployment.'),
     ]),
-    group('Published content at last observation',Object.entries(events[0]?.content??{}).map(([slug,version])=>
-      row(slug,'Revision '+version,root+'?site='+slug))),
+    group('Last observed publication pointers',Object.entries(publication?.content??{}).map(([slug,version])=>
+      row(slug,'Revision '+version+' · '+publication.recordedAt,root+'?site='+slug))),
     group('Quality evidence',[
       row('Responsive journeys','Synthetic evidence requires a matching compiled Worker digest. Physical iOS remains unknown.'),
       row('Completion and performance','Production task and interaction timings unknown. No visitor data collected.'),
@@ -87,7 +89,7 @@ function project(s,q,history,events,live) {
         row('BaseNative picker',trace.implementation,source(trace.implementation)),row('Browser regression',trace.test,source(trace.test)),
       ])]:[]),
     ],[
-      group('Serving evidence',proof?[row(proof.target+' · '+short(proof.source),proof.verifiedAt+' · '+seconds((Date.parse(proof.verifiedAt)-Date.parse(proof.committedAt))/1000)+' · '+proof.deployment,run(proof.promotion))]:[],'Unknown'),
+      group('Serving evidence',proof?[row(proof.target+' · '+short(proof.source),proof.verifiedAt+' · '+seconds(Math.round((Date.parse(proof.verifiedAt)-Date.parse(proof.committedAt))/1000))+' · '+proof.deployment,run(proof.promotion))]:[],'Unknown'),
       group('Related changes',r.changes.map(c=>row('#'+c.pr,c.commit,github+'pull/'+c.pr))),
     ]);
   }
