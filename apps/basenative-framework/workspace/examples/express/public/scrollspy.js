@@ -13,6 +13,7 @@
   var nav = document.querySelector('aside[data-variant="subnav"]');
   if (!nav) return;
   var row = nav.querySelector('ul');
+  var edgeFilter = document.body.dataset.active === 'components' && nav.querySelector(':scope > header > search');
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
 
   var linkByTarget = new Map();
@@ -93,6 +94,10 @@
   }
 
   function pick() {
+    if (edgeFilter) {
+      var pin = parseFloat(getComputedStyle(nav).insetBlockStart);
+      nav.toggleAttribute('data-bn-subnav-stuck', Math.abs(nav.getBoundingClientRect().top - pin) < 1);
+    }
     if (held || !linkByTarget.size) return;
     var line = window.scrollY === 0 ? 0 : window.innerHeight / 2;
     var doc = document.documentElement;
@@ -128,5 +133,6 @@
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll, { passive: true });
+  if (edgeFilter) window.visualViewport?.addEventListener('resize', onScroll);
   pick();
 })();

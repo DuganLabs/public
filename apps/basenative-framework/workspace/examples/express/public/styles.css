@@ -4406,6 +4406,37 @@
     mask-image: none;
   }
 
+  body > nav[data-variant='app-bar'] [aria-current='page'] {
+    text-decoration-line: underline;
+    text-underline-offset: var(--spacing-1);
+    text-decoration-thickness: var(--size-border);
+  }
+
+  @media (max-width: 47.9375rem) {
+    body[data-active='components'] main > aside[data-variant='subnav']:has(> header > search) {
+      inset-block-start: var(--spacing-safe-top);
+
+      & nav ul a:focus-visible {
+        /* The horizontal scroller clips an outward outline. */
+        outline-offset: calc(-1 * var(--size-border-thick));
+      }
+
+      &[data-bn-subnav-stuck] {
+        /* Trade the extra surface width for equal inner padding. Keep the
+           controls on the original grid while the material reaches the edges. */
+        --subnav-bleed-left: calc(var(--spacing-4) - max(var(--spacing-2), var(--spacing-safe-left)));
+        --subnav-bleed-right: calc(var(--spacing-4) - max(var(--spacing-2), var(--spacing-safe-right)));
+        inline-size: calc(100% + var(--subnav-bleed-left) + var(--subnav-bleed-right));
+        margin-left: calc(-1 * var(--subnav-bleed-left));
+        margin-right: calc(-1 * var(--subnav-bleed-right));
+        padding-left: max(0px, var(--subnav-bleed-left));
+        padding-right: max(0px, var(--subnav-bleed-right));
+        /* Keep moving card text from showing through the filter labels. */
+        background-color: var(--color-background-2);
+      }
+    }
+  }
+
   #site-tabs-more {
     transform-origin: bottom right;
     max-inline-size: calc(100vi - var(--spacing-4));
