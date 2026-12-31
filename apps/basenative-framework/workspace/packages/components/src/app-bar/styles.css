@@ -28,7 +28,9 @@
     & > ul {
       display: flex;
       flex-wrap: wrap;
-      gap: var(--spacing-1);
+      /* The cells already fill their share of the bar. Leave the whole
+         target available for text, including a bold current destination. */
+      gap: var(--spacing-0);
       list-style: none;
       margin: var(--spacing-0);
       padding: var(--spacing-0);
@@ -49,7 +51,7 @@
           min-block-size: var(--size-target-min);
           inline-size: var(--size-full);
           padding-block: var(--spacing-1);
-          padding-inline: var(--spacing-1);
+          padding-inline: var(--spacing-0);
           border-width: var(--size-border-none);
           border-radius: var(--size-radius-control);
           background-color: var(--palette-transparent);
