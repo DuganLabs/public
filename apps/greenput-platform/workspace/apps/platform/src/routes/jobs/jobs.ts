@@ -5,15 +5,8 @@
  *
  *   list view     — table grouped by status with invoice/paid action buttons,
  *                   and Request review on a paid job (GP-047)
- *   calendar view — @basenative/components renderCalendar week grid; "won"
- *                   opportunities are renderPipelineBlock cards in a sidebar,
- *                   dropped onto an hour slot to schedule a two-hour job
- *                   there, and existing jobs can be dragged to reschedule
- *
- * Drag-and-drop is the component's initCalendarDragDrop, bound on the
- * calendar host with the layout as its `dragSource` so the sidebar blocks
- * (outside the calendar element) still supply a drag payload. Every drop
- * lands in `scheduleFromDrop` with the slot's local `datetime`.
+ *   calendar view — a week of existing jobs. Scheduled appointments can be
+ *                   moved to another time without changing their status.
  *
  * Two resources, on purpose. The list pages `GET /api/jobs` (25 rows, newest
  * first) and the calendar fetches its own week from `GET /api/jobs/schedule`.
@@ -31,7 +24,6 @@ import {
   hydrateCalendarEvents,
   initCalendarDragDrop,
   renderCalendar,
-  renderPipelineBlock,
   type CalendarDropEvent,
 } from '@greenput/shared/design';
 import { createResource, isApiError, type Resource } from '@basenative/fetch';
@@ -62,7 +54,7 @@ import {
   toDateTimeLocal,
 } from '../../lib/datetime.js';
 import { isSlotTaken } from '../../lib/slot-taken.js';
-import { elementFromHtml, fromHtml } from '../../lib/html.js';
+import { fromHtml } from '../../lib/html.js';
 import { statusBadge } from '../shared/badge.js';
 import { mountTabs } from '../shared/tabs.js';
 import {
@@ -74,7 +66,7 @@ import {
   twoLines,
   type TableColumn,
 } from '../shared/table.js';
-import { formatCents, formatCurrency } from '../../lib/format.js';
+import { formatCents } from '../../lib/format.js';
 import {
   buildPanel,
   buildPanelForm,
@@ -134,44 +126,6 @@ export function jobValue({ total }: Job): string {
 }
 
 const JOBS_SHEET = defineSheet(`
-/* The dispatcher: a "ready to schedule" rail on the left and the week grid
-   on the right. The rail is deliberately narrow — it holds won work waiting
-   for a slot, and its job is to be a place to drag *from*, not a second
-   list to read. */
-[data-bn-jobs-layout] {
-  display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr);
-  gap: var(--gp-space-4);
-  align-items: start;
-}
-[data-bn-jobs-sidebar] {
-  background: var(--gp-surface);
-  border: 1px solid var(--gp-rule);
-  border-radius: var(--gp-radius-lg);
-  padding: var(--gp-space-3);
-  display: grid;
-  gap: var(--gp-space-2);
-  align-content: start;
-  position: sticky;
-  inset-block-start: var(--gp-space-4);
-}
-[data-bn-jobs-sidebar] h2 {
-  margin: 0 0 var(--gp-space-1);
-  font-size: var(--gp-text-2xs);
-  font-weight: var(--gp-weight-bold);
-  text-transform: uppercase;
-  letter-spacing: var(--gp-tracking-label);
-  color: var(--gp-text-muted);
-}
-[data-bn-jobs-sidebar] [data-bn="pipeline-card"] {
-  cursor: grab;
-  border: 1px solid var(--gp-rule);
-  border-inline-start: 3px solid var(--gp-good-line);
-  border-radius: var(--gp-radius-md);
-  background: var(--gp-surface);
-}
-[data-bn-jobs-sidebar] [data-bn="pipeline-card"]:active { cursor: grabbing; }
-
 /* Week header: the range is the heading, the controls sit on the same
    baseline so the week reads as one line of chrome rather than a toolbar. */
 [data-bn-week-nav] {
@@ -221,8 +175,6 @@ const JOBS_SHEET = defineSheet(`
 }
 
 @media (max-width: 60rem) {
-  [data-bn-jobs-layout] { grid-template-columns: 1fr; }
-  [data-bn-jobs-sidebar] { position: static; }
   [data-bn-week-nav] { flex-wrap: wrap; }
   /* Below 60rem the week grid scrolls sideways inside its own container
      rather than pushing the document wide. */
@@ -957,7 +909,7 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
   const empty = el(
     'p',
     { 'data-bn-empty': '', hidden: true },
-    'No jobs yet — convert a won opportunity or drag one onto the calendar.',
+    'No jobs yet. Use New job to schedule work, or open a booked request.',
   );
   const errorNode = el('p', {
     tabindex: '-1',
@@ -1082,86 +1034,68 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
     el('div', { 'data-bn-toolbar': '' }, todayBtn, prevWeekBtn, nextWeekBtn),
   );
 
-  const sidebar = el('aside', { 'data-bn-jobs-sidebar': '' });
   const calendarHost = el('div', { 'data-bn-jobs-calendar': '' });
-  const calendarLayout = el(
-    'div',
-    { 'data-bn-jobs-layout': '' },
-    sidebar,
-    calendarHost,
-  );
+  const rescheduling = new Set<string>();
 
-  function scheduleFromDrop(drop: CalendarDropEvent): void {
-    // `datetime` is the slot's local `YYYY-MM-DDTHH:MM`, minute snapped.
-    const start = new Date(drop.datetime);
+  async function scheduleFromDrop(drop: CalendarDropEvent): Promise<boolean> {
+    if (drop.sourceType !== 'event' || rescheduling.has(drop.eventId))
+      return false;
     actionError.set(null);
-    if (drop.sourceType === 'pipeline') {
-      const opp = (wonOppsResource.data()?.data ?? []).find(
-        (o) => o.id === drop.eventId,
+    const block = blocks().find((item) => item.id === drop.eventId);
+    if (
+      block?.status !== 'scheduled' ||
+      scheduleResource.loading() ||
+      scheduleResource.error()
+    ) {
+      actionError.set(
+        'Only scheduled jobs can move. Refresh the week to check the current status.',
       );
-      if (!opp) return;
-      void deps.jobs
-        .create({
-          title: opp.title,
-          opportunityId: opp.id,
-          ...(opp.customerId ? { customerId: opp.customerId } : {}),
-          scheduledStart: start.toISOString(),
-          scheduledEnd: new Date(start.getTime() + TWO_HOURS).toISOString(),
-          total: opp.value,
-          status: 'scheduled',
-        })
-        .then(() => {
-          void reloadAll();
-          void wonOppsResource.reload();
-        })
-        .catch((err: unknown) => {
-          actionError.set(
-            err instanceof Error ? err.message : 'Could not schedule job.',
-          );
-          // GP-104: the slot went to someone else while this week was on
-          // screen — the message says so, and the week is stale.
-          if (isSlotTaken(err)) void scheduleResource.reload();
-        });
-      return;
+      return false;
     }
-    // The dragged event is one of the week's schedule blocks, not a row of
-    // the list page — the two no longer hold the same jobs.
-    const block = blocks().find((b) => b.id === drop.eventId);
-    if (!block) return;
-    const duration =
-      new Date(block.end).getTime() - new Date(block.start).getTime();
+
+    // The picker returns a local wall time. Round-trip it to reject
+    // impossible slots during a clock change before asking the API to book.
+    const start = dateTimeLocalToIso(drop.datetime);
+    if (!start || toDateTimeLocal(new Date(start)) !== drop.datetime) {
+      actionError.set('Choose a valid local time.');
+      return false;
+    }
+    const originalStart = Date.parse(block.start);
+    const duration = Date.parse(block.end) - originalStart;
+    const nextStart = Date.parse(start);
     if (!Number.isFinite(duration) || duration <= 0) {
       actionError.set('Check the job start and end times before rescheduling.');
-      return;
+      return false;
     }
-    void deps.jobs
-      .update(block.id, {
-        scheduledStart: start.toISOString(),
-        scheduledEnd: new Date(start.getTime() + duration).toISOString(),
-      })
-      .then(reloadAll)
-      .catch((err: unknown) => {
-        actionError.set(
-          err instanceof Error ? err.message : 'Could not reschedule job.',
-        );
-        if (isSlotTaken(err)) void scheduleResource.reload();
+    if (nextStart === originalStart) return false;
+
+    rescheduling.add(block.id);
+    try {
+      await deps.jobs.update(block.id, {
+        scheduledStart: start,
+        scheduledEnd: new Date(nextStart + duration).toISOString(),
       });
+      await reloadAll();
+      return true;
+    } catch (err: unknown) {
+      actionError.set(
+        err instanceof Error ? err.message : 'Could not reschedule job.',
+      );
+      if (isSlotTaken(err)) {
+        void scheduleResource.reload();
+      }
+      return false;
+    } finally {
+      rescheduling.delete(block.id);
+    }
   }
-  // The calendar host hears its own drags and drops; the layout is the
-  // dragSource so the sidebar blocks (outside [data-bn="calendar"]) supply a
-  // payload too. Since components 0.11 the same handler also hears
-  // click-to-pick then click-to-place (a click on an event or sidebar block
-  // picks it up, a click on a slot drops it, Escape cancels) and the
-  // keyboard path (Enter/Space, arrows, Enter) — nothing on an event or block
-  // has a click of its own to fight it. Drops snap to the quarter hour.
+
   cleanups.push(
     initCalendarDragDrop(calendarHost, {
       onDrop: scheduleFromDrop,
-      dragSource: calendarLayout,
       snapMinutes: 15,
     }).destroy,
   );
-
   const listView = el(
     'div',
     {},
@@ -1171,7 +1105,7 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
     tableWrap,
     pager.element,
   );
-  const calendarView = el('div', {}, weekNav, calendarLayout);
+  const calendarView = el('div', {}, weekNav, calendarHost);
   const tabs = mountTabs({
     id: 'jobs-view',
     active: view.peek(),
@@ -1221,37 +1155,6 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
 
   cleanups.push(
     effect(() => {
-      const opps = wonOppsResource.data()?.data ?? [];
-      clear(sidebar);
-      sidebar.append(el('h2', {}, 'Drag won deals'));
-      if (opps.length === 0) {
-        sidebar.append(
-          el(
-            'p',
-            { 'data-bn-secondary': '' },
-            'No won opportunities yet — close a deal to schedule a job.',
-          ),
-        );
-        return;
-      }
-      for (const opp of opps) {
-        if (opp.convertedToJobId) continue;
-        const block = elementFromHtml(
-          renderPipelineBlock({
-            id: opp.id,
-            title: opp.title,
-            subtitle: formatCurrency(opp.value / 100),
-            status: 'won',
-          }),
-        );
-        block.setAttribute('data-testid', `jobs-drag-${opp.id}`);
-        sidebar.append(block);
-      }
-    }).dispose,
-  );
-
-  cleanups.push(
-    effect(() => {
       const start = weekStart();
       const weekEnd = addDays(start, 7);
       const weekBlocks = blocks().filter((block) => {
@@ -1288,10 +1191,10 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
               start: block.start,
               end: block.end,
               status: block.status,
+              movable: block.status === 'scheduled',
             })),
             now: new Date(),
-            emptyMessage:
-              'No jobs this week — drag a won deal onto a slot to schedule one.',
+            emptyMessage: 'No scheduled work this week.',
           }),
         ),
       );
@@ -1304,8 +1207,6 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
     form,
     submitting,
     submitError,
-    // The calendar sidebar's won deals are the same list: one fetch, one
-    // resource, and a deal scheduled from either place leaves both.
     opportunities: wonOppsResource,
     // GP-006: the API caps a page at 100 rows; a contractor with more
     // customers than that sees the first hundred until paging lands.
@@ -1386,7 +1287,6 @@ export function renderJobsRoute(deps: PlatformDeps): RouteView {
         });
         showPanel.set(false);
         await reloadAll();
-        // The deal now has a job; the sidebar and the select both drop it.
         void wonOppsResource.reload();
       } catch (err) {
         submitError.set(
@@ -1755,8 +1655,7 @@ function buildJobPanel(args: {
     source: args.opportunities,
     emptyMessage: 'No won opportunities yet — close a deal to schedule a job.',
     onChange: (opportunityId, opp) => {
-      // The deal's customer is the job's customer — the same default the
-      // calendar drop applies. Still a select, so it can be changed.
+      // Start from the opportunity's existing customer in the job form.
       const customerId = opp?.customerId ?? args.form.peek().customerId;
       args.form.set({ ...args.form.peek(), opportunityId, customerId });
       if (opp?.customerId) customerSelect.set(opp.customerId);

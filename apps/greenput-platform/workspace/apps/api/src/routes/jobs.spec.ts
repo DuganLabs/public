@@ -809,6 +809,38 @@ describe('double booking against schema.sql (GP-104)', () => {
     ]);
   });
 
+  it.each(['in_progress', 'completed', 'cancelled'])(
+    'refuses schedule edits to a %s job without touching its slots or history',
+    async (status) => {
+      const id = await bookedId('Original appointment', NINE, ELEVEN);
+      expect((await patch(id, { status })).status).toBe(200);
+      const snapshot = () =>
+        ['jobs', 'job_slots', 'activity_log'].map((table) =>
+          sqlite.rows(table),
+        );
+      const previous = snapshot();
+      const res = await patch(id, { scheduledStart: ONE, scheduledEnd: THREE });
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({
+        error: { code: 'INVALID_TRANSITION' },
+      });
+      expect(snapshot()).toEqual(previous);
+    },
+  );
+
+  it('refuses a reversed schedule without changing the booking', async () => {
+    const id = await bookedId('Original appointment', NINE, ELEVEN);
+    const snapshot = () =>
+      ['jobs', 'job_slots', 'activity_log'].map((table) => sqlite.rows(table));
+    const previous = snapshot();
+    const res = await patch(id, { scheduledStart: THREE, scheduledEnd: ONE });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({
+      error: { code: 'INVALID_SCHEDULE' },
+    });
+    expect(snapshot()).toEqual(previous);
+  });
+
   it('a job can move onto time it held itself (the drag that shifts by half an hour)', async () => {
     const a = await bookedId('Shift', NINE, ELEVEN);
     const res = await patch(a, {
@@ -841,7 +873,7 @@ describe('double booking against schema.sql (GP-104)', () => {
     'a delayed %s cannot unwind a finished and invoiced job or settle its deposit',
     async (action) => {
       const id = await bookedId('Repair', NINE, ELEVEN);
-      if (action !== 'no-show') {
+      if (action === 'finish' || action === 'cancel') {
         expect((await patch(id, { status: 'in_progress' })).status).toBe(200);
       }
       const apply = vi.spyOn(deposits, 'applyDeposit').mockResolvedValue({

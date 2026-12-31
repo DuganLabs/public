@@ -18,6 +18,8 @@ export interface CalendarEvent {
   status?: string;
   color?: string;
   assignee?: string;
+  /** Render history without pickup, drag or a move instruction. Defaults to true. */
+  movable?: boolean;
 }
 
 export interface RenderCalendarOptions {
@@ -360,7 +362,11 @@ export function renderCalendar(options: RenderCalendarOptions): string {
             startMinute = 0;
           }
 
-          return `<div data-bn="calendar-event" draggable="true" tabindex="0" aria-describedby="${helpId}" data-date="${date}" data-hour="${startHour}" data-minute="${startMinute}" data-row="${topRow}" data-span="${rows}" data-event-id="${escapeAttr(ev.id)}"${continuesAttr}${statusAttr}${colorAttr}${offsetAttr} title="${escapeAttr(ev.title)}">
+          const moveAttrs =
+            ev.movable === false
+              ? 'draggable="false"'
+              : `draggable="true" tabindex="0" role="button" aria-describedby="${helpId}"`;
+          return `<div data-bn="calendar-event" ${moveAttrs} data-date="${date}" data-hour="${startHour}" data-minute="${startMinute}" data-row="${topRow}" data-span="${rows}" data-event-id="${escapeAttr(ev.id)}"${continuesAttr}${statusAttr}${colorAttr}${offsetAttr} title="${escapeAttr(ev.title)}">
   <span data-bn="calendar-event-title">${escapeText(ev.title)}</span>
   ${ev.assignee ? `<span data-bn="calendar-event-assignee">${escapeText(ev.assignee)}</span>` : ''}
   <span data-bn="calendar-event-time">${timeLabel(ev.start, timeZone)} – ${timeLabel(ev.end, timeZone)}</span>
@@ -391,7 +397,7 @@ export function renderCalendar(options: RenderCalendarOptions): string {
     </div>
     ${dayColumns}
   </div>
-  <p data-bn="calendar-help" id="${helpId}">${CALENDAR_HELP}</p>
+  ${events.some((ev) => ev.movable !== false) ? `<p data-bn="calendar-help" id="${helpId}">${CALENDAR_HELP}</p>` : ''}
   <div data-bn="calendar-status" aria-live="polite" aria-atomic="true"></div>
   ${events.length === 0 ? `<div data-bn="calendar-empty">${escapeText(emptyMessage)}</div>` : ''}
 </div>`;
@@ -591,7 +597,9 @@ export function hydrateCalendarEvents(container: HTMLElement): void {
 export function initCalendarDragDrop(
   container: HTMLElement,
   callbacks: {
-    onDrop?: (event: CalendarDropEvent) => void;
+    onDrop?: (
+      event: CalendarDropEvent,
+    ) => void | boolean | Promise<void | boolean>;
     dragSource?: HTMLElement;
     snapMinutes?: number;
   } = {},
@@ -618,6 +626,7 @@ export function initCalendarDragDrop(
     if (!el || typeof el.closest !== 'function') return null;
     const event = el.closest<HTMLElement>('[data-event-id]');
     if (event) {
+      if (event.getAttribute?.('draggable') === 'false') return null;
       return {
         type: 'event',
         id: event.dataset.eventId ?? '',
@@ -698,17 +707,23 @@ export function initCalendarDragDrop(
     const sourceType = picked.type;
     const eventId = picked.id;
     release();
-    if (onDrop) {
-      onDrop({
-        eventId,
-        date,
-        hour,
-        minute,
-        datetime: `${date}T${pad(hour)}:${pad(minute)}`,
-        sourceType,
-      });
-    }
-    say(`Moved ${moved} to ${formatDay(date)} at ${clockText(hour, minute)}.`);
+    const result = onDrop?.({
+      eventId,
+      date,
+      hour,
+      minute,
+      datetime: `${date}T${pad(hour)}:${pad(minute)}`,
+      sourceType,
+    });
+    const confirm = (accepted: boolean | void) => {
+      if (accepted !== false)
+        say(
+          `Moved ${moved} to ${formatDay(date)} at ${clockText(hour, minute)}.`,
+        );
+    };
+    if (result instanceof Promise)
+      void result.then(confirm, () => say('Could not move the event.'));
+    else confirm(result);
   }
 
   function shiftTarget(
@@ -733,6 +748,10 @@ export function initCalendarDragDrop(
     if (!targetEl || typeof targetEl.closest !== 'function') return;
     const event = targetEl.closest<HTMLElement>('[data-event-id]');
     const block = targetEl.closest<HTMLElement>('[data-block-id]');
+    if (event?.getAttribute?.('draggable') === 'false') {
+      e.preventDefault();
+      return;
+    }
     if (event && e.dataTransfer) {
       e.dataTransfer.setData(
         'text/plain',

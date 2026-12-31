@@ -545,16 +545,40 @@ jobsRouter.patch(
     const nextStatus = (body.status as string | undefined) ?? existing.status;
     const scheduleChanged =
       body.scheduledStart !== undefined || body.scheduledEnd !== undefined;
+    const reinstating =
+      existing.status === 'cancelled' && nextStatus === 'scheduled';
+    if (
+      scheduleChanged &&
+      !reinstating &&
+      (existing.status !== 'scheduled' || nextStatus !== 'scheduled')
+    ) {
+      return error(
+        'Only a scheduled job can be rescheduled.',
+        409,
+        'INVALID_TRANSITION',
+      );
+    }
+    const start =
+      (body.scheduledStart as string | undefined) ?? existing.scheduled_start;
+    const end =
+      (body.scheduledEnd as string | undefined) ?? existing.scheduled_end;
+    if (
+      (scheduleChanged || reinstating) &&
+      !(Date.parse(start) < Date.parse(end))
+    ) {
+      return error(
+        'The scheduled end must be after the start.',
+        400,
+        'INVALID_SCHEDULE',
+      );
+    }
     if (nextStatus === 'cancelled') {
       await env.DB.batch([
         ...update(),
         slotDeleteStatement(env.DB, jobId, edit.id),
       ]);
     } else if (scheduleChanged || existing.status === 'cancelled') {
-      const slotStarts = slotStartsFor(
-        (body.scheduledStart as string | undefined) ?? existing.scheduled_start,
-        (body.scheduledEnd as string | undefined) ?? existing.scheduled_end,
-      );
+      const slotStarts = slotStartsFor(start, end);
       const lane = await bookInFreeLane(env.DB, workspaceId, (lane) => [
         ...update(),
         slotDeleteStatement(env.DB, jobId, edit.id),
