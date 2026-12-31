@@ -69,6 +69,9 @@ selects `t4bs-game`, [the planner](../tools/deploy/plan.mjs) removes it and any
 co-selected `tenant-site-worker` from both automatic matrices and their marker keys,
 even on a forced dispatch. Other apps keep their own selections. A planner exception
 with the game in scope fails verification. A Worker-only run remains independent.
+A main push that selects both for production retains the directly affected Worker's
+offline product receipt alongside the game review. A game-only companion never
+qualifies. Neither receipt authorizes deploying the game or changing bindings.
 Reconcile every held selection before the next rollout. A green build can still
 have pending changes in both environments.
 

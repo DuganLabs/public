@@ -60,7 +60,12 @@ test('production selection gates archive and manual release, leaves public stage
   const dist=workflow.indexOf('- id: dist');
   assert.ok(proof>workflow.indexOf('- id: plan')&&proof<retain&&retain<dist);
   const production=workflow.slice(proof,retain);
-  assert.match(production,/github.ref == 'refs\/heads\/main' && contains\(fromJSON\(steps.plan.outputs.production_apps\), 'tenant-site-worker'\)/);
+  assert.match(production,/github.ref == 'refs\/heads\/main' &&\s+\(contains\(fromJSON\(steps.plan.outputs.production_apps\), 'tenant-site-worker'\)/);
+  assert.ok(production.includes("github.event_name == 'push' && steps.plan.outputs.t4bs_review != ''"));
+  assert.ok(production.includes("steps.game_companion.outputs.retained != 'true'"));
+  assert.ok(production.includes("contains(fromJSON(steps.affected.outputs.deploy_apps), 'tenant-site-worker')"));
+  assert.ok(production.includes("contains(fromJSON(steps.plan.outputs.t4bs_review).production_apps, 'tenant-site-worker')"));
+  assert.ok(workflow.slice(retain,dist).includes("if: steps.tenant_proof.outcome == 'success'"));
   assert.match(production,/if ! node tools\/deploy\/tenant-release-proof\.mjs; then/);
   assert.match(production,/sha256sum dist\/apps\/tenant-site-worker\/index\.js/);
   assert.match(production,/node --test services\/tenant-site\/test\/tenant-host-matrix\.mjs/);
