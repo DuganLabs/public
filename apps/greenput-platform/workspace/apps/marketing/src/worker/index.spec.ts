@@ -26,7 +26,7 @@ describe('marketing worker', () => {
     );
   });
 
-  it('serves /robots.txt with the canonical Greenput sitemap pointer', async () => {
+  it('serves /robots.txt with the canonical GreenPut sitemap pointer', async () => {
     const res = await fetchUrl('/robots.txt');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toMatch(/text\/plain/);
@@ -54,7 +54,7 @@ describe('marketing worker', () => {
     expect(html).toMatch(
       /<link rel="canonical" href="https:\/\/greenput\.com">/,
     );
-    expect(html).toMatch(/<meta property="og:site_name" content="Greenput">/);
+    expect(html).toMatch(/<meta property="og:site_name" content="GreenPut">/);
     expect(html).toMatch(/<meta property="og:type" content="website">/);
     expect(html).toMatch(
       /<meta property="og:url" content="https:\/\/greenput\.com">/,
@@ -86,7 +86,7 @@ describe('marketing worker', () => {
     const [, nonce, payload] = match ?? [];
     const data = JSON.parse(payload ?? '{}') as Record<string, unknown>;
     expect(data['@type']).toBe('Organization');
-    expect(data.name).toBe('Greenput');
+    expect(data.name).toBe('GreenPut');
     expect(data.legalName).toBe(OPERATOR_LEGAL_NAME);
     expect(JSON.stringify(data)).not.toContain('LLC');
     expect(data.url).toBe('https://greenput.com');
@@ -105,7 +105,7 @@ describe('marketing worker', () => {
     expect(home).toContain('href="/terms"');
     expect(home).toContain(operatorByline());
     expect(home).toContain('support@greenput.com');
-    expect(home).not.toContain('Greenput LLC');
+    expect(home).not.toContain('GreenPut LLC');
     expect(home).not.toContain('GreenPut LLC');
     expect(home).not.toContain('7 Ninos');
     expect(home).not.toContain('92620');
@@ -126,7 +126,7 @@ describe('marketing worker', () => {
     );
     expect(privacyText).toContain(`© 2026 GreenPut. ${operatorByline()}.`);
     expect(privacyText).toContain('support@greenput.com');
-    expect(privacyText).not.toContain('Greenput LLC');
+    expect(privacyText).not.toContain('GreenPut LLC');
     expect(privacyText).not.toContain('7 Ninos');
     // Verbatim carrier-required non-sharing clause for Twilio A2P 10DLC review
     expect(privacyText).toContain(
@@ -146,7 +146,7 @@ describe('marketing worker', () => {
     );
     expect(termsText).toContain(`© 2026 GreenPut. ${operatorByline()}.`);
     expect(termsText).toContain('support@greenput.com');
-    expect(termsText).not.toContain('Greenput LLC');
+    expect(termsText).not.toContain('GreenPut LLC');
     expect(termsText).not.toContain('7 Ninos');
     expect(termsText).not.toContain('92620');
     expect(termsText).toContain(
@@ -246,7 +246,7 @@ describe('marketing worker', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toMatch(/text\/plain/);
     const body = await res.text();
-    expect(body).toContain('# Greenput');
+    expect(body).toContain('# GreenPut');
     expect(body).toContain(
       'qualified lead at confirmed booking, not at inquiry, delivery or acceptance',
     );
@@ -295,7 +295,7 @@ describe('marketing worker', () => {
     // plainly instead of implying an existing user base (Fix 1)
     expect(html).toContain('Every job makes the next one sharper');
     expect(html).toContain(
-      'Greenput is in beta, onboarding its first contractors now.',
+      'GreenPut is in beta, onboarding its first contractors now.',
     );
     // llms.txt states the same fee event
     const llms = await (await fetchUrl('/llms.txt')).text();
@@ -380,7 +380,7 @@ describe('AI assistants page (/ai)', () => {
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain(
-      '<title>Greenput for AI Assistants — Greenput</title>',
+      '<title>GreenPut for AI Assistants — GreenPut</title>',
     );
     expect(html).toContain('greenput-discovery');
     expect(html).toContain('find_contractors');
@@ -403,7 +403,7 @@ describe('AI assistants page (/ai)', () => {
     // it to one exact number the customer books at, and a booked job lands
     // on the shop’s schedule — no response-time badges
     expect(html).toContain('Irvine Electric Co.');
-    expect(html).toContain('Greenput Verified');
+    expect(html).toContain('GreenPut Verified');
     expect(html).not.toContain('$850–$1,450');
     expect(html).not.toContain('$900–$1,600');
     expect(html).toContain('answer a few questions to start your quote');
@@ -422,7 +422,7 @@ describe('AI assistants page (/ai)', () => {
     // step 3 — the grant screen: who is asking, the fields, the purpose,
     // and the network reroute as a separate, unchecked opt-in
     expect(html).toContain(
-      'asked Greenput to book your Wall Connector install',
+      'asked GreenPut to book your Wall Connector install',
     );
     expect(html).toContain('Name');
     expect(html).toContain('Phone number');
@@ -476,10 +476,10 @@ describe('Investors page (/investors)', () => {
     const res = await fetchUrl('/investors');
     expect(res.status).toBe(200);
     const html = await res.text();
-    expect(html).toContain('<title>For Investors — Greenput</title>');
+    expect(html).toContain('<title>For Investors — GreenPut</title>');
     // the canonical entity sentence, verbatim
     expect(html).toContain(
-      'Greenput is the operating system for trade contractors — a lead-to-payment platform designed to charge the receiving contractor for a qualified lead only when the job is booked.',
+      'GreenPut is the operating system for trade contractors — a lead-to-payment platform designed to charge the receiving contractor for a qualified lead only when the job is booked.',
     );
     expect(html).toContain('post-money SAFE');
     expect(html).toContain('$8M cap');
@@ -489,7 +489,7 @@ describe('Investors page (/investors)', () => {
     expect(html).toContain('35+ countries');
     expect(html).toContain('1M+');
     expect(html).toContain(
-      'Tesla One handles Tesla product ordering and quoting; Greenput runs all of the shop’s work, Tesla and non-Tesla, from first click to payment.',
+      'Tesla One handles Tesla product ordering and quoting; GreenPut runs all of the shop’s work, Tesla and non-Tesla, from first click to payment.',
     );
     // the model’s settled terms (Canonical Model v14, 2026-10-24: deposit
     // abolished, referral fees abolished — the fee bills at booking, and
@@ -534,7 +534,7 @@ describe('Investors page (/investors)', () => {
     expect(home).toContain('href="/investors"');
     const llms = await (await fetchUrl('/llms.txt')).text();
     expect(llms).toContain(
-      '- [Investors](https://greenput.com/investors): The pre-seed round — the model, the wedge, and where Greenput stands.',
+      '- [Investors](https://greenput.com/investors): The pre-seed round — the model, the wedge, and where GreenPut stands.',
     );
     // the shared nav row is width-critical (the 72rem breakpoint was
     // measured for its current links): /investors stays out of it

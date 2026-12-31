@@ -67,7 +67,7 @@ const FORBIDDEN = [
   'test fixtures',
   'Google Ads',
   'Dugan Labs LLC',
-  'Greenput LLC',
+  'GreenPut LLC',
   'GreenPut LLC',
   'MailChannels',
   'Google Maps',

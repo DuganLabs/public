@@ -36,7 +36,7 @@ export const CORE_PAGES: readonly {
   {
     path: '/',
     title: 'Home',
-    blurb: 'What Greenput is — the operating system for trade contractors.',
+    blurb: 'What GreenPut is — the operating system for trade contractors.',
     changefreq: 'weekly',
     priority: '1.0',
   },
@@ -52,21 +52,21 @@ export const CORE_PAGES: readonly {
     path: '/pricing',
     title: 'Pricing',
     blurb:
-      'How the beta bills a qualified booking and eligible messaging. Compare disclosed Greenput fees with provider pass-through and direct billing.',
+      'How the beta bills a qualified booking and eligible messaging. Compare disclosed GreenPut fees with provider pass-through and direct billing.',
     changefreq: 'monthly',
     priority: '0.9',
   },
   {
     path: '/about',
     title: 'About',
-    blurb: 'Who Greenput is built for and who built it.',
+    blurb: 'Who GreenPut is built for and who built it.',
     changefreq: 'monthly',
     priority: '0.6',
   },
   {
     path: '/technology',
     title: 'Technology',
-    blurb: 'Measured performance of a live Greenput reference site.',
+    blurb: 'Measured performance of a live GreenPut reference site.',
     changefreq: 'monthly',
     priority: '0.7',
   },
@@ -82,7 +82,7 @@ export const CORE_PAGES: readonly {
     path: '/investors',
     title: 'Investors',
     blurb:
-      'The pre-seed round — the model, the wedge, and where Greenput stands.',
+      'The pre-seed round — the model, the wedge, and where GreenPut stands.',
     changefreq: 'monthly',
     priority: '0.6',
   },
@@ -90,21 +90,21 @@ export const CORE_PAGES: readonly {
     path: '/contact',
     title: 'Contact',
     blurb:
-      'Contact the Greenput team. The form is the only published contact route.',
+      'Contact the GreenPut team. The form is the only published contact route.',
     changefreq: 'monthly',
     priority: '0.7',
   },
   {
     path: '/privacy',
     title: 'Privacy',
-    blurb: 'How Greenput collects, uses, and protects information.',
+    blurb: 'How GreenPut collects, uses, and protects information.',
     changefreq: 'monthly',
     priority: '0.3',
   },
   {
     path: '/terms',
     title: 'Terms',
-    blurb: 'The terms that govern use of the Greenput marketing site.',
+    blurb: 'The terms that govern use of the GreenPut marketing site.',
     changefreq: 'monthly',
     priority: '0.3',
   },
@@ -209,18 +209,18 @@ export function llmsTxt(): string {
 
 > ${CANONICAL_ONE_SENTENCE}
 
-Greenput is designed to connect a trade contractor’s work from first click to payment — quote → book → arrive → work → close → learn — in one system, with a tenant website for each shop. The quote is the first thing: the homeowner starts a quote, and answers questions about the work: no price at first, then a range that firms into one exact quote the homeowner books at. It is built for residential trade contractors, starting with residential electrical contractors in Orange County, California. Other trades are not active quote offerings.
+GreenPut is designed to connect a trade contractor’s work from first click to payment — quote → book → arrive → work → close → learn — in one system, with a tenant website for each shop. The quote is the first thing: the homeowner starts a quote, and answers questions about the work: no price at first, then a range that firms into one exact quote the homeowner books at. It is built for residential trade contractors, starting with residential electrical contractors in Orange County, California. Other trades are not active quote offerings.
 
 Stage, stated plainly: ${CANONICAL_STAGE} ${TESLA_DISCLAIMER}
 
 ## How the beta pricing model works
 
 - A shop pays the disclosed fee for a qualified lead at confirmed booking, not at inquiry, delivery or acceptance. The rate is set by service and shop terms; the same shop is not charged again on reschedule. No public lead rate is quoted here.
-- Homeowners pay the contractor for the agreed work, separately from the Greenput fee. There is no homeowner booking deposit. Once an agreed price is booked, any different scope or price requires the homeowner to approve the change first.
+- Homeowners pay the contractor for the agreed work, separately from the GreenPut fee. There is no homeowner booking deposit. Once an agreed price is booked, any different scope or price requires the homeowner to approve the change first.
 - Ordinary cancellation, no-show or withdrawal does not reverse the shop's booked-lead fee. Billing errors, proven fraud and platform fault are reviewed separately.
-- Where Greenput manages eligible messaging, the reported provider cost passes through without markup; a prepaid balance can reserve and reconcile usage. A compatible shop-owned account with direct provider billing is a planned option where terms allow, not a generally available integration. Greenput's own fees are separate.
+- Where GreenPut manages eligible messaging, the reported provider cost passes through without markup; a prepaid balance can reserve and reconcile usage. A compatible shop-owned account with direct provider billing is a planned option where terms allow, not a generally available integration. GreenPut's own fees are separate.
 - With permission, link first-party source to quote, booking, completed work and verified payment to measure outcomes. The live ad-to-paid feedback loop and provider data export are not verified as generally available.
-- This site is not an electrician, installer directory, or source of installation prices. Greenput pays no referral fees.
+- This site is not an electrician, installer directory, or source of installation prices. GreenPut pays no referral fees.
 
 ## Key pages
 
@@ -408,7 +408,7 @@ export function openApiDocument(): Record<string, unknown> {
   return {
     openapi: '3.0.3',
     info: {
-      title: 'Greenput public site',
+      title: 'GreenPut public site',
       version: GEO_UPDATED,
       description:
         'Read-only description of greenput.com for assistants. There is no booking, lead, or payment operation on this origin. The MCP server named in /agents.json is not deployed. ' +

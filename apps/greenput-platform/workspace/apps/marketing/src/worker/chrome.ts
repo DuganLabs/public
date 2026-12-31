@@ -94,7 +94,7 @@ export function siteHeaderHtml(activeRoute?: string): string {
   return `<a href="#main-content" data-bn="bn-skip">Skip to content</a>
 <header data-bn="bn-topbar">
   <nav data-bn="bn-rail" data-bn-column aria-label="Primary">
-    <a data-bn="bn-brand" href="/" aria-label="Greenput home">${greenputMark({ size: 26 })}<b>Greenput</b></a>
+    <a data-bn="bn-brand" href="/" aria-label="GreenPut home">${greenputMark({ size: 26 })}<b>GreenPut</b></a>
     ${links}
     ${signIn}
     ${start}
@@ -107,7 +107,7 @@ export function siteFooterHtml(): string {
   return `<footer data-bn="bn-site-footer">
   <section data-bn-column>
     <header>
-      <p>${greenputMark({ size: 24 })} <strong>Greenput</strong></p>
+      <p>${greenputMark({ size: 24 })} <strong>GreenPut</strong></p>
       <p>The operating system for trade contractors.</p>
     </header>
     <nav aria-label="Footer product navigation">

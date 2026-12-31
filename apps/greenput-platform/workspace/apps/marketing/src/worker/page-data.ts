@@ -24,7 +24,7 @@ export interface PipelineStage {
 }
 
 export interface PainPoint {
-  /** Stroke path drawn on the same 24-unit grid as every other Greenput
+  /** Stroke path drawn on the same 24-unit grid as every other GreenPut
    *  icon. It replaced an emoji, which rendered as a tofu box on any
    *  machine without an emoji font and never matched the icon set. */
   iconPath: string;
@@ -129,8 +129,7 @@ export const homeContext: HomeContext = {
     },
     {
       title: 'Job Scheduling',
-      description:
-        'Visual calendar with drag-and-drop scheduling. Assign jobs to crew members and prevent double-booking.',
+      description: 'See scheduled jobs and reschedule eligible appointments.',
       iconPath:
         'M8 2v4 M16 2v4 M3 10h18 M3 6h18a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z',
     },
@@ -449,7 +448,7 @@ export const pricingContext: PricingContext = {
       name: 'Eligible messaging',
       priceLabel: 'Provider cost, no markup',
       tagline:
-        'For eligible Greenput-managed messaging, a prepaid balance covers the actual provider cost. Your Greenput booking fee is separate.',
+        'For eligible GreenPut-managed messaging, a prepaid balance covers the actual provider cost. Your GreenPut booking fee is separate.',
       featured: false,
       cta: 'Talk to us',
       ctaHref: '/contact',
@@ -490,17 +489,17 @@ export const pricingContext: PricingContext = {
     {
       question: 'What does at-cost messaging mean?',
       answer:
-        'For approved Greenput-managed messaging, Greenput passes through the actual eligible provider charge, without markup, separately from its own fees. Rates vary by message and provider terms. A prepaid balance can reserve usage and reconcile it to the provider’s final charge.',
+        'For approved GreenPut-managed messaging, GreenPut passes through the actual eligible provider charge, without markup, separately from its own fees. Rates vary by message and provider terms. A prepaid balance can reserve usage and reconcile it to the provider’s final charge.',
     },
     {
       question: 'Can I keep an account I already pay for?',
       answer:
-        'Where a compatible direct connection is supported and provider terms allow it, the planned option is to keep the account and pay its provider yourself. You keep control of that account and billing, but manage its terms and separate invoice. Greenput-managed billing keeps eligible charges together and can use pooled volume terms where available. Neither model promises savings, a partnership or general availability.',
+        'Where a compatible direct connection is supported and provider terms allow it, the planned option is to keep the account and pay its provider yourself. You keep control of that account and billing, but manage its terms and separate invoice. GreenPut-managed billing keeps eligible charges together and can use pooled volume terms where available. Neither model promises savings, a partnership or general availability.',
     },
     {
-      question: 'Who pays for the work and for Greenput?',
+      question: 'Who pays for the work and for GreenPut?',
       answer:
-        'The homeowner pays the contractor the agreed job price. The contractor pays Greenput the disclosed booking fee and any eligible managed usage separately. Direct-billed accounts and merchant processing fees stay on the provider’s own terms.',
+        'The homeowner pays the contractor the agreed job price. The contractor pays GreenPut the disclosed booking fee and any eligible managed usage separately. Direct-billed accounts and merchant processing fees stay on the provider’s own terms.',
     },
     {
       question: 'How do I get started?',
@@ -622,13 +621,13 @@ export const aboutContext: AboutContext = {
       number: '01',
       title: 'Schedule-aware by default',
       description:
-        'Every feature in Greenput is aware of the contractor’s calendar. Leads route to open slots. No overbooking. No chaos.',
+        'Every feature in GreenPut is aware of the contractor’s calendar. Leads route to open slots. No overbooking. No chaos.',
     },
     {
       number: '02',
       title: 'Tradesperson-authored workflows',
       description:
-        'The contractor defines their own intake states and status transitions. Greenput provides the structure; the contractor defines the rules.',
+        'The contractor defines their own intake states and status transitions. GreenPut provides the structure; the contractor defines the rules.',
     },
     {
       number: '03',
@@ -646,7 +645,7 @@ export const aboutContext: AboutContext = {
       number: '05',
       title: 'Zero lock-in',
       description:
-        'Export your data in standard CSV and JSON formats at any time. If you leave Greenput, you keep everything you brought in.',
+        'Export your data in standard CSV and JSON formats at any time. If you leave GreenPut, you keep everything you brought in.',
     },
   ],
 };
@@ -669,7 +668,7 @@ export interface LighthouseScores {
 
 export interface AuditedSite {
   id: string;
-  /** Greenput’s own reference site gets its real name; every other row is
+  /** GreenPut’s own reference site gets its real name; every other row is
    * an anonymised category label — never a named business (see
    * docs/technology-showcase-methodology.md’s anonymisation policy). */
   name: string;
@@ -694,7 +693,7 @@ export const technologyContext: TechnologyContext = {
   sites: [
     {
       id: 'greenput',
-      name: 'Greenput demo tenant (this platform)',
+      name: 'GreenPut demo tenant (this platform)',
       isGreenput: true,
       // Best-Practices and Performance are unmodified. Lighthouse’s
       // "is-crawlable" SEO check was excluded for this one row only,
@@ -702,7 +701,7 @@ export const technologyContext: TechnologyContext = {
       // reference site, not a real business soliciting work — see
       // apps/tenant-site/src/render.ts’s `isDemo` handling) and that
       // audit would otherwise fail for a reason that has nothing to do
-      // with markup quality. A real Greenput tenant is never noindexed
+      // with markup quality. A real GreenPut tenant is never noindexed
       // and this audit runs unmodified for it.
       mobile: {
         performance: 100,
@@ -843,12 +842,12 @@ export const investorsContext: InvestorsContext = {
     {
       title: 'No referral fees, ever',
       description:
-        'Greenput pays nothing for referrals — not to partners, and not to AI assistants that route a customer to a shop. Every source of demand is unpaid distribution: each lead feeds the same schedule at the same price, and no source takes a share of the fee.',
+        'GreenPut pays nothing for referrals — not to partners, and not to AI assistants that route a customer to a shop. Every source of demand is unpaid distribution: each lead feeds the same schedule at the same price, and no source takes a share of the fee.',
     },
     {
       title: 'Tracked to outcome, infrastructure at cost',
       description:
-        'The pilot is designed to track the outcome: quoted → scheduled → completed → paid. For eligible Greenput-managed messaging, the prepaid balance covers actual provider cost. No subscription tiers, no monthly minimum.',
+        'The pilot is designed to track the outcome: quoted → scheduled → completed → paid. For eligible GreenPut-managed messaging, the prepaid balance covers actual provider cost. No subscription tiers, no monthly minimum.',
     },
   ],
   compoundPoints: [

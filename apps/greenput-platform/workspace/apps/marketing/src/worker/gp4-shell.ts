@@ -1,4 +1,4 @@
-import { operatorByline, SUPPORT_EMAIL } from './geo/entity.js';
+import { CANONICAL_NAME, operatorByline, SUPPORT_EMAIL } from './geo/entity.js';
 import { GP4_SPRITE } from './gp4-sprite.js';
 
 /**
@@ -6,6 +6,8 @@ import { GP4_SPRITE } from './gp4-sprite.js';
  * in the footer only. The menu is a native popover, so the links are in the
  * DOM with no script. Guide articles share the guides footer current-page.
  */
+
+const homeLink = `<a href="/" aria-label="${CANONICAL_NAME} home"><svg aria-hidden="true" focusable="false"><use href="#i-greenput"/></svg>${CANONICAL_NAME}</a>`;
 
 const HEADER_LINKS = [
   { href: '/features', label: 'Features', route: 'features' },
@@ -74,7 +76,7 @@ function headerHtml(route: string): string {
       `<li><a href="${item.href}"${current(route, item.route)}>${item.label}</a></li>`,
   ).join('');
   return `<header data-density="compact">
-  <a href="/" aria-label="Greenput home"><svg aria-hidden="true"><use href="#i-leaf"/></svg>Greenput</a>
+  ${homeLink}
   <nav aria-label="Primary">
     <button type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu"><svg aria-hidden="true"><use href="#i-menu"/></svg>Menu</button>
     <ul id="site-menu" popover="auto">
@@ -104,8 +106,8 @@ function footerList(
 
 function footerHtml(route: string): string {
   return `<footer data-density="comfortable">
-  <section aria-label="Greenput">
-    <a href="/" aria-label="Greenput home"><svg aria-hidden="true"><use href="#i-leaf"/></svg>Greenput</a>
+  <section aria-label="${CANONICAL_NAME}">
+    ${homeLink}
     <p>The operating system for trade contractors.</p>
     <p>© 2026 GreenPut. ${operatorByline()}.</p>
     <p>Support: <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></p>

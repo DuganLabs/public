@@ -712,6 +712,11 @@
     background-color: var(--color-bkg-inverse);
     border-block-end: var(--size-border-thin) solid var(--color-border-inverse);
   }
+  :is(body > header, body > footer > section) > a:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-scale-8);
+  }
   body > header > a:first-child {
     flex-shrink: var(--size-grid-zero);
     white-space: nowrap;
@@ -720,10 +725,10 @@
     font-size: var(--font-size-lead);
     letter-spacing: var(--font-line-track-heading);
   }
-  body > header > a:first-child > svg {
+  :is(body > header, body > footer > section) > a:first-child > svg {
     inline-size: var(--size-icon-base);
     block-size: var(--size-icon-base);
-    color: var(--color-icon-inverse);
+    flex-shrink: 0;
   }
   body > header > nav {
     display: flex;
@@ -825,11 +830,6 @@
     color: var(--color-text-primary);
     text-decoration-line: none;
     font-size: var(--font-size-lead);
-  }
-  body > footer > section > a:first-child > svg {
-    inline-size: var(--size-icon-base);
-    block-size: var(--size-icon-base);
-    color: var(--color-icon-accent);
   }
   body > footer > section > p {
     font-size: var(--font-size-caption);
@@ -1340,6 +1340,7 @@
 
   /* ---------- pattern: cta (last section: dark band, centred) ---------- */
   main > section:last-child:has(> header:only-child) {
+    padding-block: var(--space-stack-group);
     background-color: var(--color-bkg-inverse);
     border-block-start-style: none;
     text-align: center;
@@ -1349,9 +1350,12 @@
     justify-items: center;
   }
   main > section:last-child:has(> header:only-child) h2 {
+    max-inline-size: var(--size-measure-hero-head);
     color: var(--color-text-inverse);
   }
   main > section:last-child:has(> header:only-child) > header > p {
+    max-inline-size: var(--size-measure-form);
+    text-wrap: balance;
     color: var(--color-text-inverse-secondary);
   }
   main > section:last-child:has(> header:only-child) > header > p a {
@@ -1864,20 +1868,6 @@
     text-align: start;
     inline-size: var(--size-measure-fill);
     max-inline-size: var(--size-measure-lead);
-  }
-  /* closing CTA with several paragraphs: same treatment as the statement (centred column, left-aligned passage) */
-  main > section:last-child:has(> header:only-child > p + p) {
-    display: grid;
-    justify-items: center;
-    text-align: start;
-  }
-  main > section:last-child > header:only-child:has(> p + p) {
-    justify-items: start;
-    inline-size: var(--size-measure-fill);
-    max-inline-size: var(--size-measure-steps-list);
-  }
-  main > section:last-child > header:only-child:has(> p + p) menu {
-    justify-content: start;
   }
   /* quote form: first and last name share a row */
   main > section > form {
@@ -2403,16 +2393,6 @@
     }
   }
 
-  /* Vein of the leaf mark follows the surface it sits on. The source sheet referenced --leaf-vein without declaring it. */
-  :scope {
-    --leaf-vein: var(--color-bkg-page);
-  }
-  body > header {
-    --leaf-vein: var(--color-bkg-inverse);
-  }
-  body > footer {
-    --leaf-vein: var(--color-bkg-subtle);
-  }
   /* Skip link: hidden until focused, so it does not change the resting layout. */
   body > a[href='#main'] {
     position: absolute;

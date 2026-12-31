@@ -8,7 +8,7 @@ export const layoutTemplate = `<!doctype html>
 <html lang="en" data-bn-platform="ios" data-gp4="{{ gp4Flag }}" data-density="{{ gp4DensityAttr }}">
   <head>
     <meta charset="utf-8" />
-    <title>{{ pageTitle }} — Greenput</title>
+    <title>{{ pageTitle }} — GreenPut</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="{{ pageDescription }}" />
     <template @if="noindex">
@@ -18,15 +18,15 @@ export const layoutTemplate = `<!doctype html>
     <meta name="color-scheme" content="light" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Greenput" />
+    <meta name="apple-mobile-web-app-title" content="GreenPut" />
     <template @if="hasCanonical">
       <link rel="canonical" href="{{ canonicalUrl }}" />
     </template>
 
     <!-- Open Graph -->
-    <meta property="og:site_name" content="Greenput" />
+    <meta property="og:site_name" content="GreenPut" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="{{ pageTitle }} — Greenput" />
+    <meta property="og:title" content="{{ pageTitle }} — GreenPut" />
     <meta property="og:description" content="{{ pageDescription }}" />
     <template @if="hasCanonical">
       <meta property="og:url" content="{{ canonicalUrl }}" />
@@ -40,7 +40,7 @@ export const layoutTemplate = `<!doctype html>
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="{{ pageTitle }} — Greenput" />
+    <meta name="twitter:title" content="{{ pageTitle }} — GreenPut" />
     <meta name="twitter:description" content="{{ pageDescription }}" />
     <meta name="twitter:image" content="{{ ogImageUrl }}" />
 

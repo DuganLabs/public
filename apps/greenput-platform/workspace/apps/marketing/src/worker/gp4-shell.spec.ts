@@ -14,11 +14,15 @@ describe('gp4 shell', () => {
   });
 
   it('shares one sprite of custom SVG icons, with no markup containers', () => {
-    expect(GP4_SPRITE).toContain('id="i-leaf"');
+    const page = gp4Shell('', 'home');
+    expect(page.match(/id="i-greenput"/g)).toHaveLength(1);
+    expect(page.match(/href="#i-greenput"/g)).toHaveLength(2);
+    expect(page.match(/aria-label="GreenPut home"/g)).toHaveLength(2);
+    expect(page).not.toContain('#i-leaf');
     expect(GP4_SPRITE).toContain('id="i-check"');
     expect(GP4_SPRITE).toContain('id="i-chev"');
     expect(GP4_SPRITE).not.toContain('<div');
     expect(GP4_SPRITE).not.toContain('<span');
-    expect(gp4Shell('', 'home')).toContain(GP4_SPRITE);
+    expect(page).toContain(GP4_SPRITE);
   });
 });

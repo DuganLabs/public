@@ -1,27 +1,35 @@
-/**
- * The Greenput mark and the generated imagery that stands in for photography.
- *
- * Everything here is drawn, not licensed: the leaf is the org's own
- * `@basenative/favicon` greenput preset path rescaled from its 1024 grid to a
- * 24-unit viewBox, and the monogram is composed from a contractor's own
- * initials. No stock photograph ships in any Greenput surface.
- */
+import {
+  platformMark,
+  platformTile,
+  platformTint,
+  platformInk,
+} from './brand.generated.js';
 
+/** The GreenPut mark for first-party sprite sheets. */
+export const platformSymbol = platformTile
+  .replace('<svg ', '<symbol id="i-greenput" ')
+  .replace('var(--color-tint)', platformTint)
+  .replace('var(--color-text-on-tint)', platformInk)
+  .replace('</svg>', '</symbol>');
+
+/** Compatibility options for first-party marks. Merchant imagery is separate. */
 export interface MarkOptions {
-  /** Rendered size in px. */
   readonly size?: number;
-  /** Fill of the leaf body. */
+  /** Tile background, formerly the leaf fill. */
   readonly leaf?: string;
-  /** Colour of the stem and veins cut out of the leaf — normally the ground. */
+  /** Monogram foreground. */
   readonly cut?: string;
   readonly title?: string;
 }
 
-/**
- * The Greenput leaf. Used wherever Greenput itself is speaking: the platform
- * shell, greenput.com, and the "powered by" line on a contractor's site. A
- * contractor's own site leads with *their* mark, never this one.
- */
+function attr(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;');
+}
+
+/** Keep the familiar name and colours for callers of the original design API. */
 export function greenputMark(options: MarkOptions = {}): string {
   const {
     size = 24,
@@ -29,10 +37,15 @@ export function greenputMark(options: MarkOptions = {}): string {
     cut = 'var(--gp-surface-ink)',
     title,
   } = options;
-  const label = title
-    ? `role="img" aria-label="${title}"`
-    : 'aria-hidden="true"';
-  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" ${label}><path d="M19.22 4.69C19.22 4.69 12.66 4.22 8.91 7.97C5.16 11.72 4.69 17.81 4.69 19.22C6.56 19.22 12.66 18.75 16.41 15C20.16 11.25 19.22 4.69 19.22 4.69Z" fill="${leaf}"/><path d="M18.28 5.63L6.56 18.75" stroke="${cut}" stroke-width="0.66" stroke-linecap="round"/><path d="M14.53 6.56L10.78 10.78M10.78 10.78L7.5 14.06" stroke="${cut}" stroke-width="0.42" stroke-linecap="round" opacity="0.7"/></svg>`;
+  const mark = platformMark(size)
+    .replace('var(--color-tint)', () => attr(leaf))
+    .replace('var(--color-text-on-tint)', () => attr(cut));
+  return title
+    ? mark.replace(
+        'aria-hidden="true"',
+        () => `role="img" aria-label="${attr(title)}"`,
+      )
+    : mark;
 }
 
 /**
