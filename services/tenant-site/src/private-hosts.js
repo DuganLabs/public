@@ -255,8 +255,7 @@ const PRIVATE_HANDLERS = {
     pm: basenativePm,
     createSite: createTenant,
     links: [
-      { href: privateMounts.basenative.path, icon: 'layers', title: 'BaseNative docs', text: 'API reference and guides' },
-      { href: '/site', icon: 'layers', title: 'BaseNative tools', text: 'Components, builder and playground' },
+      { href: privateMounts.basenative.path, icon: 'layers', title: 'BaseNative docs and tools', text: 'API reference, guides, components, builder and playground' },
     ],
     next: originUpstream('https://basenative-docs.pages.dev'),
   }),
