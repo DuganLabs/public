@@ -16,6 +16,7 @@ const tenantBrowserFiles = [
   'scripts/e2e/tenant-dev.sh',
   'e2e/responsive/tenant-visual.spec.ts-snapshots/contact-320-dark-chromium-linux.png',
   'e2e/responsive/tenant-visual.spec.ts-snapshots/home-768-light-chromium-linux.png',
+  'e2e/responsive/marketing-visual.spec.ts-snapshots/about-768-light-chromium-linux.png',
   'e2e/responsive/tenant-visual.spec.ts-snapshots/services-1280-dark-chromium-linux.png',
 ].map(path => 'apps/greenput-platform/workspace/' + path);
 test('trusted owner successful main completion only; no PR, stale, retry or failed builds', () => {

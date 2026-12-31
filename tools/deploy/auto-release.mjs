@@ -56,7 +56,7 @@ function tenantBrowserEvidence(path) {
   const relative = path.slice(apiBase.length);
   return relative === 'e2e/responsive/tenant-env.ts'
     || relative === 'scripts/e2e/tenant-dev.sh'
-    || /^e2e\/responsive\/tenant-visual\.spec\.ts-snapshots\/(?:contact|home|services)-(?:320|768|1280)-(?:light|dark)-chromium-linux\.png$/.test(relative);
+    || /^e2e\/responsive\/(?:tenant|marketing)-visual\.spec\.ts-snapshots\/[a-z0-9][a-z0-9-]*-(?:320|768|1280)-(?:light|dark)-chromium-linux\.png$/.test(relative);
 }
 
 // Only these separately built view modules, their tenant test surface and
