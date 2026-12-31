@@ -302,14 +302,16 @@ async function handleRequest(c, request, env, assets, options, auth) {
         : 'This area is restricted to the owner.';
       return page(message(c, { nonce, title: 'Access denied', text, status: 'Forbidden', path, home }), 403, { cache: 'no-store' });
     }
+    const navigation = options.ownerNavigation?.({ url, who });
+    const ownerPaths = navigation?.length ? { ...paths, navigation } : paths;
     if (path === '/app') {
       const stats = options.hubStats ? await options.hubStats(ctx) : { total: 0, last7: 0, last1: 0 };
       const links = [...(options.links ?? []), ...(options.ownerLinks?.({ ...ctx, who }) ?? [])];
-      return page(hub(c, { nonce, email: who.email, total: stats.total, stats, links, paths }), 200, { cache: 'no-store', allowScript: true, allowFonts: true });
+      return page(hub(c, { nonce, email: who.email, total: stats.total, stats, links, paths: ownerPaths }), 200, { cache: 'no-store', allowScript: true, allowFonts: true });
     }
     // Owner routes a host adds behind the login (GreenPut tenants: the leads view and CSV).
     if (options.ownerRoutes) {
-      const routed = await options.ownerRoutes({ ...ctx, who });
+      const routed = await options.ownerRoutes({ ...ctx, who, paths: ownerPaths });
       if (routed) return routed;
     }
   }

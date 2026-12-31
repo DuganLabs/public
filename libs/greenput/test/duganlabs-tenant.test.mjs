@@ -11,7 +11,7 @@ test('duganlabs: createTenant + createPrivateGate from BaseNative inside gp-tena
   assert.match(entry, /import \{ createPrivateGate, originUpstream, serviceUpstream \} from '@duganlabs\/basenative';/);
   assert.match(entry, /import \{ createTenant \} from '@duganlabs\/greenput';/);
   assert.match(entry, /duganlabs: \(\) => createPrivateGate\(\s*createTenant\(duganlabsContent, duganlabsBrand/);
-  assert.match(entry, /import \{ portfolioUpstream, PORTFOLIO_LINK \} from '@duganlabs\/pm\/portfolio';/);
+  assert.match(entry, /import \{ portfolioUpstream, ownerViews \} from '@duganlabs\/pm\/portfolio';/);
   assert.doesNotMatch(entry, /coming-soon/);
   const pkg = JSON.parse(read('services/tenant-site/package.json'));
   assert.equal(pkg.dependencies['@duganlabs/greenput'], 'workspace:*');

@@ -221,11 +221,11 @@ test('/scorecard signed in as owner: 200 HTML with metrics, gate breakdown and n
   assert.match(res.headers.get('cache-control'), /no-store/);
   assert.match(res.headers.get('content-security-policy'), /script-src 'nonce-/);
   const body = await res.text();
-  assert.match(body, /<h1>Dogfooding scorecard<\/h1>/);
-  assert.match(body, /data-domain="greenput.com"/);
-  assert.match(body, /email-subscribe: <span class="verdict v-fail">NOT PASSED/);
+  assert.match(body, /<h1>Email subscription scorecard<\/h1>/);
+  assert.match(body, /id="record-greenput.com"/);
+  assert.match(body, /<strong>Not passed/);
   for (const id of ['days', 'bounce', 'complaint', 'unsubscribe', 'sev1']) assert.match(body, new RegExp('data-criterion="' + id + '"'));
-  assert.match(body, /Migrated domains \(11\)/);
+  assert.match(body, /Migrated domains<\/dt><dd>11 \/ 11/);
   for (const re of PII) assert.doesNotMatch(body, re);
   assert.ok(calls.some((u) => u === 'https://leads.internal/scorecard'));
   const hub = await w.fetch(new Request('https://private.duganlabs.com/', { headers: { cookie } }), env);
@@ -241,6 +241,7 @@ test('/scorecard signed in as svc-test-owner (read-only reader): 200 on HTML, JS
     assert.equal(res.status, 200, p);
     assert.match(res.headers.get('content-type'), type);
     const body = await res.text();
+    assert.doesNotMatch(body, /href="\/pm\/ei"/);
     for (const re of PII) assert.doesNotMatch(body, re, p);
   }
   const j = await (await w.fetch(new Request('https://private.duganlabs.com/scorecard.json', { headers: { cookie } }), env)).json();
@@ -268,7 +269,7 @@ test('/scorecard is not served on the public apex, and /pm still works behind th
   const cookie = await cookieFor('owner@example.org', env);
   const apex = await w.fetch(new Request('https://duganlabs.com/scorecard', { headers: { cookie } }), env);
   assert.notEqual(apex.status, 200);
-  assert.doesNotMatch(await apex.text(), /Dogfooding scorecard/);
+  assert.doesNotMatch(await apex.text(), /Email subscription scorecard/);
   const pm = await w.fetch(new Request('https://private.duganlabs.com/pm', { headers: { cookie } }), env);
   assert.equal(pm.status, 200);
   const legacy = await w.fetch(new Request('https://private.duganlabs.com/site', { headers: { cookie } }), env);
@@ -340,4 +341,27 @@ test('T418923: rows carrying firstSendAt and unsubscribeFailures still build (no
   assert.equal(m.error, null);
   assert.equal(m.domains.find((d) => d.domain === 'a.com').sent, 1000);
   assert.equal(crit(m.gates[0], 'unsubscribe').status, 'pass'); // per-domain counts, no header needed
+});
+
+test('private navigation follows the owner route and never advertises EI to a reader or another tenant', async()=>{
+  const w=await loadWorker();
+  const {env}=envWith();
+  const owner=await cookieFor('owner@example.org',env);
+  const reader=await cookieFor('svc-test-owner@example.org',env);
+  const visit=(path,cookie)=>w.fetch(new Request('https://private.duganlabs.com'+path,{headers:{cookie}}),env);
+  for(const [path,active] of [['/','/'],['/pm','/pm'],['/pm/duganlabs','/pm'],['/pm/duganlabs/briefs/F1','/pm'],['/scorecard','/scorecard']]){
+    const res=await visit(path,owner);
+    assert.equal(res.status,200,path);
+    const page=await res.text();
+    const nav=page.match(/<nav data-bn="owner-navigation"[^>]*>(.*?)<\/nav>/s)?.[1];
+    assert.ok(nav,path);
+    for(const label of ['Hub','PM Boards','Experience Intelligence','Email scorecard']) assert.ok(nav.includes(label));
+    assert.ok(nav.includes('href="'+active+'" aria-current="'));
+    assert.equal(nav.match(/aria-current=/g).length,1);
+    assert.doesNotMatch(await (await visit(path,reader)).text(),/href="\/pm\/ei"/);
+  }
+  const {getPrivateHandler}=await import('../../../services/tenant-site/src/private-hosts.js');
+  const other=getPrivateHandler('basenative');
+  const response=await other.fetch(new Request('https://private.basenative.com/pm',{headers:{cookie:owner}}),env);
+  assert.doesNotMatch(await response.text(),/href="\/pm\/ei"|data-bn="owner-navigation"/);
 });
