@@ -303,7 +303,7 @@ export const COMPOSITE_REGISTRY = Object.freeze({
     const submitLabel = props.submitLabel ?? 'Request info';
     const emailPlaceholder = props.emailPlaceholder ?? 'you@example.com';
     const fields = asArray(props.fields);
-    const consentText = props.consentText ?? 'I agree to receive follow-up messages about this request.';
+    const consentText = hooks.signupConsentText ?? props.consentText ?? 'I agree to receive follow-up messages about this request.';
     const privacyHref = safeHref(hooks.privacyHref ?? props.privacyHref ?? '/privacy', '/privacy');
     const tsKey = typeof hooks.turnstileSiteKey === 'string' && hooks.turnstileSiteKey.trim()
       ? hooks.turnstileSiteKey.trim()

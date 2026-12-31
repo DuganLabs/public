@@ -130,9 +130,9 @@ const HOTSPOTS = [
     files: [],
   },
   {
-    area: 'New domain app',
+    area: 'Legacy domain scaffold',
     path: 'tools/scripts/new-app.mjs',
-    change: 'Scaffolds apps/<name> as a GreenPut tenant (content.json tenant contract, createTenant src/index.js with the /pm board, wrangler, deploy with production blocked, project), seeds apps/<name>/pm from tools/pm/seed.mjs, runs pm sync and prints the live-steps checklist (--checklist).',
+    change: 'Frozen for new businesses under ADR 0012. Scaffolds apps/<name> as a GreenPut tenant (content.json tenant contract, createTenant src/index.js with the /pm board, wrangler, deploy with production blocked, project), seeds apps/<name>/pm from tools/pm/seed.mjs, runs pm sync and prints the live-steps checklist (--checklist).',
     files: ['tools/scripts/new-app.mjs', 'tools/nx/coming-soon-site.js', 'tools/pm/seed.mjs'],
   },
   {
@@ -1016,7 +1016,7 @@ function renderIndex(data) {
   w('');
   w('- Cross-site UI, owner login, or private-host gate: `libs/basenative` (auth in `src/auth/`, protected). Lead form, consent and site routing (createTenant): `libs/greenput`. Boundary and phases: `docs/adr/0008-basenative-greenput-boundary.md`. New micro site (tenant entry + domain + Turnstile hostname): `docs/greenput/onboarding-micro-site.md`.');
   w('- Per-site name, colors, copy, OG: `apps/<domain>/content.json`.');
-  w('- New domain: `node tools/scripts/new-app.mjs example.com` (GreenPut tenant on createTenant; seeds `apps/<name>/pm/` and prints the live-steps checklist).');
+  w('- New business domain: GreenPut Settings → Sites, reviewed data only. See `docs/architecture/greenput-sites-editor.md` for availability and activation boundaries.');
   w('- Routes and Worker/Pages names: `repo-index/routes.md`, or each app\u2019s `wrangler.toml`.');
   w('- Secret *names* only (never values): `repo-index/secrets.md`. Values live in Doppler (`duganlabs`; only `repository` is synced to GitHub — see docs/org/DOPPLER.md).');
   w('- BaseNative packages: `repo-index/basenative.md`; source in `apps/basenative-framework/workspace/packages/`.');

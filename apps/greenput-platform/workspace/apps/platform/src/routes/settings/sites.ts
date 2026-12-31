@@ -1,3 +1,4 @@
+import { siteEditor, websiteSetup } from './site-editor.js';
 import { effect } from '@basenative/runtime';
 import { isApiError } from '@basenative/fetch';
 import { BN_EDITOR_CSS } from '@greenput/shared/design';
@@ -144,6 +145,7 @@ export function renderSites(deps: PlatformDeps) {
         data: { sites: ManagedSite[]; canWrite: boolean; unresolved: number };
       }>('/api/sites');
       if (!active()) return;
+      if (canWrite) body.append(websiteSetup(deps, active));
       if (!sites.length) {
         status.textContent = unresolved
           ? 'The linked domains need review before they can be managed.'
@@ -151,7 +153,7 @@ export function renderSites(deps: PlatformDeps) {
         return;
       }
       status.textContent = canWrite
-        ? 'Choose a site, then use its domain passkey to open the editor.'
+        ? 'Choose a site to review its settings and publication history.'
         : 'This workspace is read-only. Check Billing before editing a site.';
       if (unresolved)
         status.textContent += ' Some domain mappings need review.';
@@ -172,7 +174,7 @@ export function renderSites(deps: PlatformDeps) {
         status.textContent =
           'The requested site is unavailable to this account. Choose another site.';
       }
-      const detail = el('div', { 'data-bn-editor-body': '' });
+      const detail = el('div', { 'data-bn-editor': '' });
       const render = () => {
         detail.replaceChildren();
         const site = sites.find((item) => item.siteId === picker.value);
@@ -190,9 +192,13 @@ export function renderSites(deps: PlatformDeps) {
                 'ul',
                 { 'data-bn-editor-list': '' },
                 item(
-                  'Visible now',
+                  'Selected revision',
                   revision(r.visible) +
-                    (r.comingSoon ? ' · Coming soon' : ' · Public'),
+                    (r.private
+                      ? ' · Private'
+                      : r.comingSoon
+                        ? ' · Coming soon'
+                        : ' · Public'),
                 ),
                 item(
                   'Draft',
@@ -202,7 +208,7 @@ export function renderSites(deps: PlatformDeps) {
               )
             : note('Publishing data is unavailable.'),
         );
-        if (r?.comingSoon)
+        if (r?.comingSoon && !r.private)
           summary.append(
             note('Visitors see the coming-soon page until launch.'),
           );
@@ -242,6 +248,17 @@ export function renderSites(deps: PlatformDeps) {
         const domains = section(
           'Domains and DNS',
           note(
+            r?.observation
+              ? 'Last verified Worker deployment · ' +
+                  r.observation.recordedAt +
+                  ' · ' +
+                  r.observation.source.slice(0, 8) +
+                  ' · Revision ' +
+                  r.observation.version +
+                  '. Check the host for later changes.'
+              : 'No verified deployment observation for this site.',
+          ),
+          note(
             'These are configuration records. Live DNS and certificate checks are separate.',
           ),
           el(
@@ -254,20 +271,46 @@ export function renderSites(deps: PlatformDeps) {
                   ' · ' +
                   (host.catalogTls === null
                     ? 'Policy only'
-                    : 'Catalog TLS ' + host.catalogTls),
+                    : 'Catalog TLS ' + host.catalogTls) +
+                  (host.paths
+                    ? ' · ' +
+                      host.surface +
+                      ' · ' +
+                      host.access +
+                      ' · ' +
+                      host.paths.join(', ')
+                    : ''),
               ),
             ),
           ),
         );
-        detail.append(
-          el(
-            'div',
-            { 'data-bn-editor': '' },
-            summary,
-            hostnamePlan(site, deps, current),
-          ),
+        const controls = el(
+          'div',
+          { 'data-bn-editor': '' },
+          summary,
+          hostnamePlan(site, deps, current),
+        );
+        const inventory = el(
+          'div',
+          { 'data-bn-editor-body': '' },
+          controls,
           domains,
         );
+        if (canWrite) {
+          const editing = siteEditor(
+            deps,
+            site.siteId,
+            site.apex,
+            current,
+            () => {
+              // The editor has fresher revision pointers than the initial directory.
+              summary.querySelector('ul')?.remove();
+              for (const note of summary.querySelectorAll('p')) note.remove();
+            },
+          );
+          detail.append(editing);
+        }
+        detail.append(inventory);
       };
       picker.addEventListener('change', render);
       body.append(field('Site', picker), detail);

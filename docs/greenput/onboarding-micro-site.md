@@ -1,6 +1,11 @@
 # Onboarding a micro site onto GreenPut (vertical #1: email signup)
 
-Start with one command, from the repo root:
+New businesses start in [GreenPut Settings → Sites](https://app.greenput.com/settings?tab=sites).
+See [the owner guide](../architecture/greenput-sites-editor.md) for current availability, data-only setup, consent and approval gates.
+
+## Historical application migration only
+
+The following scaffold is frozen for new businesses under ADR 0012. Keep the checklist for older application directories.
 
 ```
 node tools/scripts/new-app.mjs example.com

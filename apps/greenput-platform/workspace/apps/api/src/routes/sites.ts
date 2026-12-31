@@ -7,6 +7,7 @@ import type { SessionRequest } from '../middleware/auth';
 
 type Grant = {
   id: string;
+  subject: string;
   tenantId: number;
   siteId: string;
   apex: string;
@@ -175,12 +176,16 @@ export async function manageSites(
   env: Env,
 ): Promise<Response> {
   const url = new URL(req.url);
+  const edit = /^\/api\/sites\/([a-z0-9-]+)\/editor$/.exec(url.pathname);
+  const setup = url.pathname === '/api/sites/prepare';
   const plan = /^\/api\/sites\/([a-z0-9-]+)\/hostname-plan$/.exec(url.pathname);
   if (
     url.search ||
-    !(plan
-      ? req.method === 'PUT'
-      : req.method === 'GET' && url.pathname === '/api/sites')
+    !(edit || setup
+      ? ['GET', 'POST'].includes(req.method)
+      : plan
+        ? req.method === 'PUT'
+        : req.method === 'GET' && url.pathname === '/api/sites')
   )
     return notFound();
   if (
@@ -201,16 +206,17 @@ export async function manageSites(
   try {
     const now = Date.now();
     const { results } = await env.DB.prepare(
-      `SELECT g.id,g.tenant_id AS tenantId,g.site_id AS siteId,
+      `SELECT g.id,g.owner_subject AS subject,g.tenant_id AS tenantId,g.site_id AS siteId,
       g.apex_host AS apex,g.can_plan_dns AS dns,p.hostname,p.revision ${active}
       AND g.workspace_id=? AND g.user_id=? ORDER BY g.site_id`,
     )
       .bind(now, now, req.workspaceId, req.user.id)
       .all<Grant>();
-    const grants = plan
-      ? results.filter((row) => row.siteId === plan[1])
+    const selected = plan ?? edit;
+    const grants = selected
+      ? results.filter((row) => row.siteId === selected[1])
       : results;
-    if (plan && grants.length !== 1) return notFound();
+    if (selected && grants.length !== 1) return notFound();
     if (!grants.length) {
       const owner = await env.DB.prepare(
         `SELECT 1 FROM users u WHERE u.id=? AND u.workspace_id=? AND ${verified}`,
@@ -226,6 +232,46 @@ export async function manageSites(
     }
     const canWrite = (await getWorkspaceBillingState(env, req.workspaceId))
       .canMutate;
+    if (setup || edit) {
+      if (
+        !canWrite ||
+        (req.method !== 'GET' &&
+          !req.headers.get('content-type')?.startsWith('application/json'))
+      )
+        return forbidden();
+      const raw =
+        req.method === 'GET'
+          ? JSON.stringify({ action: setup ? 'pending' : 'read' })
+          : await req.text();
+      if (raw.length > 65536) return error('Use a smaller document.', 413);
+      let fields: unknown;
+      try {
+        fields = JSON.parse(raw);
+      } catch {
+        return error('Invalid JSON.', 400);
+      }
+      if (!fields || typeof fields !== 'object' || Array.isArray(fields))
+        return error('Invalid request.', 400);
+      const result = await env.SITE_DIRECTORY.fetch(
+        'https://directory.internal/editor',
+        {
+          method: 'POST',
+          redirect: 'error',
+          body: JSON.stringify({
+            workspace: req.workspaceId,
+            scope: edit ? grants[0] : null,
+            fields,
+          }),
+        },
+      );
+      return new Response(result.body, {
+        status: result.status,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'private, no-store',
+        },
+      });
+    }
     const sites: ManagedSite[] = [];
     for (let i = 0; i < grants.length; i += 20) {
       const batch = grants.slice(i, i + 20);

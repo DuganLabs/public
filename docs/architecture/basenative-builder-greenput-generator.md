@@ -1,5 +1,7 @@
 # Architecture Spec — BaseNative Builder & GreenPut Multi-Tenant Generator
 
+For the supported external JSON profile and owner import flow, see [GreenPut Sites](greenput-sites-editor.md#external-template-authoring). The internal manifest examples below are compiler references.
+
 - **ADR:** [ADR 0012](../adr/0012-basenative-builder-greenput-multitenant.md)
 - **Baseline commit audited:** `83986316` (2026-12-19 PT)
 - **PM Epics:** `E17` (GreenPut + BaseNative Builder, ADR 0008), `E19` (Live 11-Domain Migration & Retirement)
@@ -54,7 +56,7 @@ Builds directly on existing packages in `apps/basenative-framework/workspace/pac
 {
   "schemaVersion": 1,
   "siteId": "hipowerinc",
-  "locale": "en-US",
+  "lang": "en-US",
   "brand": {
     "primary": "#ffe600",
     "secondary": null,
@@ -88,7 +90,7 @@ Builds directly on existing packages in `apps/basenative-framework/workspace/pac
           "type": "lead-capture-form",
           "props": {
             "mode": "email-signup",
-            "ctaLabel": "Notify me",
+            "submitLabel": "Notify me",
             "doubleOptIn": true
           }
         }

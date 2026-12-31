@@ -1,6 +1,6 @@
 // The caller authenticates the actor and resolves the tenant from the exact
 // hostname. Never accept a tenant, policy, manifest or brand object from the form.
-import { compileSiteManifest, validateSiteManifest } from '@duganlabs/basenative';
+import { compileSiteManifest, validateSiteManifest, validateSiteDocument } from '@duganlabs/basenative';
 import { DISPLAY_NAME_LIMIT, isHex, validateBrand } from '@duganlabs/basenative/brand';
 import { ARTICLE_LIMITS, COLLECTION_ARTICLE_LIMITS, makeEditorialArticle, editorialRecord, articleHeld, isEditorialSite, articleProfiles, profileFrom, validArticleCredits, articleCollections } from './editorial-collections.js';
 
@@ -47,12 +47,22 @@ function articlePage(fields, siteId) {
   check(page, 'Complete all article fields using plain text. Check the sourced collection date, venue, release and time zone.');
   return page;
 }
+export function isBlogPost(page) {
+  const p = page?.sections?.[0]?.props;
+  return page?.meta?.kind === 'post' && /^\/blog\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(page.path)
+    && page.template === 'LandingPage' && page.sections.length === 1 && page.sections[0].type === 'article'
+    && p?.category === 'Blog' && p.title === page.meta.title && p.summary === page.meta.description
+    && Array.isArray(p.paragraphs) && p.paragraphs.every(s => typeof s === 'string' && !!s.trim())
+    && Object.keys(p).every(key => ['title','summary','author','category','paragraphs'].includes(key));
+}
+
 function validate(manifest, siteId) {
   check(manifest.siteId === siteId && validateSiteManifest(manifest).valid,
     'This revision does not match the site or contains unsupported content.');
   check(!manifest.editorial || isEditorialSite(siteId) && typeof manifest.editorial === 'object' && !Array.isArray(manifest.editorial), 'Invalid editorial workspace.');
   for (const page of manifest.pages) {
     if (!page.sections.some(s => s.type === 'article')) continue;
+    if (isBlogPost(page)) continue;
     check(editorialRecord(page, siteId, { inspect: true }), 'This revision contains an unsupported or invalid editorial record.');
   }
   const home = manifest.pages.find(page => page.path === '/');
@@ -207,6 +217,11 @@ export function tenantPublisher(db, { tenantId, siteId, authority }) {
     check(await sha256(target.manifest_json) === target.manifest_sha256, 'Revision integrity check failed.');
     const manifest = JSON.parse(target.manifest_json);
     const props = validate(manifest, siteId);
+    if (authority.workspaceEditor) {
+      check(authority.blog || !manifest.pages.some(isBlogPost), 'Blog publication needs review.', 403);
+      check(authority.intake || !manifest.pages.some(page => page.sections.some(s => s.type === 'lead-capture-form')),
+        'Intake needs review.', 403);
+    }
     check(validArticleCredits(manifest), 'Fix missing or ambiguous linked credits before publication.');
     return { manifest, props, publishedAt: target.published_at };
   }
@@ -292,10 +307,49 @@ export function tenantPublisher(db, { tenantId, siteId, authority }) {
     check(!state.invalidDraft || action === 'rollback' || action === 'pause',
       'Revision integrity check failed. Editing and publishing are unavailable.');
     let result;
-    if (['save', 'brand', 'page', 'article', 'author', 'category', 'hold', 'resume'].includes(action)) {
+    if (['save', 'brand', 'page', 'import', 'post', 'article', 'author', 'category', 'hold', 'resume'].includes(action)) {
       const manifest = state.manifest;
       const props = validate(manifest, siteId);
-      if (action === 'brand') {
+      if (action === 'import') {
+        check(authority.workspaceEditor, 'Import is disabled.', 403);
+        const doc = fields.document;
+        const result = validateSiteDocument(doc);
+        check(result.valid, result.errors.slice(0, 4).join('. '));
+        const home = manifest.pages.find(page => page.path === '/');
+        const sections = doc.sections.map(({ type, props }, i) => {
+          if (type === 'lead-capture-form') {
+            check(authority.intake, 'Intake is not approved for this site.', 403);
+            return { id:'signup-1', type, props:{ mode:'email-signup', doubleOptIn:true, submitLabel:props.submitLabel } };
+          }
+          return { id:'section-' + (i + 1), type, props };
+        });
+        // Changing a page must not silently change registration or data delivery.
+        const intake = list => list.find(s => s.type === 'lead-capture-form');
+        const prior = intake(home.sections);
+        check(!!prior === !!intake(sections) && (!prior || (prior.props.mode === 'email-signup' && prior.props.doubleOptIn === true)),
+          'Keep the existing signup policy. Module changes require separate review.');
+        manifest.lang = doc.lang;
+        home.template = doc.template;
+        home.meta = { ...home.meta, title:doc.title, description:doc.description };
+        home.sections = sections;
+      } else if (action === 'post') {
+        check(authority.workspaceEditor && authority.blog, 'Blog publication is disabled.', 403);
+        check(typeof fields.slug === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(fields.slug) && fields.slug.length <= 64, 'Choose a blog URL.');
+        const path = '/blog/' + fields.slug;
+        const title = input(fields.title, 'title', ARTICLE_LIMITS);
+        const summary = input(fields.summary, 'summary', ARTICLE_LIMITS);
+        const body = fields.body;
+        check(typeof body === 'string' && body.trim() && body.length <= ARTICLE_LIMITS.body &&
+          !/[<>\x00-\x09\x0b-\x1f\p{Bidi_Control}]/u.test(body), 'Write a plain text blog post.');
+        const page = { path, template:'LandingPage', meta:{ title, description:summary, kind:'post' },
+          sections:[{ id:'post', type:'article', props:{ title, summary, category:'Blog',
+            author:manifest.brand.displayName ?? manifest.siteName, paragraphs:body.trim().split(/\n+/) } }] };
+        const index = manifest.pages.findIndex(item => item.path === path);
+        check(index < 0 ? !fields.editing : fields.editing === fields.slug && manifest.pages[index].meta.kind === 'post',
+          'Open the saved post or choose another URL.', 409);
+        if (index < 0) manifest.pages.push(page);
+        else manifest.pages[index] = page;
+      } else if (action === 'brand') {
         changeBrand(manifest, fields);
       } else if (action === 'page') {
         changePage(manifest, fields);
@@ -362,6 +416,15 @@ export function tenantPublisher(db, { tenantId, siteId, authority }) {
         home.meta.description = props.subheadline;
         home.meta.title = props.headline + ' — ' + manifest.siteName;
       }
+      if (authority.workspaceEditor && ['page','post'].includes(action)) {
+        const saved = manifest.pages.find(p => p.path === (action === 'post' ? '/blog/' : '/pages/') + fields.slug);
+        const links = manifest.header?.links ?? manifest.navigation?.header ?? [];
+        check(Array.isArray(links), 'Navigation needs review.');
+        const remaining = links.filter(link => link.href !== saved.path);
+        if (fields.inNavigation !== false) remaining.push({ href:saved.path, label:saved.meta.title });
+        check(remaining.length <= 8, 'Choose up to eight navigation links.');
+        manifest.header = { ...manifest.header, links:remaining };
+      }
       validate(manifest, siteId);
       const serialized = JSON.stringify(manifest);
       check(new TextEncoder().encode(serialized).byteLength <= 512 * 1024, 'This revision is too large to publish.', 413);
@@ -371,6 +434,19 @@ export function tenantPublisher(db, { tenantId, siteId, authority }) {
         SELECT id, (SELECT 1+MAX(version) FROM tenant_site_configs WHERE tenant_id=t.id),
           'draft', ?, ? FROM tenants t WHERE id=? AND slug=? AND site_generation=?`)
         .bind(serialized, digest, tenantId, siteId, generation).run();
+    } else if (action === 'visibility') {
+      check(authority.workspaceEditor && authority.launch, 'Visibility changes are disabled.', 403);
+      check(['public','private','coming-soon'].includes(fields.visibility), 'Choose a visibility.');
+      const live = fields.visibility === 'public';
+      if (live) {
+        check(version && version === state.published, 'Review the selected publication.', 409);
+        await checkedRevision(state, version, false, true);
+      }
+      const changePointer = state.published && fields.visibility !== 'private';
+      result = await db.prepare(`UPDATE tenants SET site_private=?,site_managed=1,
+        ${changePointer ? 'coming_soon=?,' : ''} site_generation=site_generation+1
+        WHERE id=? AND slug=? AND site_generation=?`)
+        .bind(Number(fields.visibility === 'private'), ...(changePointer ? [Number(!live)] : []), tenantId, siteId, generation).run();
     } else if (action === 'approve') {
       check(authority.approvalRequired === true, 'Approval is unavailable.', 403);
       check(state.comingSoon || authority.launch === true, 'Live changes are disabled.', 403);
@@ -384,8 +460,10 @@ export function tenantPublisher(db, { tenantId, siteId, authority }) {
       check(action !== 'publish' || !authority.approvalRequired || state.approved,
         'Approve the current draft before publishing.', 409);
       await checkedRevision(state, version, action === 'publish');
-      result = await db.prepare(`UPDATE tenants SET marketing_version=?, site_generation=site_generation+1
-        WHERE id=? AND slug=? AND site_generation=?`).bind(version, tenantId, siteId, generation).run();
+      // Restore the editing baseline too. Later saves cannot resurrect withdrawn pages.
+      const restore = authority.workspaceEditor && action==='rollback';
+      result = await db.prepare(`UPDATE tenants SET ${restore?'draft_version=?,':''} marketing_version=?, site_generation=site_generation+1
+        WHERE id=? AND slug=? AND site_generation=?`).bind(...(restore ? [version] : []),version, tenantId, siteId, generation).run();
     } else {
       check(action === 'launch' || action === 'pause', 'Unknown action.');
       check(state.published && (action === 'launch') === state.comingSoon,

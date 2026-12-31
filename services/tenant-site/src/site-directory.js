@@ -2,6 +2,7 @@ import { requireOwner } from '@duganlabs/basenative/auth/access';
 import { passkeySubject } from '@duganlabs/basenative/auth/webauthn';
 import { tenantExperience } from '@duganlabs/greenput/experiences';
 import { publicationTarget } from './publication-access.js';
+import { privateMounts } from './private-mounts.js';
 import { OWNER_MOUNTS } from './private-hosts.js';
 
 const reply = (body, status = 200) => Response.json(body, {
@@ -15,6 +16,23 @@ export async function describeSites(request, env, store) {
       env.ALLOW_PREVIEW_HOST === 'true' || !env.DB) return reply(null, 404);
   const scopes = await request.json().catch(() => null);
   if (!Array.isArray(scopes) || scopes.length > 20) return reply(null, 400);
+  // An event proves a past deployment, not DNS, reachability or the
+  // currently served release. Return only an authorized site's observation.
+  let observation;
+  try {
+    const row = await env.DB.prepare(`SELECT r.source,r.recorded_at,r.payload
+      FROM ei_receipt r JOIN ei_source s ON s.source=r.source
+      WHERE json_extract(r.payload,'$.source')=r.source
+        AND EXISTS(SELECT 1 FROM json_each(r.payload,'$.items')
+          WHERE json_extract(value,'$.name')='gp-tenant-site' AND json_extract(value,'$.status')='verified')
+      ORDER BY r.recorded_at DESC LIMIT 1`).first();
+    if (row) {
+      const event = JSON.parse(row.payload);
+      const item = event.items.find(i => i.name==='gp-tenant-site' && i.status==='verified');
+      if (item?.version && item.deployment && /^[a-f0-9]{40}$/.test(row.source))
+        observation = {source:row.source, recordedAt:row.recorded_at, content:event.content};
+    }
+  } catch { /* Unavailable evidence must not manufacture a serving claim. */ }
   const sites = [];
   for (const { siteId, tenantId, apex } of scopes) {
     const entry = await store.getActiveByHostname('private.' + apex);
@@ -40,14 +58,25 @@ export async function describeSites(request, env, store) {
     for (const { hostname, surface } of tenantExperience(siteId)?.routes ?? []) {
       if (!hosts.some(row => row.hostname === hostname)) hosts.push({ hostname, role: surface, catalogTls: null });
     }
+    for (const host of hosts) {
+      const route = tenantExperience(siteId)?.routes.find(r=>r.hostname===host.hostname);
+      host.surface = route?.surface ?? host.role;
+      host.access = route?.access ?? (host.role === 'private_owner' ? 'roles' : 'public');
+      host.paths = host.role === 'private_owner'
+        ? [...new Set([(OWNER_MOUNTS[siteId]??'')+'/', (OWNER_MOUNTS[siteId]??'')+'/publish', privateMounts[siteId]?.path].filter(Boolean))]
+        : ['/'];
+    }
     // Incomplete migrations are an actionable read-only state. Never mistake
     // the visible signup version for a released marketing revision.
     let revisions = null;
     try {
-      const row = await env.DB.prepare(`SELECT site_generation, approved_draft_generation,
-        draft_version, marketing_version, coming_soon FROM tenants WHERE id=? AND slug=? AND domain=?`)
+      const row = await env.DB.prepare(`SELECT * FROM tenants WHERE id=? AND slug=? AND domain=?`)
         .bind(tenantId, siteId, apex).first();
-      if (row) revisions = {
+      if (row && Object.hasOwn(row, 'approved_draft_generation')) revisions = {
+        private: !!row.site_private,
+        observation: Number.isSafeInteger(observation?.content?.[siteId]) ? {
+          source:observation.source, recordedAt:observation.recordedAt, version:observation.content[siteId],
+        } : null,
         visible: entry.config.version, comingSoon: !!row.coming_soon, draft: row.draft_version,
         approved: row.draft_version != null && row.approved_draft_generation === row.site_generation,
         marketing: row.marketing_version,

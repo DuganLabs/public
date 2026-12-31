@@ -105,6 +105,7 @@ export const RETENTION_SCHEDULE = Object.freeze({
     cat({ id: 'auth_challenges', table: 'auth_challenges', label: 'Short-lived login and registration challenges', retentionDays: 1, trigger: 'challenge_expired', action: 'purge', legalBasis: 'GDPR Art. 5(1)(e)', runner: 'purge_by_time', timeColumn: 'expires_at' }),
     cat({ id: 'contractors', table: 'contractors', label: 'Contractor business contact details', retentionYears: 1, trigger: 'contract_end', action: 'documented_external', legalBasis: 'Contract performance; CCPA 1798.100(a)(3)' }),
     cat({ id: 'tenants', table: 'tenants', label: 'Tenant configuration (business data)', retentionYears: 7, trigger: 'contract_end', action: 'documented_external', legalBasis: 'Contract and tax record keeping' }),
+    cat({ id: 'tenant_site_receipts', table: 'tenant_site_receipts', label: 'Site generation, review reference and release pointers', retentionYears: 7, trigger: 'contract_end', action: 'documented_external', legalBasis: 'Contract performance and rollback audit trail' }),
     cat({ id: 'tenant_site_configs', table: 'tenant_site_configs', label: 'Immutable versioned BaseNative Builder site manifests per tenant (no PII)', retentionYears: 7, trigger: 'contract_end', action: 'documented_external', legalBasis: 'Contract performance and rollback audit trail' }),
     // Proposed audit interval only. No expiry of approvals or automatic purge.
     cat({ id: 'tenant_archive_decisions', table: 'tenant_archive_decisions',

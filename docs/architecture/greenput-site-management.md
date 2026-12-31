@@ -6,6 +6,8 @@ for the [product factory plan](product-factory-plan.md). This change adds
 one workspace-to-many-sites management path. See [administration and membership](../greenput/administration.md) for the role matrix and activation order. It creates no accounts,
 permissions, DNS records, production bindings or deployments.
 
+The [workspace site editor](greenput-sites-editor.md) adds a separate reviewed path for proposals, in-app revisions, visibility and rollback. A management grant alone still cannot launch anything. The private-domain controls below retain their original release requirements.
+
 ## Where a change belongs
 
 | Owner action | Authority and result |
