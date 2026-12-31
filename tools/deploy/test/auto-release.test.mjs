@@ -11,6 +11,13 @@ const run = { id:123, path:'.github/workflows/ci.yml', event:'push', head_branch
   actor:{id:23459839}, head_repository:{full_name:repo}, repository:{full_name:repo},
   status:'completed', conclusion:'success', run_attempt:1 };
 const prBrowserSelector = 'apps/greenput-platform/workspace/scripts/ci/e2e-scope.mjs';
+const tenantBrowserFiles = [
+  'e2e/responsive/tenant-env.ts',
+  'scripts/e2e/tenant-dev.sh',
+  'e2e/responsive/tenant-visual.spec.ts-snapshots/contact-320-dark-chromium-linux.png',
+  'e2e/responsive/tenant-visual.spec.ts-snapshots/home-768-light-chromium-linux.png',
+  'e2e/responsive/tenant-visual.spec.ts-snapshots/services-1280-dark-chromium-linux.png',
+].map(path => 'apps/greenput-platform/workspace/' + path);
 test('trusted owner successful main completion only; no PR, stale, retry or failed builds', () => {
   assert.deepEqual(autoContext(env,event(run)),{source,run:'123',root:true});
   for (const change of [{event:'pull_request'},{head_branch:'feature'},{head_sha:previous},{actor:{id:1}},
@@ -89,7 +96,7 @@ test('nested eligible API is verified before compatible Pages; blocked API preve
 });
 test('shared picker assets keep the serving API pinned, and mixed or changing pins stop the app', async () => {
   const app='d'.repeat(40), base='apps/greenput-platform/workspace/apps/';
-  const views=['libs/basenative/src/picker.js','libs/basenative/test/picker-browser.mjs',prBrowserSelector];
+  const views=['libs/basenative/src/picker.js','libs/basenative/test/picker-browser.mjs',prBrowserSelector,...tenantBrowserFiles];
   const payment=base+'api/src/routes/payments.ts';
   const calls=[];
   const opts={context:{source,root:false},mode:'production',current:async()=>true,artifact:async()=>archive,
@@ -126,6 +133,24 @@ test('only the exact PR browser selector is ignored in the GreenPut serving delt
   }
   assert.equal(eligible('greenput-api', [prBrowserSelector, base + 'apps/api/src/routes/chat.ts']), 'hold');
   assert.equal(eligible('greenput-app', [prBrowserSelector, base + 'apps/platform/src/routes/billing/billing.ts']), 'hold');
+});
+
+test('the tenant browser fixtures do not hold API or app releases; pricing and build inputs still hold', () => {
+  const base = 'apps/greenput-platform/workspace/';
+  for (const target of ['greenput-api', 'greenput-app']) {
+    assert.equal(eligible(target, tenantBrowserFiles), 'unchanged');
+    for (const input of [
+      'libs/shared/pricing/src/store.ts',
+      'e2e/responsive.config.ts',
+      'e2e/responsive/tenant-env-prod.ts',
+      'scripts/e2e/tenant-dev-prod.sh',
+      'e2e/responsive/tenant-visual.spec.ts-snapshots/unverified.png',
+      'package.json',
+    ]) {
+      assert.equal(eligible(target, [...tenantBrowserFiles, base + input]), 'hold', input);
+    }
+  }
+  assert.equal(eligible('greenput-app', [...tenantBrowserFiles, base + 'apps/platform/src/routes/opportunities/opportunities.ts']), 'eligible');
 });
 
 test('ordinary Messages, customer and read-only Reports UI views are eligible, not route registration or security routes', () => {

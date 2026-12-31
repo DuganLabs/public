@@ -49,6 +49,16 @@ const waitlistPhotos = 'services/tenant-site/tenants/greenput/photos.json';
 const maxPhotoBytes = 239_999;
 const maxPhotoManifestBytes = 2 * (4 * Math.ceil(maxPhotoBytes / 3) + 80);
 
+function tenantBrowserEvidence(path) {
+  // The nested Playwright configurations alone consume these exact fixtures.
+  // Keep source, browser configuration, and other build inputs in scope.
+  if (!path.startsWith(apiBase)) return false;
+  const relative = path.slice(apiBase.length);
+  return relative === 'e2e/responsive/tenant-env.ts'
+    || relative === 'scripts/e2e/tenant-dev.sh'
+    || /^e2e\/responsive\/tenant-visual\.spec\.ts-snapshots\/(?:contact|home|services)-(?:320|768|1280)-(?:light|dark)-chromium-linux\.png$/.test(relative);
+}
+
 // Only these separately built view modules, their tenant test surface and
 // root Markdown guidance are outside both the API and Pages build inputs.
 // Do not infer input equivalence from the ordinary release classifier.
@@ -120,7 +130,7 @@ export function eligible(target, files, manifest) {
   let changed = false;
   for (const file of files) {
     if (typeof file !== 'string' || !file || file.includes('\\') || file.startsWith('/')) return 'hold';
-    if (file === prBrowserSelector || evidence.test(file) || /\.md$/i.test(file)) continue;
+    if (file === prBrowserSelector || tenantBrowserEvidence(file) || evidence.test(file) || /\.md$/i.test(file)) continue;
     if (target === 'gp-tenant-site' && file === waitlistPhotos && validWaitlistPhotos(manifest)) {
       changed = true;
       continue;
@@ -255,7 +265,8 @@ function presentationOnly(files) {
   // The Jobs, portal and other views can also call API mutations.
   // Only shared appearance assets can be independent of application contracts.
   return files.some(file => sharedAppearance.test(file))
-    && files.every(file => file === prBrowserSelector || sharedAppearance.test(file) || evidence.test(file) || file.endsWith('.md'));
+    && files.every(file => file === prBrowserSelector || tenantBrowserEvidence(file)
+      || sharedAppearance.test(file) || evidence.test(file) || file.endsWith('.md'));
 }
 
 export async function runAutomatic({ context, mode, artifact, pin, changes, current, health, release, evidence, ancestor, schema, readWaitlistPhotos }) {
