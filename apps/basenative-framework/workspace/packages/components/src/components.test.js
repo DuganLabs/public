@@ -31,6 +31,7 @@ import { create as createSelect } from './select/index.js';
 import { create as createToolbar } from './toolbar/index.js';
 import { create as createToast } from './toast/index.js';
 import { create as createAlert } from './alert/index.js';
+import { create as createTable } from './table/index.js';
 import { create as createDatagrid } from './datagrid/index.js';
 import { create as createVirtualizer } from './virtualizer/index.js';
 import { create as createCalendar } from './calendar/index.js';
@@ -909,6 +910,44 @@ describe('datagrid — sort and selection models', () => {
     vm.select([]);
     assert.equal(vm.selectAllState(), 'none');
     assert.equal(reports.length, 3, 'select() does not report');
+  });
+});
+
+describe('table orientation', () => {
+  it('projects the same records as metric values without losing headers or cell content', () => {
+    const vm = createTable({
+      columns: ['Record', 'Total'], numeric: [1],
+      rows: [[{ text: 'North', header: true }, '24'], [{ text: 'South', header: true }, '18']],
+    });
+    const original = vm.rows();
+    vm.setOrientation('metric');
+    assert.deepEqual(vm.headings().map(({ text }) => text), ['Metric', 'North', 'South']);
+    const total = vm.displayRows()[1];
+    assert.equal(total[0].header, true);
+    assert.deepEqual(total.slice(1).map(({ text, label, numeric }) => [text, label, numeric]),
+      [['24', 'North', true], ['18', 'South', true]]);
+    assert.equal(vm.rows(), original);
+    vm.setOrientation('item');
+    assert.deepEqual(vm.displayRows().map((row) => row[0].text), ['North', 'South']);
+    vm.rows.set([]);
+    vm.setOrientation('metric');
+    assert.deepEqual(vm.displayRows(), []);
+  });
+
+  it('keeps selection identities and sorted metric associations after a transpose', () => {
+    const vm = createDatagrid({
+      columns: [{ key: 'name', label: 'Name' }, { key: 'count', label: 'Count' }],
+      rows: [{ cells: ['North', '4'] }, { cells: ['South', '2'] }], selectable: true,
+    });
+    vm.toggleRow('0', true);
+    vm.setOrientation('metric');
+    vm.sortBy(vm.columns()[1]);
+    assert.deepEqual(vm.head().map(({ label }) => label), ['Metric', 'South', 'North']);
+    const count = vm.body()[2];
+    assert.equal(count.header.sort, 'ascending');
+    assert.deepEqual(count.cells.map(({ html }) => html), ['2', '4']);
+    vm.setOrientation('item');
+    assert.deepEqual(vm.viewRows().map((row) => [row.id, vm.isRowSelected(row)]), [['1', 'false'], ['0', 'true']]);
   });
 });
 

@@ -98,6 +98,15 @@
     }
   }
 
+  table[data-align="metric"]:is([data-variant="default"], [data-variant="striped"]) {
+    table-layout: fixed;
+
+    & :is(th, td) {
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+  }
+
   table[data-variant="striped"] > tbody > tr:nth-child(even) {
     background-color: var(--color-fill-4);
   }

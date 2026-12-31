@@ -28,6 +28,7 @@
       color: var(--color-text-label);
       text-align: start;
       vertical-align: middle;
+      overflow-wrap: break-word;
     }
 
     & > thead th {
@@ -43,11 +44,31 @@
     & > tbody th {
       font-weight: var(--font-weight-semibold);
     }
+
+    & td > b[data-slot="label"] {
+      display: none;
+      color: var(--color-text-label-2);
+      font-size: var(--font-subheadline-size);
+    }
+
+    & :is(input, textarea, select) {
+      min-inline-size: var(--size-border-none);
+      max-inline-size: var(--size-full);
+    }
+
+    &[data-align="metric"] {
+      table-layout: fixed;
+
+      & :is(th, td) {
+        overflow-wrap: anywhere;
+      }
+    }
   }
 
   /* The sorted header looks like every other header: the chevron, not a
      fill, marks the sort. The label and the chevron hold one line, the
      chevron inline after the label and centred on it. */
+  table[data-variant="datagrid"] > tbody th[aria-sort],
   table[data-variant="datagrid"] > thead th[aria-sort] {
     white-space: nowrap;
 
@@ -63,7 +84,7 @@
     }
   }
 
-  table[data-variant="datagrid"] > thead th[aria-sort="ascending"] > svg {
+  table[data-variant="datagrid"] th[aria-sort="ascending"] > svg {
     transform: var(--transform-datagrid-sort-icon-ascending);
   }
 
@@ -73,14 +94,14 @@
      so its hover and active fills stay transparent and never stack
      over the header's fills. The button is the full 44px row, so the
      cell drops its block padding instead of adding to it. */
-  table[data-variant="datagrid"] > thead th:has(> button) {
+  table[data-variant="datagrid"] th:has(> button) {
     --spacing-button-padding-block: var(--spacing-0);
     --spacing-button-padding-inline: var(--spacing-0);
     --size-button-block: var(--size-target-min);
     padding-block: var(--spacing-0);
   }
 
-  table[data-variant="datagrid"] > thead th > button {
+  table[data-variant="datagrid"] th > button {
     --color-bkg-button-hover: var(--palette-transparent);
     --color-bkg-button-active: var(--palette-transparent);
   }
@@ -95,6 +116,34 @@
       outline-offset: var(--spacing-1);
     }
   }
+  @container (max-width: 40rem) {
+    table[data-variant="datagrid"] {
+      & > thead > tr {
+        display: flex;
+        flex-wrap: wrap;
+      }
+
+      & > tbody > tr {
+        display: block;
+        padding-block: var(--spacing-1);
+        border-block-end-width: var(--size-hairline);
+        border-block-end-style: solid;
+        border-block-end-color: var(--color-border-separator);
+      }
+
+      & > tbody > tr > :is(th, td) {
+        display: block;
+        border-block-end-width: var(--size-border-none);
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+
+      & td > b[data-slot="label"] {
+        display: block;
+      }
+    }
+  }
+
   @media (forced-colors: active) {
     table[data-variant="datagrid"] { border-color: CanvasText; }
     table[data-variant="datagrid"] tr[aria-selected="true"] {
