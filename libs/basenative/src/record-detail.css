@@ -84,6 +84,56 @@
     font-size: max(1rem, 1em);
   }
 }
+/* An entity list keeps identity, status and per-record actions grouped. */
+[data-bn="record-list"] {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--glass-rim, var(--color-border-separator));
+  border-radius: var(--radius-lg, 1rem);
+}
+[data-bn="record-list"] > [data-bn="record-controls"][data-variant="entity"] {
+  border: 0;
+  border-radius: 0;
+}
+[data-bn="record-list"] > [data-variant="entity"] + [data-variant="entity"] {
+  border-block-start: 1px solid var(--glass-rim, var(--color-border-separator));
+}
+[data-bn="record-controls"][data-variant="entity"] > [data-bn-controls] {
+  flex: 0 1 auto;
+  justify-content: start;
+}
+[data-bn="record-controls"][data-variant="entity"] [data-bn-record-meta] {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--spacing-2, .5rem);
+  font-size: .875rem;
+}
+[data-bn="record-controls"][data-variant="entity"] > [data-bn-management]:not([hidden]) {
+  display: flex;
+  flex: 1 0 100%;
+  justify-content: end;
+  flex-wrap: wrap;
+  gap: var(--spacing-2, .5rem);
+  padding-block-start: var(--spacing-2, .5rem);
+  border-block-start: 1px solid var(--glass-rim, var(--color-border-separator));
+}
+[data-bn-record-actions] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1, .25rem);
+  margin-inline-start: auto;
+}
+:is([data-bn-record-actions], [data-bn="record-controls"][data-variant="entity"]) button {
+  min-block-size: var(--size-target-min, 44px);
+  min-inline-size: var(--size-target-min, 44px);
+}
+[data-bn-record-notice]:empty {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+}
 /* Metric summaries and plots can be composed with any record view. Scope
    the metric definition list separately from identity and billing lists. */
 [data-bn-summary="metrics"] {
