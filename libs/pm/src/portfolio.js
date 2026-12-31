@@ -9,7 +9,7 @@
 // GET /pm/<own app> (+ .json, /briefs/<F#>) -> this host's own app board, so the portfolio and F4's per-app /pm
 // never compete for one URL. Anything else goes to next (the legacy site).
 import { withBrand } from '@duganlabs/basenative/brand';
-import { COLUMNS, acProgress, briefCardIds } from './model.js';
+import { COLUMNS, acProgress, briefCardIds, cardCounts, unresolved } from './model.js';
 import { pmUpstream } from './handler.js';
 import { intelligence } from './intelligence.js';
 import { portfolioPage } from './page.js';
@@ -27,8 +27,6 @@ const SECURITY = {
   'cache-control': 'private, no-store',
   'x-robots-tag': 'noindex, nofollow',
 };
-const CLOSED = ['done', 'dropped'];
-const WORK_COLUMNS = ['Ready', 'In Progress', 'Review'];
 const nonceOf = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
 
 /** P0 is highest. Anything that is not P<number> sorts last. */
@@ -52,19 +50,19 @@ function appRow({ app, content = {}, pm, mount = '' }, own) {
     const cards = pm.project.backlog;
     const briefs = pm.briefs ?? [];
     if (!Array.isArray(cards) || !Array.isArray(briefs)) throw new TypeError('backlog and briefs must be lists');
-    const columns = Object.fromEntries(COLUMNS.map(([col, states]) => [col, cards.filter((c) => states.includes(c.status)).length]));
-    const live = cards.filter((c) => !CLOSED.includes(c.status));
+    const counts = cardCounts(cards);
+    const live = cards.filter(unresolved);
     const top = Math.min(99, ...live.map((c) => priorityRank(priorityOf(c, pm))));
-    const work = COLUMNS.filter(([col]) => WORK_COLUMNS.includes(col)).flatMap(([col, states]) => cards.filter((c) => states.includes(c.status)).map((c) => ({
-      id: c.id, title: c.title, column: col, status: c.status, priority: priorityOf(c, pm), brief: c.props.brief || '', epic: c.props.epic || '', pr: c.props.pr || '',
+    const work = COLUMNS.flatMap(([col, states]) => live.filter((c) => states.includes(c.status)).map((c) => ({
+      id: c.id, title: c.title, column: col, status: c.status, priority: priorityOf(c, pm), brief: c.props.brief || '', epic: c.props.epic || '', pr: c.props.pr || '', delivery: c.props.delivery, receipt: c.props.receipt,
     })));
     return {
       ...row,
-      columns,
+      ...counts,
       openPriority: top === 99 ? '' : 'P' + top,
       work,
       briefs: briefs.map((b) => ({ id: b.id, title: b.title, status: b.status, acceptance: acProgress(b), epic: b.props.epic || '', cards: briefCardIds(b).join(', ') })),
-      openBriefs: briefs.filter((b) => !CLOSED.includes(b.status)).length,
+      openBriefs: briefs.filter(unresolved).length,
     };
   } catch (err) {
     return { ...row, error: 'Board data could not be read: ' + String(err?.message ?? err).slice(0, 120), columns: null, openPriority: '', work: [], briefs: [], openBriefs: 0 };
@@ -76,7 +74,7 @@ function appRow({ app, content = {}, pm, mount = '' }, own) {
  * A board that fails to read becomes a tile with error set; it never fails the whole model.
  * Counts and epic rows are computed exactly like the root BOARD.md (tools/pm/lib.mjs renderRootBoard).
  */
-export function buildPortfolio({ apps, epics = [], own = 'duganlabs', now = new Date() }) {
+export function buildPortfolio({ apps, epics = [], own = 'duganlabs', now = new Date(), receipt = null }) {
   const built = apps.map((a) => appRow(a, own));
   const good = apps.filter((a, i) => !built[i].error);
   const rows = [...built];
@@ -84,25 +82,49 @@ export function buildPortfolio({ apps, epics = [], own = 'duganlabs', now = new 
   const cards = good.flatMap((a) => a.pm.project.backlog.map((c) => ({ ...c, app: a.app })));
   const epicRows = epics.map((e) => {
     const ec = cards.filter((c) => c.props.epic === e.id);
+    const related = good.flatMap(a => (a.pm.briefs ?? []).filter(b => b.props.epic === e.id));
     return {
       id: e.id,
       title: e.title,
       status: e.status,
       apps: e.props.apps ?? '',
       priority: e.props.priority ?? '',
-      cards: { done: ec.filter((c) => c.status === 'done').length, total: ec.length },
+      cards: { done: ec.filter(c => c.status === 'done').length, dropped: ec.filter(c => c.status === 'dropped').length, open: ec.filter(unresolved).length, total: ec.length },
+      openBriefs: related.filter(unresolved).length,
       briefs: good.flatMap((a) => (a.pm.briefs ?? []).filter((b) => b.props.epic === e.id).map((b) => a.app + '/' + b.id)),
     };
   });
-  const sum = (col) => rows.reduce((n, r) => n + (r.columns?.[col] ?? 0), 0);
+  const { columns, open, active } = cardCounts(cards);
   return {
     generatedAt: now.toISOString(),
+    snapshot: apps.find(a => a.app === own)?.pm?.snapshot ?? null,
+    receipt,
     own,
     columns: COLUMNS.map(([c]) => c),
-    totals: { apps: rows.length, failed: rows.filter((r) => r.error).length, ...Object.fromEntries(COLUMNS.map(([c]) => [c, sum(c)])), openBriefs: rows.reduce((n, r) => n + r.openBriefs, 0) },
+    totals: { apps: rows.length, failed: rows.filter((r) => r.error).length, ...columns, open, active, openBriefs: rows.reduce((n, r) => n + r.openBriefs, 0) },
     apps: rows,
     epics: epicRows,
   };
+}
+
+// Independent, historical EI evidence only. Keep the private receipt off
+// other hosts and never return event payloads or unrelated target metadata.
+export async function workerReceipt(db) {
+  if (!db) return null;
+  try {
+    const row = await db.prepare(`SELECT r.source,r.recorded_at AS recordedAt,
+      json_extract(r.payload,'$.promotion') AS promotion
+      FROM ei_receipt r JOIN ei_source s ON s.source=r.source
+      WHERE json_extract(r.payload,'$.source')=r.source AND EXISTS(
+        SELECT 1 FROM json_each(r.payload,'$.items')
+        WHERE json_extract(value,'$.name')='gp-tenant-site'
+        AND json_extract(value,'$.status')='verified'
+        AND length(json_extract(value,'$.deployment'))>0 AND length(json_extract(value,'$.version'))>0)
+      ORDER BY r.recorded_at DESC,r.event_id DESC LIMIT 1`).first();
+    if (row && /^[a-f0-9]{40}$/.test(row.source) && /^[1-9]\d{0,19}$/.test(row.promotion)
+      && Number.isFinite(Date.parse(row.recordedAt))) return row;
+  } catch { /* A missing evidence store does not take down the Git board. */ }
+  return null;
 }
 
 const notFound = () => new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', ...SECURITY } });
@@ -124,7 +146,8 @@ export function portfolioUpstream({ content, apps, epics = [], own = 'duganlabs'
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD', ...SECURITY } });
     }
-    const model = buildPortfolio({ apps, epics, own });
+    const receipt = ei ? await workerReceipt(env?.DB) : null;
+    const model = buildPortfolio({ apps, epics, own, receipt });
     if (path === PORTFOLIO_PATH + '.json') {
       return new Response(JSON.stringify(model), { headers: { 'content-type': 'application/json; charset=utf-8', ...SECURITY } });
     }

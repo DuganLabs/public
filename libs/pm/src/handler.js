@@ -8,6 +8,7 @@ import { ownerViews } from './navigation.js';
 // POST /pm/actions -> owner-only write actions (accept, drop, prioritize, done) that open a PR.
 // Anything else goes to `next`.
 import { withBrand } from '@duganlabs/basenative/brand';
+import { cardCounts } from './model.js';
 import { pmPage, briefPage } from './page.js';
 import { planOwnerAction, openActionPullRequest, DEFAULT_REPO, DEFAULT_BASE_BRANCH } from './actions.js';
 
@@ -108,7 +109,7 @@ export function pmUpstream({ content, pm, next = notFound, base = '/pm', home = 
       return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, HEAD', ...SECURITY } });
     }
     if (path === `${base}.json`) {
-      return new Response(JSON.stringify(pm), { headers: { 'content-type': 'application/json; charset=utf-8', ...SECURITY } });
+      return new Response(JSON.stringify({ ...pm, counts: cardCounts(pm.project.backlog) }), { headers: { 'content-type': 'application/json; charset=utf-8', ...SECURITY } });
     }
     const nonce = nonceOf();
     const canWrite = who?.role === 'owner';

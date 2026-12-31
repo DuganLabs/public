@@ -7,7 +7,7 @@ import { bnKanban, KANBAN_CSS } from '@duganlabs/basenative/project-board';
 import { layout, monogram, ownerPage } from '@duganlabs/basenative/render';
 import { html, raw } from '@duganlabs/basenative/escape';
 import { hasMark, inlineMark } from '@duganlabs/basenative/logo';
-import { COLUMNS, summary, acProgress, briefCardIds, columnOf } from './model.js';
+import { COLUMNS, summary, acProgress, briefCardIds, columnOf, unresolved } from './model.js';
 import { refusal } from './fsm.js';
 
 const LABEL = { idea: 'Idea', proposed: 'Proposed', accepted: 'Accepted', in_progress: 'In progress', blocked: 'Blocked', review: 'In review', done: 'Done', dropped: 'Dropped' };
@@ -261,6 +261,13 @@ const dropDialog = () => html`<dialog id="pm-drop-dialog" class="pm-dialog" aria
 </dialog>`;
 
 const status = (s) => html`<span class="st st-${s}">${LABEL[s] ?? s}</span>`;
+function proof({delivery, receipt, pr}) {
+  const ids = String(receipt || '').split(',').map(s => s.trim()).filter(id => /^[1-9]\d{0,19}$/.test(id));
+  return html`${delivery ? html`<span>${delivery}</span>` : ''}
+    ${ids.map(id => html`<a href="https://github.com/DuganLabs/public/actions/runs/${id}">Release ${id}</a>`)}
+    ${/^https:\/\/github\.com\/DuganLabs\/public\/pull\/[1-9]\d*$/.test(pr) ? html`<a href="${pr}">PR #${pr.split('/').pop()}</a>` : ''}`;
+}
+
 const META_KEYS = ['brief', 'horizon', 'milestone', 'roadmap', 'lane', 'size', 'source', 'target', 'pr', 'prs', 'meshq', 'why'];
 const PORTFOLIO = 'https://private.duganlabs.com/pm';
 
@@ -289,7 +296,7 @@ function itemLi(it, base, { showStatus = true, owner = '', priority = '', anatom
   const actions = canWrite && anatomy ? ownerActionsHtml(it, { isCard: true }) : '';
   return html`<li class="item" data-id="${it.id}" data-title="${it.title}" data-status="${it.status}" data-open="${String(open)}">
   <span class="id">${it.id}</span><span><span class="t">${it.title}</span>${showStatus ? html` ${status(it.status)}` : ''}</span>
-  ${anatomy || meta.length ? html`<span class="meta">${anatomyMeta}${meta}</span>` : ''}${actions}
+  ${anatomy || meta.length ? html`<span class="meta">${anatomyMeta}${meta}${it.props.delivery ? proof({...it.props,pr:null}) : ''}</span>` : ''}${actions}
 </li>`;
 }
 
@@ -320,7 +327,7 @@ function board(pm, base, { canWrite = false } = {}) {
   if (!pm.project.backlog.length) {
     return html`<p class="empty">This app has no cards yet. <a href="${PORTFOLIO}">Open the portfolio</a>.</p>`;
   }
-  const COLUMN_OWNER = { Backlog: 'TPM', Ready: 'TPM', 'In Progress': 'SEM', Review: 'SEM', Done: 'SEM' };
+  const COLUMN_OWNER = { Backlog: 'TPM', Ready: 'TPM', 'In Progress': 'SEM', Blocked: 'SEM', Review: 'SEM', Done: 'SEM', Dropped: 'TPM' };
   const columns = COLUMNS.map(([col, states]) => {
     const cards = pm.project.backlog.filter((x) => states.includes(x.status));
     const owner = COLUMN_OWNER[col];
@@ -340,12 +347,11 @@ export function pmPage(c, pm, { nonce, email = '', base = '/pm', home = '/', log
   const openBriefs = (pm.briefs ?? []).filter((b) => !['done', 'dropped'].includes(b.status)).length;
   const body = html`
   <h1>Product board</h1>
-  <p class="sub">${pm.product.name}: what we're building, for whom, and what's next. The TPM plans Backlog and Ready, the SEM runs In Progress to Done; both propose through PRs, you decide.</p>
+  <p class="sub">The TPM plans Backlog and Ready. The SEM tracks delivery. Active includes Ready, In Progress and Review.</p>
   <p class="vision">${pm.product.vision}</p>
-  <dl class="stats" aria-label="Board">
-    <div class="stat"><dt>Ready</dt><dd>${sum.columns.Ready}</dd></div>
-    <div class="stat"><dt>In progress</dt><dd>${sum.columns['In Progress']}</dd></div>
-    <div class="stat"><dt>In review</dt><dd>${sum.columns.Review}</dd></div>
+  ${sourceLine(pm.snapshot)}
+  <dl class="stats" data-layout="paired" aria-label="Board">
+    ${metrics(sum.open, sum.active, sum.columns)}
     <div class="stat"><dt>Open briefs</dt><dd>${openBriefs}</dd></div>
   </dl>
   <h2 id="board-h">Board</h2>
@@ -461,8 +467,22 @@ const tileMark = (row) => {
   return hasMark(mc) ? raw(`<span class="mark mark-svg" aria-hidden="true">${inlineMark(mc)}</span>`) : html`<span class="mark" aria-hidden="true">${monogram(mc)}</span>`;
 };
 
+function sourceLine(snapshot) {
+  return snapshot
+    ? html`<p class="sub">Board source <a href="https://github.com/DuganLabs/public/commit/${snapshot.revision}">${snapshot.revision.slice(0,8)}</a> · <time datetime="${snapshot.at}">${ptTime(snapshot.at)}</time></p>`
+    : html`<p class="sub">Board source time unavailable.</p>`;
+}
+
+function metrics(open, active, columns) {
+  return html`<div class="stat"><dt>Unresolved</dt><dd>${open}</dd></div>
+    <div class="stat"><dt>Active</dt><dd>${active}</dd></div>
+    <div class="stat"><dt>Blocked</dt><dd>${columns.Blocked}</dd></div>
+    <div class="stat"><dt>Done</dt><dd>${columns.Done}</dd></div>
+    <div class="stat"><dt>Dropped</dt><dd>${columns.Dropped}</dd></div>`;
+}
+
 function workItem(w) {
-  return html`<li class="item" data-status="${w.status}"><span class="id">${w.id}</span><span><span class="t">${w.title}</span> ${status(w.status)}</span><span class="meta">${priChip(w.priority)}${w.brief ? html`<span>brief: ${w.brief}</span>` : ''}${w.epic ? html`<span>epic: ${w.epic}</span>` : ''}</span></li>`;
+  return html`<li class="item" data-status="${w.status}"><span class="id">${w.id}</span><span><span class="t">${w.title}</span> ${status(w.status)}</span><span class="meta">${priChip(w.priority)}${w.brief ? html`<span>brief: ${w.brief}</span>` : ''}${w.epic ? html`<span>epic: ${w.epic}</span>` : ''}${proof(w)}</span></li>`;
 }
 
 function appTile(row) {
@@ -470,16 +490,20 @@ function appTile(row) {
   <p class="meta"><span>${row.domain}</span>${row.error ? '' : html`<span>Highest open priority: ${row.openPriority || 'none'}</span>`}</p>`;
   if (row.error) return html`<li class="tile" data-app="${row.app}">${head}<p class="tile-err" role="alert">${row.error}</p></li>`;
   return html`<li class="tile" data-app="${row.app}">${head}
-  <dl class="counts" aria-label="${row.name} cards by column">${Object.entries(row.columns).map(([col, n]) => html`<div><dt>${col}</dt><dd>${n}</dd></div>`)}</dl>
-  <p class="meta"><span>Open briefs: ${row.openBriefs} of ${row.briefs.length}</span></p>
+  <dl class="counts" aria-label="${row.name} cards by column">${Object.entries({ ...row.columns, Total:row.open+row.columns.Done+row.columns.Dropped }).map(([col, n]) => html`<div><dt>${col}</dt><dd>${n}</dd></div>`)}</dl>
+  <p class="meta"><span>${row.active} active</span><span>${row.openBriefs} of ${row.briefs.length} briefs open</span></p>
   ${row.work.length ? bnAccordion({
     summary: html`Open work (${row.work.length})<span class="sr-only"> · ${row.name}</span>`,
     content: html`<ul class="items">${row.work.map(workItem)}</ul>`,
-  }) : html`<p class="meta"><span>No open work.</span></p>`}</li>`;
+  }) : html`<p class="meta"><span>No unresolved cards.</span></p>`}
+  ${row.openBriefs ? bnAccordion({
+    summary: html`Open briefs (${row.openBriefs})<span class="sr-only"> · ${row.name}</span>`,
+    content: html`<ul class="items">${row.briefs.filter(unresolved).map(b => html`<li class="item"><span class="id">${b.id}</span><span><a href="${row.href}/briefs/${b.id}">${b.title}</a> ${status(b.status)}</span><span class="meta">${b.acceptance.done} of ${b.acceptance.total} criteria met</span></li>`)}</ul>`,
+  }) : ''}</li>`;
 }
 
 function epicItem(e) {
-  return html`<li class="item"><span class="id">${e.id}</span><span><span class="t">${e.title}</span> ${status(e.status)}</span><span class="meta">${priChip(e.priority)}<span>apps: ${e.apps || 'none'}</span><span>cards done: ${e.cards.done}/${e.cards.total}</span><span>briefs: ${e.briefs.length}</span></span></li>`;
+  return html`<li class="item"><span class="id">${e.id}</span><span><span class="t">${e.title}</span> ${status(e.status)}</span><span class="meta">${priChip(e.priority)}<span>apps: ${e.apps || 'none'}</span><span>${e.cards.done} done · ${e.cards.dropped} dropped · ${e.cards.open} unresolved</span><span>${e.openBriefs} of ${e.briefs.length} briefs open</span>${e.status === 'done' && e.openBriefs ? html`<span>Epic closed with brief acceptance outstanding</span>` : ''}</span></li>`;
 }
 
 /** Full HTML for the portfolio. model is buildPortfolio(); c is the host site's content (withBrand applied). */
@@ -488,17 +512,16 @@ export function portfolioPage(c, model, { nonce, navigation, email = '', home = 
   const t = model.totals;
   const body = html`
   <h1>${navigation?.length?'PM Boards':'Portfolio'}</h1>
-  <p class="sub">Every DuganLabs app board in one read-only view. Each tile opens that app's own board.</p>
-  <p class="updated">Rendered <time datetime="${model.generatedAt}">${ptTime(model.generatedAt)}</time> from the deployed commit.</p>
-  <dl class="stats" aria-label="Portfolio totals">
-    <div class="stat"><dt>Apps</dt><dd>${t.apps}</dd></div>
-    <div class="stat"><dt>Ready</dt><dd>${t.Ready}</dd></div>
-    <div class="stat"><dt>In progress</dt><dd>${t['In Progress']}</dd></div>
-    <div class="stat"><dt>In review</dt><dd>${t.Review}</dd></div>
+  <p class="sub">${t.apps} app boards. Open a product for its cards and acceptance criteria.</p>
+  ${sourceLine(model.snapshot)}
+  ${model.receipt ? html`<p class="updated">Last verified tenant release <a href="https://github.com/DuganLabs/public/actions/runs/${model.receipt.promotion}">${model.receipt.source.slice(0,8)}</a> · <time datetime="${model.receipt.recordedAt}">${ptTime(model.receipt.recordedAt)}</time>${model.snapshot && model.snapshot.revision !== model.receipt.source ? ' · Different source revisions' : ''}</p>` : html`<p class="updated">Tenant release receipt unavailable.</p>`}
+  ${t.failed ? html`<p role="alert">${t.failed} boards unavailable. Totals exclude them.</p>` : ''}
+  <dl class="stats" data-layout="paired" aria-label="Portfolio totals">
+    ${metrics(t.open, t.active, t)}
     <div class="stat"><dt>Open briefs</dt><dd>${t.openBriefs}</dd></div>
   </dl>
   <h2 id="apps-h">Apps</h2>
-  <p class="sub">Sorted by highest open priority, then name.</p>
+  <p class="sub">Open work includes backlog, active and blocked cards. Active covers Ready, In Progress and Review. Release and acceptance have separate checks.</p>
   <ul class="tiles" aria-labelledby="apps-h">${model.apps.map(appTile)}</ul>
   <h2 id="epics-h">Epics</h2>
   ${model.epics.length ? html`<ul class="items" aria-labelledby="epics-h">${model.epics.map(epicItem)}</ul>` : html`<p class="empty">No epics yet.</p>`}

@@ -35,7 +35,7 @@ Out: duganlabs T4 (dropped 2026-12-14, superseded by F5/T7). Out: basenative, wh
 - [ ] duganlabs does not mount a second single-app board at private.duganlabs.com/pm. That URL is the portfolio in F5, and the portfolio includes the duganlabs kanban and links to duganlabs briefs. Every private path the portfolio does not handle still reaches serviceUpstream('UPSTREAM').
 - [ ] t4bs and pendingbusiness serve the board at private.<domain>/owner/pm, /owner/pm.json, and /owner/pm/briefs/<F#>, using pmUpstream's base. GET /owner/pm with no session returns 302 to /owner/login. The product at private.<domain>/ is unchanged. The apex does not serve the board: /owner on the apex 301s to https://private.<domain>/owner, which is the ownerMount '/owner' hub (CHI-29; routes private.t4bs.com/owner and private.t4bs.com/owner/* on dl-t4bs, and the same pair on dl-pendingbusiness).
 - [ ] Each owner hub links to that app's board the way apps/basenative/src/index.js links /pm as "Product & project". On t4bs and pendingbusiness the href is /owner/pm.
-- [ ] The HTML is the coming-soon layout: a nonce CSP, cache-control private, no-store, noindex, and no style attributes. An owner session sees the five columns, with TPM on Backlog and Ready and SEM on In Progress, Review, and Done.
+- [ ] The HTML is the coming-soon layout: a nonce CSP, cache-control private, no-store, noindex, and no style attributes. An owner session sees the seven columns, with TPM on Backlog, Ready and Dropped and SEM on In Progress, Blocked, Review and Done.
 
 decision: CDO, 2026-12-05
 

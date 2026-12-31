@@ -221,6 +221,9 @@ footer.owner-footer fieldset[data-bn="appearance"]>[data-bn="segmented"]{flex-wr
 }`;
 
 export const OWNER_NAVIGATION_CSS = String.raw`@layer components {
+.owner-portal .stats[data-layout="paired"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:32rem){.owner-portal .stats[data-layout="paired"]{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:58rem){.owner-portal .stats[data-layout="paired"]{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .owner-portal .stats:has(>:nth-child(5):last-child){display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 @media(max-width:42rem){
  .owner-portal .stats:has(>:nth-child(5):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}

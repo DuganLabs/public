@@ -33,7 +33,21 @@ for (const f of tracked) {
   bad++;
 }
 if (!errors.length && !bad) {
-  if (!check) for (const [file, out] of generatedFiles({ pms, epics })) writeFileSync(file, out);
+  if (!check) {
+    // Stamp the latest committed PM input, not the render time or an unrelated HEAD.
+    // Keep the P5 mirror and raw Git model independent of deployment metadata.
+    const paths = ['pm/EPICS.md', 'apps/*/pm/cards/*.md', 'apps/*/pm/briefs/*.md', 'apps/*/pm/product.md'];
+    const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore','pipe','ignore'] }).trim();
+    try {
+      if (!git('status','--porcelain','--',...paths) && git('rev-parse','--is-shallow-repository') === 'false') {
+        const [revision, at] = git('log','-1','--format=%H %cI','--',...paths).split(' ');
+        if (/^[a-f0-9]{40}$/.test(revision) && Number.isFinite(Date.parse(at))) {
+          for (const pm of pms) pm.snapshot = {revision, at};
+        }
+      }
+    } catch { /* No source claim for an exported tree. */ }
+    for (const [file, out] of generatedFiles({ pms, epics })) writeFileSync(file, out);
+  }
   console.log(`pm: ${pms.length} apps, ${epics.length} epics, ${pms.reduce((n, p) => n + p.project.backlog.length, 0)} cards, ${pms.reduce((n, p) => n + p.briefs.length, 0)} briefs ${check ? 'valid' : 'generated (not committed)'}`);
 }
 process.exit(bad ? 1 : 0);

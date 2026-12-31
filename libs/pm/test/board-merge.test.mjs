@@ -81,7 +81,7 @@ for (const order of [['a', 'b'], ['b', 'a']]) {
       const view = readFileSync(join(cwd, 'apps/demo/pm/BOARD.md'), 'utf8');
       assert.match(view, new RegExp(`- ${ids.a} — card from a`));
       assert.match(view, new RegExp(`- ${ids.b} — card from b`));
-      assert.match(readFileSync(join(cwd, 'BOARD.md'), 'utf8'), /\| demo \| 2 \| 1 \| 2 \| 1 \| 1 \|/);
+      assert.match(readFileSync(join(cwd, 'BOARD.md'), 'utf8'), /\| demo \| 2 \| 1 \| 1 \| 1 \| 1 \| 1 \| 0 \|/);
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }

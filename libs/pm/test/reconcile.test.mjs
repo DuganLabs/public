@@ -44,6 +44,10 @@ test('reconciliation includes private edits, separates boards and never infers c
     ['b/T1', null, 'blocked', null], ['b/T3', 'backlog', null, null],
   ]);
   assert.equal(report.rows[0].titleChanged, true);
+  assert.equal(report.rows.find(r=>r.key==='b/T1').target,'blocked');
+  card('b','T3','proposed','Recorded','- pr: https://github.com/DuganLabs/public/pull/43\n');
+  assert.deepEqual(reconcile(root,'HEAD').review,['b/T3']);
+  card('b','T3','idea');
   assert.match(summary(report), /b\/T3 +idea -> absent/);
   const cli = (...args) => execFileSync(process.execPath,
     [fileURLToPath(new URL('../../../tools/pm/reconcile.mjs', import.meta.url)), '--ref=HEAD', ...args],

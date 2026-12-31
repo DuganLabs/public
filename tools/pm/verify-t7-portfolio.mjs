@@ -98,7 +98,7 @@ export async function verify() {
     return '6 apex requests (with an owner cookie) all non-200, no portfolio content';
   });
 
-  await check('AC3 owner session: 11 apps with five column counts and every epic, equal to root BOARD.md', async () => {
+  await check('AC3 owner session: 11 apps with seven column counts and every epic, equal to root BOARD.md', async () => {
     must(JSON.stringify(pmApps(rootDir)) === JSON.stringify(EXPECTED_APPS), 'apps/*/pm/BOARD.md set is ' + pmApps(rootDir).join(','));
     must(!errors.length, 'pm files invalid: ' + errors[0]);
     const res = await get('https://private.duganlabs.com/pm', asOwner);
@@ -112,7 +112,7 @@ export async function verify() {
       const want = rootBoard.apps[app];
       const got = Object.fromEntries([...t.matchAll(/<div><dt>([^<]+)<\/dt><dd>(\d+)<\/dd><\/div>/g)].map((m) => [m[1], Number(m[2])]));
       for (const [col] of COLUMNS) must(got[col] === want[col], app + ' ' + col + ': page ' + got[col] + ' vs root BOARD.md ' + want[col]);
-      must(t.includes('Open briefs: ' + want.open + ' of ' + want.total), app + ' open briefs differ from root BOARD.md');
+      must(t.includes(want.open + ' of ' + want.total + ' briefs open'), app + ' open briefs differ from root BOARD.md');
     }
     const list = page.split('aria-labelledby="epics-h">')[1]?.split('</ul>')[0] ?? '';
     for (const e of epics) {
@@ -120,11 +120,12 @@ export async function verify() {
       must(li, e.id + ' epic row missing');
       must(li.includes('st st-' + e.status), e.id + ' status not ' + e.status);
       const want = rootBoard.epics[e.id];
-      must(li.includes('cards done: ' + want.done + '/' + want.total), e.id + ' cards done differ from root BOARD.md');
-      must(li.includes('briefs: ' + want.briefs), e.id + ' brief count differs from root BOARD.md');
+      const split = /(\d+) done · (\d+) dropped · (\d+) unresolved/.exec(li);
+      must(split && +split[1] === want.done && +split[1]+ +split[2]+ +split[3] === want.total, e.id + ' card totals differ from root BOARD.md');
+      must(li.includes(' of ' + want.briefs + ' briefs open'), e.id + ' brief count differs from root BOARD.md');
     }
     must(list.split('</li>').length - 1 === epics.length, 'epic row count');
-    return '11 tiles, 5 counts each and ' + epics.length + ' epics match root BOARD.md';
+    return '11 tiles, 7 counts each and ' + epics.length + ' epics match root BOARD.md';
   });
 
   await check('AC4 /pm.json is the cross-app model (apps, column counts, epics, briefs)', async () => {
@@ -136,6 +137,10 @@ export async function verify() {
     for (const a of model.apps) {
       must(!a.error, a.app + ' error ' + a.error);
       for (const [col] of COLUMNS) must(a.columns[col] === rootBoard.apps[a.app][col], a.app + ' ' + col);
+      const source = pms.find(pm => pm.app === a.app).project.backlog;
+      const ids = source.filter(c => !['done', 'dropped'].includes(c.status)).map(c => c.id).sort();
+      must(a.open === ids.length && JSON.stringify(a.work.map(c => c.id).sort()) === JSON.stringify(ids), a.app + ' unresolved list');
+      must(a.active === source.filter(c => ['accepted','in_progress','review'].includes(c.status)).length, a.app + ' active');
       must(a.briefs.length === rootBoard.apps[a.app].total, a.app + ' briefs ' + a.briefs.length);
     }
     must(model.apps.some((a) => a.app !== 'duganlabs'), 'not only the duganlabs app');
@@ -194,7 +199,8 @@ export async function verify() {
       must(!/\bstyle=/.test(t), a.app + ' style attr');
     }
     must(model.apps.find((a) => a.app === 't4bs').href === 'https://private.t4bs.com/owner/pm', 't4bs board link');
-    must(/<time datetime="[^"]+">[^<]+ PT<\/time>/.test(page), 'PT time');
+    must(model.snapshot ? page.includes('<time datetime="' + model.snapshot.at + '">') && / PT<\/time>/.test(page)
+      : page.includes('Board source time unavailable.'), 'PT source time or explicit unavailable evidence');
     return 'sort, marks, priority, links (t4bs and pendingbusiness at /owner/pm) and PT time';
   });
 

@@ -31,13 +31,12 @@ const taskStatus = {
 
 function portfolio(boards, showOperations) {
   const { apps } = buildPortfolio({ apps: boards, own: 'duganlabs' });
-  const items = apps.map(({ name, app, columns, openPriority, error }) => {
+  const items = apps.map(({ name, app, columns, open, active, openPriority, error }) => {
     if (error) return { title: name, detail: 'Board unavailable' };
-    const open = COLUMNS.reduce((n, [label]) => n + (label === 'Done' ? 0 : columns[label]), 0);
     return {
       title: name,
       href: boardUrl(app),
-      detail: summary([taskCount(open, 'open'), taskCount(columns.Done, 'closed'), openPriority]),
+      detail: summary([taskCount(open, 'open'), active + ' active', columns.Blocked + ' blocked', columns.Done + ' done', columns.Dropped + ' dropped', openPriority]),
     };
   });
   const sidebarGroups = ['blocked', 'review']
@@ -331,9 +330,9 @@ function product(board, organization, query, scope, showOperations) {
     if (!groups.length) groups.push({ title: 'Roadmap', items: [], empty: 'No roadmap items recorded.' });
   } else {
     const closed = view === 'closed';
-    groups = COLUMNS.filter(([label]) => (label === 'Done') === closed)
+    groups = COLUMNS.filter(([label]) => ['Done', 'Dropped'].includes(label) === closed)
       .map(([label, states]) => ({
-        title: closed ? 'Closed tasks' : label,
+        title: label,
         items: pm.project.backlog
           .filter((card) => states.includes(card.status))
           .sort(sort)

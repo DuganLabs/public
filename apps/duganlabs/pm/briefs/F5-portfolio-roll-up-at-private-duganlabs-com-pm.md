@@ -32,7 +32,7 @@ Takes over the route that duganlabs T4 ("Serve /pm from the duganlabs Worker") w
 - [x] CDO design ACs attached before Ready
 - [x] With no owner session, GET https://private.duganlabs.com/pm and /pm.json return 302 to /login and do not call the legacy upstream.
 - [ ] https://duganlabs.com/pm does not return the portfolio. The apex stays the public coming-soon page.
-- [ ] With an owner session, the page lists all 11 apps that have apps/<app>/pm/BOARD.md: basenative, boxsized, duganlabs, greenput, hipowerinc, pendingbusiness, t4bs, theduganhouse, visitnorthwood, warrendugan, warrenmd. Each row shows the five column counts. The page also lists every epic in pm/EPICS.md with its status. The counts and epic rows match root BOARD.md from `node tools/pm/sync.mjs` on that commit.
+- [ ] With an owner session, the page lists all 11 apps that have apps/<app>/pm/BOARD.md: basenative, boxsized, duganlabs, greenput, hipowerinc, pendingbusiness, t4bs, theduganhouse, visitnorthwood, warrendugan, warrenmd. Each row shows the seven column counts. The page also lists every epic in pm/EPICS.md with its status. The counts and epic rows match root BOARD.md from `node tools/pm/sync.mjs` on that commit.
 - [x] /pm.json returns that cross-app model (apps, column counts, epics, briefs), not only the duganlabs app.
 - [x] The duganlabs kanban and duganlabs brief links are on this page, so F4 does not add a second board at the same path.
 - [x] A private path this page does not handle still reaches serviceUpstream('UPSTREAM').
@@ -42,7 +42,7 @@ decision: CDO, 2026-12-05
 
 The standard design acceptance criteria also apply: brand block and committed brand build, mono favicon, meta and theme-color, WCAG 2.2 AA, contrast from the token hex in light and dark, no horizontal scroll at 375, 768 and 1280, desktop and mobile screenshots in light and dark, BaseNative components and tokens before hand-rolled UI, the same brand shell on private.<domain> as the apex, and no secrets or personal data in copy or screenshots.
 
-- [ ] One row or tile per product (11): mark, counts per column (Backlog, Ready, In Progress, Done) and the highest open priority; clicking opens that app's board (/pm, or /owner/pm on t4bs and pendingbusiness).
+- [ ] One row or tile per product (11): mark, counts per column (Backlog, Ready, In Progress, Blocked, Review, Done, Dropped) and the highest open priority; clicking opens that app's board (/pm, or /owner/pm on t4bs and pendingbusiness).
 - [x] Counts are real numbers with text labels, not just a bar; any chart has a text equivalent and 3:1 non-text contrast.
 - [x] A board that fails to load shows an inline error on its own tile; never blank the page.
 - [x] Sorted by highest open priority, then by name; last-updated time shown in PT.

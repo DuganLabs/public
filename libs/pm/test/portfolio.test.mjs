@@ -1,3 +1,4 @@
+import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { signOwnerSession, OWNER_SESSION_COOKIE } from '../../basenative/src/auth/webauthn.js';
@@ -48,19 +49,19 @@ test('boardHref: this host app stays on /pm/<app>, others open their private hos
   assert.equal(boardHref({ app: 'alpha', domain: 'alpha.com', mount: '/owner' }, 'demo'), 'https://private.alpha.com/owner/pm');
 });
 
-test('buildPortfolio: five counts per app, sorted by highest open priority then name, epics rolled up like the root board', () => {
+test('buildPortfolio: distinct lifecycle counts per app, sorted by highest open priority then name, epics rolled up like the root board', () => {
   const m = buildPortfolio({ apps, epics, own: 'demo', now: NOW });
-  assert.deepEqual(m.columns, ['Backlog', 'Ready', 'In Progress', 'Review', 'Done']);
+  assert.deepEqual(m.columns, ['Backlog', 'Ready', 'In Progress', 'Blocked', 'Review', 'Done', 'Dropped']);
   assert.deepEqual(m.apps.map((a) => a.app), ['alpha', 'demo', 'beta']);
   assert.deepEqual(m.apps.map((a) => a.openPriority), ['P1', 'P1', '']);
-  assert.deepEqual(m.apps[0].columns, { Backlog: 1, Ready: 1, 'In Progress': 1, Review: 1, Done: 1 });
+  assert.deepEqual(m.apps[0].columns, { Backlog: 1, Ready: 1, 'In Progress': 0, Blocked: 1, Review: 1, Done: 1, Dropped: 0 });
   assert.equal(m.apps[0].href, 'https://private.alpha.com/owner/pm');
   assert.equal(m.apps[1].href, '/pm/demo');
-  assert.deepEqual(m.apps[0].work.map((w) => w.id), ['T1', 'T3', 'T2']);
+  assert.deepEqual(m.apps[0].work.map((w) => w.id), ['T4', 'T1', 'T3', 'T2']);
   assert.equal(m.apps[0].briefs[0].id, 'F1');
   assert.deepEqual(m.apps[0].briefs[0].acceptance, { done: 1, total: 2 });
-  assert.deepEqual(m.epics, [{ id: 'E1', title: 'Epic one', status: 'accepted', apps: 'all', priority: 'P0', cards: { done: 0, total: 2 }, briefs: [] }]);
-  assert.deepEqual(m.totals, { apps: 3, failed: 0, Backlog: 3, Ready: 3, 'In Progress': 3, Review: 3, Done: 3, openBriefs: 3 });
+  assert.deepEqual(m.epics, [{ id: 'E1', title: 'Epic one', status: 'accepted', apps: 'all', priority: 'P0', cards: { done: 0, dropped: 0, open: 2, total: 2 }, openBriefs: 0, briefs: [] }]);
+  assert.deepEqual(m.totals, { apps: 3, failed: 0, Backlog: 3, Ready: 3, 'In Progress': 0, Blocked: 3, Review: 3, Done: 3, Dropped: 0, open: 12, active: 6, openBriefs: 3 });
   assert.equal(m.generatedAt, '2026-12-15T01:41:00.000Z');
 });
 
@@ -72,7 +73,7 @@ test('a board that fails to load becomes an error tile; the other tiles and the 
   const bad = m.apps.find((a) => a.app === 'zed');
   assert.match(bad.error, /^Board data could not be read/);
   assert.equal(bad.columns, null);
-  assert.deepEqual(m.epics[0].cards, { done: 0, total: 2 }, 'broken boards add nothing to the epic rollup');
+  assert.deepEqual(m.epics[0].cards, { done: 0, dropped: 0, open: 2, total: 2 }, 'broken boards add nothing to the epic rollup');
   const up = portfolioUpstream({ content, apps: broken, epics, own: 'demo' });
   const res = await up(new Request('https://private.demo.com/pm'), env, { email: 'owner@example.org' });
   assert.equal(res.status, 200);
@@ -95,7 +96,9 @@ test('portfolioUpstream: read-only, nonce CSP, no style attributes, PT time, own
   assert.match(res.headers.get('content-security-policy'), /style-src 'nonce-[^']+'/);
   assert.match(html, /<h1>Portfolio<\/h1>/);
   assert.doesNotMatch(html, /\sstyle=/);
-  assert.match(html, / PT<\/time>/);
+  assert.match(html, /Board source time unavailable/);
+  assert.match(html, /Tenant release receipt unavailable/);
+  assert.doesNotMatch(html, /Rendered <time/);
   assert.match(html, /href="\/pm\/demo"/);
   assert.match(html, /href="\/pm\/demo\/briefs\/F1"/);
   assert.match(html, /href="https:\/\/private\.alpha\.com\/owner\/pm"/);
@@ -135,6 +138,35 @@ test('behind createPrivateGate: signed out is 302 /login with no upstream call; 
   assert.doesNotMatch(await apex.text(), /Portfolio|data-app/);
   const hub = await gate.fetch(new Request('https://private.demo.com/', { headers: { cookie: c } }), env);
   assert.match(await hub.text(), /href="\/pm"/);
+});
+
+test('receipt freshness is independent of source and ignores unrelated, held and mismatched events',async t=>{
+  const db = new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  db.exec('CREATE TABLE ei_receipt(event_id,source,recorded_at,payload); CREATE TABLE ei_source(source)');
+  const source = 'b'.repeat(40);
+  db.prepare('INSERT INTO ei_source VALUES(?)').run(source);
+  const emit = (day,name,status,revision=source) => db.prepare('INSERT INTO ei_receipt VALUES(?,?,?,?)')
+    .run(day,source,'2026-12-0'+day+'T16:00:00Z',JSON.stringify({source:revision,promotion:day,
+      items:[{name,status,version:'worker',deployment:'one'}]}));
+  emit(1,'gp-tenant-site','verified');
+  emit(2,'gp-tenant-site','held');
+  emit(3,'greenput-app','verified');
+  emit(4,'gp-tenant-site','verified','c'.repeat(40));
+  const DB={prepare:sql=>({first:()=>db.prepare(sql).get()})};
+  const pm=mk('duganlabs');
+  pm.snapshot={revision:'a'.repeat(40),at:'2026-12-05T15:30:00Z'};
+  const app={app:pm.app,pm,content:{...content,domain:'duganlabs.com'}};
+  const up=portfolioUpstream({content:app.content,apps:[app]});
+  const request=new Request('https://private.duganlabs.com/pm');
+  const body=await (await up(request,{DB},{role:'owner'})).text();
+  assert.match(body,/aaaaaaaa/);
+  assert.match(body,/bbbbbbbb/);
+  assert.match(body,/Different source revisions/);
+  assert.match(body,/2026-12-01T16:00:00Z/);
+  assert.doesNotMatch(await (await up(request,{DB},{})).text(),/bbbbbbbb/);
+  db.exec('DROP TABLE ei_receipt');
+  assert.match(await (await up(request,{DB},{role:'owner'})).text(),/Tenant release receipt unavailable/);
 });
 
 test('portfolioUpstream needs content and apps', () => {

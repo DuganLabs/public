@@ -45,7 +45,7 @@ test('owner sees the board: escaped content, nonce CSP, no-store, filter compone
   assert.equal(res.headers.get('cache-control'), 'private, no-store');
   const body = await res.text();
   assert.match(body, /<h1>Product board<\/h1>/);
-  for (const col of ['Backlog', 'Ready', 'In Progress', 'Review', 'Done']) assert.match(body, new RegExp(`<span>${col}</span><span>1</span>`));
+  for (const col of ['Backlog', 'Ready', 'Blocked', 'Review', 'Done']) assert.match(body, new RegExp(`<span>${col}</span><span>1</span>`));
   assert.match(body, /href="\/pm\/briefs\/F1">Thing<\/a>/);
   assert.match(body, /acceptance: 1\/2/);
   assert.match(body, /<span>Ready<\/span><span>1<\/span><\/h3><p class="lane">TPM<\/p>/);
