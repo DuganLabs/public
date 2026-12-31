@@ -1,6 +1,6 @@
 # F5 — Unify t4bs.com and private.t4bs.com on 100% BaseNative (theme + game UI composites)
 
-- status: proposed
+- status: review
 - owner: tpm
 - epic: E16
 - cards: T582913

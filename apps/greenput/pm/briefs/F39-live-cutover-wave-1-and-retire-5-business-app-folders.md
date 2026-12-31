@@ -1,6 +1,6 @@
 # F39 — Live cutover Wave 1 and retire 5 bespoke business app folders
 
-- status: accepted
+- status: review
 - owner: tpm
 - epic: E19
 - cards: T920103

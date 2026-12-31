@@ -1,6 +1,7 @@
 # F30 — Create libs/greenput, the GreenPut framework library
 
-- status: proposed
+- status: dropped
+- dropped: stale: libs/greenput already exists on main (Chief, 2026-12-16)
 - owner: tpm
 - tier: 3
 - worker: CAO +1

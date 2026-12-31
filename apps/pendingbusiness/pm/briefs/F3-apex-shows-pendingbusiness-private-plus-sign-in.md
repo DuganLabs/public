@@ -1,6 +1,6 @@
 # F3 — Apex shows "PendingBusiness. Private.", keeps the email signup and links sign-in
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 1
 - worker: CAO +1

@@ -1,6 +1,6 @@
 # F6 — Admin page on private.greenput.com
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CAO +1

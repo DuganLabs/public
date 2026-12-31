@@ -1,6 +1,6 @@
 # F19 — Email subscribe flow type with double opt-in
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CAO +1

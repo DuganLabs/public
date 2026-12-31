@@ -1,6 +1,6 @@
 # F11 — deriveTheme contrast for the Private pill and status chips (closes the eight /pm Review cards)
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 0
 - worker: CDO +1

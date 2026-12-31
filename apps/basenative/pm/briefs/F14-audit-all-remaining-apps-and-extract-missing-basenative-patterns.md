@@ -1,6 +1,6 @@
 # F14 — Audit all remaining apps (pendingbusiness, greenput, all 11 domains) and extract missing BaseNative patterns
 
-- status: proposed
+- status: review
 - owner: tpm
 - epic: E16
 - cards: T815629

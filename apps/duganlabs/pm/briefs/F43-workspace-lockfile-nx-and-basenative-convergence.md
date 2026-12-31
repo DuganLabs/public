@@ -1,6 +1,6 @@
 # F43 — Workspace lockfile consolidation, Nx alignment, GreenPut advisories, and BaseNative convergence
 
-- status: accepted
+- status: review
 - owner: tpm
 - epic: E20
 - cards: T930104

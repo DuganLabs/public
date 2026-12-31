@@ -1,6 +1,6 @@
 # F13 — Cookie consent on GreenPut: shared consent platform, Consent Mode v2, GPC and Do Not Sell or Share
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 0
 - worker: CAO +1

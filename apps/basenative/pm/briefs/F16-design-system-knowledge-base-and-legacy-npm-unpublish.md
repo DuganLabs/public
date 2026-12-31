@@ -1,6 +1,6 @@
 # F16 — In-repo design-system knowledge base (docs/design-system/) and legacy npmjs unpublish
 
-- status: accepted
+- status: in_progress
 - owner: tpm
 - epic: E16
 - cards: T517284, T648912

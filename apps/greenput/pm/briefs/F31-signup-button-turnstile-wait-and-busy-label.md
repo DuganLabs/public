@@ -1,6 +1,6 @@
 # F31 — Signup button: Turnstile wait state and matching busy label (T21 polish)
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 0
 - worker: CAO +0

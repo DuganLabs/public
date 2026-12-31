@@ -1,6 +1,6 @@
 # F36 — agent.mjs --write must never empty a brief file
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 1
 - worker: CAO +0

@@ -1,6 +1,6 @@
 # F29 — dl-leads send, bounce and complaint counters and a /scorecard route
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CAO +1

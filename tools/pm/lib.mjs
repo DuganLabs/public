@@ -90,7 +90,7 @@ export function renderRootBoard({ pms, epics }) {
     w.push(`| ${pm.app} | ${counts.join(' | ')} | ${open}/${bs.length} | [BOARD.md](apps/${pm.app}/pm/BOARD.md) |`);
   }
   w.push('');
-  for (const [col, states] of COLUMNS.filter(([c]) => c !== 'Done' && c !== 'Backlog').reverse()) {
+  for (const [col, states] of COLUMNS.filter(([c]) => !['Done', 'Dropped'].includes(c)).reverse()) {
     const inCol = cards.filter((c) => states.includes(c.status));
     w.push(`## ${col} (${inCol.length})`, '');
     if (!inCol.length) w.push('Nothing here.');

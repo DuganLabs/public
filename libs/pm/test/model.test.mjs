@@ -21,14 +21,17 @@ test('parses product, board columns and briefs into the model', () => {
   assert.deepEqual(acProgress(pm.briefs[0]), { done: 1, total: 2 });
   assert.match(newId(pm, 'task'), /^T\d{6}$/, 'new ids are the prefix and six digits, not max+1');
   assert.match(newId(pm, 'brief'), /^F\d{6}$/);
-  assert.deepEqual(summary(pm).columns, { Backlog: 1, Ready: 1, 'In Progress': 1, Review: 1, Done: 1 });
+  assert.deepEqual(summary(pm).columns, { Backlog: 1, Ready: 1, 'In Progress': 0, Blocked: 1, Review: 1, Done: 1, Dropped: 0 });
 });
 
 test('round-trips byte for byte', () => {
   const a = parseProduct(product);
   assert.equal(serializeProduct(a.doc, a.doc.order), product);
   const b = parseBoard(board).doc;
-  assert.equal(serializeBoard({ name: b.name, milestones: b.milestones, cards: b.cards }), board);
+  const split = board.replace('## In Progress', '## In Progress\n\n## Blocked').replace('  - state: blocked\n','') + '\n## Dropped\n';
+  const normalized = serializeBoard({ name: b.name, milestones: b.milestones, cards: b.cards });
+  assert.equal(normalized, split);
+  assert.equal(serializeBoard(parseBoard(normalized).doc), normalized);
   assert.equal(serializeBrief(parseBrief(brief, { file: 'F1-thing.md' }).doc), brief);
 });
 

@@ -1,6 +1,6 @@
 # F9 — Unify private.pendingbusiness.com on 100% BaseNative (retire 60 raw hexes + 3,623-line compat shim)
 
-- status: proposed
+- status: review
 - owner: tpm
 - epic: E16
 - cards: T726415

@@ -1,6 +1,6 @@
 # F28 — notify.greenput.com in Terraform, and the sender declared on the tenants (inert)
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CTO +1

@@ -1,6 +1,6 @@
 # F35 — Cloudflare Web Analytics beacon before consent: gate it, or confirm it is cookieless and document that
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 1
 - worker: CAO +1

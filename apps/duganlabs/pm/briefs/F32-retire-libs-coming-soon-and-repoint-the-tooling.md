@@ -1,6 +1,6 @@
 # F32 — Retire libs/coming-soon and repoint the tooling (ADR 0008 P6)
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CAO +1

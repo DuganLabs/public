@@ -43,7 +43,7 @@ apps/<app>/pm/briefs/<ID>-<slug>.md     feature briefs (template: libs/pm/templa
 
 GENERATED, never committed (.gitignore; node tools/pm/sync.mjs, run by pnpm install):
 BOARD.md                                monorepo rollup
-apps/<app>/pm/BOARD.md                  kanban view: Backlog / Ready / In Progress / Review / Done
+apps/<app>/pm/BOARD.md                  kanban view: Backlog / Ready / In Progress / Blocked / Review / Done / Dropped
 apps/<app>/pm/pm.generated.js           parsed + linted model the Worker imports
 pm/epics.generated.mjs                  parsed pm/EPICS.md for the portfolio Worker
 ```
@@ -124,6 +124,10 @@ this code. Briefs, product files and epics remain in Git.
 
 ### Compare an existing checkout with main
 
+An unresolved card is any card outside Done and Dropped, including ideas and backlog. Active counts Ready, In Progress and Review. Blocked remains separate. Open briefs require their own acceptance review. A completed epic can still have unresolved brief acceptance. Keep its terminal history visible. Check the individual criteria and the PR evidence before closing any brief.
+
+The generated private boards show the last Git change to portfolio records with its commit time when clean history is available. The owner portfolio also reads the most recent verified shared Worker event from EI. This historical receipt may have a different source. Neither the render time nor a merged implementation proves current serving or acceptance. Missing evidence stays unknown. Optional card properties `delivery` and `receipt` give the remaining acceptance step and comma-separated GitHub release run numbers. Use the existing [owner release record](../architecture/greenput-owner-delivery.md) for the review boundary. This read-only projection leaves P5 authority and the mirror unchanged.
+
 Before assigning open work, refresh the remote reference with `git fetch origin main`
 and run `node tools/pm/reconcile.mjs` from the checkout you are assessing.
 Use `--ref=<commit>` to pin a review or `--json` to save the comparison privately.
@@ -159,7 +163,7 @@ and commercial acceptance separate from the engineering status.
 
 - The title line is `# <ID> — Title`; the file name is `<ID>.md`. Header lines are `- key: value`. `status` is required
   and is one of the lifecycle states. The kanban column follows from it: Backlog = `proposed` or `idea`, Ready =
-  `accepted`, In Progress = `in_progress` or `blocked`, Review = `review`, Done = `done` or `dropped`. Moving a card is a one-line
+  `accepted`, In Progress = `in_progress`, Blocked = `blocked`, Review = `review`, Done = `done`, Dropped = `dropped`. Moving a card is a one-line
   edit of its own file.
 - **Ids.** Existing T-numbers (`T1`..`T63`) are stable and never reused. A new card or brief gets a collision-free id:
   the prefix and six random digits (`T483920`, `F207415`), from `newId()` in `libs/pm/src/model.js`. The runner, `new-app` and
@@ -277,7 +281,7 @@ The linter (`lint()` in `model.js`) adds cross-file rules:
 - A card names its brief with `brief: F#`. A brief's cards are derived from that (an older `cards:` list on a brief still lints and must link back), so adding a card never edits the brief.
 - A card in Done needs `pr:`.
 - A done brief needs `prs:`, every acceptance criterion checked and all of its cards in Done.
-- Board columns must be exactly the five, in order.
+- Generated boards have seven columns in order. The parser also accepts legacy five-column boards with explicit blocked and dropped states.
 - Briefs need all seven sections and at least one checkbox.
 
 ## UI: `private.<domain>/pm` (`libs/pm/src/page.js`, `handler.js`)
@@ -287,7 +291,7 @@ The linter (`lint()` in `model.js`) adds cross-file rules:
 `/pm/briefs/<F#>` and `/pm.json` return 302 to `/login`. Nothing is served on the apex.
 
 **Routes.**
-- `/pm` has the stats, the five-column kanban (stacked on narrow screens), and a brief list with
+- `/pm` has the stats, the seven-column kanban (stacked on narrow screens), and a brief list with
   acceptance progress. Below that come milestones, the roadmap, personas and metrics.
   - It includes the native `<pm-filter>` web component ("Everything" / "Open work", with
     `aria-pressed` and a live count). Without JS everything is listed.

@@ -79,6 +79,6 @@ test('the PM board reflows and supports keyboard filtering and lane navigation',
   assert.equal(await closed.locator('#board').isVisible(), false);
   assert.equal(await closed.locator('#board-live').innerText(), 'No open work.');
   await closed.getByRole('button', { name: 'Everything' }).press('Space');
-  assert.equal(await closed.locator('#board .col:visible').count(), 5);
+  assert.equal(await closed.locator('#board .col:visible').count(), 7);
   assert.equal(await closed.locator('#board .item:visible').count(), 2);
 });

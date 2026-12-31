@@ -1,6 +1,6 @@
 # F17 — BaseNative component primitives and iOS-foundation visual redesign
 
-- status: accepted
+- status: review
 - owner: tpm
 - epic: E18
 - cards: T910101

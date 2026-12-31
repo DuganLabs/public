@@ -1,6 +1,6 @@
 # F17 — Lawful basis register, records of processing, DPAs, subprocessors and service-provider terms
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 0
 - worker: CAO +1

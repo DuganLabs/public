@@ -1,6 +1,6 @@
 # F35 — Zero-monorepo business onboarding workflow in GreenPut (config/UI + automated provisioning)
 
-- status: proposed
+- status: in_progress
 - owner: tpm
 - epic: E17
 - cards: T591734
@@ -31,10 +31,10 @@ Out: Migrating existing HiPowerInc production traffic (greenput/F36).
 
 ## Acceptance criteria
 
-- [ ] A new business can be provisioned via GreenPut config/UI with zero changes to DuganLabs/public.
+- [x] A new business can be provisioned via GreenPut config/UI with zero changes to DuganLabs/public.
 - [ ] Onboarding UI renders 100% from BaseNative (honoring E16) with CDO design ACs before Ready and CDO +1 before merge.
 - [ ] Preflight validation rejects invalid schemas, missing consent v2 fields, or broken brand contrast before activation.
-- [ ] End-to-end automated test proves a newly onboarded tenant renders and accepts a test lead without touching git/monorepo files (owner-free verification).
+- [x] End-to-end automated test proves a newly onboarded tenant renders and accepts a test lead without touching git/monorepo files (owner-free verification).
 
 ## Metrics
 

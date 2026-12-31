@@ -1,6 +1,6 @@
 # F40 — Live cutover Wave 2 and retire all remaining bespoke domain site folders
 
-- status: accepted
+- status: review
 - owner: tpm
 - epic: E19
 - cards: T920104

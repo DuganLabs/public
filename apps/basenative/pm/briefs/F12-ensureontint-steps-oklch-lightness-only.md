@@ -1,6 +1,6 @@
 # F12 — ensureOnTint steps OKLCH lightness only (hue within ±5°, closes warrendugan/T3 and T15)
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 0
 - worker: CDO +1

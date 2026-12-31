@@ -1,6 +1,6 @@
 # F30 — Enable bounce and complaint intake: MAIL_EVENTS_SECRET in Doppler
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 0
 - worker: CTO +1

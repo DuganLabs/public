@@ -1,6 +1,6 @@
 # F42 — Align architecture docs, GreenPut onboarding, and CI standards with E18/E19 and Nx MCP
 
-- status: accepted
+- status: review
 - owner: tpm
 - epic: E20
 - cards: T930103
@@ -35,7 +35,7 @@ Out:
 ## Acceptance criteria
 
 - [ ] Architecture, onboarding, and CI docs match `main` after E18/E19 foundation merges.
-- [ ] `pnpm repo-index --check` and `tools/ci/guard.sh` pass cleanly.
+- [x] `pnpm repo-index --check` and `tools/ci/guard.sh` pass cleanly.
 
 ## Metrics
 

@@ -6,7 +6,7 @@ For E21, E22 and E23, Review carries forward local work awaiting independent che
 
 ## Epics
 
-- [accepted] E14 — GreenPut foundation: all 11 sites on one platform, email signup on every apex, repeatable micro-site onboarding
+- [in_progress] E14 — GreenPut foundation: all 11 sites on one platform, email signup on every apex, repeatable micro-site onboarding
   - apps: all
   - priority: P0
   - why: The owner's top goal (via Chief, 2026-12-14). In order: (1) all 11 sites on one platform, the ADR 0008 createTenant migration (docs/adr/0008-basenative-greenput-boundary.md; P0-P5a merged, P5b and P5c still open); (2) email signup working on every apex as the first vertical (existing briefs greenput F19-F21 and duganlabs F23, F24 on epic E11); (3) repeatable micro-site onboarding (new-app scaffolding). TPM filed duganlabs F31 (P5b, P5c: T55, T56), F32 (P6 retire coming-soon: T57) and F33 (new-app tenant scaffold: T58) on 2026-12-14; email signup is part of E14 (E11 was merged into E14), with consent (E8) beside it. Ranks above E13.
@@ -23,14 +23,14 @@ For E21, E22 and E23, Review carries forward local work awaiting independent che
   - apps: all
   - why: private.<domain> is the only owner area; nothing private lives on the apex. PendingBusiness and T4BS still keep the apex hub.
   - prs: https://github.com/DuganLabs/public/pull/78, https://github.com/DuganLabs/public/pull/86
-- [proposed] E4 — Per-page Open Graph cards on the branded template
+- [review] E4 — Per-page Open Graph cards on the branded template
   - apps: all
   - why: The brand sheet asks for per-page, auto-generated OG titles; today only the home and privacy pages have cards (ogPath in libs/coming-soon/src/render.js).
 - [done] E5 — PM platform phase 2
   - apps: all
   - why: Serve /pm on every domain app that does not have it, roll every board up at private.duganlabs.com/pm, run the TPM and SEM on local Ollama, let the owner write through pull requests, stamp pr: on merge, and seed PM files from new-app.
   - doc: docs/agentic/pm.md
-- [proposed] E6 — Design baseline (initial audit completed; ongoing unification folded into E16)
+- [review] E6 — Design baseline (initial audit completed; ongoing unification folded into E16)
   - apps: all
   - why: Dec 5 CDO design audit baseline (standard design ACs, initial brand shells, initial shared-UI BaseNative adoption #276/#293/#437, light-mode fill contrast, favicon ICO fallback, visual QA gate, hidden WebAuthn name, docs and component-count drift, and per-page OG cards). Superseded for all ongoing UI work by E16 (ADR 0011): BaseNative unification applies to 100% of every live page and subdomain across all 11 DuganLabs domains with zero custom UI/CSS (no coming-soon-only scope).
   - superseded_by: E16 (for all ongoing 100% BaseNative unification across all 11 domains and subdomains)
@@ -57,7 +57,7 @@ For E21, E22 and E23, Review carries forward local work awaiting independent che
   - why: Email subscribe with double opt-in becomes GreenPut's most basic lead flow type: one-click unsubscribe (RFC 8058), CAN-SPAM, suppression, bounces and complaints, all in the consent ledger, sent through Cloudflare Email Sending from notify.greenput.com (greenput F19-F21). Every DuganLabs domain uses GreenPut for lead intake and BaseNative for the UI, with a footer badge, and every coming-soon page moves to the flow (duganlabs F23, F24; overlaps #133). Private-subdomain flows are TBD (greenput F22). Implementation home for the shared subscribe and unsubscribe mechanics is libs/greenput (duganlabs F30). Framed as validating GreenPut and BaseNative operations: metrics, a runbook and a dogfooding gate (duganlabs F25).
   - merged_into: E14 (Chief, 2026-12-14: superseded by E14; greenput F19-F22, duganlabs F23-F25 and their cards now carry epic E14)
   - source: Chief, 2026-12-05 (the owner's direction)
-- [accepted] E12 — Standard naming and one directory per product
+- [in_progress] E12 — Standard naming and one directory per product
   - apps: all
   - why: Product pairs are split across siblings, and paths do not mirror URLs. Target apps/<domain-stem>/<subdomain> with no TLD in the folder name, www for the apex, and the board at apps/<domain-stem>/pm (duganlabs F26). Examples: apps/greenput/www, apps/greenput/private, apps/t4bs/www, apps/t4bs/private. Library code has two framework roots, matching "Built on GreenPut with BaseNative": libs/basenative (UI, design system, runtime) and libs/greenput (lead flows, consent ledger and CMP, email subscribe, billing and hosting IaC; duganlabs F30). All other shared library code is BaseNative; GreenPut is the exception. libs/greenput builds on libs/basenative wherever it can (UI, theme, forms, runtime, auth helpers); dependencies run only greenput → basenative, never the reverse, enforced by an Nx module-boundary lint with tags scope:basenative and scope:greenput (F30). Reusable parts of greenput-platform/workspace move into libs/greenput; GreenPut's deployable apps (API, platform, marketing, tenant sites) live under apps/greenput/<subdomain>. libs/coming-soon is not kept as a third long-term root: landing chrome folds into libs/basenative, and lead/subscribe/consent wiring folds into libs/greenput, after a thin compatibility window. libs/pm stays: it is monorepo TPM/SEM board tooling, not a product framework. The leads Worker (no public route) goes to services/leads. Nx names are <domain-stem>-<subdomain> (greenput-www, greenput-private). Path-only moves come first (F27, F30) with tooling (F28, including new-app scaffolding apps/<domain-stem>/www). Live Worker renames come later, one card each with rollback (F29). Execution belongs to CAO and SEM after the Dec 9 reset.
   - source: Chief, 2026-12-05 (the owner's direction)
@@ -130,7 +130,7 @@ For E21, E22 and E23, Review carries forward local work awaiting independent che
   - apps: all
   - why: Use the shared configuration, editorial and access contracts. Preserve legacy workflows until the replacement passes the same journeys.
   - doc: docs/architecture/ecosystem.md
-- [proposed] E24 - Dogfood one configurable GreenPut product factory with BaseNative
+- [in_progress] E24 - Dogfood one configurable GreenPut product factory with BaseNative
   - priority: P1
   - apps: all
   - why: Reconcile the existing shared rendering and tenant preparation implementations into a usable owner factory with trusted cross-store identity, per-tenant CMS, zero bespoke source, measured cost and Experience Intelligence. P2 real merchant and bank-data validation are explicitly gated, not prerequisites to synthetic P1 engineering.

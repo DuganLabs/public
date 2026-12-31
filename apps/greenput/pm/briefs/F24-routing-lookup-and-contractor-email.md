@@ -1,6 +1,6 @@
 # F24 — W2: Routing lookup and email + SMS notification to the pilot operator
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CAO +1

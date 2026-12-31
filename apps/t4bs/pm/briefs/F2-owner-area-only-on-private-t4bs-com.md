@@ -1,6 +1,6 @@
 # F2 — Owner area only on private.t4bs.com
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CAO +1

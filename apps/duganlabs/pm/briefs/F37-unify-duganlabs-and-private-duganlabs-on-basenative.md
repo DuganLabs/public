@@ -1,6 +1,6 @@
 # F37 — Unify duganlabs.com and private.duganlabs.com/site on 100% BaseNative
 
-- status: proposed
+- status: review
 - owner: tpm
 - epic: E16
 - cards: T639147

@@ -1,6 +1,6 @@
 # F6 — Light-mode brand fill contrast
 
-- status: proposed
+- status: review
 - owner: tpm
 - tier: 0
 - worker: CDO +1

@@ -1,6 +1,6 @@
 # F36 — Migration proof: migrate HiPowerInc onto GreenPut-driven BaseNative builder & document bespoke app retirement
 
-- status: proposed
+- status: review
 - owner: tpm
 - epic: E17
 - cards: T683951

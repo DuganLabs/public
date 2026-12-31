@@ -114,7 +114,10 @@ test('portfolio links to all generated boards and preserves the authenticated or
     assert.equal(row.status, 200, product);
     const open = await row.text();
     const archive = await (await get(product + '&view=closed')).text();
-    assert.match(archive, /<h2>Closed tasks<\/h2>/);
+    assert.match(archive, /<h2>Done<\/h2>/);
+    assert.doesNotMatch(open, /<h2>(Done|Dropped)<\/h2>/);
+    const { default: board } = await import('../../../apps/' + tenant.siteId + '/pm/pm.generated.js');
+    assert.equal(archive.includes('<h2>Dropped</h2>'), board.project.backlog.some(c => c.status === 'dropped'));
     assert.ok(gzipSync(archive).byteLength < 35 * 1024);
     readOnly(open);
     readOnly(archive);

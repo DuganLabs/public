@@ -226,7 +226,7 @@ test('accept moves proposed card (including spend: yes) and proposed brief to ac
   assert.equal(parsedBrief.doc.status, 'accepted');
 });
 
-test('drop moves legal items to dropped (Done with state: dropped) and refuses illegal states with refusal() text', async () => {
+test('drop moves legal items to dropped (dedicated column) and refuses illegal states with refusal() text', async () => {
   const recorded = [];
   const app = mountPmBoard({
     content,
@@ -247,7 +247,7 @@ test('drop moves legal items to dropped (Done with state: dropped) and refuses i
   const droppedT1 = parseCard(recorded[0].content, { file: 'T1.md' }).doc;
   assert.equal(droppedT1.status, 'dropped');
   const boardMd = serializeBoard({ name: 'Demo', milestones: [], cards: [droppedT1] });
-  assert.match(boardMd, /## Done[\s\S]*- T1 — Proposed feature[\s\S]* {2}- state: dropped/);
+  assert.match(boardMd, /## Dropped[\s\S]*- T1 — Proposed feature/);
 
   // Illegal drops: in_progress (T5), review (T6), done (T7)
   const before = recorded.length;

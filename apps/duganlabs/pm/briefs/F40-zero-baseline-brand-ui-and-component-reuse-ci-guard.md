@@ -1,6 +1,6 @@
 # F40 — Zero baseline brand-UI and component-reuse CI guard
 
-- status: accepted
+- status: review
 - owner: tpm
 - epic: E18
 - cards: T910103

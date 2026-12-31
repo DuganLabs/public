@@ -32,7 +32,8 @@ function snapshot(root, revision) {
 function group(card) {
   if (!card) return null;
   const col = columnOf(card.status);
-  return col === 'Done' ? 'closed' : col === 'Backlog' ? 'backlog' : 'active';
+  if (col === 'Blocked') return 'blocked';
+  return ['Done','Dropped'].includes(col) ? 'closed' : col === 'Backlog' ? 'backlog' : 'active';
 }
 
 export function reconcile(root, ref = 'origin/main') {
@@ -59,7 +60,16 @@ export function reconcile(root, ref = 'origin/main') {
       pr: pr ? Number(pr[1]) : null,
     });
   }
-  return { revision, localCount: local.size, referenceCount: upstream.size, referenceClosed,
+  // A prompt for review only. Never change the lifecycle from inferred evidence.
+  const review = pms.flatMap(pm => {
+    const cards = pm.project.backlog;
+    const pending = pm.briefs.filter(b => ['accepted','proposed','idea'].includes(b.status)
+      && cards.some(c => c.props.brief === b.id && c.status === 'done'));
+    const parked = cards.filter(c => ['accepted','proposed','idea'].includes(c.status)
+      && (c.props.pr || c.props.prs || c.props.receipt));
+    return [...pending,...parked].map(item => pm.app + '/' + item.id);
+  });
+  return { revision, review, localCount: local.size, referenceCount: upstream.size, referenceClosed,
     productionEvidence: 'not_assessed', rows };
 }
 
@@ -69,9 +79,10 @@ export function summary(report) {
     'Reference ' + report.revision,
     'Working tree ' + report.localCount + ' cards, reference ' + report.referenceCount,
     `Reference board totals — ${done} done, ${dropped} dropped`,
+    'Check lifecycle against linked implementation evidence · ' + (report.review.join(', ') || 'none'),
     'Production evidence not assessed. Check the serving revision and verify the change before reporting it live.',
   ];
-  for (const bucket of ['active', 'backlog', 'additional']) {
+  for (const bucket of ['active', 'blocked', 'backlog', 'additional']) {
     const rows = report.rows.filter(r => (bucket === 'additional' ? !r.bucket || r.bucket === 'closed' : r.bucket === bucket));
     lines.push('', bucket + ' (' + rows.length + ')');
     for (const r of rows) {

@@ -22,10 +22,22 @@ export const ID_PREFIX = { roadmap: 'R', spec: 'S', metric: 'K', milestone: 'M',
 export const COLUMNS = [
   ['Backlog', ['proposed', 'idea']],
   ['Ready', ['accepted']],
-  ['In Progress', ['in_progress', 'blocked']],
+  ['In Progress', ['in_progress']],
+  ['Blocked', ['blocked']],
   ['Review', ['review']],
-  ['Done', ['done', 'dropped']],
+  ['Done', ['done']],
+  ['Dropped', ['dropped']],
 ];
+export const unresolved = item => !['done', 'dropped'].includes(item.status);
+
+export function cardCounts(cards) {
+  const columns = Object.fromEntries(COLUMNS.map(([col, states]) => [col, cards.filter(c => states.includes(c.status)).length]));
+  const open = cards.filter(unresolved).length;
+  const active = columns.Ready + columns['In Progress'] + columns.Review;
+  if (open !== active + columns.Blocked + columns.Backlog) throw new Error('Unrecognized card status');
+  return { columns, open, active };
+}
+
 export const columnOf = (status) => COLUMNS.find(([, states]) => states.includes(status))?.[0];
 
 /** Brief execution fields (docs/agentic/brief-dispatch-policy.md). Tier 2 (OpenRouter) is off: Warren declined the budget. */
@@ -125,7 +137,11 @@ export function parseBoard(md, { where = 'BOARD.md' } = {}) {
   const errors = [];
   const s = sections(md);
   const doc = { name: nameOf(s.title), milestones: [], cards: [] };
-  const cols = new Map(COLUMNS);
+  // Pre-split hand-written boards keep their original five lanes.
+  const columns = s.order.includes('Blocked') || s.order.includes('Dropped') ? COLUMNS :
+    COLUMNS.filter(([c]) => !['Blocked','Dropped'].includes(c)).map(([c, states]) =>
+      [c, c === 'Done' ? ['done','dropped'] : c === 'In Progress' ? ['in_progress','blocked'] : states]);
+  const cols = new Map(columns);
   const seen = [];
   for (const k of s.order) {
     const w = `${where} ## ${k}`;
@@ -133,7 +149,7 @@ export function parseBoard(md, { where = 'BOARD.md' } = {}) {
     else if (cols.has(k)) { seen.push(k); doc.cards.push(...parseLines(s.body[k], { kind: 'task', errors, where: w, card: cols.get(k) })); }
     else errors.push(`${w}: unknown section (board sections: Milestones, ${COLUMNS.map(([c]) => c).join(', ')})`);
   }
-  const want = COLUMNS.map(([c]) => c);
+  const want = columns.map(([c]) => c);
   if (seen.join('|') !== want.join('|')) errors.push(`${where}: columns must be exactly ${want.join(', ')} in that order (found ${seen.join(', ') || 'none'})`);
   return { doc, errors };
 }
@@ -384,7 +400,7 @@ export const nextId = newId;
 /** Card counts per kanban column, plus status counts for every list. */
 export function summary(pm) {
   const lists = { roadmap: pm.product.roadmap, metrics: pm.product.metrics, milestones: pm.project.milestones, backlog: pm.project.backlog, briefs: pm.briefs ?? [] };
-  const out = { columns: Object.fromEntries(COLUMNS.map(([c, states]) => [c, pm.project.backlog.filter((x) => states.includes(x.status)).length])) };
+  const out = cardCounts(pm.project.backlog);
   for (const [k, items] of Object.entries(lists)) {
     out[k] = { total: items.length };
     for (const it of items) out[k][it.status] = (out[k][it.status] ?? 0) + 1;

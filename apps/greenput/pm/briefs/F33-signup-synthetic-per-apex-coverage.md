@@ -1,6 +1,6 @@
 # F33 — Signup synthetic: say which apexes were actually exercised, not just green
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 1
 - worker: CAO +1

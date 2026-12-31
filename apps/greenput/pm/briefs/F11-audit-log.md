@@ -1,6 +1,6 @@
 # F11 — Compliance audit log
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 0
 - worker: CAO +1

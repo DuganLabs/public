@@ -1,6 +1,6 @@
 # F27 — Directory moves: one directory per product, as pure path moves
 
-- status: accepted
+- status: in_progress
 - owner: tpm
 - tier: 0
 - worker: CAO +2

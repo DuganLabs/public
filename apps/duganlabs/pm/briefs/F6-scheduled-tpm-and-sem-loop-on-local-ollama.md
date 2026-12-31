@@ -1,6 +1,6 @@
 # F6 — Scheduled TPM and SEM loop on local Ollama
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 1
 - worker: SEM +1

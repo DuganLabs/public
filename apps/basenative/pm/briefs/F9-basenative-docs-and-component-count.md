@@ -1,6 +1,6 @@
 # F9 — BaseNative docs and component-count consistency
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 0
 - worker: CDO +1

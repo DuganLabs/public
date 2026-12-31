@@ -1,6 +1,6 @@
 # F34 — GreenPut tenant configuration schema and data-driven site provisioning engine
 
-- status: proposed
+- status: review
 - owner: tpm
 - epic: E17
 - cards: T462819
@@ -34,8 +34,8 @@ Out: Self-serve onboarding UI (greenput/F35) and live HiPowerInc cutover (greenp
 - [ ] GreenPut stores complete business site config as validated data (routing, brand, copy, pages, lead forms, compliance/consent v2, feature flags).
 - [ ] Dynamic runtime resolves incoming hostnames and renders the complete web presence through the BaseNative builder (basenative/F15) with zero per-business monorepo app code.
 - [ ] Preserves Warren's Dec 14 GreenPut v2 consent statement, Turnstile protection, and lead routing automatically for every data-configured tenant.
-- [ ] Dependency direction strictly follows ADR 0008 (greenput -> basenative only).
-- [ ] Automated multi-tenant integration tests and repo CI pass (owner-free verification).
+- [x] Dependency direction strictly follows ADR 0008 (greenput -> basenative only).
+- [x] Automated multi-tenant integration tests and repo CI pass (owner-free verification).
 
 ## Metrics
 

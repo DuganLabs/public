@@ -1,6 +1,7 @@
 # F10 — Local models fine-tuned on BaseNative: research and feasibility
 
-- status: proposed
+- status: done
+- prs: https://github.com/DuganLabs/public/pull/528
 - owner: tpm
 - tier: 1
 - worker: CAO +1

@@ -1,6 +1,6 @@
 # F33 — Repeatable micro-site onboarding: new-app scaffolds a GreenPut and BaseNative tenant site
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CAO +1

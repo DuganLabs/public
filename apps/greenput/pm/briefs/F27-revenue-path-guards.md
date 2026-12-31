@@ -1,6 +1,6 @@
 # F27 — Guards: protected paths, gemma4 default, usage ledger, dedup and spam flags
 
-- status: accepted
+- status: review
 - owner: tpm
 - tier: 3
 - worker: CAO +1
