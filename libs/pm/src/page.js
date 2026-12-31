@@ -2,9 +2,9 @@
 // Server-rendered with the shared coming-soon layout (same tokens, light/dark, 320px up),
 // plus one small native web component, <pm-filter>, that narrows the board to open work.
 // Without JavaScript every card is still listed (progressive enhancement).
-import { bnAccordion, bnButton } from '@duganlabs/basenative';
+import { bnAccordion } from '@duganlabs/basenative';
 import { bnKanban, KANBAN_CSS } from '@duganlabs/basenative/project-board';
-import { layout, monogram } from '@duganlabs/basenative/render';
+import { layout, monogram, ownerPage } from '@duganlabs/basenative/render';
 import { html, raw } from '@duganlabs/basenative/escape';
 import { hasMark, inlineMark } from '@duganlabs/basenative/logo';
 import { COLUMNS, summary, acProgress, briefCardIds, columnOf } from './model.js';
@@ -306,6 +306,16 @@ const bar = (c, email, { home = '/', logout = '/logout' } = {}) => html`<header 
   <div class="who">${email ? html`<span>${email}</span>` : ''}<a href="${home}">Hub</a><a href="${logout}">Sign out</a></div>
 </div></header>`;
 
+function boardDocument(c, {nonce, email, home, logout, title, path, body, navigation, actionsUrl, scripts, portfolio=false}) {
+  const style=html`<style nonce="${nonce}">${raw(PM_CSS)}${portfolio ? raw(PORTFOLIO_CSS) : ''}</style>`;
+  if (navigation?.length) return ownerPage(c, {
+    nonce, email, paths:{hub:home,logout}, title, path, mainClass:'pm', actionsUrl, scripts,
+    navigation, content:html`${style}${body}`,
+  });
+  return layout(c, { title: title+' · '+c.name, description:'Private product boards.', nonce, path, noindex:true, scripts,
+    body:html`<div class="app">${bar(c,email,{home,logout})}${style}<main id="main" tabindex="-1" class="wrap page pm"${actionsUrl ? html` data-actions-url="${actionsUrl}"` : ''}>${body}</main></div>` });
+}
+
 function board(pm, base, { canWrite = false } = {}) {
   if (!pm.project.backlog.length) {
     return html`<p class="empty">This app has no cards yet. <a href="${PORTFOLIO}">Open the portfolio</a>.</p>`;
@@ -325,13 +335,10 @@ function board(pm, base, { canWrite = false } = {}) {
 }
 
 /** Full HTML for /pm. `c` is the site's content (withBrand applied). */
-export function pmPage(c, pm, { nonce, email = '', base = '/pm', home = '/', logout = '/logout', canWrite = false }) {
+export function pmPage(c, pm, { nonce, email = '', base = '/pm', home = '/', logout = '/logout', navigation, canWrite = false }) {
   const sum = summary(pm);
   const openBriefs = (pm.briefs ?? []).filter((b) => !['done', 'dropped'].includes(b.status)).length;
-  const body = html`<div class="app">
-${bar(c, email, { home, logout })}
-<style nonce="${nonce}">${raw(PM_CSS)}</style>
-<main id="main" tabindex="-1" class="wrap page pm"${canWrite ? html` data-actions-url="${base}/actions"` : ''}>
+  const body = html`
   <h1>Product board</h1>
   <p class="sub">${pm.product.name}: what we're building, for whom, and what's next. The TPM plans Backlog and Ready, the SEM runs In Progress to Done; both propose through PRs, you decide.</p>
   <p class="vision">${pm.product.vision}</p>
@@ -361,11 +368,11 @@ ${bar(c, email, { home, logout })}
   <h2>Metrics</h2>
   ${list(pm.product.metrics, 'No metrics yet.', base)}
   <p class="src">Source of truth: <code>apps/${pm.app}/pm/cards/</code>, <code>apps/${pm.app}/pm/briefs/</code> and <code>apps/${pm.app}/pm/product.md</code> in DuganLabs/public, rolled up in the generated root <code>BOARD.md</code>. JSON: <a href="${base}.json">${base}.json</a>.</p>
-${canWrite ? dropDialog() : ''}</main></div>`;
+${canWrite ? dropDialog() : ''}`;
   const scripts = canWrite
     ? `<script nonce="${nonce}">${PM_FILTER_JS}${PM_ACTIONS_JS}</script>`
     : `<script nonce="${nonce}">${PM_FILTER_JS}</script>`;
-  return layout(c, { title: `Board · ${c.name}`, description: 'Private product board.', nonce, body, path: base, noindex: true, scripts });
+  return boardDocument(c,{nonce,email,home,logout,title:'Board',path:base,body,navigation,actionsUrl:canWrite && base+'/actions',scripts});
 }
 
 // Minimal, escape-everything markdown for brief bodies: paragraphs, "- " lists,
@@ -408,14 +415,11 @@ export function mdBlock(text) {
   return raw(out.map(String).join('\n'));
 }
 
-export function briefPage(c, pm, brief, { nonce, email = '', base = '/pm', home = '/', logout = '/logout', canWrite = false }) {
+export function briefPage(c, pm, brief, { nonce, email = '', base = '/pm', home = '/', logout = '/logout', navigation, canWrite = false }) {
   const p = acProgress(brief);
   const meta = Object.entries(brief.props).filter(([, v]) => v);
   const briefActs = canWrite ? ownerActionsHtml(brief, { isCard: false }) : '';
-  const body = html`<div class="app">
-${bar(c, email, { home, logout })}
-<style nonce="${nonce}">${raw(PM_CSS)}</style>
-<main id="main" tabindex="-1" class="wrap page pm"${canWrite ? html` data-actions-url="${base}/actions"` : ''}>
+  const body = html`
   <a class="back" href="${base}">← Product board</a>
   <article class="brief">
   <h1>${brief.id} · ${brief.title}</h1>
@@ -425,14 +429,8 @@ ${bar(c, email, { home, logout })}
   ${brief.sections.map((s) => html`<h2>${s.name}</h2>${s.text ? mdBlock(s.text) : html`<p class="empty">None.</p>`}`)}
   </article>
   <p class="src">Source: <code>apps/${pm.app}/pm/briefs/${brief.file}</code></p>
-${canWrite ? dropDialog() : ''}</main></div>`;
-  return layout(c, {
-    title: `${brief.id} · ${c.name}`,
-    description: 'Private feature brief.',
-    nonce,
-    body,
-    path: `${base}/briefs/${brief.id}`,
-    noindex: true,
+${canWrite ? dropDialog() : ''}`;
+  return boardDocument(c,{nonce,email,home,logout,title:brief.id,path:base+'/briefs/'+brief.id,body,navigation,actionsUrl:canWrite && base+'/actions',
     ...(canWrite ? { scripts: `<script nonce="${nonce}">${PM_ACTIONS_JS}</script>` } : {}),
   });
 }
@@ -485,15 +483,11 @@ function epicItem(e) {
 }
 
 /** Full HTML for the portfolio. model is buildPortfolio(); c is the host site's content (withBrand applied). */
-export function portfolioPage(c, model, { nonce, ei = false, email = '', home = '/', logout = '/logout' }) {
+export function portfolioPage(c, model, { nonce, navigation, email = '', home = '/', logout = '/logout' }) {
   const own = model.apps.find((a) => a.app === model.own && !a.error);
   const t = model.totals;
-  const body = html`<div class="app">
-${bar(c, email, { home, logout })}
-<style nonce="${nonce}">${raw(PM_CSS)}${raw(PORTFOLIO_CSS)}</style>
-<main id="main" tabindex="-1" class="wrap page pm">
-  <h1>Portfolio</h1>
-  ${ei ? bnButton({ href: '/pm/ei', label: 'Experience Intelligence', variant: 'ghost' }) : ''}
+  const body = html`
+  <h1>${navigation?.length?'PM Boards':'Portfolio'}</h1>
   <p class="sub">Every DuganLabs app board in one read-only view. Each tile opens that app's own board.</p>
   <p class="updated">Rendered <time datetime="${model.generatedAt}">${ptTime(model.generatedAt)}</time> from the deployed commit.</p>
   <dl class="stats" aria-label="Portfolio totals">
@@ -512,6 +506,6 @@ ${bar(c, email, { home, logout })}
   ${own ? html`<p><a href="/pm/${own.app}">DuganLabs board</a> · <a href="/pm/${own.app}.json">board JSON</a></p>
   <ul class="items" aria-labelledby="own-h">${own.briefs.map((b) => html`<li class="item"><span class="id">${b.id}</span><span><a class="t" href="/pm/${own.app}/briefs/${b.id}">${b.title}</a> ${status(b.status)}</span><span class="meta"><span>acceptance: ${b.acceptance.done}/${b.acceptance.total}</span>${b.epic ? html`<span>epic: ${b.epic}</span>` : ''}</span></li>`)}</ul>` : html`<p class="empty">The DuganLabs board could not be read.</p>`}
   <p class="src">Source of truth: every <code>apps/&lt;app&gt;/pm/cards/</code> and <code>pm/EPICS.md</code> in DuganLabs/public, rolled up in the generated root <code>BOARD.md</code>. JSON: <a href="/pm.json">/pm.json</a>.</p>
-</main></div>`;
-  return layout(c, { title: `Portfolio · ${c.name}`, description: 'Private portfolio of every app board.', nonce, body, path: '/pm', noindex: true });
+`;
+  return boardDocument(c,{nonce,email,home,logout,title:'PM Boards',path:'/pm',body,navigation,portfolio:true});
 }

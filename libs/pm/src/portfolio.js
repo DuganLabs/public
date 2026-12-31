@@ -15,7 +15,8 @@ import { intelligence } from './intelligence.js';
 import { portfolioPage } from './page.js';
 
 export const PORTFOLIO_PATH = '/pm';
-export const PORTFOLIO_LINK = { href: PORTFOLIO_PATH, icon: 'trend', title: 'Portfolio', text: 'Every app board, open work and epic' };
+export { PORTFOLIO_LINK, ownerViews } from './navigation.js';
+import { ownerViews } from './navigation.js';
 
 const SECURITY = {
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
@@ -117,7 +118,7 @@ export function portfolioUpstream({ content, apps, epics = [], own = 'duganlabs'
     const path = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
     const ei = own === 'duganlabs' && content.domain === 'duganlabs.com' &&
       new URL(request.url).origin === 'https://private.duganlabs.com' && who.role === 'owner';
-    if (path === '/pm/ei') return ei ? intelligence(request, env.DB, c, nonceOf()) : notFound();
+    if (path === '/pm/ei') return ei ? intelligence(request, env.DB, c, nonceOf(), ownerViews({url:new URL(request.url),who})) : notFound();
     if (ownBoard && (path === ownBase || path === ownBase + '.json' || path === ownBase + '/actions' || path.startsWith(ownBase + '/briefs/'))) return ownBoard(request, env, who);
     if (path !== PORTFOLIO_PATH && path !== PORTFOLIO_PATH + '.json') return next(request, env, who);
     if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -128,14 +129,14 @@ export function portfolioUpstream({ content, apps, epics = [], own = 'duganlabs'
       return new Response(JSON.stringify(model), { headers: { 'content-type': 'application/json; charset=utf-8', ...SECURITY } });
     }
     const nonce = nonceOf();
-    return new Response(portfolioPage(c, model, { nonce, ei, email: who.email ?? '', home, logout }), {
+    return new Response(portfolioPage(c, model, { nonce, navigation: ownerViews({url:new URL(request.url),who}), email: who.email ?? '', home, logout }), {
       headers: {
         'content-type': 'text/html; charset=utf-8',
         'content-security-policy': [
           "default-src 'none'",
           "script-src 'nonce-" + nonce + "'",
           "style-src 'nonce-" + nonce + "'",
-          "img-src 'self' data:",
+          "img-src 'self' data:", "font-src 'self'",
           "connect-src 'self'",
           "frame-src 'none'",
           "form-action 'self'",
