@@ -21,7 +21,11 @@
  */
 
 import { effect } from '@basenative/runtime';
-import { GP_ICON_CLOSE, GP_ICON_MENU } from '@greenput/shared/design';
+import {
+  GP_ICON_CHEVRON_RIGHT,
+  GP_ICON_CLOSE,
+  GP_ICON_MENU,
+} from '@greenput/shared/design';
 import { platformMark, platformName } from '../brand.generated.js';
 import type { PlatformDeps } from '../deps.js';
 import { adoptSheet, defineSheet } from '../styles/sheet.js';
@@ -236,6 +240,58 @@ const SHEET = defineSheet(`
   color: var(--gp-text);
   background: var(--gp-surface-sunk);
 }
+[data-bn-profile-trigger]:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--gp-space-2);
+  inline-size: 100%;
+  min-inline-size: 0;
+  anchor-name: --bn-profile-trigger;
+}
+[data-bn-shell-rail] [data-bn-profile-trigger][data-bn-button] {
+  min-block-size: var(--bn-app-footer-control-size);
+  padding-block: var(--gp-space-1);
+}
+[data-bn-profile-trigger] :is(svg, [data-bn-avatar]) { flex: none; }
+[data-bn-profile-trigger] svg {
+  inline-size: var(--gp-space-4);
+  block-size: var(--gp-space-4);
+  margin-inline-start: auto;
+  transform: rotate(-90deg);
+}
+[data-bn-profile-trigger] [data-bn-user-name] {
+  min-inline-size: 0;
+  color: var(--gp-text);
+  font-weight: var(--gp-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-bn-profile-popover] {
+  position: fixed;
+  inset: auto;
+  inset-inline-start: var(--gp-space-3);
+  inset-block-end: calc((var(--bn-app-footer-height, 5rem) + var(--bn-app-footer-control-size)) / 2 + var(--gp-space-1));
+  margin: 0;
+  min-inline-size: 10rem;
+  max-inline-size: calc(100vw - 2 * var(--gp-space-3));
+  padding: var(--gp-space-1);
+  background: var(--gp-surface);
+  color: var(--gp-text);
+  border: 1px solid var(--gp-rule);
+  border-radius: var(--gp-radius-md);
+  box-shadow: var(--glass-shadow);
+  z-index: var(--gp-z-shell);
+}
+[data-bn-profile-popover] [data-bn-button] { inline-size: 100%; justify-content: flex-start; }
+@supports (bottom: anchor(top)) {
+  [data-bn-profile-popover] {
+    position-anchor: --bn-profile-trigger;
+    inset-inline-start: anchor(start);
+    inset-block-end: calc(anchor(top) + var(--gp-space-1));
+  }
+}
 
 /* ── Phone thumb bar ──────────────────────────────────────────────────── */
 [data-bn-shell-thumbbar] {
@@ -374,20 +430,16 @@ const SHEET = defineSheet(`
   [data-bn-shell-rail] {
     grid-row: 1 / -1;
     display: grid;
-    grid-template-rows: auto 1fr auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
     position: sticky;
     inset-block-start: 0;
     block-size: 100dvh;
-    overflow-y: auto;
     border-inline-end: 1px solid var(--gp-rule);
   }
-  /* Keyboard traversal through a long nav keeps the home and account
-     links in view. Short windows can still scroll the whole rail. */
-  @media (min-height: 30rem) {
-    [data-bn-rail-nav] {
-      min-block-size: 0;
-      overflow-y: auto;
-    }
+  /* Keep account controls available when the destination list must scroll. */
+  [data-bn-rail-nav] {
+    min-block-size: 0;
+    overflow-y: auto;
   }
   [data-bn-shell-rail] [data-bn-rail-brand] {
     display: flex;
@@ -401,27 +453,10 @@ const SHEET = defineSheet(`
     font-weight: var(--font-wordmark-weight);
     letter-spacing: var(--font-wordmark-tracking);
   }
-  [data-bn-rail-foot] {
+  [data-bn-shell-rail] > [data-bn-rail-foot] {
     display: grid;
-    gap: var(--gp-space-1);
-    padding: var(--gp-space-3);
-    border-block-start: 1px solid var(--gp-rule);
+    min-block-size: var(--bn-app-footer-height, auto);
   }
-  [data-bn-rail-foot] [data-bn-shell-account] { justify-content: start; }
-  [data-bn-rail-foot] [data-bn-user-name] {
-    position: static;
-    inline-size: auto;
-    block-size: auto;
-    margin: 0;
-    clip-path: none;
-    font-size: var(--gp-text-sm);
-    font-weight: var(--gp-weight-semibold);
-    color: var(--gp-text);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  [data-bn-rail-foot] [data-bn-button] { justify-content: flex-start; }
 }
 
 main[data-bn-main] {
@@ -584,39 +619,44 @@ export function renderShell(
   // The rail (desktop) and the header (phone) each host their own avatar
   // node; both are driven by the one `deps.auth` effect below rather than
   // being cloned, so neither can go stale.
-  const avatar = el('figure', { 'data-bn-avatar': '', 'aria-hidden': 'true' });
+  const avatar = el('span', { 'data-bn-avatar': '', 'aria-hidden': 'true' });
   const headerAvatar = el('figure', {
     'data-bn-avatar': '',
     'aria-hidden': 'true',
   });
   const userName = el('span', {
     'data-bn-user-name': '',
-    'data-bn-sr-only': '',
   });
 
-  function signOutButton(testId: string): HTMLButtonElement {
-    return el(
-      'button',
-      {
-        type: 'button',
-        'data-bn-button': '',
-        'data-bn-variant': 'ghost',
-        'data-testid': testId,
-      },
-      'Sign out',
-    ) as HTMLButtonElement;
-  }
-  // Two buttons because the rail and the sheet are both in the DOM at once
-  // and one element cannot be in two places.
-  const railLogout = signOutButton('shell-logout');
-  const sheetLogout = signOutButton('shell-sheet-logout');
-  const logoutButtons = [railLogout, sheetLogout];
-
-  const account = el(
-    'aside',
-    { 'data-bn-shell-account': '', 'aria-label': 'Account' },
+  const logout = el(
+    'button',
+    { type: 'button', 'data-bn-button': '', 'data-bn-variant': 'ghost', hidden: true },
+    'Sign out',
+  );
+  const profileId = 'shell-profile-actions';
+  const profilePopover = el(
+    'div',
+    { id: profileId, 'data-bn-profile-popover': '', role: 'group', 'aria-label': 'Account actions' },
+    logout,
+  );
+  const nativePopover = typeof profilePopover.showPopover === 'function';
+  if (nativePopover) profilePopover.setAttribute('popover', 'auto');
+  else profilePopover.hidden = true;
+  const profile = el(
+    'button',
+    {
+      type: 'button',
+      'data-bn-button': '',
+      'data-bn-variant': 'ghost',
+      'data-bn-profile-trigger': '',
+      popovertarget: nativePopover ? profileId : undefined,
+      'aria-controls': profileId,
+      'aria-expanded': 'false',
+      hidden: true,
+    },
     avatar,
     userName,
+    htmlFragment(GP_ICON_CHEVRON_RIGHT),
   );
   const headerAccount = el(
     'aside',
@@ -636,7 +676,12 @@ export function renderShell(
     { 'data-bn-rail-nav': '', 'aria-label': 'Primary' },
     ...groupedNav('shell-nav'),
   );
-  const railFoot = el('div', { 'data-bn-rail-foot': '' }, account, railLogout);
+  const railFoot = el(
+    'aside',
+    { 'data-bn-rail-foot': '', 'aria-label': 'Account' },
+    profile,
+    profilePopover,
+  );
   const rail = el(
     'div',
     { 'data-bn-shell-rail': '', 'data-bn': 'bn-sidebar' },
@@ -715,6 +760,7 @@ export function renderShell(
         el('h3', { id: 'shell-appearance-heading' }, 'Appearance'),
       )
     : null;
+  const sheetFoot = el('div', { 'data-bn-rail-foot': '' });
   const sheetNav = el(
     'nav',
     { 'aria-label': 'All sections', 'data-bn': 'bn-sheet' },
@@ -727,7 +773,7 @@ export function renderShell(
     ),
     sheetAppearance,
     ...groupedNav('shell-mobile-nav'),
-    el('div', { 'data-bn-rail-foot': '' }, sheetLogout),
+    sheetFoot,
   );
   const sheet = el(
     'dialog',
@@ -759,6 +805,14 @@ export function renderShell(
   // viewport when a keyboard appears. Preserve the shell track instead of
   // letting the composer fall behind browser chrome. Ignore pinch zoom.
   const cleanups: Cleanup[] = [];
+  if (footer && typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(() => {
+      const height = footer.getBoundingClientRect().height;
+      if (height > 0) shellRoot.style.setProperty('--bn-app-footer-height', `${height}px`);
+    });
+    observer.observe(footer);
+    cleanups.push(() => observer.disconnect());
+  }
   const viewport = window.visualViewport;
   const resizeViewport = () => {
     if (viewport && viewport.scale === 1 && viewport.height > 0) {
@@ -787,11 +841,16 @@ export function renderShell(
   let currentParamsKey = '';
   let bareMainNode: HTMLElement | null = null;
 
-  // Reparent the one BaseNative control. Its current preference and native
-  // radio state survive navigation and resizing, even without localStorage.
-  function placeAppearance(): void {
+  // Both controls keep their identity as they move between the rail and
+  // More. Appearance preserves the native radio state on resize.
+  function placeFooterControls(): void {
+    const inSheet = !bareMainNode && !desktop.matches;
+    const logoutParent = inSheet ? sheetFoot : profilePopover;
+    if (logout.parentElement !== logoutParent) logoutParent.append(logout);
+    logout.dataset.testid = inSheet ? 'shell-sheet-logout' : 'shell-logout';
+    logout.autofocus = nativePopover && !inSheet;
     if (!footer) return;
-    if (!bareMainNode && !desktop.matches) {
+    if (inSheet) {
       if (appearance && appearance.parentElement !== sheetAppearance)
         sheetAppearance?.append(appearance);
       footer.remove();
@@ -816,7 +875,7 @@ export function renderShell(
           'data-bn-bare': '',
         });
         root.append(skipLink, bareMainNode);
-        placeAppearance();
+        placeFooterControls();
       }
       return bareMainNode;
     }
@@ -824,7 +883,7 @@ export function renderShell(
     if (!shellRoot.isConnected) {
       clear(root);
       root.append(skipLink, shellRoot);
-      placeAppearance();
+      placeFooterControls();
     }
     return main;
   }
@@ -959,25 +1018,66 @@ export function renderShell(
         const initials = deps.auth.initials();
         avatar.textContent = initials;
         headerAvatar.textContent = initials;
-        userName.textContent = deps.auth.displayName();
-        avatar.removeAttribute('hidden');
-        headerAvatar.removeAttribute('hidden');
-        for (const button of logoutButtons) button.removeAttribute('hidden');
+        const name = deps.auth.displayName();
+        userName.textContent = name;
+        profile.setAttribute('aria-label', `Account options for ${name}`);
+        profile.title = name;
+        profile.hidden = false;
+        headerAvatar.hidden = false;
+        logout.hidden = false;
       } else {
         avatar.textContent = '';
         headerAvatar.textContent = '';
         userName.textContent = '';
-        avatar.setAttribute('hidden', '');
-        headerAvatar.setAttribute('hidden', '');
-        for (const button of logoutButtons) button.setAttribute('hidden', '');
+        profile.hidden = true;
+        headerAvatar.hidden = true;
+        logout.hidden = true;
+        closeProfile();
       }
     }).dispose,
   );
 
-  for (const button of logoutButtons) {
+  function profileOpen(): boolean {
+    return nativePopover ? profilePopover.matches(':popover-open') : !profilePopover.hidden;
+  }
+
+  function closeProfile(restoreFocus = false): void {
+    if (!profileOpen()) return;
+    profile.setAttribute('aria-expanded', 'false');
+    if (nativePopover) profilePopover.hidePopover();
+    else profilePopover.hidden = true;
+    if (restoreFocus && !profile.hidden) profile.focus({ preventScroll: true });
+  }
+
+  if (nativePopover) {
+    cleanups.push(on(profilePopover, 'toggle', () => {
+      const open = profileOpen();
+      const wasOpen = profile.getAttribute('aria-expanded') === 'true';
+      profile.setAttribute('aria-expanded', String(open));
+      if (!open && wasOpen && document.activeElement === document.body && !profile.hidden)
+        profile.focus({ preventScroll: true });
+    }));
+  } else {
     cleanups.push(
-      on(button, 'click', () => {
-        void deps.auth.logout();
+      on(profile, 'click', () => {
+        if (profileOpen()) closeProfile(true);
+        else {
+          profilePopover.hidden = false;
+          profile.setAttribute('aria-expanded', 'true');
+          logout.focus({ preventScroll: true });
+        }
+      }),
+      on(document, 'click', (event) => {
+        if (event.target instanceof Node && !railFoot.contains(event.target)) {
+          const active = document.activeElement;
+          closeProfile(active === document.body || profilePopover.contains(active));
+        }
+      }),
+      on(root, 'keydown', (event) => {
+        if (event.key === 'Escape' && profileOpen()) {
+          event.preventDefault();
+          closeProfile(true);
+        }
       }),
     );
   }
@@ -988,6 +1088,11 @@ export function renderShell(
   }
 
   cleanups.push(
+    on(logout, 'click', () => {
+      closeProfile();
+      closeSheet();
+      void deps.auth.logout();
+    }),
     on(moreButton, 'click', () => {
       sheet.showModal();
       moreButton.setAttribute('aria-expanded', 'true');
@@ -1000,11 +1105,13 @@ export function renderShell(
     }),
     on(desktop, 'change', () => {
       if (desktop.matches) closeSheet();
-      placeAppearance();
+      else closeProfile();
+      placeFooterControls();
     }),
     effect(() => {
       deps.router.pathname();
       closeSheet();
+      closeProfile();
     }).dispose,
   );
 
@@ -1029,6 +1136,7 @@ export function renderShell(
     element: root,
     dispose: () => {
       closeSheet();
+      closeProfile();
       disposeView();
       for (const fn of cleanups) fn();
     },

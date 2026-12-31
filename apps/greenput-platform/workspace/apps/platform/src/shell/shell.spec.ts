@@ -137,7 +137,7 @@ describe('renderShell', () => {
     ).toBe('Jane Doe');
   });
 
-  it('moves one appearance group between the mobile menu and footer layouts', async () => {
+  it('moves the same appearance and sign-out controls between mobile and desktop', async () => {
     history.replaceState(null, '', '/dashboard');
     const breakpoint = Object.assign(new EventTarget(), { matches: false });
     const realMatchMedia = window.matchMedia.bind(window);
@@ -174,15 +174,21 @@ describe('renderShell', () => {
       appearance,
     );
     expect(footer.isConnected).toBe(false);
+    const logout = shell.element.querySelector('[data-testid="shell-sheet-logout"]');
+    expect(logout).not.toBeNull();
+    expect(shell.element.querySelector('[data-bn-shell-sheet]')?.contains(logout)).toBe(true);
 
     breakpoint.matches = true;
     breakpoint.dispatchEvent(new Event('change'));
     expect(footer.firstElementChild).toBe(appearance);
     expect(footer.isConnected).toBe(true);
+    expect(shell.element.querySelector('[data-testid="shell-logout"]')).toBe(logout);
+    expect(shell.element.querySelector('[data-bn-profile-popover]')?.contains(logout)).toBe(true);
 
     breakpoint.matches = false;
     breakpoint.dispatchEvent(new Event('change'));
     expect(footer.isConnected).toBe(false);
+    expect(shell.element.querySelector('[data-testid="shell-sheet-logout"]')).toBe(logout);
 
     await deps.router.navigate('/portal/login');
     await tick();
