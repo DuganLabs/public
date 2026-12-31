@@ -1,4 +1,5 @@
 import { fontResponse } from './font-response.js';
+import { privateMounts } from './private-mounts.js';
 import { withProductHome } from './product-home.js';
 // Private-host & Wave 2 platform route handlers for gp-tenant-site.
 // Serves all 11 domains' private.<domain> owner hubs (including /pm boards,
@@ -17,7 +18,7 @@ import { dsarRoute } from '@duganlabs/greenput/dsar';
 import { envMailer } from '@duganlabs/greenput/mailer';
 import { mailTestRoute } from '@duganlabs/greenput/mailtest';
 import { preferencesRoute } from '@duganlabs/greenput/preferences';
-import { mountPmBoard } from '@duganlabs/pm';
+import { mountPmBoard, pmLoginLocation } from '@duganlabs/pm';
 import { portfolioUpstream, PORTFOLIO_LINK } from '@duganlabs/pm/portfolio';
 import { withScorecard, SCORECARD_LINK } from '@duganlabs/pm/scorecard';
 import { withGamePasskeys } from './game-passkeys.js';
@@ -253,7 +254,10 @@ const PRIVATE_HANDLERS = {
     brandAssets: basenativeBrand,
     pm: basenativePm,
     createSite: createTenant,
-    links: [{ href: '/site', icon: 'layers', title: 'BaseNative docs and tools', text: 'Reference, components, builder and playground' }],
+    links: [
+      { href: privateMounts.basenative.path, icon: 'layers', title: 'BaseNative docs', text: 'API reference and guides' },
+      { href: '/site', icon: 'layers', title: 'BaseNative tools', text: 'Components, builder and playground' },
+    ],
     next: originUpstream('https://basenative-docs.pages.dev'),
   }),
   greenput: () => {
@@ -300,7 +304,7 @@ const PRIVATE_HANDLERS = {
       brandAssets: t4bsBrand,
       pm: t4bsPm,
       createSite: createTenant,
-      links: [{ href: '/', icon: 'layers', title: 'T4BS game', text: 'The product · same sign-in' }],
+      links: [{ href: privateMounts.t4bs.path, icon: 'layers', title: 'T4BS game', text: 'The product · same sign-in' }],
       siteOptions: { ownerMount: '/owner' },
     }));
     return {
@@ -332,5 +336,14 @@ export function getPrivateHandler(siteId) {
 export async function handlePrivateHost(siteId, request, env, ctx) {
   const handler = getPrivateHandler(siteId);
   if (!handler) return null;
-  return fontResponse(request, OWNER_MOUNTS[siteId] ?? '') ?? handler.fetch(request, env, ctx);
+  const result = fontResponse(request, OWNER_MOUNTS[siteId] ?? '') ?? await handler.fetch(request, env, ctx);
+  // Keep the gate's decision and the docs site's native child path. A
+  // signed-out visit should resume at that page after the passkey ceremony.
+  if (siteId === 'basenative' && result.status === 302 && result.headers.get('location') === '/login') {
+    const url = new URL(request.url);
+    if (privateMounts.basenative.contains(url)) {
+      result.headers.set('location', pmLoginLocation('/login', url.pathname, url.search));
+    }
+  }
+  return result;
 }

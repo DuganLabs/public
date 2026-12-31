@@ -7,6 +7,7 @@
   "namedInputs": {
     "game": [
       "{projectRoot}/**/*", "!{projectRoot}/node_modules/**", "!{projectRoot}/dist/**",
+      "{workspaceRoot}/services/tenant-site/src/private-mounts.js",
       "{workspaceRoot}/libs/basenative/src/operations.js", "{workspaceRoot}/libs/basenative/src/operations.css",
       "{workspaceRoot}/libs/basenative/src/liquid-glass.js", "{workspaceRoot}/services/tenant-site/src/font-assets.json",
       "{workspaceRoot}/libs/basenative/src/components.js", "{workspaceRoot}/libs/basenative/src/accordion.js",

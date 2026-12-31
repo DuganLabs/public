@@ -3,9 +3,11 @@
    user controls live in a real <ul role="list"> with <li> rows. */
 
 import { h, fromHTML, reactiveList } from "../lib/dom.js";
+import { followGameLink } from "../bn/route-table.js";
 import { iconReference } from "../../../../../libs/basenative/src/icon-reference.js";
 
 export function createHeader({
+  href = path => path,
   view,
   user,
   score,
@@ -22,9 +24,9 @@ export function createHeader({
      text, its accessible name must contain that text. The accessible
      name is "T4BS — today's puzzle" via visible text + sr-only suffix. */
   const logo = h("a", {
-    href: "/",
+    href: href("/"),
     "data-bn-action": "logo",
-    onClick: (e) => { e.preventDefault(); onLogo(); },
+    onClick: followGameLink(onLogo),
   },
     h("strong", null, "T", h("em", null, "4"), "BS"),
     h("span", { class: "sr-only" }, " — today's puzzle"),
@@ -62,10 +64,10 @@ export function createHeader({
   );
   const inWorkspace = () => view() === "moderate" || view() === "admin";
   const modItem = h("li", { hidden: () => !(user()?.isModerator || user()?.isAdmin) },
-    h("a", { href: "/moderate", "aria-label": "Moderation", "aria-current": () => view() === "moderate" ? "page" : null, onClick: (e) => { e.preventDefault(); onMod(); } }, () => inWorkspace() ? "Moderation" : "MOD"),
+    h("a", { href: href("/moderate"), "aria-label": "Moderation", "aria-current": () => view() === "moderate" ? "page" : null, onClick: followGameLink(onMod) }, () => inWorkspace() ? "Moderation" : "MOD"),
   );
   const adminItem = h("li", { hidden: () => !user()?.isAdmin },
-    h("a", { href: "/admin", "aria-label": "Game administration", "aria-current": () => view() === "admin" ? "page" : null, onClick: (e) => { e.preventDefault(); onAdmin(); } }, () => inWorkspace() ? "Admin" : "ADM"),
+    h("a", { href: href("/admin"), "aria-label": "Game administration", "aria-current": () => view() === "admin" ? "page" : null, onClick: followGameLink(onAdmin) }, () => inWorkspace() ? "Admin" : "ADM"),
   );
   const accountItem = h("li", { hidden: () => !user() },
     h("button", {

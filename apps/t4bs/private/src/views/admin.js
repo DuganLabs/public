@@ -34,7 +34,7 @@ const LABELS = {
   none: "none yet — search above to promote someone.",
 };
 
-export function createAdmin({ initial, currentHandle, toaster, goLobby }) {
+export function createAdmin({ initial, currentHandle, toaster, goLobby, homeHref }) {
   // A late response belongs to the tab that requested it. Only announce
   // errors relevant to the visible panel, including Daily's puzzle list.
   const active = signal("catalogue");
@@ -558,6 +558,6 @@ export function createAdmin({ initial, currentHandle, toaster, goLobby }) {
     h("div", { html: bnOperationsHeading("admin-title", "Game administration",
       "Manage puzzles, the daily schedule and team access.") }),
     errRegion, decision, tabsHost,
-    createOperatorFooter("admin", goLobby),
+    createOperatorFooter("admin", goLobby, homeHref),
   );
 }

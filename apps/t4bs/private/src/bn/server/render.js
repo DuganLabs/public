@@ -66,8 +66,8 @@ function safeJson(value) {
    /moderate only (src/lib/game.js renderCatalogueShelf), from the same
    helper the hydrated client calls, so the two trees emit one markup.
    @param {{ id: number, category: string, phrase: string, submittedBy: string }[] | null} rows */
-function catalogueHtml(rows) {
-  return renderCatalogueShelf(groupCatalogue(rows) || []);
+function catalogueHtml(rows, game) {
+  return renderCatalogueShelf(groupCatalogue(rows) || [], game?.href("/play"));
 }
 
 /* Presentation shaping for the server's daily status — the template
@@ -118,8 +118,15 @@ function shapePlay(play) {
 
 /* Per-route view rendering. Throws on unknown routes — callers should
    normalize via matchRoute() before getting here. */
-function renderView(ctx) {
-  const tpl = VIEW_TEMPLATES[ctx.route] ?? notFoundHtml;
+function gameTemplate(template, game) {
+  // Scope literal links in the game templates before rendering any data.
+  // Never rewrite response HTML, external links, assets or owner URLs.
+  if (!game?.mounted) return template;
+  return template.replace(/<a href="([^"]+)"/g, (_, path) => `<a href="${game.href(path)}"`);
+}
+
+function renderView(ctx, game) {
+  const tpl = gameTemplate(VIEW_TEMPLATES[ctx.route] ?? notFoundHtml, game);
   switch (ctx.route) {
     case "home": {
       /* Today's puzzle IS the page. `play` is the board for the day's
@@ -161,7 +168,7 @@ function renderView(ctx) {
         })),
         /* raw(): renderCatalogueShelf() escapes every field it
            interpolates, so `{{ catalogueHtml }}` must not escape it again. */
-        catalogueHtml: raw(catalogueHtml(ctx.moderate.catalogue ?? null)),
+        catalogueHtml: raw(catalogueHtml(ctx.moderate.catalogue ?? null, game)),
         hasCatalogue: !!(ctx.moderate.catalogue && ctx.moderate.catalogue.length),
       });
     case "admin":
@@ -197,7 +204,7 @@ function renderView(ctx) {
  * }} ctx
  * @param {{ js: string, css: string[] }} assets
  */
-export function renderPage(ctx, assets, playHost = false) {
+export function renderPage(ctx, assets, playHost = false, game) {
   const origin = playHost ? "https://play.t4bs.com" : PRIVATE_ORIGIN;
   const headerCtx = {
     route: ctx.route,
@@ -205,8 +212,8 @@ export function renderPage(ctx, assets, playHost = false) {
     play: ctx.play ? shapePlay(ctx.play) : null,
   };
 
-  const headerHtmlOut = render(headerHtml, headerCtx);
-  const viewHtmlOut = renderView(ctx);
+  const headerHtmlOut = render(gameTemplate(headerHtml, game), headerCtx);
+  const viewHtmlOut = renderView(ctx, game);
 
   const ssrState = {
     route: ctx.route,

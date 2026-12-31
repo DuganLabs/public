@@ -10,6 +10,7 @@
    Markup mirrors src/bn/views/home.js (SSR) region for region. */
 
 import { computed, effect, signal } from "@basenative/runtime";
+import { followGameLink } from "../bn/route-table.js";
 import { bnAlert, bnButton, bnSkeleton, h } from "../lib/dom.js";
 import { bindHidden, bindText } from "../lib/bind.js";
 import { errorMessage } from "../lib/api.js";
@@ -26,7 +27,7 @@ export function formatCountdown(ms) {
   return `${mins}m`;
 }
 
-export function createHome({ daily, error, starting, onShareLast, onSubmit }) {
+export function createHome({ daily, error, starting, onShareLast, onSubmit, submitHref = "/submit" }) {
   const d      = computed(() => daily());
   const loaded = computed(() => !!d());
   const done   = computed(() => !!d()?.playedToday);
@@ -109,7 +110,7 @@ export function createHome({ daily, error, starting, onShareLast, onSubmit }) {
   bindHidden(noneCard, () => !none());
 
   const foot = h("p", { "data-bn-region": "home-foot" },
-    h("a", { href: "/submit", "data-bn-action": "home-submit", onClick: (e) => { e.preventDefault(); onSubmit(); } }, "Submit a phrase"),
+    h("a", { href: submitHref, "data-bn-action": "home-submit", onClick: followGameLink(onSubmit) }, "Submit a phrase"),
   );
 
   return h("main", { id: "main", tabindex: "-1", "aria-labelledby": "home-title", "data-bn-view": "home" },
