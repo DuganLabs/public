@@ -1571,6 +1571,26 @@ CREATE TABLE IF NOT EXISTS rate_card_versions (
 );
 CREATE INDEX IF NOT EXISTS idx_rate_card_versions_card ON rate_card_versions(rate_card_id, status);
 
+-- Subscriptions are opt in. Do not infer grants from a global template, a
+-- service slug, a local definition or an existing quote. New terms require
+-- withdrawal and a new approval. Keep both receipts for pinned sessions.
+CREATE TABLE IF NOT EXISTS vertical_service_subscriptions (
+  id TEXT PRIMARY KEY NOT NULL,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+  fsm_id TEXT NOT NULL REFERENCES pricing_fsms(id),
+  fsm_version_id TEXT NOT NULL REFERENCES pricing_fsm_versions(id),
+  rate_card_version_id TEXT NOT NULL REFERENCES rate_card_versions(id),
+  service_zips TEXT NOT NULL CHECK (json_valid(service_zips) AND json_type(service_zips)='array'),
+  qualified_until TEXT NOT NULL,
+  approved_by TEXT NOT NULL REFERENCES users(id),
+  approved_at TEXT NOT NULL DEFAULT (datetime('now')),
+  withdrawn_by TEXT REFERENCES users(id),
+  withdrawn_at TEXT,
+  CHECK ((withdrawn_by IS NULL) = (withdrawn_at IS NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_vertical_service_current
+  ON vertical_service_subscriptions(workspace_id, fsm_id) WHERE withdrawn_at IS NULL;
+
 -- One homeowner filling in one form. `answers` holds ONLY what they actually
 -- answered: derived values, defaults and photo interpretations are recomputed
 -- on every step, so a session can be resumed or re-priced without carrying
@@ -2273,4 +2293,40 @@ CREATE TABLE IF NOT EXISTS site_hostname_plans (
   hostname TEXT NOT NULL,
   revision INTEGER NOT NULL CHECK(revision > 0),
   updated_at INTEGER NOT NULL
+);
+
+-- No release or reviewer access is granted by this migration.
+CREATE TABLE IF NOT EXISTS vertical_service_proposals (
+  id TEXT PRIMARY KEY NOT NULL,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+  submitted_by TEXT NOT NULL REFERENCES users(id),
+  slug TEXT NOT NULL,
+  revision INTEGER NOT NULL CHECK (revision>0),
+  base_version_id TEXT NOT NULL REFERENCES pricing_fsm_versions(id),
+  template_id TEXT NOT NULL REFERENCES rate_card_versions(id),
+  proposal_json TEXT NOT NULL CHECK (json_valid(proposal_json)),
+  submitted_at TEXT NOT NULL DEFAULT (datetime('now')),
+  simulated_by TEXT REFERENCES admin_users(id),
+  simulated_at TEXT,
+  fixtures_json TEXT CHECK (fixtures_json IS NULL OR json_valid(fixtures_json)),
+  decision TEXT CHECK (decision IN ('approved','declined')),
+  decided_by TEXT REFERENCES admin_users(id),
+  decided_at TEXT,
+  published_version_id TEXT UNIQUE REFERENCES pricing_fsm_versions(id),
+  UNIQUE (workspace_id,slug,revision)
+);
+
+-- The highest sequence wins for new opt-ins. Legacy current_version_id and
+-- existing subscriptions are deliberately unaffected. Rollback appends a row.
+CREATE TABLE IF NOT EXISTS vertical_service_releases (
+  id TEXT NOT NULL PRIMARY KEY,
+  fsm_id TEXT NOT NULL REFERENCES pricing_fsms(id),
+  sequence INTEGER NOT NULL CHECK (sequence>0),
+  proposal_id TEXT NOT NULL REFERENCES vertical_service_proposals(id),
+  action TEXT NOT NULL CHECK (action IN ('publish','rollback')),
+  fsm_version_id TEXT REFERENCES pricing_fsm_versions(id),
+  previous_version_id TEXT REFERENCES pricing_fsm_versions(id),
+  actor_id TEXT NOT NULL REFERENCES admin_users(id),
+  released_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (fsm_id,sequence)
 );

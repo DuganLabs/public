@@ -2,6 +2,8 @@
 // list of times a homeowner can pick. Pure — the clock is injected — so the
 // API and the tenant site compute the same slots from the same function.
 export { generateSlots, SLOT_GRID_MINUTES } from './slots';
+export { availableSlots } from './slot-offer';
+export type { SlotOffer } from './slot-offer';
 export type { BookedInterval, GenerateSlotsInput, Slot } from './slots';
 export {
   InvalidTimezoneError,

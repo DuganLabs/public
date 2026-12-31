@@ -12,6 +12,7 @@ import { IRequest, Router } from 'itty-router';
 import type { Env } from '../env';
 import { json, error, notFound, newId, paginate } from '../lib/response';
 import { appOrigin } from '../lib/origins';
+import { reviewContributions } from './service-contributions';
 import { qaBrandingAccess } from '../middleware/billing-gate';
 import { requireAuth } from '../middleware/auth';
 import type { AdminSession } from '../middleware/admin-auth';
@@ -700,7 +701,7 @@ adminRouter.get('/metrics', async (_req: IRequest, env: Env) =>
 
 // requireAdmin runs on /api/admin/* before dispatch. Recheck the business
 // session separately. No API key, role name, email or workspace slug grants access.
-adminRouter.get('/portal', async (req: IRequest, env: Env) => {
+async function portalAccess(req: IRequest, env: Env) {
   const session = (req as unknown as { adminSession?: AdminSession })
     .adminSession;
   const scope = session?.portal;
@@ -724,6 +725,28 @@ adminRouter.get('/portal', async (req: IRequest, env: Env) => {
     .bind(session.adminId)
     .first();
   if (!admin) return error('Platform sign-in required', 403, 'FORBIDDEN');
+  return { session, scope };
+}
+
+adminRouter.all('/service-contributions', async (req: IRequest, env: Env) => {
+  const access = await portalAccess(req, env);
+  if (access instanceof Response) return access;
+  if (
+    req.headers.has('authorization') ||
+    access.session.adminId !== env.SERVICE_LIBRARY_ADMIN_ID
+  )
+    return error('Service library access required', 403, 'FORBIDDEN');
+  return reviewContributions(
+    req as unknown as Request,
+    env,
+    access.session.adminId,
+  );
+});
+
+adminRouter.get('/portal', async (req: IRequest, env: Env) => {
+  const access = await portalAccess(req, env);
+  if (access instanceof Response) return access;
+  const { session, scope } = access;
   const { limit, offset, page } = paginate(new URL(req.url));
   if (
     !Number.isSafeInteger(offset) ||
@@ -753,6 +776,9 @@ adminRouter.get('/portal', async (req: IRequest, env: Env) => {
   return privateRecords({
     data: {
       ...(qa ? { brandingQaUntil: qa.expiresAt } : {}),
+      ...(session.adminId === env.SERVICE_LIBRARY_ADMIN_ID
+        ? { serviceReview: true }
+        : {}),
       administrator: session.email,
       expiresAt: scope.expiresAt,
       metrics,

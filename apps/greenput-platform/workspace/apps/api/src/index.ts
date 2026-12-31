@@ -16,6 +16,7 @@ import { customersRouter } from './routes/customers';
 import { campaignsRouter } from './routes/campaigns';
 import { workspaceRouter } from './routes/workspace';
 import { servicesRoute } from './routes/services';
+import { providerContributions } from './routes/service-contributions';
 import { serviceAuthoringEnabled } from './lib/service-authoring';
 import { otpRouter } from './routes/otp';
 import { chatRouter } from './routes/chat';
@@ -423,6 +424,8 @@ router.all<IRequest, WorkerArgs>(
       return customersRouter.fetch(req as unknown as Request, env);
     if (url.pathname.startsWith('/api/campaigns'))
       return campaignsRouter.fetch(req as unknown as Request, env);
+    if (url.pathname === '/api/services/contributions')
+      return providerContributions(req as unknown as Request, env);
     if (url.pathname === '/api/services') {
       if (url.search || !serviceAuthoringEnabled(req.workspaceId, env))
         return error('Not found', 404, 'NOT_FOUND');

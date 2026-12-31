@@ -299,7 +299,7 @@ type ServiceRequest = Request & {
 
 // Recheck the session role and active business link at the point of each
 // write. A schedule hold blocks publication without disabling withdrawal.
-const operatorSql = `SELECT 1 FROM users u
+export const operatorSql = `SELECT 1 FROM users u
   JOIN consumer_data_businesses b ON b.workspace_id=u.workspace_id
   WHERE u.workspace_id=? AND u.id=? AND u.role=? AND u.role IN ('owner','admin')
     AND b.suspended_at IS NULL AND length(trim(b.source))>0

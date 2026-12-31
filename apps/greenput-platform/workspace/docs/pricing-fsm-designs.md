@@ -22,6 +22,50 @@ document was produced by running that seed through
 
 ---
 
+## Shared electrical services in GreenPut
+
+**Settings → Services → Residential electrical** uses [/api/intake/vertical](../apps/api/src/routes/vertical-intake.ts).
+A verified owner or administrator of a linked, active business can try a service. An owner saves a
+workspace rate version from the electrical template and explicitly selects a service version, rates,
+ZIP codes and qualification expiry. The activation receipt pins both version IDs. Changing prices
+or publishing a new machine leaves existing subscriptions, quotes and the legacy catalog untouched.
+Withdraw a subscription and approve its replacement to adopt new terms. Withdrawal stops new trials
+on that subscription. It preserves the previous receipt.
+
+The form and a conversational client can pass the same typed answers to `qualify`. The shared
+engine returns the next unanswered question, a manual review, or a price range and duration.
+Availability is an uncommitted offer. Panel review comes from a scoped stored session. This is a
+provider trial. It issues no grant, booking, payment or lead, and connects no autonomous agent.
+Existing consumer handoff and private Estimate pricing keep their own eligibility checks.
+
+**Settings → Services → Open service proposals** lets a verified provider propose a question,
+branch, subflow or service based on an existing electrical entry. Each draft can add one to six
+questions. Yes and no lead to a later question, manual review or the entire inherited service.
+Unsure answers require review. The [compiler](../libs/shared/pricing/src/contribution.ts)
+rejects unreachable questions and cycles, validates the complete machine, and runs the shared
+evaluator over every added path. Across revisions it allows at most twelve added questions, eight
+paths into the underlying service, and a validated maximum depth of 32. New services inherit the
+selected pricing model. New pricing operators, parts catalogs and safety procedures need separate
+engineering review. No upload can supply scripts or executable expressions.
+
+**Settings → Platform → Review provider proposals** requires separate administrator verification
+bound to the current business session, a current admin record, and designation via
+`SERVICE_LIBRARY_ADMIN_ID`. With no designation the review controls are unavailable.
+The reviewer cannot act on a proposal from the same workspace or one where the administrator is
+a member. Simulate, approve and publish are distinct steps. Approval records the exact revision
+and fixture results. Publishing writes a new global version and an ordered release receipt.
+Rolling back the current release appends a receipt pointing to its predecessor or withdraws a new
+entry. Existing subscribers retain the approved version. Review an affected subscription separately
+if a correction requires withdrawal.
+
+Activation requires the existing global electrical seeds and default rate template, migrations
+[066](../migrations/066-vertical-services.sql) and [067](../migrations/067-vertical-contributions.sql),
+verified business associations and, separately, an authorized publisher designation. Neither
+migration grants access. The [Worker](../apps/api/src/routes/service-contributions.spec.ts) and
+[Settings contract](../apps/platform/src/contract/service-contributions.spec.ts) exercise SQLite
+fixtures. Hosted D1 migration receipts, verified identities and a separately approved rehearsal
+are required for hosted acceptance.
+
 ## 1. The rate card — six questions that build a pricing engine
 
 The owner's framing is that a contractor "creates a pricing engine without knowing it."

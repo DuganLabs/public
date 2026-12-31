@@ -5,6 +5,8 @@ import { el, clear } from '../../lib/dom.js';
 import { adoptSheet, defineSheet } from '../../styles/sheet.js';
 import { field } from '../shared/field.js';
 import { renderServiceRevisions } from './services.js';
+import { verticalPanel } from './vertical.js';
+import { contributionPanel } from './service-contributions.js';
 
 const sheet = defineSheet(BN_EDITOR_CSS);
 const key = (s: string) =>
@@ -110,6 +112,8 @@ export function renderServiceProfile(
       if (!allowed() || data.id !== user?.workspaceId) throw Error();
       status.textContent = '';
       build(data);
+      root.append(verticalPanel(deps, allowed));
+      root.append(contributionPanel(deps, allowed));
       // Only the authenticated workspace response may opt this profile in.
       // Older deployments keep their existing behavior without an extra GET.
       if (capabilities?.serviceRevisions === true) {
