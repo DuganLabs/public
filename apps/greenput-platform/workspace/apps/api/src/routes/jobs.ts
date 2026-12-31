@@ -4,6 +4,7 @@ import type { Env } from '../env';
 import {
   FSM_QUOTE_LINK,
   MANUAL_JOB_OPPORTUNITY,
+  manualAppointment,
   fsmBookingRequired,
   refusedJobOpportunity,
 } from '../lib/job-opportunity';
@@ -272,6 +273,9 @@ jobsRouter.post(
       .first<{ fsm_owned: number }>();
     if (!opportunity) return notFound('Opportunity');
     if (opportunity.fsm_owned) return fsmBookingRequired();
+    const interval = manualAppointment(body);
+    if (interval instanceof Response) return interval;
+    const { scheduledStart, scheduledEnd } = interval;
 
     const id = newId();
     const now = new Date().toISOString();
@@ -288,8 +292,6 @@ jobsRouter.post(
       : 1000;
     const jobNumber = `#${lastNum + 1}`;
 
-    const scheduledStart = (body.scheduledStart as string | undefined) ?? now;
-    const scheduledEnd = (body.scheduledEnd as string | undefined) ?? now;
     const lineItems = (body.lineItems as Array<Record<string, unknown>>) ?? [];
     // GP-104: a cancelled job holds no time; everything else claims its
     // half-hours. The job, its slot rows, its line items and the audit row

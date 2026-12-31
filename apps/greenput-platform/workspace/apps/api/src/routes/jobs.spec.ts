@@ -252,6 +252,26 @@ describe('POST /api/jobs', () => {
     expect(res.status).toBe(400);
   });
 
+  it('does not reserve a slot without an explicit appointment', async () => {
+    const { env, firstMock } = makeEnv();
+    firstMock.mockResolvedValueOnce({ fsm_owned: 0 });
+    const res = await jobsRouter.fetch(
+      postReq('/', {
+        title: 'Panel Upgrade',
+        opportunityId: '550e8400-e29b-41d4-a716-446655440000',
+        customerId: '550e8400-e29b-41d4-a716-446655440001',
+      }),
+      env,
+    );
+    expect(res.status).toBe(400);
+    expect(env.DB.batch).not.toHaveBeenCalled();
+  });
+
+  const appointment = {
+    scheduledStart: '2027-03-04T09:00:00.000Z',
+    scheduledEnd: '2027-03-04T10:00:00.000Z',
+  };
+
   it('creates job and returns 201', async () => {
     const { env, firstMock, allMock } = makeEnv();
     firstMock
@@ -267,6 +287,7 @@ describe('POST /api/jobs', () => {
 
     const res = await jobsRouter.fetch(
       postReq('/', {
+        ...appointment,
         title: 'Panel Upgrade',
         opportunityId: '550e8400-e29b-41d4-a716-446655440000',
         customerId: '550e8400-e29b-41d4-a716-446655440001',
@@ -290,6 +311,7 @@ describe('POST /api/jobs', () => {
 
     await jobsRouter.fetch(
       postReq('/', {
+        ...appointment,
         title: 'New Job',
         opportunityId: '550e8400-e29b-41d4-a716-446655440000',
         customerId: '550e8400-e29b-41d4-a716-446655440001',
@@ -314,6 +336,7 @@ describe('POST /api/jobs', () => {
 
     await jobsRouter.fetch(
       postReq('/', {
+        ...appointment,
         title: 'New Job',
         opportunityId: '550e8400-e29b-41d4-a716-446655440000',
         customerId: '550e8400-e29b-41d4-a716-446655440001',
@@ -338,6 +361,7 @@ describe('POST /api/jobs', () => {
 
     await jobsRouter.fetch(
       postReq('/', {
+        ...appointment,
         title: 'Electrical',
         opportunityId: '550e8400-e29b-41d4-a716-446655440000',
         customerId: '550e8400-e29b-41d4-a716-446655440001',
@@ -345,9 +369,8 @@ describe('POST /api/jobs', () => {
       }),
       env,
     );
-    // INSERT jobs + one job_slots row (a job with no schedule claims the
-    // half-hour of `now`) + INSERT line_item + INSERT activity_log
-    expect(runMock).toHaveBeenCalledTimes(4);
+    // One job, two half-hour slots, one line item and one activity entry.
+    expect(runMock).toHaveBeenCalledTimes(5);
   });
 });
 

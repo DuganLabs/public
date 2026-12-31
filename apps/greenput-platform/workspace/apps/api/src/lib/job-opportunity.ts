@@ -1,5 +1,23 @@
 import { error } from './response';
 
+// Both manual forms collect a specific interval. A sales stage alone
+// supplies neither a start time nor permission to reserve capacity.
+export function manualAppointment(body: Record<string, unknown>) {
+  const { scheduledStart, scheduledEnd } = body;
+  if (
+    typeof scheduledStart !== 'string' ||
+    typeof scheduledEnd !== 'string' ||
+    !(Date.parse(scheduledStart) < Date.parse(scheduledEnd))
+  ) {
+    return error(
+      'Choose a start time and a later end time for this job.',
+      400,
+      'INVALID_SCHEDULE',
+    );
+  }
+  return { scheduledStart, scheduledEnd };
+}
+
 // The CRM stage is editable. Only an actual quote-session link establishes
 // ownership by the FSM booking flow, including quotes attached to estimates.
 export const FSM_QUOTE_LINK = [
