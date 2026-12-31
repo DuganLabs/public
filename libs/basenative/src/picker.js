@@ -393,17 +393,7 @@ function sync(entry){
   copy(trigger,'aria-invalid',entry.error?'true':input.getAttribute('aria-invalid'));
   // Buttons do not support aria-required. Include the required state in the accessible description.
   copy(trigger,'aria-describedby',[value.id,required==='true'?entry.requiredHint?.id:null,input.getAttribute('aria-describedby'),entry.error?.id].filter(Boolean).join(' '));
-  let text=single?input.selectedOptions[0]?.label:input.value;
-  if(!single && text){
-    // Format the local wall-clock value without a time-zone shift.
-    const date=input.type!=='time',time=input.type!=='date';
-    const stamp=new Date((date?text:'1970-01-01T'+text)+(time?'':'T00:00')+'Z');
-    if(Number.isFinite(+stamp)){
-      const options={timeZone:'UTC',...(date?{year:'numeric',month:'long',day:'numeric'}:{}),
-        ...(time?{hour:'numeric',minute:'numeric',...(text.split(':').length>2?{second:'numeric'}:{})}:{})};
-      try{text=stamp.toLocaleString(input.closest('[lang]')?.lang||undefined,options)}catch{}
-    }
-  }
+  const text=single?input.selectedOptions[0]?.label:(input.value&&temporalFormatting(input).formatValue(input.value));
   const display=text||(!single && (input.getAttribute('placeholder')||temporalPrompt[input.type]))||'';
   if(value.textContent!==display)value.textContent=display;
 }
@@ -585,7 +575,7 @@ function mount(){
   });
   observer.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:[
     'hidden','disabled','readonly','required','multiple','size','type','data-bn-picker','selected','value',
-    'aria-label','aria-labelledby','aria-required','aria-invalid','aria-describedby','placeholder','lang'
+    'aria-label','aria-labelledby','aria-required','aria-invalid','aria-describedby','placeholder','lang','data-bn-hour-cycle','min','max','step'
   ]});
 }
 if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',mount,{once:true});
