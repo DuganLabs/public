@@ -6,7 +6,7 @@ import { withIconSprite } from './document-icons.js';
 import { iconReference } from './icon-reference.js';
 import { bnAccordion } from './accordion.js';
 import { bnAppearance, APPEARANCE_CSS, PAGE_APPEARANCE_CSS, bnAppearanceScript } from './appearance.js';
-import { OWNER_PORTAL_CSS } from './owner-portal.js';
+import { OWNER_NAVIGATION_CSS, OWNER_PORTAL_CSS } from './owner-portal.js';
 import { GLASS_CSS, glassFontCss } from './liquid-glass.js';
 import { themeColors, emitBrandCss } from './brand.js';
 import { hasMark, inlineMark, GREENPUT_ICON_LINKS } from './logo.js';
@@ -95,7 +95,7 @@ export const iconLinksFor = c => c.brand?.mark === 'greenput'
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">`
   : siteIconLinks;
 
-export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false, minimal = false, mountedOwner = false, pageOnly = false, picker = false, pickerSymbolsIncluded = false }) {
+export function layout(c, { title, description, nonce, body, path = '/', noindex = false, bodyClass = '', scripts = '', canonicalHost = '', canonicalOnNoindex = false, minimal = false, mountedOwner = false, pageOnly = false, picker = false, pickerSymbolsIncluded = false, ownerNavigation = false }) {
   // canonicalHost (t4bs/T763800): the host the page's own URL is named on; default the apex (c.domain).
   const pageUrl = `https://${canonicalHost || c.domain}${path}`;
   const ogUrl = `https://${c.domain}${ogPath(path, c)}`;
@@ -126,7 +126,7 @@ ${noindex && !canonicalOnNoindex ? '' : html`<link rel="canonical" href="${pageU
 <meta name="twitter:title" content="${title}">
 <meta name="twitter:description" content="${description}">
 <meta name="twitter:image" content="${ogUrl}">`}
-<style nonce="${nonce}">${raw(pageOnly ? PAGE_CSS + PAGE_APPEARANCE_CSS + emitBrandCss(c.brand, c.domain, { pageAppearance: true }) : CSS + themeVars(c.theme))}${bodyClass === 'owner-portal' ? raw(APPEARANCE_CSS + glassFontCss(mountedOwner) + GLASS_CSS + OWNER_PORTAL_CSS) : ''}${picker ? raw(PICKER_CSS) : ''}</style>
+<style nonce="${nonce}">${raw(pageOnly ? PAGE_CSS + PAGE_APPEARANCE_CSS + emitBrandCss(c.brand, c.domain, { pageAppearance: true }) : CSS + themeVars(c.theme))}${bodyClass === 'owner-portal' ? raw(APPEARANCE_CSS + glassFontCss(mountedOwner) + GLASS_CSS + OWNER_PORTAL_CSS + (ownerNavigation ? OWNER_NAVIGATION_CSS : '')) : ''}${picker ? raw(PICKER_CSS) : ''}</style>
 ${minimal || pageOnly ? '' : raw(orgJsonLd(c))}
 </head>
 <body${bodyClass ? html` class="${bodyClass}"` : ''}>
@@ -715,7 +715,7 @@ export function ownerPage(c, { nonce, email, context, paths, title, path, conten
       ${navigation?.length ? bnOwnerNavigation(navigation,path) : ''}${content}</main>
     ${bnFooter({ className: 'owner-footer', content: html`<span>${context ?? html`Signed in as <bdi>${email}</bdi>`}</span>${bnAppearance(pageOnly)}` })}`;
   return layout(c, { title: `${title} · ${c.name}`, description: 'Private area.', nonce, body, path,
-    bodyClass: 'owner-portal', scripts, noindex: true, mountedOwner: paths.hub === '/owner', pageOnly, picker, pickerSymbolsIncluded: picker });
+    bodyClass: 'owner-portal', scripts, noindex: true, mountedOwner: paths.hub === '/owner', pageOnly, picker, pickerSymbolsIncluded: picker, ownerNavigation: !!navigation?.length });
 }
 
 export function hub(c, { nonce, email, total, stats, links = [], paths = LEGACY_PATHS }) {

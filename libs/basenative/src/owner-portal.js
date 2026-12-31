@@ -4,17 +4,6 @@ export const OWNER_PORTAL_CSS = String.raw`/* The font shorthands resolve at the
    level, only in the two owner documents which include this stylesheet. */
 :root{--font-family-text:var(--glass-sans);--font-family-display:var(--glass-display);--font-family-mono:var(--glass-mono)}
 @layer components {
-.owner-portal .stats:has(>:nth-child(5):last-child){display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
-@media(max-width:42rem){
- .owner-portal .stats:has(>:nth-child(5):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
- .owner-portal .stats:has(>:nth-child(5):last-child)>.stat:last-child{grid-column:1/-1}
-}
-[data-bn="owner-navigation"]{display:flex;flex-wrap:wrap;gap:var(--spacing-1);margin-block:0 var(--spacing-5);padding:var(--spacing-1);background:var(--glass-fill);border-radius:var(--size-radius-lg)}
-[data-bn="owner-navigation"] a{flex:1 1 auto;display:grid;place-items:center;text-align:center;min-block-size:44px;border-radius:var(--size-radius-md);font:var(--font-subheadline);font-weight:var(--font-weight-semibold);text-decoration:none;color:var(--glass-ink);padding-inline:var(--spacing-2);overflow-wrap:anywhere}
-[data-bn="owner-navigation"] a:is(:hover,:focus-visible){text-decoration:underline}
-[data-bn="owner-navigation"] a[aria-current]{background:var(--glass-primary);color:var(--glass-canvas)}
-@media(max-width:42rem){[data-bn="owner-navigation"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
-
 .revision-workspace{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);
   gap:var(--spacing-5);margin-block:var(--spacing-5);overflow-wrap:anywhere}
 .revision-workspace>div,.workspace-section,.workspace-section form{display:grid;align-content:start;gap:var(--spacing-4);min-inline-size:0}
@@ -229,4 +218,17 @@ footer.owner-footer fieldset[data-bn="appearance"]>[data-bn="segmented"]{flex-wr
 @layer states{
 /* Keep the skip target below the sticky owner bar. */
 .owner-portal .bar + main[tabindex="-1"]{scroll-margin-block-start:calc(var(--owner-bar-size) + var(--spacing-safe-top) + var(--spacing-3))}
+}`;
+
+export const OWNER_NAVIGATION_CSS = String.raw`@layer components {
+.owner-portal .stats:has(>:nth-child(5):last-child){display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:42rem){
+ .owner-portal .stats:has(>:nth-child(5):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .owner-portal .stats:has(>:nth-child(5):last-child)>.stat:last-child{grid-column:1/-1}
+}
+[data-bn="owner-navigation"]{display:flex;flex-wrap:wrap;gap:var(--spacing-1);margin-block:0 var(--spacing-5);padding:var(--spacing-1);background:var(--glass-fill);border-radius:var(--size-radius-lg)}
+[data-bn="owner-navigation"] a{flex:1 1 auto;display:grid;place-items:center;text-align:center;min-block-size:44px;border-radius:var(--size-radius-md);font:var(--font-subheadline);font-weight:var(--font-weight-semibold);text-decoration:none;color:var(--glass-ink);padding-inline:var(--spacing-2);overflow-wrap:anywhere}
+[data-bn="owner-navigation"] a:is(:hover,:focus-visible){text-decoration:underline}
+[data-bn="owner-navigation"] a[aria-current]{background:var(--glass-primary);color:var(--glass-canvas)}
+@media(max-width:42rem){[data-bn="owner-navigation"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 }`;
