@@ -2,6 +2,33 @@
 
 Delivery record for [F42](../../apps/greenput/pm/briefs/F42-product-factory-greenput.md). Baseline bb62171b. GreenPut has an account wizard and separate publishing tools. It has no demonstrated end-to-end owner launch. A Worker deployment establishes where requests run. It cannot establish who controls an address or which content a visitor receives.
 
+## Release record for 31 December 2026
+
+[Settings → Sites](https://app.greenput.com/settings?tab=sites) now serves the website setup code. **Owner acceptance remains open.** Anonymous Chrome sessions at 390 and 1440 pixels returned to login. The loaded app module contained the new proposal, template import, publication and service controls. Sites, proposal and shared intake API reads returned 401 without login. These checks establish delivery and the anonymous boundary only.
+
+| Work | Evidence | Still required |
+| --- | --- | --- |
+| 1–2 · Services and provider contributions | [#867](https://github.com/DuganLabs/public/pull/867) uses a shared electrical service version with separate provider prices and available times. Isolated review covers typed contributions, fixtures, approval and rollback. | Verify a business and an independent catalog reviewer. A conversational client can submit the same facts. A production conversation and authorized handoff remain unproven. |
+| 3–4 · Business and domain setup | [#874](https://github.com/DuganLabs/public/pull/874) explains the invitation and verification boundary. Two new synthetic sites used data-only provisioning, reviewed host mappings and workspace checks. | Complete [owner verification](../greenput/administration.md#owner-email-verification) and review the exact domain associations. Verify inventory read-only before any edits. Provisioning still requires an operator. |
+| 5–8 · Site creation through ongoing administration | [#870](https://github.com/DuganLabs/public/pull/870) and [the compiled journey](greenput-sites-editor.md#acceptance) cover imported JSON, private preview, approval, separate visibility changes, pages, a blog post and rollback. The signup site required no trade setup. Its isolated inbox covered pending, confirmation and unsubscribe. | Rehearse a specifically approved, nonpublic draft with a verified owner. Check actual host, revision and unrelated hosts. Live publication and visibility require separate decisions. |
+| 9 · Experience and repository intelligence | The release jobs wrote revision-specific events to the existing evidence store. The tenant release recorded 66 synthetic journeys and 132 screenshots. The responsive fix was retested on the hosted docs origin. | Verify private mounts with an authorized session. Review, task creation and repairs still require people. |
+
+### Production receipts
+
+1. [Main CI](https://github.com/DuganLabs/public/actions/runs/53027493636) and [GreenPut CI](https://github.com/DuganLabs/public/actions/runs/53027493592) passed on 86baa5e5. The [automatic hold](https://github.com/DuganLabs/public/actions/runs/53027792622) remains in history. The [isolated rehearsal](https://github.com/DuganLabs/public/actions/runs/53027553320) and [production schema receipt](https://github.com/DuganLabs/public/actions/runs/53028316995) match that revision. The ledgers contain dl-leads 0029 and GreenPut 066 and 067. The migration issued no grants, subscriptions or publications.
+2. The [tenant Worker](https://github.com/DuganLabs/public/actions/runs/53028443342) reused the [retained build](https://github.com/DuganLabs/public/actions/runs/53023800391) at 8d9ce416. Runtime inputs had not changed. The latest main build had no new tenant archive. Keep the two source IDs distinct. Independent [before](https://github.com/DuganLabs/public/actions/runs/53028530731) and [after](https://github.com/DuganLabs/public/actions/runs/53028621847) checks passed. The latter included public terms, privacy pages and signup across all eleven sites.
+3. The [API](https://github.com/DuganLabs/public/actions/runs/53028720821) and [app](https://github.com/DuganLabs/public/actions/runs/53028816622) promoted the verified 86baa5e5 artifacts. The API and tenant Worker each served at 100% with reciprocal named services intact. The API health check returned 200. The previous deployments remain the rollback references in each release receipt. Check [managed privacy before reverting](greenput-sites-editor.md#runtime-and-recovery).
+
+The 18 local commercial checks passed with the optional compiled browser scenarios enabled. A separate engine test used the trade site's exact quote and time with synthetic intake consent. It rejected a provider without billing readiness, reserved six half-hour slots once with a fixture billing reference, rejected a duplicate, and left one pending fee and zero payments. No production guest booking is implied.
+
+### Finding review
+
+The [retained corpus](../../tools/experience/regressions.mjs) contains 17 distinct signatures. The board conservatively shows two verified defects, three deferred risks and twelve unknowns. The hosted comparison check supplies additional evidence for one of the twelve.
+
+- **Reproduced and corrected** — revision scope and mounted paths. Keep the owner-dashboard retest open. Responsive records passed 24 hosted checks across two routes, six widths and both themes. The signed-in device check remains open.
+- **Deferred for scoped review** — publication access, chat delivery after refresh and invitation language. Do not trigger messages or change access to reproduce them.
+- **Insufficient evidence** — dual picker, localized temporal overflow, header wrapping, sticky clipping, brand cycling, settings reset, lead action order, keyboard overlap in chat, service display, held promotions and repeat builds. Require matching route and revision evidence. A successful later promotion alone cannot establish why a prior attempt was held.
+
 ## Six stages and nine work items
 
 The first two items belong to business configuration. Start site identity in parallel. Each row is a review boundary with the named executor, entry point, data contract, isolated assertion and recovery. A shared card covers consecutive steps when the same authority and store must change together.
