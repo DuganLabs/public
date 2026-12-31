@@ -106,13 +106,9 @@ export function getDesignSystemContext() {
     }),
   );
 
-  // Type recipes: --text-<recipe>-<facet>, five facets per recipe. The
-  // family facet is a full font stack; the fonts list below carries it.
-  const recipeNames = [];
-  for (const e of family(light, '--text-')) {
-    const match = e.name.match(/^--text-(.+)-(size|leading|weight|tracking|family)$/);
-    if (match && !recipeNames.includes(match[1])) recipeNames.push(match[1]);
-  }
+  // Each size declares one recipe. Read the remaining facets from the same sheet.
+  const recipeNames = family(light, '--font-', (name) => name.endsWith('-size'))
+    .map(({ name }) => name.slice('--font-'.length, -'-size'.length));
   const typeTable = raw(
     renderTrinity('table', {
       caption: 'Type recipes — size, leading, weight, and tracking per recipe',
@@ -120,12 +116,12 @@ export function getDesignSystemContext() {
       rows: recipeNames.map((name) => [
         { text: name, header: true },
         ...['size', 'leading', 'weight', 'tracking'].map(
-          (facet) => light[`--text-${name}-${facet}`] ?? '',
+          (facet) => light[`--font-${name}-${facet}`] ?? 'Inherited',
         ),
       ]),
     }),
   );
-  const fonts = family(light, '--font-');
+  const fonts = family(light, '--font-', (name) => /^--font-(family|weight)-/.test(name));
 
   const scaleGroups = [
     { title: 'Space', prefix: '--spacing-', pred: (name) => /^--spacing-\d+$/.test(name) },

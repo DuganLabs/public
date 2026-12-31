@@ -251,7 +251,7 @@ const CARD_ROUTES = new Set(['/compare', '/components']);
 // Routes whose catalog tables must key every restacked cell (below);
 // the /components/table specimen carries the same contract in the
 // adaptive spec, which runs at exactly 390px.
-const TABLE_KEY_ROUTES = new Set(['/compare', '/ai']);
+const TABLE_KEY_ROUTES = new Set(['/compare', '/ai', '/docs']);
 
 // When a catalog table restacks at phone width, every data cell
 // carries its column heading as a visible key line — a restacked
@@ -265,6 +265,7 @@ async function tableKeys(page) {
       .forEach((table, ti) => {
         const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
         if (heads.length === 0) return;
+        if (!table.tBodies[0]?.rows.length) problems.push(`table ${ti}: missing reference rows`);
         table.querySelectorAll('tbody tr').forEach((row, ri) => {
           [...row.children].forEach((cell, ci) => {
             if (cell.tagName !== 'TD') return;
