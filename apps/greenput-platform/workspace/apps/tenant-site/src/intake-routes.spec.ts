@@ -355,6 +355,42 @@ describe('GET and POST /quote/s/:id', () => {
     expect(sqlite.rows('pricing_quote_events')).toHaveLength(0);
   });
 
+  it('keeps a rejected grouped phone editable and saves a valid one without JavaScript', async () => {
+    const id = await start();
+    const stateId = 'property_and_contact__include__contact_details';
+    for (let i = 0; i < ev.states.length; i++) {
+      if ((await currentHtml(id)).includes(`name="stateId" value="${stateId}"`))
+        break;
+      expect(await answerCurrent(id)).toBe(true);
+    }
+    const path = `/quote/s/${id}`;
+    const fields = { stateId, ...fieldsFor(stateId) };
+    const events = sqlite.rows('pricing_quote_events');
+    const invalid = '+1234567890123456';
+    const bad = await handleQuoteRequest(
+      post(path, form({ ...fields, phone: invalid })),
+      env,
+      workspace,
+    );
+    expect(bad).toMatchObject({ kind: 'html', status: 422 });
+    if (bad.kind !== 'html')
+      throw new Error('expected the invalid phone screen');
+    expect(bad.html).toContain(`value="${invalid}"`);
+    expect(bad.html).toContain('Please enter a valid phone number.');
+    expect(sqlite.rows('pricing_quote_events')).toEqual(events);
+
+    const good = await handleQuoteRequest(
+      post(path, form({ ...fields, phone: '+47 555 01 234' })),
+      env,
+      workspace,
+    );
+    expect(good).toEqual({ kind: 'redirect', location: path });
+    const [session] = sqlite.rows<Record<string, unknown>>(
+      'pricing_quote_sessions',
+    );
+    expect(JSON.parse(String(session['answers']))['phone']).toBe('+4755501234');
+  });
+
   it('sends a stale tab back to the screen the form is actually on', async () => {
     const id = await start();
     await handleQuoteRequest(

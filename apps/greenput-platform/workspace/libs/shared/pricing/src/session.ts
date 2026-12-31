@@ -1,3 +1,4 @@
+import { toE164 } from '../../utils/src/phone.ts';
 import { evaluate } from './evaluate.ts';
 import { questionKeys, traverseGraph } from './traverse.ts';
 import type {
@@ -180,6 +181,7 @@ function coerceText(
   field: GroupField,
   raw: unknown,
   errors: FieldError[],
+  historical: boolean,
 ): unknown {
   const v = asString(raw);
   const required = field.required !== false;
@@ -192,7 +194,11 @@ function coerceText(
     errors.push({ key, message: 'Please enter a valid email address.' });
     return undefined;
   }
-  if (field.type === 'phone' && v.replace(/\D/g, '').length < 10) {
+  if (field.type === 'phone') {
+    const canonical = typeof raw === 'string' ? toE164(v) : null;
+    if (canonical) return canonical;
+    // Previously accepted input must remain replayable when a quote goes back.
+    if (historical && v.replace(/\D/g, '').length >= 10) return v;
     errors.push({ key, message: 'Please enter a valid phone number.' });
     return undefined;
   }
@@ -214,6 +220,7 @@ function coerceText(
 export function coerceScreenAnswers(
   state: State,
   input: Record<string, unknown>,
+  { historical = false }: { historical?: boolean } = {},
 ): CoerceResult {
   const errors: FieldError[] = [];
   const answers: Answers = {};
@@ -228,7 +235,13 @@ export function coerceScreenAnswers(
       } else if (field.type === 'measurement') {
         value = coerceMeasurement(field.key, field, input, errors);
       } else {
-        value = coerceText(field.key, field, input[field.key], errors);
+        value = coerceText(
+          field.key,
+          field,
+          input[field.key],
+          errors,
+          historical,
+        );
       }
       if (value !== undefined) answers[field.key] = value;
     }

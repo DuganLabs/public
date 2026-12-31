@@ -841,7 +841,9 @@ export function replayAnswers(
   for (const event of events) {
     const state = machine.states.find((s) => s.id === event.from_state_id);
     if (!state || state.kind !== 'question') continue;
-    const coerced = coerceScreenAnswers(state, parseInput(event.input));
+    const coerced = coerceScreenAnswers(state, parseInput(event.input), {
+      historical: true,
+    });
     if (coerced.ok) answers = { ...answers, ...coerced.answers };
   }
   return answers;

@@ -36,8 +36,8 @@ import {
 /**
  * The consumer-facing quote form.
  *
- * Server-rendered, one screen per request, POST-redirect-GET. No client
- * JavaScript at all: the tenant site's CSP is `connect-src 'self'` and
+ * Server-rendered, one screen per request, POST-redirect-GET. JavaScript
+ * may format a phone field, and the form works without it. The tenant site's CSP is `connect-src 'self'` and
  * `form-action 'self'`, and a homeowner standing in their garage on a bad
  * connection should not need a bundle to download before they can answer "where
  * do you want the charger?".
@@ -309,7 +309,6 @@ function renderTextish(field: GroupField, ctx: FieldContext): string {
     first_name: 'given-name',
     last_name: 'family-name',
     email: 'email',
-    phone: 'tel',
     service_zip: 'postal-code',
   };
   return renderInput({
@@ -321,9 +320,11 @@ function renderTextish(field: GroupField, ctx: FieldContext): string {
     required: field.required !== false,
     error: ctx.errors.get(field.key) ?? '',
     attrs: [
-      autocomplete[field.key]
-        ? `autocomplete="${escapeHtml(autocomplete[field.key])}"`
-        : '',
+      field.type === 'phone'
+        ? 'autocomplete="tel" inputmode="tel" data-bn-phone="US"'
+        : autocomplete[field.key]
+          ? `autocomplete="${escapeHtml(autocomplete[field.key])}"`
+          : '',
       field.type === 'zip' ? 'inputmode="numeric" maxlength="10"' : '',
     ]
       .filter(Boolean)
