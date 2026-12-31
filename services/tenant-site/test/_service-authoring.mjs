@@ -20,7 +20,11 @@ const csp = headers.match(/^\s*Content-Security-Policy: (.+)$/m)[1];
 // and fit the full primary nav at laptop height without shrinking tap targets.
 async function checkRail(page, width) {
   const rail = page.locator('[data-bn-shell-rail]');
-  const controls = rail.locator('a, button');
+  // Account actions are reached through the profile popover. Keep the closed
+  // rail and the open menu as two explicit keyboard journeys.
+  const controls = rail.locator('a, button:not([data-bn-profile-popover] button)');
+  const trigger = rail.locator('[data-bn-profile-trigger]');
+  const logout = rail.getByRole('button', { name:'Sign out', exact:true });
   const last = (await controls.count()) - 1;
   await page.evaluate(() => document.fonts.ready);
   for (const height of [375, 720, 900]) {
@@ -41,6 +45,19 @@ async function checkRail(page, width) {
         assert.ok(visible, (await target.innerText()) + ' must receive visible focus at ' + height + 'px');
       }
     }
+    assert.equal(await logout.isVisible(),false);
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    await logout.waitFor({state:'visible'});
+    if (!await logout.evaluate(el=>el===document.activeElement)) await page.keyboard.press('Tab');
+    assert.ok(await logout.evaluate(el=>{
+      const rect=el.getBoundingClientRect();
+      return el.matches(':focus-visible') && rect.height>=44 && Math.round(rect.top)>=0 &&
+        Math.round(rect.bottom)<=innerHeight && rect.left>=0 && Math.round(rect.right)<=innerWidth;
+    }), 'Sign out must receive visible keyboard focus in the open profile menu');
+    await page.keyboard.press('Escape');
+    await logout.waitFor({state:'hidden'});
+    assert.ok(await trigger.evaluate(el=>el.matches(':focus-visible')), 'Escape must restore profile focus');
     if (height === 900) {
       const fits = await rail.locator('nav').evaluate((nav) => nav.scrollHeight <= nav.clientHeight);
       assert.ok(fits, 'Today through Settings must fit');
