@@ -27,9 +27,13 @@ const origin = 'hipowerinc.com';
 // the compact BaseNative glyph as a portable, offline workspace image.
 const merchantSource = new URL('../tenants/hipowerinc/', import.meta.url);
 const merchantName = JSON.parse(readFileSync(new URL('content.json', merchantSource), 'utf8')).name;
-const merchantImage =
-  'data:image/svg+xml,' +
-  encodeURIComponent(readFileSync(new URL('brand/favicon.svg', merchantSource), 'utf8').trim());
+// Only the mark fits the workspace's 500-character URL contract. Leave the
+// surrounding tile and its theme styling in the deployed favicon.
+const favicon = readFileSync(new URL('brand/favicon.svg', merchantSource), 'utf8');
+const mark = favicon.match(/<path\b[^>]+\/>/)[0];
+const merchantImage = 'data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' + mark + '</svg>',
+);
 const jobNote = 'Sample staff scheduling reminder';
 const workspace = {
   id: 'synthetic',

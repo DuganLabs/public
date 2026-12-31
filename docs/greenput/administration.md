@@ -31,6 +31,12 @@ Derived from [the registry](../../libs/greenput/src/experiences.js), [assignment
 | warrendugan.com | Owner only | Inquiries confer no account access. |
 | warrenmd.com | Owner only | Archive access remains restricted. |
 
+## Owner email verification
+
+The authenticated `POST /api/auth/email/send-verification` uses the signed-in provider's address. During private rollout only development creates a local preview. Production returns `sent: false` even with a sender configured. A passkey sign-in alone cannot verify that address. The portal's `/verify-email` page submits an existing token to `GET /api/auth/email/verify`. Check migration 047 and the current account address before enabling issuance.
+
+First rehearse a single owner request with the development preview and an isolated inbox behind `guardMailer`. Require denial before verification, a successful receipt, rejection on reuse and no message when suppressed or unavailable. For production, independently review a one-recipient release with a verified sender, the current session and owner record, explicit request, [suppression checks](onboarding-micro-site.md), rate limits, expiry, atomic single-use redemption bound to the current address and auditable outcomes. Require approval for the exact message. Keep delivery disabled until that work is complete. Never transfer a preview link, set a verification timestamp manually or treat verification as a management grant.
+
 ## Activation order
 
 1. Confirm the intended workspace, current verified owner, administrator and independent product owner. Preserve passkeys. Verify production host routing, TLS, the exact approved artifact and rollback version before changing anything. Keep the existing entry points until the new private step-up and denial paths pass hosted checks.

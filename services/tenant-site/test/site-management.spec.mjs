@@ -4,6 +4,7 @@ import { readFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { randomBytes, generateKeyPairSync } from 'node:crypto';
+import { guardMailer } from '../../../libs/greenput/src/unsubscribe.js';
 import { memberRehearsal } from './member-rehearsal.mjs';
 import leads from '../../leads/src/index.js';
 import { signOwnerSession, OWNER_SESSION_COOKIE } from '@duganlabs/basenative';
@@ -19,7 +20,7 @@ const email = 'owner@example.com';
 const bind = (handler, env) => ({ fetch: (url, init) => handler.fetch(new Request(url, init), env) });
 let index = 0;
 
-async function fixture() {
+async function fixture({unverified=false}={}) {
   const catalog = d1();
   catalog.db.exec(buildSeedSql());
   const account = d1(db => db.exec(readFileSync(new URL('../../../apps/greenput-platform/workspace/schema.sql', import.meta.url), 'utf8')));
@@ -27,7 +28,7 @@ async function fixture() {
   account.db.exec(`
     INSERT INTO workspaces(id,name,slug,billing_status) VALUES('portfolio','Fixture','unrelated','active');
     INSERT INTO users(id,workspace_id,email,first_name,last_name,role,password_hash,email_verified_at)
-      VALUES('subject','portfolio','operator@example.com','Test','Owner','owner','',datetime('now'));
+      VALUES('subject','portfolio','operator@example.com','Test','Owner','owner','',${unverified?"NULL":"datetime('now')"});
   `);
   const sessions = new Map([['session:fixture', JSON.stringify({
     id:'subject', workspaceId:'portfolio', role:'owner', email:'operator@example.com',
@@ -253,7 +254,7 @@ it.runIf(process.env.SITE_BROWSER === '1')('opens the right private editor from 
     for (const width of [390,1440]) for (const colorScheme of ['light','dark']) {
       const siteId=colorScheme==='light'?'duganlabs':'boxsized';
       const domain=siteId+'.com', origin='https://private.'+domain;
-      const x=await fixture();
+      const x=await fixture({unverified:true});
       let closeMembership;
       const member=await memberRehearsal({after:fn=>{closeMembership=fn;}});
       const page=await browser.newPage({viewport:{width,height:width===390?844:900},colorScheme,serviceWorkers:'block',offline:true});
@@ -279,7 +280,7 @@ it.runIf(process.env.SITE_BROWSER === '1')('opens the right private editor from 
           const req=route.request(), url=new URL(req.url());
           const respond=async res=>route.fulfill({status:res.status,body:Buffer.from(await res.arrayBuffer()),headers:Object.fromEntries(res.headers)});
           if(url.origin===portal && req.method()==='GET'){
-            if(url.pathname==='/settings')return route.fulfill({path:fileURLToPath(new URL('index.html',build)),headers:{'content-security-policy':policy}});
+            if(url.pathname==='/settings'||url.pathname==='/verify-email')return route.fulfill({path:fileURLToPath(new URL('index.html',build)),headers:{'content-security-policy':policy}});
             if(/^\/(assets\/)?[\w./-]+$/.test(url.pathname) && !url.pathname.includes('..')){
               try{return await route.fulfill({path:fileURLToPath(new URL('.'+url.pathname,build))});}catch{return route.abort();}
             }
@@ -310,6 +311,36 @@ it.runIf(process.env.SITE_BROWSER === '1')('opens the right private editor from 
         // private origin with an independent, resident virtual admin credential.
         const review=portal+'/settings?tab=platform';
         await page.context().addCookies([{name:'gp_session',value:'fixture',domain:'.greenput.com',path:'/',secure:true,httpOnly:true}]);
+        // The private rollout never issues a link. Obtain one from the local
+        // authenticated preview only and redeem it through the compiled page.
+        const issue='/api/auth/email/send-verification';
+        expect((await x.call()).status).toBe(403);
+        expect((await x.call(issue,{method:'POST',headers:{cookie:''}})).status).toBe(401);
+        expect(await (await x.call(issue,{method:'POST'})).json()).toEqual({data:{sent:false}});
+        const count=()=>x.account.db.prepare('SELECT COUNT(*) AS n FROM email_verification_tokens').get().n;
+        expect(count()).toBe(0);
+        x.app.ENVIRONMENT='development';
+        const {data:preview}=await (await x.call(issue,{method:'POST'})).json();
+        x.app.ENVIRONMENT='production';
+        expect(preview.sent).toBe(false);
+        expect(count()).toBe(1);
+        const inbox=[];
+        const local={send:async message=>{inbox.push(message);return {success:true};}};
+        const recipient=x.account.db.prepare("SELECT email FROM users WHERE id='subject'").get().email;
+        const message={to:recipient,text:preview.devVerifyUrl};
+        for(const check of [async()=>true,async()=>{throw new Error('Offline');}])
+          expect((await guardMailer(local,check).send(message)).success).toBe(false);
+        expect(inbox).toHaveLength(0);
+        await guardMailer(local,async address=>address!=='operator@example.com').send(message);
+        expect(inbox).toHaveLength(1);
+        const receipt=new URL(inbox[0].text,portal);
+        expect(receipt.origin).toBe(portal);
+        expect(receipt.pathname).toBe('/verify-email');
+        await page.goto(receipt.href);
+        await page.getByText('Your email address (operator@example.com) is verified.',{exact:true}).waitFor();
+        expect(await page.getByTestId('verify-email-continue').getAttribute('href')).toBe('/dashboard');
+        expect((await x.call('/api/auth/email/verify'+receipt.search)).status).toBe(400);
+        expect((await x.call()).status).toBe(200);
         await page.goto(review);
         const verify=page.getByRole('link',{name:'Verify administrator access'});
         await verify.waitFor();
