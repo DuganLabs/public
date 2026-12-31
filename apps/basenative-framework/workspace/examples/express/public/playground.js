@@ -461,3 +461,6 @@ document.querySelector('.console-head button[data-variant="ghost"]').addEventLis
 });
 
 loadExample(EXAMPLES[0]);
+// The preview posts ready once. Navigate only after its listener and the
+// default example are in place, even when the preview loads from cache.
+preview.src = preview.dataset.src;

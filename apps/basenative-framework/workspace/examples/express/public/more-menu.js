@@ -49,10 +49,13 @@
       return;
     }
     var box = button.getBoundingClientRect();
-    // Keep the trigger edge fixed while fonts and the appearance row settle.
-    // A left offset derived from the initial menu width drifts as it resizes.
-    var right = Math.max(8, window.innerWidth - box.right);
-    var bottom = window.innerHeight - box.top + 8;
+    var gap = 8;
+    // Align to the trigger when there is room. Use layout size so the
+    // opening animation and a wrapped, large-text bar cannot clip the menu.
+    var right = Math.max(gap, Math.min(window.innerWidth - box.right,
+      window.innerWidth - menu.offsetWidth - gap));
+    var bottom = Math.max(gap, Math.min(window.innerHeight - box.top + gap,
+      window.innerHeight - menu.offsetHeight - gap));
     if (!sheet) {
       sheet = new CSSStyleSheet();
       document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);

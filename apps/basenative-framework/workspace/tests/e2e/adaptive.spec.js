@@ -237,6 +237,7 @@ test.describe('App nav — bar geometry', () => {
           const iconBox = icon ? icon.getBoundingClientRect() : null;
           return {
             width: box.width,
+            targetHeight: li.querySelector('a, button').getBoundingClientRect().height,
             iconLeft: iconBox ? iconBox.x - navBox.x : null,
             iconRight: iconBox ? navBox.x + navBox.width - (iconBox.x + iconBox.width) : null,
           };
@@ -247,6 +248,9 @@ test.describe('App nav — bar geometry', () => {
     expect(geometry.cells.length).toBe(5);
     const widths = geometry.cells.map((c) => c.width);
     expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+    // A wrapped label still fits horizontally but makes its target taller.
+    const heights = geometry.cells.map((c) => c.targetHeight);
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
     const first = geometry.cells[0];
     const last = geometry.cells[geometry.cells.length - 1];
     expect(Math.abs(first.iconLeft - last.iconRight)).toBeLessThanOrEqual(1);
