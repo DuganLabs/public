@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
 // Specimen behaviour, proven in a browser: every interactive catalog
@@ -476,6 +477,32 @@ test.describe('Specimens — telephone and native constraints', () => {
       expect(await crew.evaluate((input) => input.validity.stepMismatch)).toBe(true);
     });
   }
+  test('reset restores a hydrated telephone default and submitted value', async ({ page }) => {
+    await mounted(page, '/components/input');
+    const template = readFileSync(
+      new URL('../../packages/components/src/input/index.html', import.meta.url),
+      'utf8',
+    ).replace(/<\/?template>/g, '');
+
+    await page.evaluate(async (markup) => {
+      const { hydrate, input } = await import('/basenative.js');
+      const form = document.createElement('form');
+      form.innerHTML = markup + '<button type="reset">Reset telephone</button>';
+      document.querySelector('main').prepend(form);
+      hydrate(form, input.create({
+        id: 'fixture-phone', name: 'phone', type: 'tel',
+        phoneCountry: 'US', value: '2025550110',
+      }));
+    }, template);
+
+    const phone = page.locator('#fixture-phone');
+    await phone.fill('2125550115');
+    await expect(phone).toHaveValue('(212) 555-0115');
+    await page.getByRole('button', { name: 'Reset telephone' }).click();
+    await expect(phone).toHaveValue('(202) 555-0110');
+    expect(await phone.evaluate((input) => new FormData(input.form).get('phone')))
+      .toBe('(202) 555-0110');
+  });
 });
 
 test.describe('Specimens — one field measure', () => {

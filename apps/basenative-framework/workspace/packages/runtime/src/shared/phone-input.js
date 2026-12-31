@@ -62,13 +62,15 @@ function createPhoneInput() {
      * Enhance an explicitly opted-in tel control. It never dispatches events
      * or drops unsupported digits, extensions, or international numbers.
      * @param {HTMLInputElement} input
-     * @param {{ country?: string }} [options]
+     * @param {{ country?: string, formatInitial?: boolean, onReset?: (value: string) => void }} [options]
      */
-    bindPhoneInput(input, { country = 'US' } = {}) {
+    bindPhoneInput(input, { country = 'US', formatInitial = true, onReset } = {}) {
       if (input.type !== 'tel' || country !== 'US') return () => {};
       let composing = false;
       /** @type {{ value: string, cursor: number } | null} */
       let beforeEdit = null;
+      /** @type {ReturnType<typeof setTimeout> | undefined} */
+      let resetTimer;
 
       const handlers = {
         /** @param {Event} event */
@@ -83,7 +85,7 @@ function createPhoneInput() {
             const next = behavior.parts(input.value.slice(0, cursor) + edit.data + input.value.slice(input.selectionEnd));
             if (next) {
               const limit = next.digits.startsWith('1') ? 11 : next.international ? 15 : 10;
-              if (next.digits.length > limit) {
+              if (next.digits.length > limit && next.digits.length > behavior.digitCount(input.value, input.value.length)) {
                 beforeEdit = null;
                 edit.preventDefault();
                 return;
@@ -138,6 +140,17 @@ function createPhoneInput() {
           composing = false;
           handlers.refresh();
         },
+        /** @param {Event} event */
+        reset(event) {
+          clearTimeout(resetTimer);
+          // A trusted click can run microtasks before the native reset action.
+          resetTimer = setTimeout(() => {
+            if (event.defaultPrevented) return;
+            composing = false;
+            handlers.refresh();
+            onReset?.(input.value);
+          }, 0);
+        },
       };
 
       // Capture before ordinary form listeners read the displayed value.
@@ -146,12 +159,12 @@ function createPhoneInput() {
       input.addEventListener('compositionstart', handlers.startComposition, true);
       input.addEventListener('compositionend', handlers.endComposition, true);
       const form = input.form;
-      const reset = () => queueMicrotask(() => handlers.refresh());
-      form?.addEventListener('reset', reset);
+      form?.addEventListener('reset', handlers.reset);
       input.addEventListener('change', handlers.refresh);
-      handlers.refresh();
+      if (formatInitial) handlers.refresh();
       return () => {
-        form?.removeEventListener('reset', reset);
+        clearTimeout(resetTimer);
+        form?.removeEventListener('reset', handlers.reset);
         input.removeEventListener('change', handlers.refresh);
         input.removeEventListener('beforeinput', handlers.beforeInput, true);
         input.removeEventListener('input', handlers.refresh, true);

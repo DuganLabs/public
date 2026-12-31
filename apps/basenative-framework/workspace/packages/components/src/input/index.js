@@ -67,20 +67,34 @@ export function create(props = {}) {
   /** @type {WeakSet<HTMLInputElement>} */
   const boundPhones = new WeakSet();
 
-  /** @param {{ target: HTMLInputElement }} event */
+  /** @param {HTMLInputElement} control */
+  function syncPhoneValue(control) {
+    const resetValue = control.defaultValue;
+    value.set(control.value);
+    // The reactive value binding also writes the attribute. Keep the native
+    // form reset default through user edits, including the displayed format.
+    if (control.defaultValue !== resetValue) control.defaultValue = resetValue;
+  }
+
+  /** @param {{ target: HTMLInputElement, type?: string }} event */
   function connectPhone(event) {
     const control = event.target;
     const country = phoneCountry();
     if (!country || control.type !== 'tel' || boundPhones.has(control)) return;
-    bindPhoneInput(control, { country });
+    bindPhoneInput(control, {
+      country,
+      formatInitial: event.type !== 'focus',
+      onReset: () => syncPhoneValue(control),
+    });
     boundPhones.add(control);
   }
 
-  /** @param {{ target: HTMLInputElement, isComposing?: boolean }} event */
+  /** @param {{ target: HTMLInputElement, type?: string, isComposing?: boolean }} event */
   function update(event) {
     if (event.isComposing) return;
     connectPhone(event);
-    value.set(event.target.value);
+    if (phoneCountry()) syncPhoneValue(event.target);
+    else value.set(event.target.value);
   }
 
   return {
