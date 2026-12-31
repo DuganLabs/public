@@ -67,7 +67,25 @@ test.describe('Playground', () => {
     // 390px in a dark scheme.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ colorScheme: 'dark' });
-    await page.goto('/playground');
+    // Hold the parent module while HTML parses. An eager iframe can post
+    // its only ready message before the parent installs its listener.
+    let releaseParent;
+    const parentPaused = new Promise((resolve) => {
+      releaseParent = resolve;
+    });
+    await page.route(/\/playground\.js(?:\?|$)/, async (route) => {
+      await parentPaused;
+      await route.continue();
+    });
+    try {
+      await page.goto('/playground', { waitUntil: 'commit' });
+      const preview = page.locator('#preview');
+      await expect(preview).toBeAttached();
+      await expect(preview).not.toHaveAttribute('src', /.+/);
+      await expect(page.locator('#runStatus')).toHaveText('Not run yet');
+    } finally {
+      releaseParent();
+    }
     await expect(page.locator('#runStatus')).toContainText('Rendered');
     const frame = page.frameLocator('#preview');
     await expect(frame.locator('section[data-variant="card"] > output')).toHaveText('0');
