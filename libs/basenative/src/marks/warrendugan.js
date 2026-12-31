@@ -1,6 +1,6 @@
-// The W rises into the curved back of the D in one continuous stroke.
+// A low, angular W is cut through the broad counter of a single D.
 export default {
   name: 'warrendugan',
-  body: `<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 12H12L16 39L25 18H31L35 39L41 12H44C56 12 63 20 63 31C63 44 54 53 43 53H30L27 36L20 53H9Z M49 23L43 44C55 43 56 27 49 23Z"/>`,
-  small: `<path fill-rule="evenodd" d="M0 3H3L4 10L6 5H8L9 10L10 3H11C14 3 16 5 16 8C16 11 14 13 11 13H8L7 9L5 13H2Z M12 6L11 11C14 11 15 7 12 6Z"/>`,
+  body: `<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M7 9H33C49 9 59 19 59 32S49 55 33 55H7Z M13 22H20L24 36L29 27H34L39 36L44 22H51L43 44H37L31.5 35L26 44H20Z"/>`,
+  small: `<path fill-rule="evenodd" d="M2 2H8C12 2 15 4.5 15 8S12 14 8 14H2Z M3.5 5.5H5.3L6.3 9.4L7.7 7H8.8L10.2 9.4L11.5 5.5H13.2L11.1 11H9.5L8.2 8.9L6.8 11H5.3Z"/>`,
 };
