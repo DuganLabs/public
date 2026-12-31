@@ -204,8 +204,14 @@ export function marketingReleaseFromServing(source, control, servingSource, read
     if (!path.startsWith(worker)) return true;
     const module = path.slice(worker.length);
     if (brandModules.has(module) || /^(?:geo\/)?[a-z0-9-]+\.spec\.ts$/.test(module)) return false;
-    return !spellingOnly.has(module) || content(readGit, servingSource, path).replace(/\bGreenput\b/g, 'GreenPut')
-      !== content(readGit, source, path);
+    if (!spellingOnly.has(module)) return true;
+    // Keep request handling byte-identical. Only the static /ai description
+    // may change in addition to the wordmark in the route definitions.
+    const normalize = text => module === 'index.ts'
+      ? text.replace(/(title: 'GreenPut for AI Assistants',\s*description:\s*)'[^'\\\r\n]{1,220}'/, "$1''")
+      : text;
+    return normalize(content(readGit, servingSource, path).replace(/\bGreenput\b/g, 'GreenPut'))
+      !== normalize(content(readGit, source, path));
   }) || [...required].some(path => !changes.some(([, changed]) => changed === path))) {
     throw new Error('Marketing brand release has unreviewed cumulative inputs');
   }

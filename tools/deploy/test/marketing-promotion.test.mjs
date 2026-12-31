@@ -152,9 +152,9 @@ test('brand release is bound to the serving source, exact asset delta and canoni
   const old = new Map([[css, Buffer.from('old css')], [screen, bytes(1)], [untouched, bytes(4)]]);
   const next = new Map([[css, Buffer.from('reviewed CTA')], [screen, bytes(2)], [untouched, bytes(4)]]);
   const diff = [['A', brand], ['M', worker + 'gp4-shell.ts'], ['M', worker + 'gp4-sprite.ts'],
-    ['M', worker + 'og-images-1.ts'], ['M', css], ['M', screen], ['M', inherited]];
+    ['M', worker + 'og-images-1.ts'], ['M', worker + 'index.ts'], ['M', css], ['M', screen], ['M', inherited]];
   const fixture = ({ changes = diff, active = true, changedInherited = false,
-    generated = pathData, updates = next, sameImages = false } = {}) => {
+    generated = pathData, updates = next, sameImages = false, routeCode = '' } = {}) => {
     const objects = new Map();
     return args => {
       const [command, a, b, c, d] = args;
@@ -189,6 +189,8 @@ test('brand release is bound to the serving source, exact asset delta and canoni
       if (command === 'show') {
         if (a === put(source, 'libs/basenative/src/marks/greenput.js')) return Buffer.from('body: `<path d="' + pathData + '"/>`');
         if (a === put(source, brand)) return Buffer.from(generated);
+        if (a === put(serving, worker + 'index.ts')) return Buffer.from("title: 'Greenput for AI Assistants', description: 'Mock example'");
+        if (a === put(source, worker + 'index.ts')) return Buffer.from("title: 'GreenPut for AI Assistants', description: 'Planned flow'" + routeCode);
         if (a === put(serving, worker + 'gp4-shell.ts')) return Buffer.from('<use href="#i-leaf"/>');
         if (/og-images-1\.ts$/.test(a)) {
           const marker = a.startsWith(serving) || sameImages ? 1 : 2;
@@ -207,6 +209,7 @@ test('brand release is bound to the serving source, exact asset delta and canoni
   assert.throws(() => evaluate({ active: false }), /outside the retained build history/);
   assert.throws(() => evaluate({}, source), /distinct verified/);
   assert.throws(() => evaluate({ changedInherited: true }), /unreviewed cumulative inputs/);
+  assert.throws(() => evaluate({ routeCode: ' + dynamic()' }), /unreviewed cumulative inputs/);
   assert.throws(() => evaluate({ changes: [...diff, ['M', worker + 'contact-handler.ts']] }), /unreviewed cumulative inputs/);
   assert.throws(() => evaluate({ changes: [...diff, ['M', untouched]] }), /unreviewed cumulative inputs/);
   assert.throws(() => evaluate({ updates: new Map(next).set(untouched, bytes(8)) }), /unexpected static assets/);
