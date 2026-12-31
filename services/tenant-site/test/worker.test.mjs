@@ -371,7 +371,7 @@ describe('services/tenant-site Worker (T920101)', () => {
       const expectedOwnerHref = cfg.slug === 'pendingbusiness' || cfg.slug === 't4bs'
         ? `https://private.${cfg.domain}/owner`
         : `https://private.${cfg.domain}/`;
-      assert.ok(footerMatch && footerMatch[0].includes(`<a href="${expectedOwnerHref}">Owner sign in</a>`), `${cfg.domain} footer missing Owner sign in`);
+      assert.ok(footerMatch && footerMatch[0].includes(`<a data-bn-footer-owner href="${expectedOwnerHref}">Owner sign in</a>`), `${cfg.domain} footer missing Owner sign in`);
     }
   });
 

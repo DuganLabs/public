@@ -119,6 +119,8 @@ footer fieldset[data-bn="appearance"]>[data-bn="segmented"]{
   border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none
 }
 footer fieldset[data-bn="appearance"]>[data-bn="segmented"]::before{content:none}
+footer[data-variant="public"] fieldset[data-bn="appearance"]{inline-size:calc(3 * 44px);min-inline-size:calc(3 * 44px)}
+footer[data-variant="public"] fieldset[data-bn="appearance"]>[data-bn="segmented"]{flex-wrap:nowrap}
 footer fieldset[data-bn="appearance"]>[data-bn="segmented"] label{
   flex:0 0 44px;min-block-size:44px;padding:0;place-items:center
 }
