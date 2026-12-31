@@ -100,14 +100,15 @@
       <a
         href="{{ sourceUrl }}/docs/api/date.md"
         ><code>@basenative/date</code></a
-      >. The browser presents its date and time controls. Use the labelled fields and submit the
-      example to see the two named values in the URL.
+      >. Your device chooses how to display dates and times. Submit the example to see the
+      standardized values in the URL.
     </p>
     <form
       method="get"
       data-variant="default"
       action="/docs/#form-controls"
       aria-label="Appointment example"
+      aria-describedby="appointment-formats"
     >
       <section data-variant="field">
         <label for="example-service-date">Service date</label>
@@ -123,7 +124,7 @@
           aria-describedby="example-service-date-format"
           required
         />
-        <small id="example-service-date-format">In a text field, enter YYYY-MM-DD.</small>
+        <small id="example-service-date-format">January 1–31, 2027.</small>
       </section>
       <section data-variant="field">
         <label for="example-arrival-time">Arrival time</label>
@@ -138,19 +139,16 @@
           aria-describedby="example-arrival-time-format"
           required
         />
-        <small id="example-arrival-time-format"
-          >In a text field, enter HH:mm in 24-hour time.</small
-        >
+        <small id="example-arrival-time-format">15-minute increments.</small>
       </section>
       <footer>
         <button data-variant="primary" type="submit">Try form submission</button>
       </footer>
     </form>
-    <p>
-      Dates submit as <code>YYYY-MM-DD</code> and times as <code>HH:mm</code> with seconds when
-      needed. An HTML <code>datetime-local</code> input combines the two as a local wall time with
-      no time-zone offset. Apply the intended time zone on the server if you need a particular
-      instant.
+    <p id="appointment-formats">
+      The example submits <code>2027-01-14</code> and <code>09:00</code>. If your browser shows
+      plain text fields, enter a date as <code>YYYY-MM-DD</code> and a time as <code>HH:mm</code>
+      in 24-hour time. A <code>datetime-local</code> value combines the two without a time zone.
     </p>
   </article>
 </section>
