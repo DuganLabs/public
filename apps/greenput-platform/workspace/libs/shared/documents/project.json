@@ -4,6 +4,13 @@
   "projectType": "library",
   "sourceRoot": "libs/shared/documents/src",
   "tags": ["scope:shared", "type:documents"],
+  "namedInputs": {
+    "default": [
+      "{projectRoot}/**/*",
+      "sharedGlobals",
+      { "runtime": "node scripts/ci/invoice-inputs.mjs" }
+    ]
+  },
   "targets": {
     "lint": {
       "executor": "nx:run-commands",
