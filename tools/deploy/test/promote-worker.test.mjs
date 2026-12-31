@@ -160,6 +160,22 @@ test('leads requires an owner dispatch on this main build and inherits only the 
   assert.deepEqual(rollback.traffic.map(t => t.versions[0].version_id), [candidate, previous]);
 });
 
+test('site connections require one reviewed named service, exact inherited resources and explicit dispatch',async t=>{
+  const env=leadsDispatch(t);
+  const siteBinding={name:'SITE_DIRECTORY',type:'service',service:'gp-tenant-site',entrypoint:'SiteDirectory',environment:'production'};
+  process.env={...env,TARGET:'greenput-api',SITE_SCHEMA_RUN:'123'};
+  await assert.rejects(fixture().run({siteBinding:{...siteBinding,entrypoint:'default'}}),/Unexpected site service/);
+  const missing=fixture();
+  await assert.rejects(missing.run({siteBinding}),/Worker bindings changed/);
+  assert.equal(missing.traffic.length,0);
+  const f=fixture();
+  f.uploaded.bindings.push(siteBinding);
+  const result=await f.run({siteBinding});
+  assert.equal(result.siteService,siteBinding.name);
+  const bindings=JSON.parse(f.form.get('metadata')).bindings;
+  assert.deepEqual(bindings.filter(b=>b.type!=='inherit'),[siteBinding]);
+});
+
 const flag = { name: 'HIPOWER_RECEIPTS_ENABLED', type: 'plain_text', text: 'true' };
 
 test('only explicit manual Leads activation can add the exact receipt flag, then code-only releases inherit it', async t => {

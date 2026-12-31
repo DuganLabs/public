@@ -169,7 +169,7 @@ def prepare(env):
             and record["head_sha"] == source and record["conclusion"] == "success"
             and record["status"] == "completed" and record["head_repository"]["full_name"] == REPO
             and record["path"] == f".github/workflows/{workflow}.yml", "Expected successful main build")
-    if automatic or owner_build:
+    if automatic or owner_build or env.get("SITE_SCHEMA_RUN"):
         require((record.get("actor") or {}).get("id") == 23459839,
                 "Expected owner Worker build")
     pool = api(path + "/artifacts?per_page=100")
