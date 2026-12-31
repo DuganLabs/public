@@ -189,8 +189,8 @@ export const OWNER_PORTAL_CSS = String.raw`/* The font shorthands resolve at the
 .owner-states summary{display:flex;align-items:center;gap:var(--spacing-2);list-style:none}
 .owner-states summary::-webkit-details-marker{display:none}
 .owner-states[open] summary svg{transform:rotate(180deg)}
-.owner-footer{background:var(--glass-pane)}
-.owner-footer .wrap>span{min-inline-size:0}
+.owner-footer{background:var(--glass-pane);padding-block:var(--spacing-2) max(var(--spacing-2),var(--spacing-safe-bottom))}
+.owner-footer>.wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--spacing-2)}
 .owner-portal .owner-records .table tbody th{white-space:normal}
 @media(max-width:30rem){
   .owner-portal .pill,.owner-portal .brand .badge{display:none}
@@ -199,12 +199,10 @@ export const OWNER_PORTAL_CSS = String.raw`/* The font shorthands resolve at the
   .owner-portal .owner-tools .search{display:grid;grid-template-columns:minmax(0,1fr) auto}
   .owner-portal .search input{inline-size:100%}
   .owner-portal .owner-tools .search a{grid-column:1/-1}
-  .owner-footer fieldset{inline-size:100%}
 }
 @media(max-width:22rem){
   .owner-portal .brand{font-size:.875rem}
   .owner-portal .stat dt{font-size:.75rem}
-  .owner-footer fieldset[data-bn="appearance"]>div>label>input+span{padding-inline:.125rem;gap:.2rem}
 }
 @media(forced-colors:active){
   .owner-portal :is(.stat,.hubcard,.btn,.chip,.owner-records){border:1px solid CanvasText}
@@ -214,6 +212,9 @@ export const OWNER_PORTAL_CSS = String.raw`/* The font shorthands resolve at the
   :root,.owner-portal,.owner-portal *,.owner-portal ::before,.owner-portal ::after{transition:none!important;animation:none!important}
 }
 }
+/* Reserve the three native radio hit targets; wrap only the account text. */
+footer.owner-footer fieldset[data-bn="appearance"]{inline-size:calc(3 * 44px)}
+footer.owner-footer fieldset[data-bn="appearance"]>[data-bn="segmented"]{flex-wrap:nowrap}
 @layer states{
 /* Keep the skip target below the sticky owner bar. */
 .owner-portal .bar + main[tabindex="-1"]{scroll-margin-block-start:calc(var(--owner-bar-size) + var(--spacing-safe-top) + var(--spacing-3))}
