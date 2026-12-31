@@ -66,9 +66,60 @@ export async function tradeQualification(x, site) {
     'consent_records','jobs','job_slots','leads','payments']) {
     expect(db.prepare('SELECT COUNT(*) AS n FROM '+table).get().n,table).toBe(0);
   }
+  await exerciseBookingEngine(x.account, grant.workspace_id, quote, fixture.answers);
   await read({action:'withdraw',subscriptionId:subscription.id});
   expect((await request(qualify)).status).toBe(404);
   expect((await site.state()).generation).toBe(before.generation);
+}
+
+// Separate, in-memory contract check. Only the isolated form fixture supplies
+// contact details and intake consent. This is not a production grant or route.
+async function exerciseBookingEngine(account,workspaceId,quote,answers) {
+  const {DB:db,db:store}=account;
+  const {accountQuoteId,createSession,completeSession,loadFlowByVersion,loadPublicSession} =
+    await import('../../../apps/greenput-platform/workspace/libs/shared/pricing/src/store.ts');
+  const {evaluate}=await import('../../../apps/greenput-platform/workspace/libs/shared/pricing/src/evaluate.ts');
+  const {prepareQuoteLead}=await import('../../../apps/greenput-platform/workspace/libs/shared/pricing/src/lead.ts');
+  const {prepareConsent,CONSENT_TEXT_INTAKE_V1}=await import('../../../apps/greenput-platform/workspace/libs/shared/consent/src/consent.ts');
+  const {bookQuotedJob,offerSlots,findBookedJob}=await import('../../../apps/greenput-platform/workspace/apps/tenant-site/src/booking.ts');
+  const flow=await loadFlowByVersion(db,quote.fsmVersionId,quote.rateCardVersionId);
+  expect(flow.rateCardVersion.id).toBe(quote.rateCardVersionId);
+  const env={in_service_area:true,rate_card_tuned:true};
+  const result=evaluate(flow.machine,flow.rateCard,answers,env);
+  const {terminal,low,high,durationMinutes}=quote.result;
+  expect(result).toMatchObject({kind:'quote',terminal,low,high});
+  const now=new Date();
+  const offered=await offerSlots(db,workspaceId,result,now);
+  const slot=quote.offer.slots.find(s=>offered.slots.some(o=>o.startUtc===s.startUtc && o.endUtc===s.endUtc));
+  expect(slot).toBeDefined();
+  expect(offered.durationMinutes).toBe(durationMinutes);
+  const newId=()=>crypto.randomUUID();
+  const session=await createSession(db,{id:accountQuoteId(),workspaceId,flow,env});
+  expect(await loadPublicSession(db,session.id)).toBeNull();
+  const completed=await completeSession(db,session,result);
+  const prepared=await prepareQuoteLead({db,session:completed,machine:flow.machine,answers,result,newId});
+  const consent=prepareConsent({db,newId,workspaceId,now:now.toISOString(),leadId:prepared.lead.leadId,
+    consumerEmail:prepared.lead.email,fields:['name','email','phone','job_details'],
+    source:'intake_quote',consentText:CONSENT_TEXT_INTAKE_V1});
+  await db.batch([...prepared.statements,consent.statement]);
+  const linked={...completed,lead_id:prepared.lead.leadId};
+  const reserve=()=>bookQuotedJob({db,session:linked,flow,result,startUtc:slot.startUtc,durationMinutes,newId,now});
+  expect(await reserve()).toMatchObject({kind:'cannot_receive',code:'CARD_REQUIRED'});
+  expect(await findBookedJob(db,linked)).toBeNull();
+  // Existing provider billing prerequisite in an isolated DB. No payment
+  // adapter, queue, approved account relationship or network request.
+  store.prepare("UPDATE workspaces SET stripe_customer_id='cus_fixture' WHERE id=?").run(workspaceId);
+  expect(store.prepare('SELECT COUNT(*) n FROM opportunities').get().n).toBe(0);
+  const booked=await reserve();
+  expect(booked).toMatchObject({kind:'booked',scheduledStart:slot.startUtc,scheduledEnd:slot.endUtc});
+  expect((await findBookedJob(db,linked)).id).toBe(booked.jobId);
+  expect(await reserve()).toMatchObject({kind:'taken'});
+  expect(store.prepare('SELECT count(*) n FROM jobs').get().n).toBe(1);
+  expect((await offerSlots(db,workspaceId,result,now)).slots.some(s=>s.startUtc===slot.startUtc)).toBe(false);
+  expect(store.prepare('SELECT count(*) n FROM job_slots WHERE job_id=?').get(booked.jobId).n).toBe(durationMinutes/30);
+  expect(store.prepare('SELECT status FROM lead_meter_events').all()).toEqual([{status:'pending'}]);
+  expect(store.prepare('SELECT count(*) n FROM payments').get().n).toBe(0);
+  expect(store.prepare("SELECT count(*) n FROM jobs WHERE workspace_id<>?").get(workspaceId).n).toBe(0);
 }
 
 // Optional local proof using a clean, offline browser context and the actual
