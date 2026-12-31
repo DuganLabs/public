@@ -1,5 +1,3 @@
-import { platformName } from '@greenput/shared/design';
-
 /**
  * The one public description of GreenPut.
  *
@@ -27,7 +25,8 @@ import { platformName } from '@greenput/shared/design';
  * is the form at /contact. Do not put an address back into llms.txt.
  */
 
-export const CANONICAL_NAME = platformName;
+// Also consumed by the standalone tenant Worker without the app's aliases.
+export const CANONICAL_NAME = 'GreenPut';
 
 /**
  * Legal name shown on the public site (footer, contact, privacy, terms,

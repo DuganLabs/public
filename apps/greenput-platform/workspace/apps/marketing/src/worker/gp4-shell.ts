@@ -1,4 +1,5 @@
-import { CANONICAL_NAME, operatorByline, SUPPORT_EMAIL } from './geo/entity.js';
+import { platformName } from '@greenput/shared/design';
+import { operatorByline, SUPPORT_EMAIL } from './geo/entity.js';
 import { GP4_SPRITE } from './gp4-sprite.js';
 
 /**
@@ -7,7 +8,7 @@ import { GP4_SPRITE } from './gp4-sprite.js';
  * DOM with no script. Guide articles share the guides footer current-page.
  */
 
-const homeLink = `<a href="/" aria-label="${CANONICAL_NAME} home"><svg aria-hidden="true" focusable="false"><use href="#i-greenput"/></svg>${CANONICAL_NAME}</a>`;
+const homeLink = `<a href="/" aria-label="${platformName} home"><svg aria-hidden="true" focusable="false"><use href="#i-greenput"/></svg>${platformName}</a>`;
 
 const HEADER_LINKS = [
   { href: '/features', label: 'Features', route: 'features' },
@@ -106,7 +107,7 @@ function footerList(
 
 function footerHtml(route: string): string {
   return `<footer data-density="comfortable">
-  <section aria-label="${CANONICAL_NAME}">
+  <section aria-label="${platformName}">
     ${homeLink}
     <p>The operating system for trade contractors.</p>
     <p>© 2026 GreenPut. ${operatorByline()}.</p>
