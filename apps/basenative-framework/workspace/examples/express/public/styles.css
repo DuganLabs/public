@@ -2640,6 +2640,7 @@
     [data-bn-responsive-preview] {
       container-type: inline-size;
       inline-size: 100%;
+      margin-block: 0;
       margin-inline: auto;
     }
 
