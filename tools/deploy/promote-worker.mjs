@@ -4,8 +4,7 @@ import timers from 'node:timers/promises';
 import { tenantFailure } from './verify-tenant-sites.mjs';
 import { uploadMarketingAssets } from './marketing-assets.mjs';
 
-// Code-only by default. The sole binding change is a manual, owner-approved
-// opt-in on the pinned production Leads Worker.
+// Code-only unless the owner explicitly selects a reviewed, pinned binding change.
 const receiptFlag = { name: 'HIPOWER_RECEIPTS_ENABLED', type: 'plain_text', text: 'true' };
 const profiles = {
   'dl-leads': {
@@ -233,7 +232,7 @@ export async function inspectMarketingPredecessor(previous, fetcher = fetch) {
   return version.message;
 }
 
-export async function promoteWorker({ project, previous, source, bytes, sha256, verify, marketingFiles, beforeActivate = async () => {}, fetcher = fetch }) {
+export async function promoteWorker({ project, previous, source, bytes, sha256, verify, siteBinding, marketingFiles, beforeActivate = async () => {}, fetcher = fetch }) {
   const leads = project === 'dl-leads';
   const tenant = project === 'greenput-tenant';
   const activation = process.env.ENABLE_HIPOWER_RECEIPTS ?? 'false';
@@ -273,6 +272,19 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
   if (tenant) check(tenantSource(message, original.message) !== source, 'Tenant source is already serving');
   const expected = new Map(initial);
   const bindings = [...initial.keys()].map(name => ({ name, type: 'inherit' }));
+  if (siteBinding) {
+    const directory = project === 'greenput-api';
+    const expectedService = directory ? 'gp-tenant-site' : 'greenput-api';
+    const name = directory ? 'SITE_DIRECTORY' : 'SITE_GRANTS';
+    const entrypoint = directory ? 'SiteDirectory' : 'PublicationGrants';
+    check((directory || project === 'gp-tenant-site') && activation === 'false' && !initial.has(name)
+      && process.env.SITE_SCHEMA_RUN && process.env.GITHUB_EVENT_NAME === 'workflow_dispatch'
+      && process.env.GITHUB_ACTOR_ID === '23459839' && process.env.GITHUB_RUN_ATTEMPT === '1'
+      && isDeepStrictEqual(siteBinding, {name,type:'service',service:expectedService,environment:'production',entrypoint}),
+      'Unexpected site service');
+    expected.set(name,siteBinding);
+    bindings.push(siteBinding);
+  }
   if (activation === 'true') {
     check(!initial.has(receiptFlag.name), 'HiPower receipts are already enabled. Use a code-only release.');
     expected.set(receiptFlag.name, receiptFlag);
@@ -318,7 +330,7 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
     await current(previous, version, original.id, undefined, previous);
   }
   await beforeActivate();
-  if (leads || tenant || media) await current(previous, version, original.id, undefined, previous);
+  if (leads || tenant || media || siteBinding) await current(previous, version, original.id, undefined, previous);
   const deployment = await deploy(version);
   async function checkDeployment() {
     const active = await current(version, version, deployment);
@@ -333,7 +345,7 @@ export async function promoteWorker({ project, previous, source, bytes, sha256, 
       diagnostic = await publicFailure('post', version);
       check(!diagnostic, 'Worker public check failed');
       await checkDeployment();
-      return { version, deployment, ...(leads && expected.has(receiptFlag.name) ? { hipowerReceiptsEnabled: true } : {}) };
+      return { version, deployment, ...(siteBinding ? {siteService:siteBinding.name}:{}), ...(leads && expected.has(receiptFlag.name) ? { hipowerReceiptsEnabled: true } : {}) };
     } catch {
       // The wildcard can still serve the previous response during edge propagation.
       if (attempt < 2) await timers.setTimeout(tenant ? 15000 : 2000);

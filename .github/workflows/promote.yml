@@ -36,6 +36,9 @@ on:
         description: T4BS compiled browser test tree SHA-256
       shared:
         description: For a co-selected Worker, live version UUID/module SHA-256
+      site_schema_run:
+        description: Optional reviewed Sites schema apply run. Only attach the pinned directory or grant service. Leave empty for ordinary releases.
+        type: string
       enable_hipower_receipts:
         description: Enable email receipts for new private HiPower requests on dl-leads only. Leave unchecked to preserve current settings.
         type: boolean
@@ -90,6 +93,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
       github.repository == 'DuganLabs/public' && github.actor_id == '23459839' &&
+      (!inputs.site_schema_run || ((inputs.target == 'greenput-api' || inputs.target == 'gp-tenant-site') && github.run_attempt == 1)) &&
       (!inputs.enable_hipower_receipts || inputs.target == 'dl-leads') &&
       (inputs.target != 'greenput-tenant' || github.run_attempt == 1) &&
       (inputs.target != 'dl-leads' || (github.run_attempt == 1 && inputs.source == github.sha)) &&
@@ -108,7 +112,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: ${{ (inputs.target == 'greenput-marketing' || inputs.target == 'greenput-tenant') && '0' || '1' }}
+          fetch-depth: ${{ (inputs.site_schema_run || inputs.target == 'greenput-marketing' || inputs.target == 'greenput-tenant') && '0' || '1' }}
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         if: inputs.target == 't4bs' || inputs.target == 'greenput-app'
@@ -127,6 +131,7 @@ jobs:
       - name: Check serving identity, promote and verify
         run: node tools/deploy/promote.mjs
         env:
+          SITE_SCHEMA_RUN: ${{ inputs.site_schema_run }}
           ENABLE_HIPOWER_RECEIPTS: ${{ inputs.enable_hipower_receipts && 'true' || 'false' }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           GH_TOKEN: ${{ github.token }}

@@ -117,6 +117,8 @@ async function verifyApi() {
 
 async function promote() {
   assert.ok(GITHUB_REF === 'refs/heads/main' && GITHUB_REPOSITORY === 'DuganLabs/public', 'Expected trusted main release');
+  const connection = process.env.SITE_SCHEMA_RUN ? (await import('./site-connections.mjs')).siteConnection : null;
+  const siteBinding = connection ? await connection(process.env) : undefined;
   const activation = process.env.ENABLE_HIPOWER_RECEIPTS ?? 'false';
   assert.ok(activation === 'false' || (activation === 'true' && leads && !automatic), 'Invalid HiPower receipt activation');
   if (automatic) {
@@ -168,7 +170,8 @@ async function promote() {
   }
   const sha256 = sha(bytes);
   console.log('Worker SHA-256', sha256);
-  return promoteWorker({ project, source, previous, bytes, sha256, beforeActivate,
+  return promoteWorker({ project, source, previous, bytes, sha256, siteBinding,
+    beforeActivate: connection ? async () => assert.deepEqual(await connection(process.env),siteBinding) : beforeActivate,
     verify: project === 'greenput-api' ? verifyApi : automatic
       ? phase => verifyTenantSites({ includeLegal: phase === 'post', waitlist: phase === 'post' })
       : publicChecks(project, source, phase => verifyTenantSites({ includeLegal: phase === 'post', waitlist: phase === 'post' })) });
@@ -188,6 +191,7 @@ async function main() {
   const proof = serving(result);
   if (result.version) proof.moduleSha256 = sha(file('dist/index.js'));
   if (result.assetManifestSha256) proof.assetManifestSha256 = result.assetManifestSha256;
+  if (result.siteService) proof.siteService = result.siteService;
   if (result.hipowerReceiptsEnabled) proof.hipowerReceiptsEnabled = true;
   if (automatic) {
     writeFileSync(join(RUNNER_TEMP, 'serving.json'), JSON.stringify(proof), { flag: 'wx' });

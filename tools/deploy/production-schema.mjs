@@ -5,6 +5,9 @@ import { writeFileSync } from 'node:fs';
 import { account, targets, plan, ledgerQuery, schemaQuery } from './schema-rehearsal.mjs';
 import { applyPool, confirmPool, greenputProduction, metadataRows, poolMetadata } from './pool-schema.mjs';
 
+import { applySites, siteSource } from './site-schema.mjs';
+const siteRehearse = 'rehearse-sites-0028-062';
+const siteApply = 'apply-sites-0028-062';
 const poolRehearse = 'rehearse-greenput-060-061';
 const poolRecheck = 'recheck-greenput-060-061';
 const originalRehearsal = '886eb810d8e1662f98fd2c306af93aee5a31c0d2';
@@ -25,10 +28,10 @@ export function approve(env, gitRead = git) {
   assert.equal(env.GITHUB_REF, 'refs/heads/main');
   assert.equal(env.GITHUB_ACTOR_ID, '23459839');
   const mode = env.PRODUCTION_SCHEMA_APPROVAL;
-  if ([poolRehearse, poolRecheck, poolApply].includes(mode)) {
+  if ([poolRehearse, poolRecheck, poolApply, siteRehearse, siteApply].includes(mode)) {
     assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch');
     assert.equal(env.GITHUB_RUN_ATTEMPT, '1');
-    if (mode !== poolRehearse) {
+    if (mode !== poolRehearse && mode !== siteRehearse) {
       assert.match(env.REHEARSAL_RUN ?? '', /^[1-9]\d{0,18}$/);
       assert.match(env.REHEARSAL_DIGEST ?? '', /^sha256:[a-f0-9]{64}$/);
     } else {
@@ -89,20 +92,20 @@ export async function applyReviewed({ source, request, receipt }) {
     entry.finalBookmark = await bookmark(t);
   }
 }
-export function verifyRehearsal({ run, artifacts, source, id, digest, pool }) {
+export function verifyRehearsal({ run, artifacts, source, id, digest, pool, sites }) {
   assert.equal(run.conclusion, 'success');
   assert.equal(run.head_sha, source);
   assert.equal(run.head_branch, 'main');
   assert.equal(run.actor.id, 23459839);
-  if (pool) {
+  if (pool || sites) {
     assert.equal(String(run.id), id);
     assert.equal(run.repository.full_name, 'DuganLabs/public');
     assert.equal(run.path, '.github/workflows/production-schema.yml');
     assert.equal(run.event, 'workflow_dispatch');
     assert.equal(run.run_attempt, 1);
-    assert([poolRehearse, poolRecheck].some(mode => run.display_title === mode + ' · ' + source));
+    assert((sites ? [siteRehearse] : [poolRehearse, poolRecheck]).some(mode => run.display_title === mode + ' · ' + source));
   }
-  const name = (pool ? 'pool-rehearsal-' : 'schema-rehearsal-') + source;
+  const name = (sites ? 'sites-rehearsal-' : pool ? 'pool-rehearsal-' : 'schema-rehearsal-') + source;
   assert(artifacts.some(a => a.name === name && a.digest === digest && a.expired === false), 'Exact successful rehearsal receipt missing');
 }
 
@@ -165,12 +168,13 @@ export async function productionPoolProof({ source, gh, ancestor, readReceipt = 
 async function main() {
   const source = approve(process.env);
   const recheck = process.env.PRODUCTION_SCHEMA_APPROVAL === poolRecheck;
-  const rehearsal = recheck || process.env.PRODUCTION_SCHEMA_APPROVAL === poolRehearse;
-  const pool = rehearsal || process.env.PRODUCTION_SCHEMA_APPROVAL === poolApply;
+  const sites = [siteRehearse, siteApply].includes(process.env.PRODUCTION_SCHEMA_APPROVAL);
+  const rehearsal = process.env.PRODUCTION_SCHEMA_APPROVAL === siteRehearse || recheck || process.env.PRODUCTION_SCHEMA_APPROVAL === poolRehearse;
+  const pool = (rehearsal && !sites) || process.env.PRODUCTION_SCHEMA_APPROVAL === poolApply;
   const target = rehearsal ? targets[1] : production[1];
-  const rehearsalSource = pool ? source : '6d965b3f190a0843eadc3510f8bf7f8cc8f1bc78';
-  const rehearsalRun = pool ? process.env.REHEARSAL_RUN : '52402247996';
-  const rehearsalDigest = pool ? process.env.REHEARSAL_DIGEST : 'sha256:cc02986f717724e1c7859d8ee39591ec145663b2d8469d60ea70377f858ae147';
+  const rehearsalSource = pool || sites ? source : '6d965b3f190a0843eadc3510f8bf7f8cc8f1bc78';
+  const rehearsalRun = pool || sites ? process.env.REHEARSAL_RUN : '52402247996';
+  const rehearsalDigest = pool || sites ? process.env.REHEARSAL_DIGEST : 'sha256:cc02986f717724e1c7859d8ee39591ec145663b2d8469d60ea70377f858ae147';
   const { GH_TOKEN, CLOUDFLARE_API_TOKEN: token } = process.env;
   assert(GH_TOKEN && token, 'Required existing CI tokens unavailable');
   const gh = async path => {
@@ -181,7 +185,7 @@ async function main() {
   if (!rehearsal) {
     const run = await gh('');
     const { artifacts } = await gh('/artifacts');
-    verifyRehearsal({ run, artifacts, source: rehearsalSource, id: rehearsalRun, digest: rehearsalDigest, pool });
+    verifyRehearsal({ run, artifacts, source: rehearsalSource, id: rehearsalRun, digest: rehearsalDigest, pool, sites });
   }
   // The separate one-shot concurrency group avoids pending-run replacement. It
   // must nevertheless never overlap an existing code promotion. All active
@@ -204,21 +208,26 @@ async function main() {
       assert(urls.enabled === false && urls.previews_enabled === false, 'Synthetic Worker ingress changed');
     }
   } else {
-    const servingWorkers = [
+    const servingWorkers = sites ? [
+      { name: 'gp-tenant-site', version: '0fb0b572-87e2-42d0-b2d2-3f09da889073' },
+      { name: 'greenput-api', version: '9f677b4c-4bc9-49f1-a041-be3d89f013e0' },
+    ] : [
       { name: 'gp-tenant-site', version: pool ? 'df5090dd-29e3-4b62-ac23-d6c62f756d50' : '758c4c7a-a681-4840-91b7-d1da6bd887f7' },
       { name: 'greenput-api', version: pool ? 'd1d0149a-8873-4ec8-9de7-44a56726e86c' : '3d85cde7-39c7-41aa-a750-6ee6c0229d11' },
     ];
     for (const { name, version: expected } of servingWorkers) {
-      const current = (await readMetadata('/workers/scripts/'+name+'/deployments')).deployments[0].versions;
+      const deployed = (await readMetadata('/workers/scripts/'+name+'/deployments')).deployments[0];
+      if (sites) assert.equal(deployed.annotations?.['workers/message'],siteSource);
+      const current = deployed.versions;
       assert(current.length===1 && current[0].version_id===expected && current[0].percentage===100,'Serving Worker changed: '+name);
     }
     const pages = await readMetadata('/pages/projects/greenput-app');
-    assert.equal(pages.canonical_deployment.id, pool ? '01f7d27b-cb4b-4d28-bd7c-d46424b8c173' : '0dcfb507-ee3c-4582-b0d6-5942cd161b1a','Serving app changed');
+    assert.equal(pages.canonical_deployment.id, sites ? 'a7368be9-2c14-4bfe-97f5-fab0ec3745ef' : pool ? '01f7d27b-cb4b-4d28-bd7c-d46424b8c173' : '0dcfb507-ee3c-4582-b0d6-5942cd161b1a','Serving app changed');
   }
   const currentMain = await fetch('https://api.github.com/repos/DuganLabs/public/git/ref/heads/main',{headers:{Authorization:'Bearer '+GH_TOKEN,Accept:'application/vnd.github+json'},redirect:'error'});
   assert(currentMain.ok && (await currentMain.json()).object.sha===source,'Main advanced before schema apply');
   const request = async (t, method, suffix, body) => {
-    assert(pool ? t === target : production.includes(t));
+    assert(sites ? (rehearsal ? targets : production).includes(t) : pool ? t === target : production.includes(t));
     if (recheck) assert(t === targets[1] && suffix === '/query' && poolMetadata.includes(body?.sql));
     assert(['', '/query', '/time_travel/bookmark'].includes(suffix));
     assert.equal(method, suffix === '/query' ? 'POST' : 'GET');
@@ -229,7 +238,8 @@ async function main() {
   };
   const receipt = { source, rehearsalRun, rehearsalDigest, scope:process.env.PRODUCTION_SCHEMA_APPROVAL, databases:{}, complete:false };
   try {
-    if (recheck) {
+    if (sites) await applySites({source,stores:rehearsal ? targets : production,request,receipt,rehearsal});
+    else if (recheck) {
       await recheckPool({ source, run:await gh(''), artifacts:(await gh('/artifacts')).artifacts, receipt,
         query:async sql=>metadataRows(await request(target,'POST','/query',{sql})) });
     } else if (pool) await applyPool({source,target,request,receipt});
