@@ -21,7 +21,7 @@ import {
   type LeadStatus,
   type PreferredContact,
 } from '@greenput/shared/models';
-import { formatPhone } from '@greenput/shared/utils';
+import { formatPhone, optionalE164 } from '@greenput/shared/utils';
 import type { PlatformDeps } from '../../deps.js';
 import type { LeadPatch } from '../../api/leads.js';
 import { el, on, type Cleanup } from '../../lib/dom.js';
@@ -33,7 +33,7 @@ import {
   type DetailEditForm,
   type DetailField,
 } from '../shared/detail.js';
-import { field as formField } from '../shared/field.js';
+import { field as formField, INVALID_PHONE_HELP } from '../shared/field.js';
 import { timeCell } from '../shared/table.js';
 import type { RouteView } from '../types.js';
 import {
@@ -439,7 +439,15 @@ function buildLeadForm(lead: Lead): DetailEditForm<LeadDraft> {
         input?.focus();
         throw new Error('First and last name are required.');
       }
-      return { ...draft };
+      if (draft.phone === lead.contact.phone) return { ...draft };
+      const phone = optionalE164(draft.phone);
+      if (phone === null) {
+        const input = inputs.get('phone');
+        input?.setAttribute('aria-invalid', 'true');
+        input?.focus();
+        throw new Error(INVALID_PHONE_HELP);
+      }
+      return { ...draft, phone };
     },
     dispose: () => {
       for (const fn of cleanups) fn();

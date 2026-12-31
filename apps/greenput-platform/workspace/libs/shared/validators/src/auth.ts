@@ -54,23 +54,25 @@ export const RegisterSchema = z.object({
 // which writes its three rows in a single D1 batch. So this schema is now
 // correct rather than merely consistent: {phone, code} really is everything
 // verify needs.
+const recoveryPhone = z.string().min(1).max(64);
+
 export const OtpSendSchema = z.object({
-  phone: z.string().min(10).max(20),
+  phone: recoveryPhone,
 });
 
 export const OtpVerifySchema = z.object({
-  phone: z.string().min(10).max(20),
+  phone: recoveryPhone,
   code: z.string().length(6),
 });
 
 /** Start binding a personal recovery number to the signed-in user. */
 export const SetRecoveryPhoneSchema = z.object({
-  phone: z.string().min(10).max(20),
+  phone: recoveryPhone,
 });
 
 /** Finish binding it, proving possession of the number first. */
 export const ConfirmRecoveryPhoneSchema = z.object({
-  phone: z.string().min(10).max(20),
+  phone: recoveryPhone,
   code: z.string().length(6),
 });
 

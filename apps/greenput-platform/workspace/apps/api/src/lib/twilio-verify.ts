@@ -24,19 +24,6 @@ export interface VerifyCheckResult {
   readonly error?: string;
 }
 
-/**
- * Validate and normalize a U.S. mobile phone number to E.164 (`+1NXXNXXXXXX`).
- * Returns null for non-U.S. or malformed numbers.
- */
-export function normalizeUsMobileE164(raw: string): string | null {
-  const trimmed = raw.trim();
-  const digits = trimmed.replace(/\D/g, '');
-  const ten =
-    digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
-  if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(ten)) return null;
-  return `+1${ten}`;
-}
-
 /** A partial Verify setup must never select a different delivery channel.
  * Recovery via Messages is available only when no Verify settings exist. */
 export function otpTransport(env: Env): 'verify' | 'sms' | 'unavailable' {

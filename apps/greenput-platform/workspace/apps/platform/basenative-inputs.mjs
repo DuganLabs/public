@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 
 const root = new URL('../../../../../', import.meta.url);
 const fonts = 'apps/basenative-framework/workspace/packages/fonts';
-const shared = ['icon-reference.js', 'record-detail.css'];
+const shared = ['icon-reference.js', 'record-detail.css', 'phone-input.js'];
+const phone = 'apps/basenative-framework/workspace/packages/runtime/src/shared/phone-input.js';
 const build = [
   'appearance.js', 'components.js', 'danger.js', 'escape.js', 'icons.js',
   'liquid-glass.js', 'native-controls.js', 'picker.js',
@@ -19,6 +20,7 @@ export function platformInputs(target, read = readFileSync) {
   }
   const sheets = target === 'build' ? build : [];
   const files = [...shared, ...sheets].map(name => 'libs/basenative/src/' + name);
+  files.push(phone);
   if (target === 'build') {
     files.push(
       'libs/basenative/scripts/font-files.mjs',

@@ -19,6 +19,7 @@ import {
 import {
   displayTrade,
   formatPhone,
+  phoneInputSource,
   type WeekdayHours,
 } from '@greenput/shared/utils';
 import { renderBnButton } from '@greenput/shared/design';
@@ -675,9 +676,12 @@ p[data-bn="bn-cluster"] > [data-bn="bn-button"] {
 const tenantScript = `
 (function(){
   'use strict';
+  ${phoneInputSource}
   // Phone nav is the rail plus the floating tab bar. No drawer script.
   var form=document.getElementById('lead-form');
   if(form){
+    var phone=form.querySelector('input[type="tel"][data-bn-phone="US"]');
+    if(phone)bindPhoneInput(phone);
     form.addEventListener('submit',async function(e){
       e.preventDefault();
       var btn=form.querySelector('[type=submit]');
@@ -700,6 +704,11 @@ const tenantScript = `
       try{
         var fd=new FormData(form);
         if((fd.get('website')||'').toString().trim()){return;}
+        if(phone&&phone.value.trim()&&!normalizePhoneNumber(phone.value)){
+          var invalid=new Error(${JSON.stringify(LEAD_FORM_ERRORS.phone)});
+          invalid.field='phone';
+          throw invalid;
+        }
         var res=await fetch('/leads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(fd))});
         if(!res.ok){
           var d=null;try{d=await res.json();}catch(parseErr){d=null;}

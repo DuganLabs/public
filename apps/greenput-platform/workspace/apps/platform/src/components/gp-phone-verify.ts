@@ -16,6 +16,11 @@
  */
 
 import type { ApiClient } from '@basenative/fetch';
+import {
+  bindPhoneInput,
+  maskPhone,
+  normalizeUsMobile,
+} from '@greenput/shared/utils';
 import { adoptSheet, defineSheet } from '../styles/sheet.js';
 
 const PHONE_VERIFY_SHEET = defineSheet(`
@@ -121,15 +126,6 @@ interface OtpCredentialResult extends Credential {
   readonly code?: string;
 }
 
-/** Normalize a 10-digit U.S. mobile number (or 11-digit leading 1) to E.164. */
-export function normalizeUsMobile(raw: string): string | null {
-  const digits = raw.replace(/\D/g, '');
-  const ten =
-    digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
-  if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(ten)) return null;
-  return `+1${ten}`;
-}
-
 export class GpPhoneVerifyElement extends HTMLElement {
   private _api: ApiClient | null = null;
   private _privacyHref = 'https://greenput.com/privacy';
@@ -228,6 +224,7 @@ export class GpPhoneVerifyElement extends HTMLElement {
     phoneInput.required = true;
     phoneInput.setAttribute('aria-describedby', 'gp-verify-phone-hint');
     phoneInput.setAttribute('data-bn-input', '');
+    bindPhoneInput(phoneInput);
     phoneInput.dataset['testid'] = 'onboarding-verify-phone';
     phoneWrap.append(phoneHint, phoneInput);
 
@@ -496,17 +493,14 @@ export class GpPhoneVerifyElement extends HTMLElement {
     this._sendButton.disabled = true;
     this._setStatus(null);
     try {
-      const res = await this._api.post<StartVerifyResponse>(
-        '/api/auth/otp/verify/start',
-        {
-          phone,
-          smsOtpConsent: true,
-          termsAccepted: this._termsCheckbox?.checked ?? false,
-        },
-      );
-      this._pendingPhone = res.data.phone ?? phone;
+      await this._api.post<StartVerifyResponse>('/api/auth/otp/verify/start', {
+        phone,
+        smsOtpConsent: true,
+        termsAccepted: this._termsCheckbox?.checked ?? false,
+      });
+      this._pendingPhone = phone;
       this._phase = 'code';
-      this._setStatus(`Verification code sent to ${this._pendingPhone}.`, 'ok');
+      this._setStatus(`Verification code sent to ${maskPhone(phone)}.`, 'ok');
       this._syncState();
       this._otpInput?.focus();
       this._startWebOtp();

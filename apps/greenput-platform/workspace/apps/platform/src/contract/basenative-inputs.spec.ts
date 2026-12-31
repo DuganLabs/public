@@ -12,11 +12,17 @@ function digest(target: 'build' | 'test', changed = '') {
   });
 }
 
-it('invalidates the platform when a shared stylesheet or icon helper changes', () => {
+it('invalidates the platform when a shared stylesheet, icon or phone control input changes', () => {
   for (const target of ['build', 'test'] as const) {
     const original = digest(target);
     expect(digest(target, 'record-detail.css')).not.toBe(original);
     expect(digest(target, 'icon-reference.js')).not.toBe(original);
+    expect(digest(target, 'libs/basenative/src/phone-input.js')).not.toBe(
+      original,
+    );
+    expect(
+      digest(target, 'packages/runtime/src/shared/phone-input.js'),
+    ).not.toBe(original);
     expect(digest(target)).toBe(original);
   }
 });

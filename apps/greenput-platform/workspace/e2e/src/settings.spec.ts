@@ -102,6 +102,46 @@ test.describe('Settings Page', () => {
     // Should render without errors
   });
 
+  test('formats the mobile number and sends only a complete destination', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const sent: string[] = [];
+    await page.route('**/api/auth/otp/recovery**', async (route) => {
+      if (route.request().method() === 'POST') {
+        sent.push(route.request().postDataJSON().phone);
+        return route.fulfill({
+          json: { data: { sent: true, delivery: 'sms' } },
+        });
+      }
+      return route.fulfill({
+        json: { data: { configured: false, masked: null } },
+      });
+    });
+    await page.goto('/settings?tab=security');
+    const phone = page.getByRole('textbox', { name: 'Personal mobile number' });
+    const send = page.getByRole('button', { name: 'Send a code', exact: true });
+    await expect(send).toBeDisabled();
+    await phone.pressSequentially('9495550199');
+    await expect(phone).toHaveValue('(949) 555-0199');
+    await expect(send).toBeEnabled();
+    const tooLong = '+1234567890123456';
+    await phone.fill(tooLong);
+    await phone.blur();
+    await expect(phone).toHaveValue(tooLong);
+    await expect(phone).toHaveAttribute('aria-invalid', 'true');
+    await expect(send).toBeDisabled();
+    expect(sent).toEqual([]);
+    await phone.fill('+47 00 00 00 00');
+    await expect(phone).toHaveValue('+47 00 00 00 00');
+    await expect(send).toBeEnabled();
+    await send.click();
+    await expect(
+      page.getByRole('textbox', { name: 'Six-digit code' }),
+    ).toBeFocused();
+    expect(sent).toEqual(['+4700000000']);
+  });
+
   test('should navigate to settings from dashboard', async ({ page }) => {
     await page.goto('/dashboard', { waitUntil: 'load', timeout: 30000 });
     const link = page

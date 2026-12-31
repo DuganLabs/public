@@ -8,7 +8,16 @@ export {
   toRelativeTime,
 } from './date';
 
-export { normalizePhone, formatPhone, toE164, maskPhone } from './phone';
+export {
+  bindPhoneInput,
+  phoneInputSource,
+  normalizePhone,
+  formatPhone,
+  toE164,
+  optionalE164,
+  normalizeUsMobile,
+  maskPhone,
+} from './phone';
 
 // The API imports workspace-slug directly. Browser and wildcard consumers
 // need only the format helpers and the existing hostname refusal policy.

@@ -13,14 +13,14 @@ import type {
   Customer,
   PreferredContact,
 } from '@greenput/shared/models';
-import { formatPhone } from '@greenput/shared/utils';
+import { formatPhone, optionalE164 } from '@greenput/shared/utils';
 import type { PlatformDeps } from '../../deps.js';
 import { adoptSheet } from '../../styles/sheet.js';
 import { LIST_ROUTE_SHEET } from '../../styles/list-route.js';
 import { clear, el, on, type Cleanup } from '../../lib/dom.js';
 import { formatCents, formatRelativeTime } from '../../lib/format.js';
 import { buildPanel } from '../shared/panel.js';
-import { field as formField } from '../shared/field.js';
+import { field as formField, INVALID_PHONE_HELP } from '../shared/field.js';
 import { CONTACT_LABELS } from '../shared/contact.js';
 import {
   fill,
@@ -206,9 +206,16 @@ export function renderCustomersRoute(deps: PlatformDeps): RouteView {
       const f = form();
       panel.clearInvalid('firstName');
       panel.clearInvalid('lastName');
+      panel.clearInvalid('phone');
       if (!f.firstName.trim() || !f.lastName.trim()) {
         submitError.set('First and last name are required.');
         panel.focusInvalid(!f.firstName.trim() ? 'firstName' : 'lastName');
+        return;
+      }
+      const phone = optionalE164(f.phone);
+      if (phone === null) {
+        submitError.set(INVALID_PHONE_HELP);
+        panel.focusInvalid('phone');
         return;
       }
       submitting.set(true);
@@ -220,7 +227,7 @@ export function renderCustomersRoute(deps: PlatformDeps): RouteView {
           ...(f.company ? { company: f.company } : {}),
           contact: {
             email: f.email,
-            phone: f.phone,
+            phone,
             preferredContact: f.preferredContact,
           },
           address: {
@@ -432,7 +439,7 @@ function buildCreatePanel(args: {
       'data-bn-input': '',
       'data-testid': `customers-form-${field}`,
       placeholder: placeholder ?? '',
-      autocomplete: 'off',
+      autocomplete: type === 'tel' ? 'tel' : 'off',
     }) as HTMLInputElement;
     on(input, 'input', () => {
       args.form.set({ ...args.form.peek(), [field]: input.value });
