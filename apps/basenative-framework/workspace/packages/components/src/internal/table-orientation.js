@@ -21,6 +21,10 @@ export function tableOrientation(initial, onRestore) {
   /** @param {Orientation} value */
   function setOrientation(value) {
     if ((value !== 'item' && value !== 'metric') || orientation.peek() === value) return;
+    preserveControls(() => orientation.set(value));
+  }
+  /** @param {() => void} update */
+  function preserveControls(update) {
     const host = table?.isConnected ? table : null;
     const active = host?.ownerDocument.activeElement;
     const oldCells = tableCells(host);
@@ -33,7 +37,7 @@ export function tableOrientation(initial, onRestore) {
         control,
       })));
 
-    orientation.set(value);
+    update();
     const newCells = new Map(tableCells(host).map((cell) => [cell.dataset.label, cell]));
     let activeTarget;
     for (const { key, index, control } of capture) {
@@ -49,7 +53,7 @@ export function tableOrientation(initial, onRestore) {
     onRestore?.(restored);
     if (focused) /** @type {HTMLElement | undefined} */ (activeTarget ?? restored)?.focus({ preventScroll: true });
   }
-  return { orientation, setOrientation, observeTable };
+  return { orientation, setOrientation, observeTable, preserveControls };
 }
 
 /** @param {HTMLTableElement | null} table */

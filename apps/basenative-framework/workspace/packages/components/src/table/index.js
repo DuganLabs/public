@@ -70,7 +70,7 @@ export function create(props) {
     ]);
   });
 
-  return { columns, rows, caption, variant, hasCaption, ...layout, isMetric, headings, displayRows, raw };
+  return { columns, rows, caption, variant, hasCaption, orientation: layout.orientation, setOrientation: layout.setOrientation, observeTable: layout.observeTable, isMetric, headings, displayRows, raw };
 }
 
 /** @param {import('../registry.js').Registry} registry */

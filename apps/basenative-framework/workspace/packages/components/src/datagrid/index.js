@@ -1,5 +1,5 @@
 // @ts-check
-import { signal, computed } from '@basenative/runtime';
+import { signal, computed, batch } from '@basenative/runtime';
 import { raw } from '@basenative/runtime/shared/escape';
 import { eventElement } from '../internal/event.js';
 import { tableOrientation } from '../internal/table-orientation.js';
@@ -208,20 +208,24 @@ export function create(props) {
    */
   function sortBy(column) {
     const dir = column.sort === 'ascending' ? 'desc' : 'asc';
-    columns.set(columns().map((item) => (item.key === column.key
+    const updateSort = () => columns.set(columns().map((item) => (item.key === column.key
       ? { ...item, sort: dir === 'asc' ? 'ascending' : 'descending' }
       : { ...item, sort: undefined })));
     if (props.onSort) {
+      updateSort();
       props.onSort({ key: column.key, dir });
       return;
     }
     const index = columns().findIndex((item) => item.key === column.key);
     const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
     const sign = dir === 'asc' ? 1 : -1;
-    rows.set(rows()
-      .map((row, i) => ({ row, i, text: cellText(row.cells[index]) }))
-      .sort((a, b) => collator.compare(a.text, b.text) * sign || a.i - b.i)
-      .map((entry) => entry.row));
+    layout.preserveControls(() => batch(() => {
+      updateSort();
+      rows.set(rows()
+        .map((row, i) => ({ row, i, text: cellText(row.cells[index]) }))
+        .sort((a, b) => collator.compare(a.text, b.text) * sign || a.i - b.i)
+        .map((entry) => entry.row));
+    }));
   }
 
   /**
@@ -309,7 +313,8 @@ export function create(props) {
 
   return {
     columns, rows, caption, selectable, selectAllHtml, selectedIds, variant, hasCaption,
-    ...layout, onFocus, onChange, head, body, sortIcon, viewColumns, viewRows, selectAllState, isRowSelected, toggleRow, toggleAll, select,
+    orientation: layout.orientation, setOrientation: layout.setOrientation, observeTable: layout.observeTable,
+    onFocus, onChange, head, body, sortIcon, viewColumns, viewRows, selectAllState, isRowSelected, toggleRow, toggleAll, select,
     sortBy, sortClick, sortState, focusPos, cellTabIndex, headerTabIndex, selectAllTabIndex, selectionTabIndex, onKeydown, raw,
   };
 }
