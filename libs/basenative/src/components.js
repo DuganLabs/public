@@ -573,16 +573,26 @@ export function bnFooter({
   content,
   className,
   attrs = {},
+  variant = 'default',
+  ownerLink,
+  privacyControls = raw('<!--site-footer-privacy-->'),
 } = {}) {
   const cls = joinClasses('foot', className);
-  if (content !== undefined) {
-    return html`<footer class="${cls}" data-bn="site-footer" data-variant="default"${renderAttrs(attrs)}>${wrap ? html`<div class="wrap">${content}</div>` : content}</footer>`;
-  }
+  const frame = inner => html`<footer class="${cls}" data-bn="site-footer" data-variant="${variant}"${renderAttrs(attrs)}>${wrap ? html`<div class="wrap">${inner}</div>` : inner}</footer>`;
+  if (content !== undefined) return frame(content);
   const linkEls = asArray(links).map((l) => html`<a href="${safeHref(l.href)}">${l.label ?? l.href ?? ''}</a>`);
   const navEl = linkEls.length > 0 ? html`<nav aria-label="${ariaLabel}">${linkEls}</nav>` : '';
   const metaEl = html`<span>${copyright ?? ''}${parent ?? ''}${badge ?? ''}${attribution ?? ''}</span>`;
-  const inner = html`${metaEl}${appearance ? bnAppearance(appearance === 'page') : ''}${navEl}`;
-  return html`<footer class="${cls}" data-bn="site-footer" data-variant="default"${renderAttrs(attrs)}>${wrap ? html`<div class="wrap">${inner}</div>` : inner}</footer>`;
+  const themePicker = appearance ? bnAppearance(appearance === 'page') : '';
+  if (variant === 'public') {
+    const owner = ownerLink ? html`<a href="${safeHref(ownerLink.href)}">${ownerLink.label}</a>` : '';
+    return frame(html`<div data-bn-footer-identity>${metaEl}${themePicker}</div>
+<nav aria-label="${ariaLabel}">
+  <div data-bn-footer-legal>${linkEls}</div>${owner}
+  <div data-bn-footer-privacy role="group" aria-label="Privacy controls">${privacyControls}</div>
+</nav>`);
+  }
+  return frame(html`${metaEl}${themePicker}${navEl}`);
 }
 
 /**

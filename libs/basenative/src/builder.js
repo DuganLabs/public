@@ -8,7 +8,7 @@ import { validateBrand, emitBrandCss } from './brand.js';
 import { signupEnhancement, iconLinksFor, operatorByline, orgJsonLd } from './render.js';
 import { CSS, PAGE_CSS } from './styles.js';
 import { GLASS_FONTS, GLASS_CSS } from './liquid-glass.js';
-import { APPEARANCE_CSS, PAGE_APPEARANCE_CSS, bnAppearance } from './appearance.js';
+import { APPEARANCE_CSS, PAGE_APPEARANCE_CSS } from './appearance.js';
 import { withIconSprite } from './document-icons.js';
 import { bnAccordion } from './accordion.js';
 import { bnFilterableList, LIST_FILTER_CSS, listFilterCategories } from './list-filter.js';
@@ -410,15 +410,14 @@ export const COMPOSITE_REGISTRY = Object.freeze({
     const privacySettingsHref = hooks.onPrivacySettingsHref ?? props.privacySettingsHref;
     if (privacySettingsHref) legalDocs.push({ href: safeHref(privacySettingsHref), label: 'Privacy settings' });
     const ownerFooterHref = hooks.ownerFooterHref ?? props.ownerFooterHref;
-    if (ownerFooterHref) {
-      legalDocs.push({ href: safeHref(ownerFooterHref), label: props.ownerFooterLabel ?? 'Owner sign in' });
-    }
+    const ownerLink = ownerFooterHref
+      ? { href: safeHref(ownerFooterHref), label: props.ownerFooterLabel ?? 'Owner sign in' }
+      : undefined;
     const attribution = props.attributionText ? bnBadge({ text: props.attributionText, variant: 'attrib' }) : '';
     if (hooks.pageAppearance === true) {
-      const links = legalDocs.map(({ href, label }) => html`<a href="${safeHref(href)}">${label}</a>`);
-      const nav = links.length ? html`<nav aria-label="Footer">${links}</nav>` : '';
-      return bnFooter({ content: html`<span>${copyright}${attribution}</span>${bnAppearance(true)}${nav}` });
+      return bnFooter({ variant: 'public', copyright, attribution, links: legalDocs, ownerLink, appearance: 'page' });
     }
+    if (ownerLink) legalDocs.push(ownerLink);
     return bnFooter({ copyright, links: legalDocs, attribution, ariaLabel: 'Footer' });
   }),
 
@@ -744,20 +743,6 @@ export function validateSiteManifest(manifest) {
   return { valid: errors.length === 0, errors };
 }
 
-const publicControls = `@layer components {
-  .foot fieldset[data-bn="appearance"]{min-inline-size:0}
-  .foot fieldset[data-bn="appearance"]>div{border-radius:var(--radius-pill,999px)}
-  .foot fieldset[data-bn="appearance"] span{border-radius:inherit}
-  .foot fieldset[data-bn="appearance"] svg{flex:none}
-  .foot nav a{min-block-size:var(--size-target-min)}
-  @media(max-width:40rem){
-    .foot fieldset[data-bn="appearance"]{inline-size:max-content}
-    .foot fieldset[data-bn="appearance"] span{gap:.25rem;padding-inline:.25rem}
-  }
-  @media(max-width:21rem){
-    .foot fieldset[data-bn="appearance"]>div{flex-direction:column;align-items:stretch;border-radius:1rem}
-  }
-}`;
 const disclosure = `@layer components {
   .grouped-disclosure summary{display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-2);list-style:none;min-block-size:var(--size-target-min);cursor:pointer}
   .grouped-disclosure summary::-webkit-details-marker{display:none}
@@ -805,7 +790,7 @@ main .prose a{color:inherit;text-decoration:underline;text-underline-offset:.2em
 
 function buildCanonicalCss(manifest, { pageAppearance = false, publicGlass = false, showcase, directoryFilter = false } = {}) {
   const palette = emitBrandCss(manifest.brand, manifest.siteId, { pageAppearance });
-  const css = palette + "\n" + (pageAppearance ? PAGE_CSS + APPEARANCE_CSS + PAGE_APPEARANCE_CSS + publicControls : CSS) + disclosure
+  const css = palette + "\n" + (pageAppearance ? PAGE_CSS + APPEARANCE_CSS + PAGE_APPEARANCE_CSS : CSS) + disclosure
     + (pageAppearance && publicGlass ? publicMaterial + (showcase ? SHOWCASE_CSS : '') + (showcase?.buttonPreview ? PREVIEW_CSS : '') + (showcase?.portfolio ? PORTFOLIO_CSS : '') : '');
   if (/<\/style/i.test(css)) {
     throw new Error('Generated CSS must not contain </style');

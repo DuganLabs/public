@@ -421,6 +421,23 @@ h2,h3,.hubcard b,.grouped-copy b{text-wrap:balance;overflow-wrap:anywhere}
 .foot .wrap{display:flex;flex-wrap:wrap;gap:var(--spacing-3) var(--spacing-6);justify-content:space-between;align-items:center}
 .foot nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--spacing-5)}
 .foot a{display:inline-flex;align-items:center;min-height:var(--size-target-floor);color:var(--color-text-label-2);text-decoration:underline;text-decoration-color:var(--color-border-separator);text-underline-offset:3px}
+/* The public footer keeps the theme control separate from the wrapping links. */
+.foot[data-variant="public"]{padding-block:var(--spacing-3) max(var(--spacing-4),var(--spacing-safe-bottom))}
+.foot[data-variant="public"]>.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--spacing-2)}
+[data-bn-footer-identity]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--spacing-2);color:var(--color-text-label-2)}
+[data-bn-footer-identity]>span{min-inline-size:0;overflow-wrap:anywhere}
+.foot[data-variant="public"] nav{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 var(--spacing-3)}
+[data-bn-footer-legal]{display:flex;flex-wrap:wrap;gap:0 var(--spacing-3)}
+.foot[data-variant="public"] nav>a{justify-self:end}
+[data-bn-footer-privacy]{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) fit-content(40%);align-items:start;
+  gap:0 var(--spacing-3);border-block-start:var(--size-hairline) solid var(--color-border-separator)}
+[data-bn-footer-privacy]:empty{display:none}
+[data-bn-footer-privacy]>span{grid-column:1/-1}
+.foot[data-variant="public"] nav a{min-inline-size:max(44px,var(--size-target-min));min-block-size:var(--size-target-min);overflow-wrap:anywhere}
+@media (min-width:48rem){
+  [data-bn-footer-privacy]{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--spacing-6)}
+  [data-bn-footer-privacy]>span{margin-inline-start:auto}
+}
 .todo{display:inline-block;margin-top:var(--spacing-7);font:var(--font-caption-1);font-family:var(--font-family-mono);color:var(--color-text-label-3);border:1px dashed var(--color-border-separator-opaque);border-radius:var(--size-radius-sm);padding:var(--spacing-2) var(--spacing-3)}
 /* Owner login / first-time setup */
 .card.auth{max-width:28rem;padding:2.75rem var(--spacing-7) var(--spacing-7);text-align:center}
