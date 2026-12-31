@@ -1,89 +1,56 @@
-# GreenPut market research findings
+# GreenPut competitive evidence and pilot questions
 
-Research by [Kevin (@LincolnBeard), PR #850](https://github.com/DuganLabs/public/pull/850), with AI assistance, recorded 31 December 2026. The original source review used [d545c4226c07](https://github.com/DuganLabs/public/tree/d545c4226c07). This edition checks the booking rule and placeholder rate card against [bb62171b](https://github.com/DuganLabs/public/tree/bb62171b) and clarifies the Google AI workflows. No fees, pricing rules, product decisions or rollout plans change.
+Reviewed 31 December 2026 against [GreenPut source at bb62171b](https://github.com/DuganLabs/public/tree/bb62171b30b2893d2a89002b6f45c37c00f55b80). Kevin ([@LincolnBeard](https://github.com/LincolnBeard)) contributed the [outside research in #850](https://github.com/DuganLabs/public/pull/850). This owner-side assessment follows the [review scope](https://github.com/DuganLabs/public/pull/850#issuecomment-8259448501). It retains the questions that can be checked against code, vendor documentation or an approved pilot. It changes no prices, policy or product commitments.
 
-Full reports:
+## Compare the event each product delivers
 
-- [Competitive and frontier landscape](competitive-and-frontier-landscape.md)
-- [Self-sourced fee and verticals](self-sourced-fee-and-verticals.md)
+**Owner policy.** Under [v14 and T971010](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput/pm/cards/T971010.md#L10-L11), the receiving provider pays for GreenPut’s acquisition, intake, qualification, pricing and booking infrastructure. A contact alone has no platform fee. Submission, qualification, acceptance and a requested time are distinct from a committed qualified booking. At commitment the provider owes one fee per lead and receiving workspace, regardless of source. The homeowner owes no lead fee or booking deposit. Rebooking the same lead with the same shop adds no fee. Ordinary cancellation, no-show or withdrawal leaves the fee in place. Only proven fraud or platform fault permits reversal.
 
-**How to use this research.** The contributor relied mostly on search summaries. Treat vendor prices, conversion rates and estimated costs as directional. A contact, a requested time, a confirmed appointment and a completed job have different denominators. The comparisons cannot establish profitability or willingness to pay. Proposed tests and trade rankings are hypotheses. The [approved booking policy](../../../apps/greenput/pm/cards/T971010.md) governs if anything here conflicts.
+The agreed scheduled quote is locked. A priced change requires explicit homeowner approval of the revised scope and price. The contractor’s invoice, customer payment and any verified offline receipt belong to a separate ledger from GreenPut’s provider fee. The [beta offer](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput-platform/workspace/apps/marketing/src/worker/page-data.ts#L446-L475) describes no subscription tiers or monthly minimum.
 
-## 1. GreenPut’s booking model
+| Source checked 31 December 2026 | What the customer action establishes | Cost boundary |
+| --- | --- | --- |
+| [Housecall Pro, Google AI and Job Inbox](https://help.housecallpro.com/en/articles/17736477-job-inbox-integration-with-google-ai) | Picking a time creates a **Job Inbox lead**. Even after the customer sees a confirmation screen, the provider must still confirm, offer another time or decline. No job has been scheduled. | The integration is included at no extra cost for Housecall Pro accounts. This does not establish a free standalone service. |
+| [Jobber, Google AI Mode](https://help.getjobber.com/en/articles/jobber-and-google-ai-mode-integration/) | The assigned form determines whether the customer requests work or books. Assessment bookings can require approval. | Jobber reports no additional integration cost or lead fee for these requests. Total software and acquisition costs remain separate. |
+| [Zocdoc discovery fees](https://www.zocdoc.com/provider-help/en/articles/10859404-understanding-zocdoc-pricing-and-billing) | The marketplace charges for a new patient-provider connection at booking, regardless of attendance. [Some cancellations may qualify for a waiver](https://www.zocdoc.com/provider-help/en/articles/8854467-does-my-fee-get-waived-if-a-patient-cancels). | This supports comparing billing timing only. Discovery of a new patient differs from GreenPut’s integrated service across sources. |
 
-The model combines a contractor site, marketing, lead capture and online quoting. The research focuses on electrical services. This describes the product model, without implying live availability of every feature.
+**Evidence limit.** These are first-party descriptions of workflows and terms. None gives a comparable cost per completed electrical job. A valid comparison follows requests through confirmation, completion and payment. No market ranking, fee recommendation or claim about competitors’ missing capabilities follows from this sample.
 
-- A homeowner starts with a price range. Once scheduled, the agreed quote is locked. A priced change in scope needs the homeowner’s affirmative approval.
-- The receiving provider owes a fee on a committed, qualified booking. A request or acceptance alone does not trigger it. The same lead rebooked with the same workspace incurs no second fee.
-- The [rate card](../../../apps/greenput-platform/workspace/libs/shared/models/src/lead-rate-card.ts) lists placeholder amounts of $60 for an EV charger and $15 to $110 for other categories. Pilot overrides can apply.
-- The model has no homeowner booking deposit. Provider fees and homeowner invoices are separate.
-- Ordinary cancellations and no-shows leave the fee in place. Reversals are limited to fraud or platform fault.
-- The research examines how this rule applies to a provider’s own leads. It introduces no source-based exemption.
-- Any rerouting of a consumer request must preserve consent and access restrictions.
+## What the source proves
 
-The [meter implementation](../../../apps/greenput-platform/workspace/apps/api/src/lib/lead-meter.ts) distinguishes booking events from payment collection. An inserted or pending meter row does not prove a successful charge. The HiPower pilot rate is a configurable exception.
+| Question | Evidence at the pinned revision | Remaining proof |
+| --- | --- | --- |
+| When does billing start? | The [older PRD headline](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput-platform/workspace/docs/PRD.md#L86-L93) mentions acceptance. Its detail and the [meter](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput-platform/workspace/apps/api/src/lib/lead-meter.ts#L23-L39) use booking commit. [Scheduled delivery](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput-platform/workspace/apps/api/src/lib/schedule-delivery.ts#L569-L581) attempts collection after a fresh meter write. | Use v14 for the rule. Reconcile declined, retried and duplicate attempts before counting collected fees. |
+| Does self-booking collect? | [Booking](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput-platform/workspace/apps/tenant-site/src/booking.ts#L752-L771) writes a pending meter event. The [root Worker](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/services/tenant-site/src/service-request-store.js#L373-L385) gates first-attempt queueing on staging and a particular workspace. | A pending row is insufficient proof of collection. [F42](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput/pm/briefs/F42-product-factory-greenput.md#L19-L35) requires reconciliation before a separately approved paid pilot. |
+| What counts as demand? | A website request can become a lead. A CRM [opportunity can convert to a job](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput-platform/workspace/apps/api/src/routes/opportunities.ts#L354-L401). A provider can also [create a job manually](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput-platform/workspace/apps/api/src/routes/jobs.ts#L300-L323). | A job row alone cannot prove a qualified booking, fee avoidance, completion, an invoice or payment. Preserve each event and its provenance. |
+| Who controls the relationship and costs? | The [product plan](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/docs/architecture/product-factory-plan.md#L30-L35) keeps the business’s brand, domain, customer relationship, ad accounts and merchant accounts under its control. [T971011](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput/pm/cards/T971011.md#L10-L11) specifies delegated access, compatible direct billing or eligible, elected at-cost pass-through with GreenPut as payer. Mandatory direct-pay accounts stay with the business. | HiPower’s election, actual payer and spend per committed and completed job are unverified. Reconcile ad spend and provider invoices separately from the platform fee. A placeholder fee says nothing about who funds ads. |
 
-## 2. Competitive landscape
+HiPower is the intended pilot. Its [configured $1 fallback and workspace override](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput-platform/workspace/libs/shared/models/src/lead-rate-card.ts#L59-L83) illustrate rate configuration. They do not prove a paid booking. Use [Rivertown Electric](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput-platform/workspace/docs/technology-showcase-methodology.md#L17-L24) only as a demo. A [verified Worker release](https://github.com/DuganLabs/public/actions/runs/52902662017) proves code delivery, not pilot revenue.
 
-- The sample did not identify a competitor offering this exact bundle. Its coverage is incomplete.
-- Sources in the comparison report suggest $25 to $120 per electrical contact and roughly $170 to $540 per booked job. These vendor estimates use different acquisition methods and cannot validate the $60 placeholder.
-- [Angi’s Q3 2026 release](https://www.sec.gov/Archives/edgar/data/1705110/000170511026000104/q32026earningsrelease.htm) reports a 9% year-over-year revenue decline. A potential opening for smaller contractors is the contributor’s interpretation.
-- Kopperfield left its EV install marketplace and now sells permit and design software.
-- [Housecall Pro’s Google AI guide](https://help.housecallpro.com/en/articles/17736477-job-inbox-integration-with-google-ai) explains that a customer can select a time and see a confirmation screen. This creates a **Job Inbox lead**. The provider must still confirm the appointment, propose a different time or decline. The request does not schedule a job. Housecall Pro includes the integration at no extra cost for its account holders. It is not a free standalone booking service.
-- [Jobber’s Google AI guide](https://help.getjobber.com/en/articles/jobber-and-google-ai-mode-integration/) describes either a request or a booking, depending on the configured form. Jobber reports no lead fee for Google AI Mode requests. An assessment can require approval.
+## Three questions worth testing
 
-The contributor found gaps in how the sampled products explain price increases, handle insufficient panel capacity and expose small shops to assistants. These are areas to investigate, not claims about the entire market.
+### 1. What does a completed job cost by source?
 
-Three proposed experiments for owner review
+For a fixed observation window and maturity cutoff, group by receiving workspace, service, and consented acquisition source. Retain unknown sources and pending outcomes. Deduplicate retries by lead and receiving workspace. Keep rebookings linked to the original commitment. Report counts with each rate. Missing evidence or a zero denominator gives an unknown rate.
 
-1. Promise that the top of the range will not move, and publish how often that held.
-2. Price a load-management device online before handing off an EV job that needs a panel upgrade.
-3. Add availability, slot hold and duplicate-safe booking to the existing MCP server so independents are bookable by AI assistants.
+| Measure | Calculation for the same cohort |
+| --- | --- |
+| Acquisition efficiency | Divide attributable acquisition spend by distinct qualified committed bookings, then separately by completed jobs. Identify the payer. Include provider-sourced work as its own cohort. |
+| Completion and loss | Report completed, cancelled, no-show and unresolved counts against bookings due by cutoff. Count rescheduled work once at its revised due date. |
+| Platform fee collection | Compare settled provider fees with fees due, both by count and cents. Show pending, failed and authorized reversals separately. |
+| Quote integrity | Compare the final invoice with the locked quote plus signed, homeowner-approved changes on the same tax basis. Investigate every unexplained difference. |
+| Merchant economics | From verified customer receipts net of refunds, subtract direct job costs, attributable merchant acquisition spend, platform fees and other merchant-paid integration costs once each. Report contribution per completed job. Divide contribution by the same total merchant costs for return on cost. Incremental lift requires a comparable baseline. |
 
-## 3. The self-sourced lead fee
+### 2. Which service decisions hold up in real work?
 
-- The sampled marketplaces offered limited precedent for charging a full acquisition fee on a provider’s existing business. The comparisons below depend on channel, plan and customer history.
-- The report cites payment processing, per-order fees and franchise royalties. These pay for different services, so their rates do not establish an acceptable lead fee.
-- Zocdoc offers a comparison for booking fees and no-shows. Its existing-customer terms limit the analogy.
-- The reviewed metering paths cover homeowner self-booking and schedule-aware delivery. Manually entered jobs did not appear to invoke that meter in the original review.
-- The possibility that contractors route work away from booking is a hypothesis. The review measured no avoidance rate.
-- The report identifies questions about attribution and how to explain the fee to a provider.
+GreenPut’s design uses shared service-specific state machines with provider-specific rates. The [five electrical seeds and fixtures](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput-platform/workspace/seeds/pricing/README.md#L1-L22) separate flow logic from the price inputs. Local `check` validated five machines and `verify` matched all 18 frozen terminal outcomes and bounds with the [existing runner](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput-platform/workspace/scripts/seed/pricing-fsms.mjs#L362-L376). These are synthetic tests.
 
-Options for the product owner, with precedents, are in the report: keep and reframe as the price of the software, a lower own-channel rate, an existing-customer exemption, an optional flat plan, or a monthly cap.
+The [EV load-management case](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput-platform/workspace/seeds/pricing/fixtures/05-ev-load-management.expected.json) already returns a range. The [uncertain distance case](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput-platform/workspace/seeds/pricing/fixtures/04-ev-no-photo-estimated-distance.expected.json) requires a site visit. For each service and flow/rate revision, compare handoffs, confirmed quotes, approved changes and paid work. Check whether the handoff was appropriate before considering a rule change. Seed coverage does not establish production readiness for provider-authored flows, design import or administrator tooling.
 
-## 4. Additional verticals
+### 3. Can an assistant and the website produce the same authorized outcome?
 
-The contributor found electrical pricing flows and placeholder rates for other trades. The report assumes the existing HiPower-first sequence and leaves restrictions on battery and solar quoting in place.
+The intended sequence is qualification before directory search, shared questions and pricing across web and conversation, approval of the recipient and fields before sharing, and explicit authorization at scheduling, invoicing and payment. Each step needs its own evidence.
 
-| Trade | Placeholder fee | Vendor estimate or derived cost | Unit used in the comparison |
-|---|---|---|---|
-| Plumbing | $45 | about $128 | Service visit or fixed-price swap |
-| Drain cleaning | $15 | about $149 | Dispatched visit |
-| HVAC | $60 | about $116 | Tune-up, diagnostic, or sales appointment |
-| Roofing | $95 | $135 to $300 | Roof inspection |
-| Solar | $110 | $200 to $300 typical | Sales consult |
-| Fence | $25 | about $112 | On-site measure |
+The [MCP README](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput-platform/workspace/apps/mcp/README.md#L1-L6) limits the prototype to mock tools. The [MCP contract](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput-platform/workspace/apps/mcp/src/contracts.ts#L13-L47) describes mock providers and an explicit sharing grant. It [distinguishes a received request from a confirmed slot](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput-platform/workspace/apps/mcp/src/contracts.ts#L268-L296). Check the mapping between `panel-upgrade` in that contract and [`panel-service-upgrade` in the rate card](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput-platform/workspace/libs/shared/models/src/lead-rate-card.ts#L139-L146) before comparing outcomes. The [scheduler](https://github.com/DuganLabs/public/blob/bb62171b30b2893d2a89002b6f45c37c00f55b80/apps/greenput-platform/workspace/libs/shared/scheduling/src/job-slots.ts#L119-L132) already guards capacity with an atomic batch. Use [Wix’s draft scheduling protocol](https://github.com/wix/universal-scheduling-protocol/blob/master/specification.md) only as a test reference for availability and booking semantics.
 
-Market figures are vendor estimates and arithmetic on them.
-
-- Whether these fees work depends on who pays for the ads. The repo was not found to say.
-- The contributor proposes testing whether HVAC and plumbing service types warrant different fee tiers. These examples have no billing effect.
-- Suggested order (this research's synthesis): electrician-adjacent site assessments, then plumbing starting with water heaters, then HVAC, then drain, fence, roofing, and solar last.
-
-## 5. Proposed research, subject to review
-
-1. Assess whether approved aggregate counts could compare booking sources and metered paths. Exclude customer records from this research.
-2. Show five to ten electricians a one-page fee sheet with two framings of the rule. Record who says "my own customers".
-3. Record who pays for ads in the pilot and compute GreenPut's real cost per booked job.
-4. Log first range against final invoice on 30 to 50 EV jobs to get a "range held" rate.
-5. Paper-test a water heater quote flow with one plumber's price book.
-
-## 6. Questions for counsel
-
-- Whether routing consumer data to another contractor for a fee makes GreenPut a seller of data or a data broker under state privacy law.
-- State rules on advertising and referral payments for licensed electrical work in launch states.
-- Wording of the reroute consent and of the contractor's card agreement, including self-sourced leads and the no-refund term.
-
-## 7. Decisions that belong to the product owner
-
-The receiver-pays rule, cancellation treatment, no-deposit policy, battery restriction and pilot sequence remain unchanged. The alternatives in these reports are research questions only.
+**Proposed synthetic contract test.** Replay the same answers on both surfaces. Compare eligibility, quote revision and scope. Refusing consent must prevent sharing. A request or temporary hold must create no fee. An approved quote, valid grant and available slot should yield one committed booking and one fee. A retry should return the same receipt. Losing the slot should offer a new choice without charging. A mock confirmation cannot prove a live calendar write or payment.
