@@ -58,7 +58,9 @@ const m = (text, tone) => toned(text, tone);
 const h = (text) => ({ text, header: true });
 
 function table(columns, rows) {
-  return renderTrinity('table', { columns, rows });
+  // The source already has one measure per row. Keep framework headings
+  // paired with their verdicts instead of transposing a second time.
+  return renderTrinity('table', { columns, rows, orientation: 'item' });
 }
 
 /**

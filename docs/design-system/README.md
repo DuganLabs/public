@@ -28,6 +28,25 @@ its Nx workspace. Verify the deployed route after merge. Code ships from main, p
 ship through the package release process, and tenant content uses GreenPut revisions. A docs deploy never
 authorizes changing or removing published packages.
 
+## Responsive records and comparisons
+
+Choose the reading order from the data. At up to 40rem of container width,
+the [table](../../apps/basenative-framework/workspace/packages/components/src/table)
+and [data grid](../../apps/basenative-framework/workspace/packages/components/src/datagrid)
+show one card per displayed row. Keep the title in a row header or the first
+grid column. Mark a single status with `card: 'status'` and paired short values
+with `card: 'summary'` on table cells or grid columns. Other fields keep their
+column labels. A grid retains the original sort buttons and checkboxes.
+Use `orientation: 'metric'` to transpose records for comparison. Supply distinct
+`rowLabels` or grid row labels when the first value alone is ambiguous.
+
+| Consumer | Data and evidence |
+|---|---|
+| [Compare](../../apps/basenative-framework/workspace/examples/express/compare-tables.js) and [Docs](../../apps/basenative-framework/workspace/examples/express/design-system-data.js) | Each source row is already a measure, token or recipe. Item orientation keeps the heading and every named value together. [Adaptive tests](../../apps/basenative-framework/workspace/tests/e2e/adaptive.spec.js) cover all six comparisons and eight reference tables. |
+| [Live component previews](../../apps/basenative-framework/workspace/tests/e2e/specimens.spec.js) | Compare the same records in either orientation. The width control sets a maximum. The measured width reflects the available container. |
+| [GreenPut list routes](../../apps/greenput-platform/workspace/apps/platform/src/routes/shared/table.ts) | The compatibility renderer applies [BaseNative record styles](../../libs/basenative/src/record-detail.css) to decorated cells. Link, adjacent status and actions stay in one record. [Leads](../../apps/greenput-platform/workspace/e2e/src/leads.spec.ts) tests both themes. Comparable progress bars retain equal tracks. |
+| Other renderers | [Tenant estimates](../../apps/greenput-platform/workspace/apps/tenant-site/src/intake.ts), [proposals](../../apps/greenput-platform/workspace/apps/tenant-site/src/proposal.ts), [PendingBusiness](../../apps/pendingbusiness/private/workspace/apps/site/src/lib/table.ts) and [game administration](../../apps/t4bs/private/src/lib/admin-view.js) use separate adapters. Verify each before migrating. Calendar grids retain day columns. |
+
 ## Footer and appearance
 
 Use one page footer. Keep long links readable at 320px, controls in keyboard order and focus visible.

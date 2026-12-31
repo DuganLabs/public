@@ -77,8 +77,9 @@ function tokenTable(caption, rows) {
   return raw(
     renderTrinity('table', {
       caption,
+      orientation: 'item',
       columns: ['Token', 'Light', 'Dark'],
-      rows: rows.map((row) => [row.name, row.light, row.dark ?? row.light]),
+      rows: rows.map((row) => [{ text: row.name, header: true }, row.light, row.dark ?? row.light]),
     }),
   );
 }
@@ -98,6 +99,7 @@ export function getDesignSystemContext() {
   const materialsTable = raw(
     renderTrinity('table', {
       caption: 'Materials — each glass grade is five facets over the same recipe',
+      orientation: 'item',
       columns: ['Material', ...materialFacets],
       rows: materialNames.map((name) => [
         { text: name, header: true },
@@ -112,6 +114,7 @@ export function getDesignSystemContext() {
   const typeTable = raw(
     renderTrinity('table', {
       caption: 'Type recipes — size, leading, weight, and tracking per recipe',
+      orientation: 'item',
       columns: ['Recipe', 'Size', 'Leading', 'Weight', 'Tracking'],
       rows: recipeNames.map((name) => [
         { text: name, header: true },
@@ -135,8 +138,9 @@ export function getDesignSystemContext() {
     table: raw(
       renderTrinity('table', {
         caption: `${group.title} tokens`,
+        orientation: 'item',
         columns: ['Token', 'Value'],
-        rows: family(light, group.prefix, group.pred).map((e) => [e.name, e.value]),
+        rows: family(light, group.prefix, group.pred).map((e) => [{ text: e.name, header: true }, e.value]),
       }),
     ),
   }));

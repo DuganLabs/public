@@ -340,6 +340,7 @@ export declare namespace FactoryInputs {
       label: string;
       sort?: string | undefined;
       sortHtml?: string | undefined;
+      card?: "summary" | "status" | undefined;
   };
   export type DatagridRow = {
       cells: string[];
@@ -701,6 +702,7 @@ export declare namespace FactoryInputs {
       text: string;
       contentHtml?: string | undefined;
       header?: boolean | undefined;
+      card?: "summary" | "status" | undefined;
       small?: boolean | undefined;
       current?: string | undefined;
       numeric?: boolean | undefined;

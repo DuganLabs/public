@@ -6,7 +6,7 @@
     <thead role="rowgroup">
       <tr role="row">
         <template @for="cell of head(); track cell.key">
-          <th role="columnheader" scope="col" :data-label="cell.key" :aria-sort="cell.sort" :tabindex="cellTabIndex(cell)" @click="sortClick($event, cell.column)">
+          <th role="columnheader" scope="col" :data-label="cell.key" :data-slot="cell.card" :aria-sort="cell.sort" :tabindex="cellTabIndex(cell)" @click="sortClick($event, cell.column)">
             <template @if="cell.html">{{ raw(cell.html) }}</template><template @else>{{ cell.label }}</template><template @if="cell.sort">{{ sortIcon }}</template>
           </th>
         </template>
@@ -21,7 +21,7 @@
             </th>
           </template>
           <template @for="cell of row.cells; track cell.key">
-            <td role="gridcell" :data-label="cell.key" :tabindex="cellTabIndex(cell)"><template @if="cell.label"><b data-slot="label" aria-hidden="true">{{ cell.label }}</b></template>{{ raw(cell.html) }}</td>
+            <td role="gridcell" :data-label="cell.key" :data-slot="cell.card" :tabindex="cellTabIndex(cell)"><template @if="cell.label"><b data-slot="label" aria-hidden="true">{{ cell.label }}</b></template>{{ raw(cell.html) }}</td>
           </template>
         </tr>
       </template>

@@ -1276,6 +1276,7 @@
         "dataAttributes": [
           "align",
           "label",
+          "slot",
           "variant"
         ]
       },

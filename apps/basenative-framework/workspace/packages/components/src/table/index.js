@@ -11,6 +11,7 @@ export const root = 'table';
  * @property {string} text
  * @property {string} [contentHtml] Rendered HTML (a nested component) — takes precedence over text.
  * @property {boolean} [header] Render as the row's <th scope="row">.
+ * @property {'status' | 'summary'} [card] In an item card, pair a status with the title or group short values.
  * @property {boolean} [small] Render the content de-emphasised, wrapped in a <small>.
  * @property {string} [current] An aria-current value for the cell (e.g. 'date', 'true').
  * @property {boolean} [numeric] Stamped by create() for a cell in a numeric
@@ -66,7 +67,8 @@ export function create(props) {
     return columns().map((column, metric) => [
       { text: column.text, header: true, key: 'metric:' + metric },
       ...records.map((row, index) => ({
-        ...(row[metric] ?? { text: '' }), header: false, key: index + ':' + metric, label: row[metric]?.header && row[metric].text === rowLabels()[index] ? undefined : rowLabels()[index],
+        ...(row[metric] ?? { text: '' }), header: false, card: undefined, key: index + ':' + metric,
+        label: row[metric]?.header && row[metric].text === rowLabels()[index] ? undefined : rowLabels()[index],
       })),
     ]);
   });

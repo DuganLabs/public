@@ -370,6 +370,7 @@
       ]
     ],
     "pending": [
+      "compact-table-cards.md",
       "current-runtime-guide.md",
       "fit-temporal-controls.md",
       "keep-dialog-context.md",

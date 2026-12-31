@@ -159,34 +159,155 @@
     }
   }
 
-  /* Both orientations use the same record card. Keep the original stack
-     for plain tables and for content too narrow for adjacent keys. */
+  /* One semantic table throughout. Only an opted-in record changes into a
+     card. The calendar and ordinary tables keep their own layout contract. */
   @container (max-width: 40rem) {
     table[data-align]:is([data-variant="default"], [data-variant="striped"], [data-variant="datagrid"]) {
+      --grid-template-table-card: repeat(2, minmax(0, 1fr));
       --grid-template-table-entry: minmax(0, 2fr) minmax(0, 3fr);
+      --grid-column-table-full: 1 / -1;
+      --grid-column-table-title: 1 / -2;
+      --grid-column-table-trailing: -2 / -1;
+      --grid-column-table-middle: 2;
+      --grid-column-table-end: -2;
+      --spacing-table-selection-offset: calc(-1 * var(--spacing-3));
+      display: block;
+      min-inline-size: var(--spacing-0);
+
+      & > :is(caption, tbody) {
+        display: block;
+      }
 
       & > tbody > tr {
+        display: grid;
+        grid-template-columns: var(--grid-template-table-card);
+        align-items: center;
+        background-color: var(--color-background-grouped-2);
         border: var(--size-hairline) solid var(--color-border-separator);
         border-radius: var(--size-radius-lg);
         margin-block-start: var(--spacing-2);
-        padding-block: var(--spacing-2);
+        padding: var(--spacing-2) var(--spacing-3);
+      }
+
+      & > tbody > tr[aria-selected="true"] {
+        border-color: var(--color-tint-strong);
+        background-color: var(--color-tint-fill);
       }
 
       & > tbody > tr > :is(th, td) {
-        padding-block: var(--spacing-1);
-        padding-inline: var(--spacing-3);
+        grid-column: var(--grid-column-table-full);
+        min-inline-size: var(--spacing-0);
+        padding: var(--spacing-1) var(--spacing-0);
+        border: none;
+        font-size: var(--font-subheadline-size);
+        line-height: var(--font-subheadline-leading);
+        font-variant-numeric: tabular-nums;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      & > tbody > tr > :is(th, td[data-slot="identity"]) {
+        font-size: var(--font-headline-size);
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--font-headline-leading);
+        text-align: start;
       }
 
       & > tbody td > b[aria-hidden="true"] {
+        padding: var(--spacing-0);
+        font-size: var(--font-footnote-size);
+        line-height: var(--font-footnote-leading);
+        font-weight: var(--font-weight-medium);
         color: var(--color-text-label-2);
+        text-align: start;
       }
 
-      @container (min-width: 15rem) {
-        & > tbody td:has(> b[aria-hidden="true"]):not(:has(> label > input[type="checkbox"])) {
+      /* Keep the selector next to its record. Its full accessible name
+         remains in the original label and the target stays touch sized. */
+      &[data-align="item"] > tbody {
+        & > tr:has(> td[data-slot="identity"]):has(> td:first-child[data-label$=":select"]) {
+          grid-template-columns: var(--size-target-min) var(--grid-template-table-card);
+        }
+
+        & > tr > td:first-child[data-label$=":select"] {
+          grid-column: 1;
+          grid-row: 1;
+          padding: var(--spacing-0);
+
+          & > label:has(> input[type="checkbox"]) {
+            font-size: var(--spacing-0);
+            gap: var(--spacing-0);
+            inline-size: var(--size-target-min);
+            min-block-size: var(--size-target-min);
+            justify-content: center;
+            margin-inline-start: var(--spacing-table-selection-offset);
+          }
+        }
+
+        & > tr > td[data-slot="identity"] {
+          grid-row: 1;
+        }
+
+        & > tr > td:first-child[data-label$=":select"] + td[data-slot="identity"] {
+          grid-column-start: var(--grid-column-table-middle);
+          margin-inline-start: var(--spacing-table-selection-offset);
+        }
+
+        & > tr > td:is([data-slot="identity"], [data-slot="status"]) > b {
+          display: none;
+        }
+
+        & > tr > td[data-slot="status"] {
+          grid-row: 1;
+          grid-column: var(--grid-column-table-trailing);
+          justify-self: end;
+          max-inline-size: var(--size-full);
+          border-radius: var(--size-radius-pill);
+          background-color: var(--color-fill-3);
+          color: var(--color-text-label);
+          font-size: var(--font-footnote-size);
+          line-height: var(--font-footnote-leading);
+          font-weight: var(--font-weight-medium);
+          padding: var(--spacing-1) var(--spacing-2);
+        }
+
+        & > tr:has(> td[data-slot="status"]) > :is(th, td[data-slot="identity"]) {
+          grid-column-end: var(--grid-column-table-end);
+        }
+      }
+
+      @container (min-width: 14rem) {
+        & > tbody > tr > td:has(> b[aria-hidden="true"]):not([data-slot="identity"], [data-slot="status"], [data-slot="summary"], [data-label$=":select"], :has(> label > input[type="checkbox"])) {
           display: grid;
           grid-template-columns: var(--grid-template-table-entry);
-          align-items: baseline;
           gap: var(--spacing-2);
+          align-items: baseline;
+          text-align: end;
+        }
+        &[data-align="metric"] > tbody > tr > td:not(:has(> b)) {
+          grid-column: auto;
+        }
+
+        &[data-align="item"] > tbody > tr > td[data-slot="summary"] {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: baseline;
+          justify-content: space-between;
+          gap: var(--spacing-1);
+          margin-block-start: var(--spacing-1);
+          padding-block-start: var(--spacing-2);
+          border-block-start: var(--size-hairline) solid var(--color-border-separator);
+          grid-column: auto;
+          font-weight: var(--font-weight-semibold);
+        }
+
+        &[data-align="item"] > tbody > tr > td[data-slot="summary"]:nth-child(odd of [data-slot="summary"]) {
+          grid-column: var(--grid-column-table-title);
+          padding-inline-end: var(--spacing-4);
+        }
+
+        &[data-align="item"] > tbody > tr > td[data-slot="summary"]:nth-child(even of [data-slot="summary"]) {
+          padding-inline-start: var(--spacing-4);
         }
       }
     }

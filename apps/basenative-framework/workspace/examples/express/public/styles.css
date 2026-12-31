@@ -2600,18 +2600,6 @@
       flex-wrap: wrap;
       gap: var(--space-sm);
 
-      & > fieldset {
-        min-inline-size: 0;
-        max-inline-size: 100%;
-      }
-
-      & > fieldset > label {
-        min-block-size: var(--size-target-min);
-        min-inline-size: var(--size-target-min);
-        justify-content: center;
-        overflow-wrap: anywhere;
-      }
-
       & > [role='status'] {
         color: var(--text-2);
         font-size: var(--font-footnote-size);
@@ -4452,6 +4440,27 @@
    @basenative/builder's sheet sits directly in `components`, which
    outranks this site's `components.site` sub-layer. */
 @layer states {
+  /* Preserve the full hit area while both segmented groups share a row
+     when the preview is narrower than the docs page. */
+  [data-bn-responsive-controls] > fieldset[data-variant='segmented-control'] {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    gap: 0;
+    padding: var(--spacing-1);
+    border-radius: var(--size-radius-lg);
+
+    & > label {
+      min-block-size: var(--size-target-min);
+      min-inline-size: var(--size-target-min);
+      padding-inline: var(--spacing-1);
+      padding-block: var(--spacing-0);
+      font-size: var(--font-footnote-size);
+      border-radius: var(--size-radius-md);
+      justify-content: center;
+      overflow-wrap: anywhere;
+    }
+  }
+
   /* The demo keeps its live List and form controls on the card grid. */
   [data-tasks] fieldset { padding: 0; }
   [data-tasks] [hidden] { display: none; }

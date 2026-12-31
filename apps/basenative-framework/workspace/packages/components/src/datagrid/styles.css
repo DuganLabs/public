@@ -51,6 +51,23 @@
       font-size: var(--font-subheadline-size);
     }
 
+    &[data-align="item"] > tbody td[data-label$=":select"] > label:has(> input[type="checkbox"]) {
+      font-size: var(--spacing-0);
+      gap: var(--spacing-0);
+      min-inline-size: var(--size-target-min);
+      justify-content: start;
+    }
+
+    &[data-align="item"] > thead th[data-label="select-all"] {
+      inline-size: var(--size-max-content);
+      white-space: nowrap;
+    }
+
+    &[data-align="item"] :is(th, td)[data-slot="summary"] {
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+    }
+
     & :is(input, textarea, select) {
       min-inline-size: var(--size-border-none);
       max-inline-size: var(--size-full);
@@ -118,32 +135,37 @@
   }
   @container (max-width: 40rem) {
     table[data-variant="datagrid"] {
+      & > thead {
+        display: block;
+      }
+
       & > thead > tr {
         display: flex;
         flex-wrap: wrap;
-        background-color: var(--color-fill-3);
+        align-items: center;
+        justify-content: space-between;
       }
 
       & > thead th {
+        padding: var(--spacing-0) var(--spacing-3);
+        border: none;
         background-color: var(--palette-transparent);
-        flex: auto;
         overflow-wrap: anywhere;
         white-space: normal;
       }
 
-      & > tbody > tr {
-        display: block;
-        padding-block: var(--spacing-1);
-        border-block-end-width: var(--size-hairline);
-        border-block-end-style: solid;
-        border-block-end-color: var(--color-border-separator);
+      /* Keep all column associations and the grid's arrow navigation.
+         Only actionable headings take space until a user focuses a label. */
+      & > thead th:not(:has(button, input, a, select, textarea)):not(:focus-within) {
+        position: absolute;
+        inline-size: var(--size-1px);
+        block-size: var(--size-1px);
+        padding: var(--spacing-0);
+        overflow: hidden;
       }
 
       & > tbody > tr > :is(th, td) {
         display: block;
-        border-block-end-width: var(--size-border-none);
-        overflow-wrap: anywhere;
-        white-space: normal;
       }
 
       & td > b[data-slot="label"] {
@@ -158,6 +180,27 @@
         min-block-size: var(--size-target-min);
         display: inline-flex;
         align-items: center;
+      }
+
+      &[data-align="metric"] > tbody > tr:has(> th[data-label="selection"]) > td {
+        grid-column: auto;
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-2);
+        position: relative;
+
+        & > b[data-slot="label"] {
+          display: block;
+          padding-inline-start: var(--spacing-7);
+        }
+
+        & > label {
+          position: absolute;
+          inline-size: var(--size-full);
+          font-size: var(--spacing-0);
+          gap: var(--spacing-0);
+        }
+        min-block-size: var(--size-target-min);
       }
     }
   }

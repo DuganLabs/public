@@ -395,6 +395,7 @@ test.describe('Site tables — the contract on real pages', () => {
 
   for (const [path, count, rowHeaders] of [
     ['/compare', 6, true],
+    ['/docs', 8, true],
     // (/roadmap's seven tables and the /ai scorecard stood here until
     // the pages were consolidated; the contract coverage continues on
     // /compare.)
@@ -403,6 +404,7 @@ test.describe('Site tables — the contract on real pages', () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(path);
       const tables = await tableGeometry(page);
+      await expect(page.locator('table[data-align="item"]')).toHaveCount(count);
       expect(tables.length).toBe(count);
       for (const t of tables) {
         expect(t.tableScroll).toBeLessThanOrEqual(t.tableClient + 1);

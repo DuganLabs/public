@@ -1274,6 +1274,37 @@
   [data-bn-table-wrap] tbody td[data-bn-primary-cell] a strong {
     color: var(--color-text-link, var(--color-text-label));
   }
+  /* A primary link and adjacent status badges form the record header.
+     Other schemas keep the full-width labelled pairs above. */
+  [data-bn-table-wrap] tbody tr:has(> [data-bn-primary-cell] + td > [data-bn-status]) {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+  }
+  [data-bn-table-wrap] tbody tr:has(> [data-bn-primary-cell] + td > [data-bn-status]) > td {
+    min-inline-size: 0;
+    grid-column: 1 / -1;
+  }
+  [data-bn-table-wrap] tbody tr:has(> [data-bn-primary-cell] + td > [data-bn-status]) > td[data-bn-primary-cell] {
+    grid-column: 1;
+    padding-inline-end: 0;
+  }
+  [data-bn-table-wrap] tbody tr > td[data-bn-primary-cell] + td:has(> [data-bn-status]) {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--spacing-1, .25rem);
+    padding-inline-start: var(--spacing-1, .25rem);
+  }
+  [data-bn-table-wrap] tbody td[data-bn-primary-cell] + td:has(> [data-bn-status])::before {
+    content: none;
+  }
+  [data-bn-table-wrap] tbody td[data-bn-primary-cell] + td > [data-bn-status] {
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   [data-bn-table-wrap] tbody td:not([data-bn-label]) {
     grid-template-columns: minmax(0, 1fr);
     padding-block-start: var(--spacing-2, .5rem);
