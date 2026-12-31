@@ -405,8 +405,8 @@ function responsiveLeadDemo(r, live, name, props) {
     D(
       'Delivered leads',
       `<section data-bn-table-example>
-        <div data-bn-responsive-controls hidden>${controls.join('')}<span role="status"></span></div>
-        <div data-bn-responsive-preview>${r(name, props)}</div>
+        <header data-bn-responsive-controls hidden>${controls.join('')}<small role="status"></small></header>
+        <section data-bn-responsive-preview aria-label="Table preview">${r(name, props)}</section>
       </section>`,
       'At 40rem or less, By item groups values by lead and By metric groups them by field. Choose a preview width to see both layouts.',
     ),
@@ -1189,6 +1189,7 @@ export const trinityDemos = {
   table: (r, _vm, live) =>
     responsiveLeadDemo(r, live, 'table', {
       variant: 'striped',
+      orientation: 'item',
       caption: 'Delivered leads this week',
       columns: leadColumns.map(([, label]) => label),
       rows: leadRows.map(([lead, ...fields]) => [{ text: lead, header: true }, ...fields]),

@@ -1,5 +1,5 @@
 <template>
-  <table :data-variant="variant()" :data-align="orientation()" role="table" @focusin="observeTable($event)" @input="observeTable($event)" @change="observeTable($event)">
+  <table :data-variant="variant()" :data-align="alignment()" role="table" @focusin="observeTable($event)" @input="observeTable($event)" @change="observeTable($event)">
     <template @if="hasCaption()">
       <caption>{{ caption() }}</caption>
     </template>

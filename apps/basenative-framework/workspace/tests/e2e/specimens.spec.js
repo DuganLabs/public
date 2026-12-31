@@ -315,7 +315,8 @@ for (const name of ['table', 'datagrid']) {
     await expect(table).toHaveCount(1);
     await expect(table.getByRole('rowheader', { name: 'Service', exact: true })).toBeVisible();
     await expect(table.getByRole('columnheader', { name: 'Garcia', exact: true })).toBeAttached();
-    await expect(table.getByText('Panel upgrade', { exact: true })).toBeVisible();
+    const role = name === 'datagrid' ? 'gridcell' : 'cell';
+    await expect(table.getByRole(role, { name: 'Panel upgrade', exact: true })).toBeVisible();
     await page.keyboard.press('ArrowLeft');
     await expect(byItem).toBeChecked();
     await expect(table.locator('tbody tr')).toHaveCount(4);

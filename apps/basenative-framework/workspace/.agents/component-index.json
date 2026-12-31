@@ -1,7 +1,7 @@
 {
   "$schema": "https://basenative.dev/schemas/component-index.json",
   "generatedBy": "scripts/llms-txt.js (scripts/component-index.js)",
-  "generatedOn": "2026-12-26",
+  "generatedOn": "2026-12-31",
   "contract": "Generated from source. registeredComponents lists registered roots and variant names. components lists render functions and custom elements with CSS-derived axes. contractIndex maps data-bn values to retained export IDs.",
   "counts": {
     "registeredComponents": 52,
@@ -1267,13 +1267,15 @@
       "stylesheet": "packages/components/src/table/styles.css",
       "types": "packages/components/types/table.d.ts",
       "signature": "table.create(props)",
-      "purpose": "A real table — caption, column headers, row headers — that reflows instead of clipping on a phone.",
+      "purpose": "A table with a caption and semantic headers. Small containers can group the same values by item or by metric.",
       "deprecated": false,
       "emits": {
         "rootTag": "table",
         "primaryContract": null,
         "contracts": [],
         "dataAttributes": [
+          "align",
+          "label",
           "variant"
         ]
       },
@@ -1308,13 +1310,16 @@
       "stylesheet": "packages/components/src/datagrid/styles.css",
       "types": "packages/components/types/datagrid.d.ts",
       "signature": "datagrid.create(props)",
-      "purpose": "A table with selection and sortable headers, composed from the catalog’s own checkbox and button.",
+      "purpose": "A responsive grid with sorting and selection, composed from the catalog’s checkbox and button.",
       "deprecated": false,
       "emits": {
         "rootTag": "table",
         "primaryContract": null,
         "contracts": [],
         "dataAttributes": [
+          "align",
+          "label",
+          "slot",
           "variant"
         ]
       },

@@ -51,6 +51,7 @@ export function create(props) {
   const hasCaption = computed(() => caption() !== '');
 
   const layout = tableOrientation(props.orientation);
+  const alignment = computed(() => props.orientation || layout.orientation() === 'metric' ? layout.orientation() : undefined);
   const isMetric = computed(() => layout.orientation() === 'metric' && rows().length > 0);
   const rowLabels = computed(() => rows().map((row, index) =>
     props.rowLabels?.[index] || row.find((cell) => cell.header)?.text || row[0]?.text || 'Item ' + (index + 1)));
@@ -65,12 +66,12 @@ export function create(props) {
     return columns().map((column, metric) => [
       { text: column.text, header: true, key: 'metric:' + metric },
       ...records.map((row, index) => ({
-        ...(row[metric] ?? { text: '' }), header: false, key: index + ':' + metric, label: rowLabels()[index],
+        ...(row[metric] ?? { text: '' }), header: false, key: index + ':' + metric, label: row[metric]?.header && row[metric].text === rowLabels()[index] ? undefined : rowLabels()[index],
       })),
     ]);
   });
 
-  return { columns, rows, caption, variant, hasCaption, orientation: layout.orientation, setOrientation: layout.setOrientation, observeTable: layout.observeTable, isMetric, headings, displayRows, raw };
+  return { columns, rows, caption, variant, hasCaption, alignment, orientation: layout.orientation, setOrientation: layout.setOrientation, observeTable: layout.observeTable, isMetric, headings, displayRows, raw };
 }
 
 /** @param {import('../registry.js').Registry} registry */

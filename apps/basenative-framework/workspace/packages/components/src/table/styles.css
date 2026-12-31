@@ -159,6 +159,37 @@
     }
   }
 
+  /* Both orientations use the same record card. Keep the original stack
+     for plain tables and for content too narrow for adjacent keys. */
+  @container (max-width: 40rem) {
+    table[data-align]:is([data-variant="default"], [data-variant="striped"], [data-variant="datagrid"]) {
+      & > tbody > tr {
+        border: var(--size-hairline) solid var(--color-border-separator);
+        border-radius: var(--size-radius-lg);
+        margin-block-start: var(--spacing-2);
+        padding-block: var(--spacing-2);
+      }
+
+      & > tbody > tr > :is(th, td) {
+        padding-block: var(--spacing-1);
+        padding-inline: var(--spacing-3);
+      }
+
+      & > tbody td > b[aria-hidden="true"] {
+        color: var(--color-text-label-2);
+      }
+
+      @container (min-width: 15rem) {
+        & > tbody td:has(> b[aria-hidden="true"]):not(:has(> label > input[type="checkbox"])) {
+          display: grid;
+          grid-template-columns: var(--grid-template-table-entry, 2fr 3fr);
+          align-items: baseline;
+          gap: var(--spacing-2);
+        }
+      }
+    }
+  }
+
   @media (forced-colors: active) {
     table[data-variant="default"], table[data-variant="striped"] {
       border-color: CanvasText;

@@ -658,7 +658,7 @@
     "slug": "datagrid",
     "title": "Data Grid",
     "group": "Content",
-    "summary": "A table with selection and sortable headers, composed from the catalog’s own checkbox and button.",
+    "summary": "A responsive grid with sorting and selection, composed from the catalog’s checkbox and button.",
     "usage": "create({ columns, rows, selectable: true })",
     "root": "table",
     "variants": [
@@ -678,6 +678,11 @@
       {
         "name": "caption",
         "type": "string",
+        "optional": true
+      },
+      {
+        "name": "orientation",
+        "type": "'item' | 'metric'",
         "optional": true
       },
       {
@@ -1973,7 +1978,7 @@
     "slug": "table",
     "title": "Table",
     "group": "Content",
-    "summary": "A real table — caption, column headers, row headers — that reflows instead of clipping on a phone.",
+    "summary": "A table with a caption and semantic headers. Small containers can group the same values by item or by metric.",
     "usage": "create({ caption: 'Delivered leads', columns, rows })",
     "root": "table",
     "variants": [
@@ -1999,6 +2004,16 @@
       {
         "name": "caption",
         "type": "string",
+        "optional": true
+      },
+      {
+        "name": "orientation",
+        "type": "'item' | 'metric'",
+        "optional": true
+      },
+      {
+        "name": "rowLabels",
+        "type": "string[]",
         "optional": true
       },
       {

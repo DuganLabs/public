@@ -137,7 +137,11 @@ export function create(props) {
     });
     return data.map(({ header, read }, index) => ({
       key: header.key, header: { ...header, r: index + 1, c: 0 },
-      cells: records.map((row, c) => ({ ...read(row), r: index + 1, c: c + 1, label: head()[c + 1].label })),
+      cells: records.map((row, c) => {
+        const cell = read(row);
+        const label = head()[c + 1].label;
+        return { ...cell, r: index + 1, c: c + 1, label: cell.html === label ? undefined : label };
+      }),
     }));
   });
 

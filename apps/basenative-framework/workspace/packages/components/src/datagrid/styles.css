@@ -121,6 +121,14 @@
       & > thead > tr {
         display: flex;
         flex-wrap: wrap;
+        background-color: var(--color-fill-3);
+      }
+
+      & > thead th {
+        background-color: var(--palette-transparent);
+        flex: auto;
+        overflow-wrap: anywhere;
+        white-space: normal;
       }
 
       & > tbody > tr {
@@ -140,6 +148,16 @@
 
       & td > b[data-slot="label"] {
         display: block;
+      }
+
+      & td:has(> label > input[type="checkbox"]) > b[data-slot="label"] {
+        display: none;
+      }
+
+      & td > label:has(> input[type="checkbox"]) {
+        min-block-size: var(--size-target-min);
+        display: inline-flex;
+        align-items: center;
       }
     }
   }
