@@ -126,6 +126,25 @@ test('isolated migration, owner-only portfolio, history, graph and immutable rep
   assert.equal((await request(root+'?site=duganlabs&site=greenput')).status,404);
   assert.equal((await request(root+'?site=other')).status,404);
   assert.equal((await request(root+'?revision='+'f'.repeat(40))).status,404);
+  // A later verified deployment must never be attached to an earlier hold.
+  const heldSource='d'.repeat(40);
+  const retained={...s,source:heldSource,committedAt:'2025-01-01T00:00:00Z'};
+  write(sourceStatement({snapshot:retained,digest:createHash('sha256').update(JSON.stringify(retained)).digest('hex')},heldSource));
+  write(eventStatement(delivery({...record,source:heldSource,promotion:'122',targets:{'gp-tenant-site':{status:'held'}}},retained.committedAt)));
+  const pinned=root+'?revision='+heldSource;
+  const deliveryPage=await (await request(pinned+'&view=delivery')).text();
+  assert.match(deliveryPage,/gp-tenant-site · held/);
+  assert.ok(!deliveryPage.includes(uuid),'a historical delivery view included another revision’s deployment');
+  const route='&site=greenput&route=greenput.com/';
+  const before=await (await request(pinned+route)).text();
+  assert.ok(before.includes('view=delivery&amp;revision='+heldSource));
+  assert.match(before,/gp-tenant-site · held/);
+  assert.ok(!before.includes(uuid));
+  const after=await (await request(root+'?revision='+s.source+route)).text();
+  assert.ok(after.includes(uuid));
+  assert.match(after,/gp-tenant-site · verified/);
+  assert.match(after,/token:kit/);
+  assert.match(await (await request(root+'?view=delivery')).text(),/gp-tenant-site · held/);
   for(const [query,match] of [
     ['',/layouts per domain/],['?view=history',/Retained revisions/],
     ['?view=delivery',/Verified deployments/],['?view=code',/Matching blocks/],

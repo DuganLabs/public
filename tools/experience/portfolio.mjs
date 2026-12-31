@@ -179,7 +179,7 @@ async function renderSource(sites,worker,registry,index) {
       edges = [];
       const response = await worker.fetch(new Request('https://'+id),{});
       const body = await response.text();
-      const row = {id,status:response.status};
+      const row = {id,status:response.status,target:'gp-tenant-site'};
       if (response.ok && /<main\b/.test(body)) {
         const css = [...body.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n');
         row.sheet = observe(css,body);
@@ -222,8 +222,9 @@ async function renderSource(sites,worker,registry,index) {
         entry.patterns.push({pattern:privateHost+external,kind:'Private session · game role checks · local '+path+
           ' · proposed '+entry.mount.to.slice(0,-1)+external.slice(mount.path.length),
           source:ref(game+'private-routing.js','const paths =')});
-        pages.push({id:privateHost+path,renderer:game+'server/render.js',source:ref(game+'route-table.js','path: "'+path+'"'),
-          edges:[[privateHost+path,tpl,'renders'],[tpl,'layout:t4bs/shell','uses'],['layout:t4bs/shell','composite:t4bs/header','contains']],
+        const id = privateHost+external;
+        pages.push({id,target:'t4bs',renderer:game+'server/render.js',source:ref(game+'route-table.js','path: "'+path+'"'),
+          edges:[[id,tpl,'renders'],[tpl,'layout:t4bs/shell','uses'],['layout:t4bs/shell','composite:t4bs/header','contains']],
           calls:{[tpl]:1,'layout:t4bs/shell':1,'composite:t4bs/header':1}});
       }
 
