@@ -409,6 +409,73 @@ test.describe('Specimens — virtualizer and form', () => {
   });
 });
 
+test.describe('Specimens — telephone and native constraints', () => {
+  for (const width of [390, 1280]) {
+    test(`phone editing and native constraints at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 850 });
+      await mounted(page, '/components/input');
+
+      const phone = page.getByRole('textbox', { name: 'Phone' });
+      await expect(phone).toHaveAttribute('autocomplete', 'tel');
+      await phone.pressSequentially('2025');
+      await expect(phone).toHaveValue('(202) 5');
+      await phone.pressSequentially('550110');
+      await expect(phone).toHaveValue('(202) 555-0110');
+      await phone.evaluate((input) => input.setSelectionRange(6, 7));
+      await phone.press('8');
+      await expect(phone).toHaveValue('(202) 855-0110');
+      await phone.evaluate((input) => input.setSelectionRange(5, 5));
+      await phone.press('Backspace');
+      await expect(phone).toHaveValue('(208) 550-110');
+
+      await phone.fill('+12025550110');
+      await expect(phone).toHaveValue('+1 (202) 555-0110');
+      await phone.fill('+44 20 7946 0100');
+      await expect(phone).toHaveValue('+44 20 7946 0100');
+      await phone.fill('20255501109');
+      await expect(phone).toHaveValue('20255501109');
+
+      await phone.evaluate((input) => {
+        input.dispatchEvent(new CompositionEvent('compositionstart'));
+        input.value = '202';
+        input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+      });
+      await expect(phone).toHaveValue('202');
+      await phone.dispatchEvent('compositionend');
+      await expect(phone).toHaveValue('(202');
+      const box = await phone.boundingBox();
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+
+      const date = page.getByLabel('Appointment date');
+      await expect(date).toHaveAttribute('min', '2026-11-02');
+      await expect(date).toHaveAttribute('max', '2026-11-30');
+      await expect(date).toHaveAttribute('step', '2');
+      await date.fill('2026-11-03');
+      expect(await date.evaluate((input) => input.validity.stepMismatch)).toBe(true);
+
+      const time = page.getByLabel('Start time');
+      await expect(time).toHaveAttribute('min', '09:00');
+      await expect(time).toHaveAttribute('max', '17:00');
+      await expect(time).toHaveAttribute('step', '900');
+      await time.fill('17:15');
+      expect(await time.evaluate((input) => input.validity.rangeOverflow)).toBe(true);
+
+      await mounted(page, '/components/field');
+      const zip = page.getByLabel('ZIP code');
+      await expect(zip).toHaveAttribute('minlength', '5');
+      await expect(zip).toHaveAttribute('maxlength', '5');
+      await zip.fill('12X45');
+      expect(await zip.evaluate((input) => input.validity.patternMismatch)).toBe(true);
+      const crew = page.getByLabel('Crew size');
+      await expect(crew).toHaveAttribute('min', '1');
+      await expect(crew).toHaveAttribute('max', '12');
+      await crew.fill('2.5');
+      expect(await crew.evaluate((input) => input.validity.stepMismatch)).toBe(true);
+    });
+  }
+});
+
 test.describe('Specimens — one field measure', () => {
   // Every form specimen renders at one width: the pane on a phone,
   // --measure-field on a wide screen. Each used to size itself (the

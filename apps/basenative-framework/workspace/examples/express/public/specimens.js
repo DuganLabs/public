@@ -59,6 +59,7 @@ import {
   virtualizer,
   bindSpacerCounts,
   bindFieldValidation,
+  bindPhoneInput,
 } from '/basenative.js';
 
 const AGGREGATES = {
@@ -291,5 +292,7 @@ if (popovers.length > 0) {
 }
 
 bindFieldValidation(document);
+const phoneDemo = document.getElementById('demo-input-tel');
+if (phoneDemo) bindPhoneInput(phoneDemo);
 
 document.documentElement.setAttribute('data-bn-specimens-mounted', '');

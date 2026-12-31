@@ -37,6 +37,14 @@ const field = renderComponent(registry, render, 'field', {
 
 Use `bindFieldValidation(root)` to install client validation on a form subtree and `reportField(control)` to update an individual control. Put native constraints on the control itself. The required mark on the label is visual. Always check submissions on the server too.
 
+### Telephone formatting and native constraints
+
+Use `type: 'tel'` with `name`, a visible label, and `autocomplete: 'tel'`. Set `phoneCountry: 'US'` to format US numbers as the user types or pastes. The field keeps explicit international numbers and unsupported input visible. The named input submits the displayed value, including separators. Normalize and validate that value at your submission boundary if your service stores a canonical number.
+
+Hydration installs the input's behavior. If you use server markup without hydrating it, import `bindPhoneInput` from `@basenative/runtime/shared/phone-input` and invoke it on the opted-in field. Without JavaScript the same labelled field accepts ordinary telephone text.
+
+Use `min`, `max` and `step` with number, date and time controls. For text-like fields, use `minlength`, `maxlength` and `pattern` where they apply. A pattern reports the final value at validation time and does not prevent intermediate editing. Avoid setting a short `maxlength` on formatted telephone fields, since it can cut off a pasted country code or extra digits before validation sees them.
+
 ## Select a single value
 
 The [Select factory](#select) has two variants. The default `select` variant uses a button and listbox. Hydrate it with the same initial props as the server markup. Pass `id`, a visible label that references that ID, `label` for the listbox, and `name` for the submitted field.
@@ -288,7 +296,7 @@ Registered variants include `stacked`, `overlay`, `split`.
 
 Registered variants include `default`, `sm`, `lg`.
 
-`value?: string`, `id?: string`, `variant?: string`, `type?: string`, `disabled?: boolean`, `invalid?: boolean`, `name?: string`, `placeholder?: string`, `autocomplete?: string`, `inputmode?: string`, `required?: boolean`, `readonly?: boolean`, `pattern?: string`, `min?: string | number`, `max?: string | number`, `step?: string | number`, `minlength?: number`, `maxlength?: number`, `accept?: string`, `multiple?: boolean`, `title?: string`
+`value?: string`, `id?: string`, `variant?: string`, `type?: string`, `phoneCountry?: 'US'`, `disabled?: boolean`, `invalid?: boolean`, `name?: string`, `placeholder?: string`, `autocomplete?: string`, `inputmode?: string`, `required?: boolean`, `readonly?: boolean`, `pattern?: string`, `min?: string | number`, `max?: string | number`, `step?: string | number`, `minlength?: number`, `maxlength?: number`, `accept?: string`, `multiple?: boolean`, `title?: string`
 
 ## List Group
 
