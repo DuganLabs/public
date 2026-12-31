@@ -396,6 +396,7 @@ describe('the wire contract, over the real schema', () => {
         title: 'Panel upgrade',
         jobNumber: '#1001',
         status: 'scheduled',
+        scheduleAuthority: 'manual',
         start: '2026-04-10T14:00:00.000Z',
         end: '2026-04-10T16:00:00.000Z',
         customerId: 'cust-1',
