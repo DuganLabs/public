@@ -9,8 +9,9 @@
  *
  * A stub rather than a seeded database on purpose: this test has to run on a
  * pull request, on a runner with no Cloudflare credentials, and the layout
- * property it asserts does not depend on where the row came from. Two queries
- * are enough — the workspace lookup and the service-type rollup.
+ * property it asserts does not depend on where the row came from. The
+ * optional quote fixture supplies the workspace-owned catalog projection,
+ * its published rate and a bookable window.
  */
 
 export interface TenantStubOptions {
@@ -18,7 +19,7 @@ export interface TenantStubOptions {
   name?: string;
   slug?: string;
   trade?: string;
-  /** One published instant-price flow, so /quote renders a card. */
+  /** One ready, published service owned by this workspace. */
   quote?: boolean;
   /** A sent proposal and a public invoice the document routes can render. */
   documents?: boolean;
@@ -28,22 +29,31 @@ interface StubRow {
   [key: string]: unknown;
 }
 
-const SERVICE_TYPES: StubRow[] = [
-  { name: 'Panel upgrade', count: 9 },
-  { name: 'EV charger install', count: 7 },
-  { name: 'Outlet or circuit addition', count: 6 },
-  { name: 'Troubleshooting callout', count: 5 },
-  { name: 'Whole-home surge protection', count: 3 },
-  { name: 'Lighting', count: 2 },
-];
+const WORKSPACE_ID = '00000000-0000-4000-8000-000000000001';
 
 const QUOTE_FLOW: StubRow = {
   id: '00000000-0000-4000-8000-000000000010',
+  workspace_id: WORKSPACE_ID,
   slug: 'ev-charger-install',
   name: 'Level 2 EV charger',
-  description: 'Nine questions, about two minutes.',
+  description: 'Check pricing for a Level 2 home charger installation.',
   vertical: 'ev_charger',
   current_version_id: '00000000-0000-4000-8000-000000000011',
+};
+
+const QUOTE_RATE: StubRow = {
+  id: 'demo-rate-version',
+  rate_card_id: 'demo-rate-card',
+  version_number: 1,
+  status: 'published',
+  rates_json: JSON.stringify({ materials: { catalog: {} } }),
+};
+
+const BOOKING_WINDOW: StubRow = {
+  weekday: 1,
+  opens_at: '08:00',
+  closes_at: '17:00',
+  is_open: 1,
 };
 
 const ESTIMATE: StubRow = {
@@ -116,10 +126,15 @@ class StubStatement {
     private readonly sql: string,
     private readonly row: StubRow,
     private readonly options: TenantStubOptions,
+    private readonly bindings: readonly unknown[] = [],
   ) {}
 
-  bind(): StubStatement {
-    return this;
+  bind(...bindings: unknown[]): StubStatement {
+    return new StubStatement(this.sql, this.row, this.options, bindings);
+  }
+
+  private get readyFixture(): boolean {
+    return this.options.quote === true && this.bindings[0] === WORKSPACE_ID;
   }
 
   async first<T>(): Promise<T | null> {
@@ -130,7 +145,11 @@ class StubStatement {
       this.sql.includes("name='workspace_service_revisions'")
     )
       return { n: 0 } as T;
-    if (/FROM\s+workspaces/i.test(this.sql)) return this.row as unknown as T;
+    if (this.readyFixture && /FROM\s+rate_card_versions/i.test(this.sql))
+      return QUOTE_RATE as T;
+    if (this.readyFixture && /FROM\s+lead_meter_events/i.test(this.sql))
+      return { n: 0 } as T;
+    if (/FROM\s+workspaces/i.test(this.sql)) return this.row as T;
     if (this.options.documents && /FROM\s+estimates/i.test(this.sql))
       return ESTIMATE as unknown as T;
     if (this.options.documents && /FROM\s+jobs/i.test(this.sql))
@@ -141,10 +160,19 @@ class StubStatement {
   }
 
   async all<T>(): Promise<{ results: T[]; success: true }> {
-    if (/FROM\s+leads/i.test(this.sql))
-      return { results: SERVICE_TYPES as unknown as T[], success: true };
-    if (this.options.quote && /pricing_fsms/i.test(this.sql))
-      return { results: [QUOTE_FLOW] as unknown as T[], success: true };
+    if (this.readyFixture) {
+      if (/JOIN\s+pricing_fsm_versions/i.test(this.sql))
+        return {
+          results: [
+            { id: QUOTE_FLOW.id, version: QUOTE_FLOW.current_version_id } as T,
+          ],
+          success: true,
+        };
+      if (/FROM\s+pricing_fsms/i.test(this.sql))
+        return { results: [QUOTE_FLOW as T], success: true };
+      if (/FROM\s+workspace_availability\b/i.test(this.sql))
+        return { results: [BOOKING_WINDOW as T], success: true };
+    }
     if (this.options.documents && /job_line_items/i.test(this.sql))
       return { results: INVOICE_LINES as unknown as T[], success: true };
     return { results: [], success: true };
@@ -157,7 +185,7 @@ class StubStatement {
 
 export function tenantStubEnv(options: TenantStubOptions = {}): unknown {
   const row: StubRow = {
-    id: '00000000-0000-4000-8000-000000000001',
+    id: WORKSPACE_ID,
     name: options.name ?? 'Rivertown Electric',
     slug: options.slug ?? 'demo',
     trade: options.trade ?? 'electrical',
@@ -171,6 +199,13 @@ export function tenantStubEnv(options: TenantStubOptions = {}): unknown {
     license_num: null,
     custom_hostname: null,
     custom_domain_status: null,
+    timezone: 'America/Chicago',
+    booking_lead_hours: 24,
+    booking_horizon_days: 30,
+    travel_buffer_minutes: 30,
+    concurrent_jobs: 1,
+    billing_status: 'active',
+    stripe_customer_id: 'fixture-customer',
   };
   return {
     ENVIRONMENT: 'test',

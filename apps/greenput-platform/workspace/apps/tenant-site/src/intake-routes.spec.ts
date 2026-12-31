@@ -81,23 +81,25 @@ function build(options: { photos?: boolean } = {}): Env {
         : []),
       // A card on file (a Stripe customer) — self-booking requires one.
       `INSERT INTO workspaces (id, name, slug, stripe_customer_id) VALUES ('ws1', 'Rivertown Electric', 'rivertown', 'cus_rivertown');`,
+      `UPDATE workspaces SET billing_status = 'active' WHERE id = 'ws1';`,
       `INSERT INTO workspaces (id, name, slug) VALUES ('ws2', 'Someone Else', 'other');`,
       `INSERT INTO users (id, workspace_id, email, first_name, last_name, role, password_hash)
          VALUES ('u1', 'ws1', 'o@example.com', 'Olive', 'Owner', 'owner', 'x');`,
-      `INSERT INTO rate_cards (id, workspace_id, name) VALUES ('rc', NULL, 'Greenput default');`,
+      `INSERT INTO rate_cards (id, workspace_id, name) VALUES ('rc', 'ws1', 'Published shop rates');`,
       `INSERT INTO rate_card_versions (id, rate_card_id, version_number, rates_json, status)
          VALUES ('rcv', 'rc', 1, ${q(JSON.stringify(rateCard))}, 'published');`,
       `INSERT INTO pricing_fsms (id, workspace_id, slug, vertical, name, description, current_version_id)
-         VALUES ('fsm', NULL, 'ev-charger-install', 'ev_charger', 'Level 2 EV charger install', 'Nine questions.', 'fsmv');`,
+         VALUES ('fsm', 'ws1', 'ev-charger-install', 'ev_charger', 'Level 2 EV charger install', 'Nine questions.', 'fsmv');`,
       `INSERT INTO pricing_fsm_versions (id, fsm_id, version_number, graph_json, status)
          VALUES ('fsmv', 'fsm', 1, ${q(JSON.stringify(ev))}, 'published');`,
       // The urgent path lives in the troubleshooting machine.
       `INSERT INTO pricing_fsms (id, workspace_id, slug, vertical, name, description, current_version_id)
-         VALUES ('fsm-ts', NULL, 'troubleshooting-callout', 'troubleshooting', ${q(troubleshooting.name)}, '', 'fsmv-ts');`,
+         VALUES ('fsm-ts', 'ws1', 'troubleshooting-callout', 'troubleshooting', ${q(troubleshooting.name)}, '', 'fsmv-ts');`,
       `INSERT INTO pricing_fsm_versions (id, fsm_id, version_number, graph_json, status)
          VALUES ('fsmv-ts', 'fsm-ts', 1, ${q(JSON.stringify(troubleshooting))}, 'published');`,
     ],
   });
+  seedAvailability();
   return {
     DB: sqlite.db,
     ENVIRONMENT: 'test',
@@ -721,7 +723,7 @@ function seedAvailability(): void {
   );
   for (const weekday of [0, 1, 2, 3, 4, 5, 6]) {
     sqlite.raw.exec(
-      `INSERT INTO workspace_availability (id, workspace_id, weekday, opens_at, closes_at, is_open)
+      `INSERT OR IGNORE INTO workspace_availability (id, workspace_id, weekday, opens_at, closes_at, is_open)
        VALUES ('wa-${weekday}', 'ws1', ${weekday}, '08:00', '17:00', ${weekday === 0 ? 0 : 1});`,
     );
   }
@@ -991,8 +993,11 @@ describe('booking the quoted job', () => {
     expect(sqlite.rows('customers')).toHaveLength(0);
   });
 
-  it('keeps the "someone will be in touch" card when the workspace has no hours', async () => {
+  it('keeps the pinned price when the workspace removes its hours', async () => {
     const id = await completeEvToPrice();
+    sqlite.raw.exec(
+      "UPDATE workspace_availability SET is_open=0 WHERE workspace_id='ws1'",
+    );
     const priced = await htmlOf(`/quote/s/${id}`);
     expect(priced.html).toContain('$1,000');
     expect(priced.html).toContain('Someone will be in touch to book a time');

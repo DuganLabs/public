@@ -1,11 +1,7 @@
 /**
- * Visual and layout gate for the contractor micro-site's public pages.
- *
- * Same thresholds as the marketing contract: tab clearance, type scale,
- * stack rhythm, card grids, overflow, axe serious/critical, and screenshots
- * at 320 / 768 / 1280 in light and dark. maxDiffPixelRatio stays 0.02.
- * A missing baseline fails the route. The committed frames are the
- * runner's pixels, not a local update.
+ * Check each tenant page for reflow, rhythm, target geometry and accessibility.
+ * Keep Linux pixel checks for the shared chrome and the missing-page layout.
+ * Check service-dependent pages against the actual published and empty states.
  */
 /* eslint-disable playwright/no-conditional-in-test --
    One test sweeps every width and collects every failure before asserting. */
@@ -197,7 +193,9 @@ test.describe('tenant visual contract', () => {
 
       expect(failures, failures.join('\n')).toEqual([]);
     });
+  }
 
+  for (const route of ['/about', '/no-such-page']) {
     test(`${slug(route)} screenshots`, async ({ page }) => {
       for (const scheme of SCHEMES) {
         await page.emulateMedia({
@@ -214,16 +212,73 @@ test.describe('tenant visual contract', () => {
             await document.fonts.ready;
           });
           await page.evaluate(() => window.scrollTo(0, 0));
-          await expect.soft(page).toHaveScreenshot(
-            `${slug(route)}-${width}-${scheme}.png`,
-            {
+          await expect
+            .soft(page)
+            .toHaveScreenshot(`${slug(route)}-${width}-${scheme}.png`, {
               animations: 'disabled',
               caret: 'hide',
               maxDiffPixelRatio: 0.02,
-            },
-          );
+            });
         }
       }
     });
   }
+
+  test('published choices and contact fallback agree across the storefront', async ({
+    page,
+  }) => {
+    const priced = await serveWorker(tenantWorker, {
+      hostname: 'demo.greenput.com',
+      env: tenantStubEnv({ quote: true }),
+    });
+    try {
+      for (const [width, colorScheme] of [
+        [320, 'dark'],
+        [1280, 'light'],
+      ] as const) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+        for (const origin of [priced.origin, server.origin]) {
+          const active = origin === priced.origin;
+          await page.goto(origin + '/');
+          const offers = page.locator('main a[href="/quote"]');
+          expect((await offers.count()) > 0).toBe(active);
+          await page.goto(origin + '/contact');
+          const option = page.locator(
+            'select[name="serviceType"] option[value="ev-charger-install"]',
+          );
+          await expect(option).toHaveCount(active ? 1 : 0);
+        }
+        for (const path of ['/services', '/quote']) {
+          const choice = page.locator('main form[action="/quote/start"]');
+          await page.goto(server.origin + path);
+          await expect(choice).toHaveCount(0);
+          await expect(
+            page.locator('main a[href="/contact"]').first(),
+          ).toBeVisible();
+          await page.goto(priced.origin + path);
+          await expect(choice).toHaveCount(1);
+          await expect(choice.locator('input[name=flow]')).toHaveValue(
+            'ev-charger-install',
+          );
+          const button = choice.getByRole('button', {
+            name: 'Check pricing',
+          });
+          await expect(button).toBeVisible();
+          await button.focus();
+          await expect(button).toBeFocused();
+          const spacing = await choice.evaluate((form) => {
+            const heading = form.closest('li')!.querySelector('h2')!;
+            return (
+              form.getBoundingClientRect().top -
+              heading.getBoundingClientRect().bottom
+            );
+          });
+          expect(spacing).toBeGreaterThan(0);
+        }
+      }
+    } finally {
+      await priced.close();
+    }
+  });
 });

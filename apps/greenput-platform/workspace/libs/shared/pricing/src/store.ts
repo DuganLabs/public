@@ -245,17 +245,54 @@ async function legacyFlows(db: D1Like, workspaceId: string, slug?: string) {
   return { results, managed };
 }
 
+// Public storefronts opt into an explicitly owned publication and rate card.
+// Other legacy callers retain their existing fallback and pinned-session rules.
+interface LegacyFlowOptions {
+  workspaceOnly?: boolean;
+}
+
 export async function listPublishedFlows(
   db: D1Like,
   workspaceId: string,
+  options: LegacyFlowOptions = {},
 ): Promise<FsmRow[]> {
-  return (await legacyFlows(db, workspaceId)).results;
+  const { results, managed } = await legacyFlows(db, workspaceId);
+  if (!options.workspaceOnly) return results;
+  const owned = results.filter((row) => row.workspace_id === workspaceId);
+  if (!owned.length) return [];
+  if (!(await loadRateCardVersion(db, workspaceId, managed, options)))
+    return [];
+
+  // Confirm the same workspace-owned FSM/version pair in one indexed read.
+  // A stale or foreign current pointer cannot advertise a service. CASE keeps
+  // malformed legacy JSON away from json_extract.
+  const versions = await db
+    .prepare(
+      `SELECT f.id, v.id AS version
+     FROM pricing_fsms f
+     JOIN pricing_fsm_versions v ON v.id=f.current_version_id
+       AND v.fsm_id=f.id AND v.status='published'
+     WHERE f.workspace_id=?
+       AND CASE WHEN json_valid(v.graph_json) THEN
+         json_extract(v.graph_json,'$.slug')=f.slug
+         AND json_extract(v.graph_json,'$.vertical')=f.vertical
+       ELSE 0 END`,
+    )
+    .bind(workspaceId)
+    .all<{ id: string; version: string }>();
+  const versionById = new Map(
+    versions.results.map((row) => [row.id, row.version]),
+  );
+  return owned.filter(
+    (row) => versionById.get(row.id) === row.current_version_id,
+  );
 }
 
 async function loadRateCardVersion(
   db: D1Like,
   workspaceId: string,
   managed: boolean,
+  options: LegacyFlowOptions = {},
 ): Promise<RateCardVersionRow | null> {
   // Never use a private rate for an unrelated legacy service.
   const exclude = managed
@@ -274,6 +311,18 @@ async function loadRateCardVersion(
     )
     .bind(workspaceId)
     .first<RateCardVersionRow>();
+  if (options.workspaceOnly) {
+    if (!own) return null;
+    try {
+      const catalog: unknown = JSON.parse(own.rates_json)?.materials?.catalog;
+      return catalog && typeof catalog === 'object' && !Array.isArray(catalog)
+        ? own
+        : null;
+    } catch (error) {
+      if (error instanceof SyntaxError) return null;
+      throw error;
+    }
+  }
   if (own) return own;
 
   return db
@@ -298,12 +347,14 @@ export async function loadFlow(
   db: D1Like,
   workspaceId: string,
   slug: string,
+  options: LegacyFlowOptions = {},
 ): Promise<LoadedFlow | null> {
   const {
     results: [fsm],
     managed,
   } = await legacyFlows(db, workspaceId, slug);
-  if (!fsm) return null;
+  if (!fsm || (options.workspaceOnly && fsm.workspace_id !== workspaceId))
+    return null;
 
   const version = await db
     .prepare(
@@ -314,7 +365,12 @@ export async function loadFlow(
     .first<FsmVersionRow>();
   if (!version) return null;
 
-  const rateCardVersion = await loadRateCardVersion(db, workspaceId, managed);
+  const rateCardVersion = await loadRateCardVersion(
+    db,
+    workspaceId,
+    managed,
+    options,
+  );
   if (!rateCardVersion) return null;
 
   return {

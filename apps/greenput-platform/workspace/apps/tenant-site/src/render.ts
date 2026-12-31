@@ -21,7 +21,6 @@ import {
   type WeekdayHours,
 } from '@greenput/shared/utils';
 import { renderBnButton } from '@greenput/shared/design';
-import { flowForService } from './service-flow';
 import { raw } from '@basenative/runtime';
 import { resolveRoute } from '@basenative/router';
 import {
@@ -35,6 +34,7 @@ import {
   tenantFooterHtml,
   tenantHeaderHtml,
   tenantTabsHtml,
+  type ServiceCard,
   type TenantChrome,
   type TenantPages,
 } from './surface-pages';
@@ -83,30 +83,6 @@ export function tenantOriginFor(workspace: WorkspaceData): string {
     return `https://${workspace.custom_hostname}`;
   }
   return `https://${workspace.slug}.greenput.com`;
-}
-
-export interface ServiceType {
-  name: string;
-  count: number;
-}
-
-/**
- * One published pricing machine, as the marketing pages advertise it.
- *
- * Structurally identical to `IntakeFlowSummary` in intake.ts, and declared
- * here rather than imported from it because intake.ts imports this module —
- * the other direction would be a cycle.
- *
- * An empty list is the honest signal that this tenant has nothing to price
- * instantly, and every quote CTA in this file is gated on it. It is rarely
- * empty in practice: `listPublishedFlows` falls back to Greenput's global
- * templates, so a tenant can quote from day one without authoring anything.
- */
-export interface QuoteFlow {
-  slug: string;
-  name: string;
-  description: string;
-  vertical: string;
 }
 
 /** One row of the About page's hours list: "Mon" / "7:00 AM – 6:00 PM". */
@@ -626,11 +602,8 @@ p[data-bn="bn-cluster"] > [data-bn="bn-button"] {
   min-inline-size: 0;
   overflow-wrap: break-word;
 }
-[data-bn="bn-inset-row"] > strong,
 [data-bn="bn-inset-row"] > span {
   min-inline-size: 0;
-}
-[data-bn="bn-inset-row"] > span {
   margin-inline-start: auto;
   text-align: end;
 }
@@ -791,12 +764,8 @@ export interface TenantShellOptions {
   /** Which primary-nav item to mark active, if any. */
   activeNav?: 'home' | 'services' | 'about' | 'contact' | null;
   noindex?: boolean;
-  /**
-   * Published pricing machines. Non-empty turns the nav's primary call to
-   * action into the instant price; empty leaves the site on the
-   * describe-it-and-wait path it had before.
-   */
-  quoteFlows?: QuoteFlow[];
+  /** True when the public catalog has bookable services. */
+  hasQuote?: boolean;
   /** `env.BRAND_ORIGIN` — where this tenant's share card is served from. */
   brandOrigin?: string | null;
 }
@@ -893,7 +862,7 @@ export function renderTenantShell(
       // Already-rendered markup: mark it raw or the renderer escapes it to text.
       pageContent: raw(options.content),
       ...chromeRaw(workspace, {
-        hasQuote: (options.quoteFlows ?? []).length > 0,
+        hasQuote: options.hasQuote === true,
         active: options.activeNav ?? null,
       }),
       canonicalUrl: options.canonicalUrl ?? '',
@@ -915,8 +884,7 @@ export function renderTenantShell(
       servicesActive: options.activeNav === 'services' ? '' : null,
       aboutActive: options.activeNav === 'about' ? '' : null,
       contactActive: options.activeNav === 'contact' ? '' : null,
-      hasQuote: (options.quoteFlows ?? []).length > 0,
-      quoteFlows: options.quoteFlows ?? [],
+      hasQuote: options.hasQuote === true,
     },
     { criticalCss },
   );
@@ -952,8 +920,7 @@ export interface TenantPageOptions {
 export function renderTenantPage(
   workspace: WorkspaceData,
   pathname: string,
-  serviceTypes: ServiceType[],
-  quoteFlows: QuoteFlow[] = [],
+  serviceTypes: readonly ServiceCard[],
   options: TenantPageOptions = {},
 ): string {
   // resolveRoute never returns null itself — for an unmatched path it
@@ -1010,14 +977,14 @@ export function renderTenantPage(
     },
     {
       q: 'How quickly can you respond?',
-      a: 'Most requests submitted through this site receive a response within one business day.',
+      a: 'Send a request so the business can follow up about your job.',
     },
   ];
 
   // Every quote call to action on every page is gated on this. A tenant with
   // nothing published keeps the describe-it-and-wait funnel rather than being
   // pointed at an empty page.
-  const hasQuote = quoteFlows.length > 0;
+  const hasQuote = serviceTypes.length > 0;
 
   // The contact form's server-rendered status line. Fixed copy only — see
   // leadFormOutcomeFrom.
@@ -1043,22 +1010,13 @@ export function renderTenantPage(
     areaLabel: area ? `Serving ${area}` : 'Local to you',
     areaDetail: area ? 'And the streets around it' : 'Ask about your street',
     heroLead: area
-      ? `${trade} work for homes in ${area}. A written price before anything starts, and a time we keep to.`
-      : `${trade} work for homes near you. A written price before anything starts, and a time we keep to.`,
+      ? `${trade} work for homes in ${area}.`
+      : `${trade} work for homes near you.`,
     responseNote: hasQuote
-      ? 'A price in about two minutes · No call-back needed'
-      : 'Free quotes · We reply within one business day',
-    // `query` is the name URL-encoded for the Services page's "Ask about
-    // this" link (GP-044). The renderer escapes {{ }} for HTML, not for a
-    // query string, so a bare "&" in a service name split the parameter.
-    // Mapped, not mutated: the JSON-LD below still reads the plain names.
-    serviceTypes: serviceTypes.map((svc) => ({
-      ...svc,
-      query: encodeURIComponent(svc.name),
-      flow: flowForService(svc.name, quoteFlows)?.slug ?? null,
-    })),
+      ? 'Check pricing for listed jobs'
+      : 'Tell us what you need and ask about availability',
+    serviceTypes,
     hasQuote,
-    quoteFlows,
     hasHours,
     hours,
     isDemo,
@@ -1093,7 +1051,6 @@ export function renderTenantPage(
     hasHours: baseCtx.hasHours,
     hours: baseCtx.hours,
     serviceTypes: baseCtx.serviceTypes,
-    quoteFlows: baseCtx.quoteFlows,
     faqEntries: baseCtx.faqEntries,
     formStatus: baseCtx.formStatus,
     formMessage: baseCtx.formMessage,
@@ -1104,12 +1061,12 @@ export function renderTenantPage(
     case 'services':
       pageContent = servicesPage(pages);
       pageTitle = `Services — ${workspace.name}`;
-      pageDescription = `${trade} services offered by ${workspace.name}. Contact us for a free quote.`;
+      pageDescription = `Browse listed services from ${workspace.name}, or ask about your job.`;
       break;
     case 'contact':
       pageContent = contactPage(pages);
       pageTitle = `Get a Quote — ${workspace.name}`;
-      pageDescription = `Request a free quote from ${workspace.name}, professional ${trade} services.`;
+      pageDescription = `Contact ${workspace.name} to ask about your job.`;
       break;
     case 'about':
       pageContent = aboutPage(pages);
@@ -1129,7 +1086,7 @@ export function renderTenantPage(
     case 'home':
       pageContent = homePage(pages);
       pageTitle = `${workspace.name} — ${trade} Services`;
-      pageDescription = `${workspace.name} provides professional ${trade} services. Contact us today for a free quote.`;
+      pageDescription = `See listed services from ${workspace.name} and ask about your job.`;
       break;
     default:
       pageContent = notFoundPage(pages);
@@ -1293,7 +1250,6 @@ export function renderTenantPage(
     aboutActive: routeName === 'about' ? '' : null,
     contactActive: routeName === 'contact' ? '' : null,
     hasQuote,
-    quoteFlows,
   };
 
   // BaseNative server skips <script> interpolation for type !== 'application/json',

@@ -1,3 +1,4 @@
+import { serviceChoices } from './surface-pages';
 import {
   renderAccordion,
   renderAlert,
@@ -406,37 +407,29 @@ export function renderIntakeIndexPage(
   const body =
     flows.length === 0
       ? glassPanel(
-          '<h2>No instant prices yet</h2>',
-          `<p>We're not set up for instant prices just yet. <a href="/contact">Send us a message</a> and we'll get straight back to you.</p>`,
+          '<h2>No online estimates yet</h2>',
+          `<p>No services are available for online estimates. <a href="/contact">Ask about your job</a>.</p>`,
         )
-      : `<ul data-bn="bn-card-grid">${flows
-          .map(
-            (flow) =>
-              `<li data-bn="bn-info-card"><header><h2>${escapeHtml(flow.name)}</h2></header>` +
-              (flow.description
-                ? `<p>${escapeHtml(flow.description)}</p>`
-                : '') +
-              `<form method="post" action="/quote/start">` +
-              `<input type="hidden" name="flow" value="${escapeHtml(flow.slug)}">` +
-              bnButton('Get a price', { type: 'submit' }) +
-              `</form></li>`,
-          )
-          .join('')}</ul>` +
+      : serviceChoices(flows) +
         (options.showAllLink
           ? `<p><a href="/quote">See every instant price</a></p>`
           : '');
 
+  const hasQuote = flows.length > 0;
+  const heading = hasQuote ? 'Check pricing online' : 'Ask about your job';
   const content = pageColumn(`
-    <p data-bn="bn-kicker">Instant price</p>
-    <h1 id="quote-heading" data-bn="bn-large-title">Get a real price</h1>
-    <p data-bn="bn-lead">A few questions, a couple of minutes, and a price at the end — not a call-back.</p>
+    <h1 id="quote-heading" data-bn="bn-large-title">${heading}</h1>
+    ${hasQuote ? '<p data-bn="bn-lead">Choose a listed service to check whether your job qualifies for an online estimate.</p>' : ''}
     ${body}
   `);
 
   return renderTenantShell(workspace, {
     content,
-    title: `Get a price — ${escapeHtml(workspace.name)}`,
-    description: `Answer a few questions and get a real price from ${workspace.name}.`,
+    title: `${heading} — ${escapeHtml(workspace.name)}`,
+    description: hasQuote
+      ? `Check available online estimates from ${workspace.name}.`
+      : `Contact ${workspace.name} to ask about your job.`,
+    hasQuote,
     canonicalUrl: `${tenantOriginFor(workspace)}/quote`,
   });
 }

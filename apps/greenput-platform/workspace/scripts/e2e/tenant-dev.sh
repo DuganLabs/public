@@ -4,7 +4,7 @@
 # The quote form is server-rendered POST-redirect-GET on the contractor's own
 # origin, so the only honest end-to-end test of it is a real browser against a
 # real Worker against a real D1 — not a mocked fetch. This script stands that
-# up: schema, pricing templates, one demo contractor, then `wrangler dev`.
+# up: schema, one demo contractor's published flow, then `wrangler dev`.
 #
 # Everything is LOCAL (miniflare's D1 and R2 in `.wrangler/`, which is
 # gitignored). Nothing here touches a Cloudflare account, so it needs no
@@ -26,10 +26,9 @@ TMP_DIR="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
 SEED_SQL="${TMP_DIR%/}/greenput-e2e-pricing.sql"
 DEMO_SQL="${TMP_DIR%/}/greenput-e2e-demo.sql"
 
-# `npx --no-install` rather than `pnpm exec`: apps/tenant-site has no
-# package.json, so pnpm climbs to the repo root and wrangler loses the
-# wrangler.toml beside it. Same reason CI uses it for this Worker.
-wrangler() { npx --no-install wrangler "$@"; }
+# Use the installed workspace CLI without changing the Worker's config directory.
+WRANGLER="${REPO_ROOT}/node_modules/wrangler/bin/wrangler.js"
+wrangler() { node "${WRANGLER}" "$@"; }
 
 cd "${SITE_DIR}"
 
@@ -54,17 +53,32 @@ cat > "${DEMO_SQL}" <<'SQL'
 -- key). Harmless on a database this script just wiped; wrong the moment
 -- someone runs it against one it did not.
 INSERT INTO workspaces
-  (id, name, slug, trade, phone, email, street, city, state, zip)
+  (id, name, slug, trade, phone, email, street, city, state, zip, timezone)
 VALUES
   ('e2e-ws', 'Rivertown Electric', 'demo', 'electrical', '512-555-0134',
-   'hello@rivertown.example', '1 Main St', 'Austin', 'TX', '78704')
-ON CONFLICT(id) DO UPDATE SET slug = excluded.slug, name = excluded.name;
+   'hello@rivertown.example', '1 Main St', 'Austin', 'TX', '78704', 'America/Chicago')
+ON CONFLICT(id) DO UPDATE SET slug = excluded.slug, name = excluded.name, timezone = excluded.timezone;
 
 INSERT INTO users
   (id, workspace_id, email, first_name, last_name, role, password_hash)
 VALUES
   ('e2e-user', 'e2e-ws', 'owner@rivertown.example', 'Olive', 'Owner', 'owner', 'x')
 ON CONFLICT(id) DO UPDATE SET role = excluded.role;
+
+-- Give only the local demo's EV flow a tenant publication, rates and hours.
+-- Leave the other seeded templates unowned so this journey cannot use them.
+UPDATE pricing_fsms SET workspace_id = 'e2e-ws'
+WHERE workspace_id IS NULL AND slug = 'ev-charger-install';
+
+UPDATE rate_cards SET workspace_id = 'e2e-ws'
+WHERE workspace_id IS NULL AND id IN (
+  SELECT rate_card_id FROM rate_card_versions
+  WHERE status = 'published' AND json_extract(rates_json, '$.slug') = 'greenput-default-electrical-us'
+);
+
+INSERT INTO workspace_availability
+  (id, workspace_id, weekday, opens_at, closes_at, is_open)
+VALUES ('e2e-open', 'e2e-ws', 1, '08:00', '17:00', 1);
 
 INSERT INTO feature_flags (name, config_json, description)
 VALUES ('intake_panel_photo', '{"enabled":true}',
@@ -80,5 +94,5 @@ wrangler d1 execute "${DB_NAME}" --local --file="${DEMO_SQL}" > /dev/null
 # the header stripped would be testing a site that does not exist. Playwright
 # accepts the certificate via `ignoreHTTPSErrors` for this project only.
 echo "==> Serving the tenant site on https://127.0.0.1:${PORT}"
-exec npx --no-install wrangler dev \
+exec node "${WRANGLER}" dev \
   --port "${PORT}" --ip 127.0.0.1 --local-protocol https
