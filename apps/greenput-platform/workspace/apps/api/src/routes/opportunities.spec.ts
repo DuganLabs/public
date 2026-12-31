@@ -349,7 +349,6 @@ describe('POST /api/opportunities/:id/convert against schema.sql', () => {
   // Seeded as 'won' with no converted_to_job_id and a lead to build the
   // customer from.
   const WON_OPPORTUNITY = '00000000-0000-4000-8000-000000000201';
-  const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
 
   interface JobRow {
     id: string;
@@ -375,8 +374,8 @@ describe('POST /api/opportunities/:id/convert against schema.sql', () => {
     sqlite.close();
   });
 
-  async function convert(payload: Record<string, unknown>): Promise<JobRow> {
-    const res = await opportunitiesRouter.fetch(
+  function requestConversion(payload: Record<string, unknown>) {
+    return opportunitiesRouter.fetch(
       makeReq(
         `/${WON_OPPORTUNITY}/convert`,
         {
@@ -389,6 +388,10 @@ describe('POST /api/opportunities/:id/convert against schema.sql', () => {
       ),
       env,
     );
+  }
+
+  async function convert(payload: Record<string, unknown>): Promise<JobRow> {
+    const res = await requestConversion(payload);
     expect(res.status).toBe(201);
     const body = (await res.json()) as { data: { jobId: string } };
     const job = sqlite
@@ -398,19 +401,26 @@ describe('POST /api/opportunities/:id/convert against schema.sql', () => {
     return job as JobRow;
   }
 
-  it('defaults scheduled_end to two hours after scheduled_start when no schedule is sent', async () => {
-    const job = await convert({});
-    expect(job.opportunity_id).toBe(WON_OPPORTUNITY);
-    const start = new Date(job.scheduled_start).getTime();
-    const end = new Date(job.scheduled_end).getTime();
-    expect(Number.isNaN(start)).toBe(false);
-    expect(end - start).toBe(TWO_HOURS_MS);
-  });
-
-  it('anchors the default end to the sent start, not to now', async () => {
-    const job = await convert({ scheduledStart: '2027-03-04T09:00:00.000Z' });
-    expect(job.scheduled_start).toBe('2027-03-04T09:00:00.000Z');
-    expect(job.scheduled_end).toBe('2027-03-04T11:00:00.000Z');
+  it('leaves a won opportunity untouched without a complete, positive appointment', async () => {
+    const start = '2027-03-04T09:00:00.000Z';
+    const before = () =>
+      ['opportunities', 'customers', 'jobs', 'job_slots', 'activity_log'].map(
+        (table) => sqlite.rows(table),
+      );
+    const initial = before();
+    for (const times of [
+      {},
+      { scheduledStart: start },
+      { scheduledEnd: start },
+      { scheduledStart: start, scheduledEnd: start },
+    ]) {
+      const res = await requestConversion(times);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({
+        error: { code: 'INVALID_SCHEDULE' },
+      });
+    }
+    expect(before()).toEqual(initial);
   });
 
   it('stores the schedule the client sends verbatim', async () => {
