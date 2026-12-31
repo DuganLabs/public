@@ -612,6 +612,11 @@ describe('Wave 2 parity & private-host dispatch (services/tenant-site)', () => {
         `${cfg.domain} footer missing Owner sign in link to ${expectedHref}`,
       );
       assert.equal(html.match(/<a [^>]*href="https:\/\/private\./g)?.length, 1, cfg.domain);
+      const settings = await worker.fetch(new Request('https://' + cfg.domain + '/cookie-settings'), env);
+      assert.equal(settings.status, 200, cfg.domain);
+      const controls = (await settings.text()).match(/<footer\b[\s\S]*?<\/footer>/)?.[0];
+      assert.ok(controls?.includes('<a href="' + expectedHref + '">Owner sign in</a>'), cfg.domain + ' settings owner link');
+      assert.ok(controls.includes('href="/cookie-settings#dl-cmp-sale-share"'), cfg.domain + ' no-script opt-out');
     }
   });
 });
