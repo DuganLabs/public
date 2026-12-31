@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { siteRoutes } from '../../examples/express/page.js';
+import { getComponentsPageContext } from '../../examples/express/site-data.js';
 
 // The site prints the runtime release (home eyebrow, docs install line).
 // A Version Packages PR bumps it, which is content the baselines must not
@@ -832,6 +833,41 @@ async function sitePalette(page) {
   });
 }
 
+async function componentCards(page) {
+  const { categories } = getComponentsPageContext();
+  const expected = categories.flatMap(({ components }) => components.map(({ slug }) => '/components/' + slug));
+  const { destinations, issues } = await page.evaluate(() => {
+    const issues = [];
+    const arrow = '#bn-arrow-right';
+    const sprite = document.querySelectorAll(arrow);
+    if (sprite.length !== 1 || sprite[0].localName !== 'symbol') issues.push('missing shared arrow symbol');
+    const destinations = Array.from(document.querySelectorAll('[data-bn-component-category] [data-bn-component-card-link]'), (link) => {
+      const card = link.closest('[data-bn-component-card]');
+      const href = link.getAttribute('href');
+      const heading = card.querySelector('h3')?.innerText.trim();
+      const hint = link.querySelector('[data-bn-visually-hidden]')?.textContent.trim();
+      const tag = card.querySelector('[data-bn-component-tag]');
+      const label = link.querySelector('[data-bn-component-variants]');
+      const icon = link.querySelector('svg');
+      const use = icon?.querySelector('use');
+      if (!heading || hint !== 'View ' + heading + ' demo') issues.push(href + ' link text');
+      if ([tag, label].some((node) => !node?.innerText.trim() || !getComputedStyle(node).fontFamily.includes('Red Hat Mono'))) {
+        issues.push(href + ' metadata font');
+      }
+      if (icon?.getAttribute('aria-hidden') !== 'true' || icon.getAttribute('focusable') !== 'false' ||
+          use?.getAttribute('href') !== arrow || !use.getBBox().width) issues.push(href + ' decorative arrow');
+      const box = icon?.getBoundingClientRect();
+      const labelBox = label?.getBoundingClientRect();
+      if (box?.width !== 16 || box.height !== 16 || !labelBox || box.left < labelBox.right ||
+          Math.abs(box.top + box.height / 2 - labelBox.top - labelBox.height / 2) > 1) issues.push(href + ' arrow alignment');
+      return href;
+    });
+    return { destinations, issues };
+  });
+  expect(destinations).toEqual(expected);
+  expect(issues).toEqual([]);
+}
+
 async function loadAxe(page) {
   let last;
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -1010,20 +1046,6 @@ test.describe('design system gates', () => {
             FrozenDate.prototype = NativeDate.prototype;
             window.Date = FrozenDate;
             window.setInterval = () => 0;
-            // The site now serves its own WOFF2 fonts. Exercise the actual
-            // triad while retaining the existing icon mask for Components.
-            function maskIcons() {
-              if (!document.documentElement || document.querySelector('[data-bn-snapshot-mask]'))
-                return;
-              const style = document.createElement('style');
-              style.setAttribute('data-bn-snapshot-mask', '');
-              style.textContent =
-                'body[data-active="components"] span[aria-hidden="true"] { display: none !important; }';
-              document.documentElement.appendChild(style);
-            }
-            if (document.readyState === 'loading')
-              document.addEventListener('DOMContentLoaded', maskIcons);
-            else maskIcons();
           });
           await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
           await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
@@ -1085,13 +1107,15 @@ test.describe('design system gates', () => {
           expect(await sidebarAccent(page)).toEqual([]);
           expect(await metricTiles(page)).toEqual([]);
           expect(await sectionRhythm(page)).toEqual([]);
-          if (width >= 768) {
+          if (path === '/components') {
+            await componentCards(page);
+          } else if (width >= 768) {
             await expect(page).toHaveScreenshot(`${slug(path)}-${theme}-${width}.png`, {
               fullPage: true,
               ...(path === '/docs' ? { clip: { x: 0, y: 0, width, height: VIEWPORT_HEIGHT } } : {}),
               animations: 'disabled',
               timeout: 20_000,
-              maxDiffPixels: ['/components', '/playground'].includes(path)
+              maxDiffPixels: path === '/playground'
                 ? 128
                 : path === '/compare'
                   ? 250

@@ -28,6 +28,18 @@ its Nx workspace. Verify the deployed route after merge. Code ships from main, p
 ship through the package release process, and tenant content uses GreenPut revisions. A docs deploy never
 authorizes changing or removing published packages.
 
+## Footer and appearance
+
+Use one page footer. Keep long links readable at 320px, controls in keyboard order and focus visible.
+A status such as an honoured opt-out signal belongs with the privacy controls and must reflect the actual signal.
+
+| Surface | Renderer and responsibilities |
+|---|---|
+| Public tenant | The [builder](../../libs/basenative/src/builder.js) uses the public [`bnFooter`](../../libs/basenative/src/components.js) variant. Keep appearance options on one row and preserve legal and owner links. The [consent layer](../../libs/greenput/src/cmp.js) supplies the privacy group for the page and for no-script settings. Return focus to the triggering link on dismiss. |
+| Marketing | The separate [GreenPut marketing shell](../../apps/greenput-platform/workspace/apps/marketing/src/worker/gp4-shell.ts) groups Product and Company links. Preserve Privacy, Terms, operator attribution and support contact. |
+| Documentation | The [docs shell](../../apps/basenative-framework/workspace/examples/express/shell.js) supplies navigation groups to the packaged [`site-footer`](../../apps/basenative-framework/workspace/packages/components/src/site-footer/index.js). Derive destinations from the same model as the app bar. |
+| Signed in | [Owner hubs](../../libs/basenative/src/render.js) and [private admin](../../libs/greenput/src/admin.js) keep identity and appearance in the default footer. The [GreenPut app shell](../../apps/greenput-platform/workspace/apps/platform/src/shell/shell.ts) moves its single appearance control into More on phones and restores it on desktop. |
+
 ## Quick index
 
 | File | What it holds | Read it when |
