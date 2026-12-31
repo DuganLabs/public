@@ -40,10 +40,7 @@ const CONTRACTS: Record<string, { screenshot: string; action?: string }> = {
   '/': { screenshot: 'jobs', action: '/contact' },
   '/features': { screenshot: 'today' },
   '/about': { screenshot: 'scheduling-week', action: '/contact' },
-  '/ai': {
-    screenshot: 'scheduling-week',
-    action: 'https://app.greenput.com/onboarding',
-  },
+  '/ai': { screenshot: 'scheduling-week', action: '/contact' },
 };
 const SHOT_WIDTHS = [320, 768, 1280] as const;
 const SCHEMES = ['light', 'dark'] as const;
