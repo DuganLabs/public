@@ -2020,6 +2020,161 @@ function debugDeps(s, name53 = "signal") {
   log("info", `deps:${name53} current value:`, value);
 }
 
+// ../../packages/runtime/src/shared/phone-input.js
+function createPhoneInput() {
+  const behavior = {
+    /** @param {string} value */
+    parts(value) {
+      const text = value.trim();
+      if (!/^\+?[0-9 ()\u00a0\u202f.-]*$/.test(text)) return null;
+      return { digits: text.replace(/\D/g, ""), international: text.startsWith("+") };
+    },
+    /** @param {string} value @param {{ country?: string }} [options] */
+    normalizePhoneNumber(value, { country = "US" } = {}) {
+      const parsed = behavior.parts(value);
+      if (!parsed) return null;
+      const { digits, international } = parsed;
+      if (international && !digits.startsWith("1")) {
+        if (value.includes("(0)")) return null;
+        return /^[2-9][0-9]{6,14}$/.test(digits) ? "+" + digits : null;
+      }
+      if (!international && country !== "US") return null;
+      const hasPrefix = international || digits.length === 11 && digits.startsWith("1");
+      const national = hasPrefix ? digits.slice(1) : digits;
+      return /^[2-9][0-9]{9}$/.test(national) ? "+1" + national : null;
+    },
+    /** @param {string} value @param {{ country?: string }} [options] */
+    formatPhoneNumber(value, { country = "US" } = {}) {
+      const parsed = behavior.parts(value);
+      if (country !== "US" || !parsed) return value;
+      const { digits, international } = parsed;
+      if (international && !digits.startsWith("1")) return value;
+      const hasPrefix = international || digits.length === 11 && digits.startsWith("1");
+      const national = hasPrefix ? digits.slice(1) : digits;
+      if (!national.length || national.length > 10) return value;
+      const prefix = hasPrefix ? "+1 " : "";
+      const area = "(" + national.slice(0, 3);
+      if (national.length <= 3) return prefix + area;
+      const exchange = national.slice(3, 6);
+      const line = national.slice(6);
+      return prefix + area + ") " + exchange + (line ? "-" + line : "");
+    },
+    /** @param {string} value @param {number} offset */
+    digitCount(value, offset) {
+      return (value.slice(0, offset).match(/[0-9]/g) ?? []).length;
+    },
+    /** @param {string} value @param {number} digits */
+    digitOffset(value, digits) {
+      if (!digits) return 0;
+      const matches = [...value.matchAll(/[0-9]/g)];
+      return (matches[digits - 1]?.index ?? value.length - 1) + 1;
+    },
+    /**
+     * Enhance an explicitly opted-in tel control. It never dispatches events
+     * or drops unsupported digits, extensions, or international numbers.
+     * @param {HTMLInputElement} input
+     * @param {{ country?: string, formatInitial?: boolean, onReset?: (value: string) => void }} [options]
+     */
+    bindPhoneInput(input2, { country = "US", formatInitial = true, onReset } = {}) {
+      if (input2.type !== "tel" || country !== "US") return () => {
+      };
+      let composing = false;
+      let beforeEdit = null;
+      let resetTimer;
+      const handlers = {
+        /** @param {Event} event */
+        beforeInput(event) {
+          const edit = (
+            /** @type {InputEvent} */
+            event
+          );
+          const cursor = input2.selectionStart;
+          if (edit.inputType === "insertText" && edit.cancelable && !composing && !edit.isComposing && !input2.disabled && !input2.readOnly && cursor !== null && input2.selectionEnd !== null && /^[0-9]$/.test(edit.data ?? "")) {
+            const next = behavior.parts(input2.value.slice(0, cursor) + edit.data + input2.value.slice(input2.selectionEnd));
+            if (next) {
+              const limit = next.digits.startsWith("1") ? 11 : next.international ? 15 : 10;
+              if (next.digits.length > limit && next.digits.length > behavior.digitCount(input2.value, input2.value.length)) {
+                beforeEdit = null;
+                edit.preventDefault();
+                return;
+              }
+            }
+          }
+          beforeEdit = !composing && !edit.isComposing && cursor !== null && cursor === input2.selectionEnd && /^deleteContent(?:Backward|Forward)$/.test(edit.inputType) ? { value: input2.value, cursor } : null;
+        },
+        /** @param {Event} [event] */
+        refresh(event) {
+          const previous = beforeEdit;
+          beforeEdit = null;
+          const edit = (
+            /** @type {InputEvent | undefined} */
+            event
+          );
+          if (input2.type !== "tel" || composing || edit?.isComposing || /^history/.test(edit?.inputType ?? "")) return;
+          let value = input2.value;
+          let start = behavior.digitCount(value, input2.selectionStart ?? value.length);
+          let end = behavior.digitCount(value, input2.selectionEnd ?? value.length);
+          if (previous && value !== previous.value && /^(?:\+1 )?\([0-9]{1,3}(?:\) [0-9]{1,3}(?:-[0-9]{1,4})?)?$/.test(previous.value) && behavior.digitCount(value, value.length) === behavior.digitCount(previous.value, previous.value.length)) {
+            const caretDigit = behavior.digitCount(previous.value, previous.cursor);
+            const backward = edit?.inputType === "deleteContentBackward";
+            const index = caretDigit - (backward ? 1 : 0);
+            const matches = [...value.matchAll(/[0-9]/g)];
+            const target = matches[index]?.index;
+            const countryDigits = value.trimStart().startsWith("+1") ? 1 : 0;
+            if (target !== void 0 && index >= countryDigits) {
+              value = value.slice(0, target) + value.slice(target + 1);
+              start = end = index;
+            }
+          }
+          const formatted = previous && value === "(" ? "" : behavior.formatPhoneNumber(value, { country });
+          if (formatted === input2.value) return;
+          const direction = input2.selectionDirection ?? "none";
+          input2.value = formatted;
+          input2.setSelectionRange(behavior.digitOffset(formatted, start), behavior.digitOffset(formatted, end), direction);
+        },
+        startComposition() {
+          composing = true;
+          beforeEdit = null;
+        },
+        endComposition() {
+          composing = false;
+          handlers.refresh();
+        },
+        /** @param {Event} event */
+        reset(event) {
+          clearTimeout(resetTimer);
+          resetTimer = setTimeout(() => {
+            if (event.defaultPrevented) return;
+            composing = false;
+            handlers.refresh();
+            onReset?.(input2.value);
+          }, 0);
+        }
+      };
+      input2.addEventListener("beforeinput", handlers.beforeInput, true);
+      input2.addEventListener("input", handlers.refresh, true);
+      input2.addEventListener("compositionstart", handlers.startComposition, true);
+      input2.addEventListener("compositionend", handlers.endComposition, true);
+      const form2 = input2.form;
+      form2?.addEventListener("reset", handlers.reset);
+      input2.addEventListener("change", handlers.refresh);
+      if (formatInitial) handlers.refresh();
+      return () => {
+        clearTimeout(resetTimer);
+        form2?.removeEventListener("reset", handlers.reset);
+        input2.removeEventListener("change", handlers.refresh);
+        input2.removeEventListener("beforeinput", handlers.beforeInput, true);
+        input2.removeEventListener("input", handlers.refresh, true);
+        input2.removeEventListener("compositionstart", handlers.startComposition, true);
+        input2.removeEventListener("compositionend", handlers.endComposition, true);
+      };
+    }
+  };
+  return behavior;
+}
+var { bindPhoneInput, formatPhoneNumber, normalizePhoneNumber } = createPhoneInput();
+var phoneInputSource = "const {bindPhoneInput,formatPhoneNumber,normalizePhoneNumber}=(" + createPhoneInput.toString() + ")();";
+
 // ../../packages/components/src/accordion/index.js
 var name = "accordion";
 var root = "details";
@@ -2881,7 +3036,8 @@ function create16(props) {
       label: column.label,
       html: column.sortHtml,
       sort: column.sort,
-      column
+      column,
+      card: column.card
     }))];
     return headings.map((cell, c) => ({ ...cell, r: 0, c }));
   });
@@ -2893,7 +3049,12 @@ function create16(props) {
       selected: isRowSelected(row),
       cells: [
         ...selectable() ? [{ key: row.id + ":select", html: row.selectHtml, label: "Select record", r: row.r, c: 0 }] : [],
-        ...row.cells.map((cell, index) => ({ ...cell, key: row.id + ":" + index, label: metrics[index]?.label }))
+        ...row.cells.map((cell, index) => ({
+          ...cell,
+          key: row.id + ":" + index,
+          label: metrics[index]?.label,
+          card: index === 0 ? "identity" : metrics[index]?.card
+        }))
       ]
     }));
     const data = metrics.map((column, index) => ({
@@ -3900,6 +4061,7 @@ function create25(props = {}) {
   const controlId = signal(props.id ?? "");
   const variant = signal(props.variant ?? "default");
   const type = signal(props.type ?? "text");
+  const phoneCountry = () => props.phoneCountry === "US" && type() === "tel" ? "US" : null;
   const disabled = signal(props.disabled ?? false);
   const isInvalid = signal(props.invalid ?? false);
   const attr = (v) => signal(v ?? null);
@@ -3918,14 +4080,35 @@ function create25(props = {}) {
   const title = attr(props.title);
   const accept = attr(props.accept);
   const multiple = signal(props.multiple ?? false);
+  const boundPhones = /* @__PURE__ */ new WeakSet();
+  function syncPhoneValue(control) {
+    const resetValue = control.defaultValue;
+    value.set(control.value);
+    if (control.defaultValue !== resetValue) control.defaultValue = resetValue;
+  }
+  function connectPhone(event) {
+    const control = event.target;
+    const country = phoneCountry();
+    if (!country || control.type !== "tel" || boundPhones.has(control)) return;
+    bindPhoneInput(control, {
+      country,
+      formatInitial: event.type !== "focus",
+      onReset: () => syncPhoneValue(control)
+    });
+    boundPhones.add(control);
+  }
   function update(event) {
-    value.set(event.target.value);
+    if (event.isComposing) return;
+    connectPhone(event);
+    if (phoneCountry()) syncPhoneValue(event.target);
+    else value.set(event.target.value);
   }
   return {
     value,
     controlId,
     variant,
     type,
+    connectPhone,
     disabled,
     isInvalid,
     name: name53,
@@ -4808,6 +4991,7 @@ function create42(props) {
       ...records.map((row, index) => ({
         ...row[metric] ?? { text: "" },
         header: false,
+        card: void 0,
         key: index + ":" + metric,
         label: row[metric]?.header && row[metric].text === rowLabels()[index] ? void 0 : rowLabels()[index]
       }))
@@ -5680,6 +5864,7 @@ export {
   badge,
   batch,
   bindFieldValidation,
+  bindPhoneInput,
   bindSpacerCounts,
   breadcrumb,
   browserFeatures,

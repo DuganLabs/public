@@ -421,7 +421,7 @@ function responsiveLeadDemo(r, live, name, props) {
   const width = `demo-${name}-width`;
   const controls = [
     r('segmented-control', {
-      legend: 'Preview width (px)',
+      legend: 'Maximum width in pixels',
       name: width,
       value: '1000',
       options: ['320', '640', '1000'].map((value) => ({ value, label: value })),
@@ -444,7 +444,7 @@ function responsiveLeadDemo(r, live, name, props) {
         <header data-bn-responsive-controls hidden>${controls.join('')}<small role="status"></small></header>
         <section data-bn-responsive-preview aria-label="Table preview">${r(name, props)}</section>
       </section>`,
-      'At 40rem or less, By item groups values by lead and By metric groups them by field. Choose a preview width to see both layouts.',
+      'Choose a maximum width. The preview fits the space available. Group by lead or compare one field across leads.',
     ),
   ];
 }
@@ -1255,7 +1255,10 @@ export const trinityDemos = {
       orientation: 'item',
       caption: 'Delivered leads this week',
       columns: leadColumns.map(([, label]) => label),
-      rows: leadRows.map(([lead, ...fields]) => [{ text: lead, header: true }, ...fields]),
+      rows: leadRows.map(([lead, service, stage, visits, fee]) => [
+        { text: lead, header: true }, service, { text: stage, card: 'status' },
+        { text: visits, card: 'summary' }, { text: fee, card: 'summary' },
+      ]),
       numeric: [3, 4],
     }),
   datagrid: (r, _vm, live) =>
@@ -1266,7 +1269,7 @@ export const trinityDemos = {
       columns: leadColumns.map(([key, label]) =>
         key === 'lead'
           ? { key, label, sort: 'ascending', sortHtml: r('button', { label, variant: 'ghost' }) }
-          : { key, label },
+          : { key, label, card: key === 'stage' ? 'status' : ['visits', 'fee'].includes(key) ? 'summary' : undefined },
       ),
       rows: leadRows.map((cells) => ({
         id: cells[0].toLowerCase(),

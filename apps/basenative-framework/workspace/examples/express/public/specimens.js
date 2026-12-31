@@ -153,8 +153,15 @@ function mountResponsivePreview(figure, name, vm) {
   const controls = figure.querySelector('[data-bn-responsive-controls]');
   const preview = figure.querySelector('[data-bn-responsive-preview]');
   const size = controls.querySelector('[role="status"]');
+  let limit;
+  function report(actual) {
+    const label = `Max ${limit} px · Actual ${Math.round(actual)} px`;
+    if (size.textContent !== label) size.textContent = label;
+  }
   function resize(width) {
+    limit = width;
     preview.style.inlineSize = `min(100%, ${width}px)`;
+    report(preview.clientWidth);
   }
   controls.addEventListener('change', ({ target }) => {
     if (target.name === widthName) resize(Number(target.value));
@@ -162,8 +169,7 @@ function mountResponsivePreview(figure, name, vm) {
   });
   resize(Number(controls.querySelector(`input[name="${widthName}"]:checked`).value));
   new ResizeObserver(([entry]) => {
-    const label = `${Math.round(entry.contentRect.width)} px available`;
-    if (size.textContent !== label) size.textContent = label;
+    report(entry.contentRect.width);
   }).observe(preview);
   controls.hidden = false;
 }

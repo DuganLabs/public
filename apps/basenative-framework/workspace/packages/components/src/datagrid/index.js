@@ -37,6 +37,7 @@ export const root = 'table';
  * @property {string} label
  * @property {string} [sort] ascending | descending — sets aria-sort.
  * @property {string} [sortHtml] The rendered sort button (defaults to the label).
+ * @property {'status' | 'summary'} [card] In an item card, pair a status with the title or group short values.
  *
  * @typedef {object} DatagridRow
  * @property {string[]} cells Rendered cell HTML, one per column.
@@ -108,7 +109,7 @@ export function create(props) {
     const headings = isMetric()
       ? [selector, ...viewRows().map((row, index) => ({ key: 'record:' + row.id, label: row.label || cellText(row.cells[0]?.html) || 'Item ' + (index + 1) }))]
       : [...(selectable() ? [selector] : []), ...viewColumns().map((column) => ({
-        key: 'metric:' + column.key, label: column.label, html: column.sortHtml, sort: column.sort, column,
+        key: 'metric:' + column.key, label: column.label, html: column.sortHtml, sort: column.sort, column, card: column.card,
       }))];
     return headings.map((cell, c) => ({ ...cell, r: 0, c }));
   });
@@ -120,7 +121,10 @@ export function create(props) {
       key: 'record:' + row.id, selected: isRowSelected(row),
       cells: [
         ...(selectable() ? [{ key: row.id + ':select', html: row.selectHtml, label: 'Select record', r: row.r, c: 0 }] : []),
-        ...row.cells.map((cell, index) => ({ ...cell, key: row.id + ':' + index, label: metrics[index]?.label })),
+        ...row.cells.map((cell, index) => ({
+          ...cell, key: row.id + ':' + index, label: metrics[index]?.label,
+          card: index === 0 ? 'identity' : metrics[index]?.card,
+        })),
       ],
     }));
 

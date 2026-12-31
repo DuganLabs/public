@@ -22,6 +22,38 @@ test.describe('Leads Page', () => {
     await expect(page.locator('h1')).toContainText('Leads', { timeout: 15000 });
   });
 
+  test('keeps status beside the lead and actions reachable on narrow screens', async ({
+    page,
+  }) => {
+    await mockApi(page, [
+      ['/api/leads', leadsResponse([leadRow({ status: 'qualified' })])],
+    ]);
+    await page.goto('/leads');
+    const row = page.getByRole('row').filter({ hasText: 'John Doe' });
+    const link = row.getByRole('link', { name: /John Doe/ });
+    const action = row.getByRole('button', { name: 'Convert' });
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      for (const width of [320, 336, 390, 640, 768, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(link).toBeVisible();
+        const identity = await link.boundingBox();
+        const badge = await row
+          .locator('[data-bn-status]')
+          .first()
+          .boundingBox();
+        expect(badge!.y).toBeLessThan(identity!.y + identity!.height);
+        expect(badge!.x).toBeGreaterThanOrEqual(identity!.x + identity!.width);
+        await expect(row).toContainText('$2,652');
+        await action.focus();
+        await expect(action).toBeFocused();
+        expect(
+          await row.evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
   test('renders the lead, its contact and its value', async ({ page }) => {
     await page.goto('/leads', { waitUntil: 'load', timeout: 30000 });
     const row = page.locator('tbody tr').first();

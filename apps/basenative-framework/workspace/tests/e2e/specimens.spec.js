@@ -299,6 +299,62 @@ test.describe('Specimens — datagrid', () => {
 });
 
 for (const name of ['table', 'datagrid']) {
+  for (const theme of ['light', 'dark']) {
+    test(`Specimens — ${name} keeps compact cards and usable controls in ${theme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await mounted(page, `/components/${name}`);
+      const preview = page.locator('[data-bn-responsive-preview]');
+      const table = preview.locator('table');
+      const item = page.getByRole('radio', { name: 'By item' });
+      for (const width of [320, 336, 390, 640, 768, 1000]) {
+        await preview.evaluate((node, px) => { node.style.inlineSize = px + 'px'; }, width);
+        await expect(page.locator('[data-bn-responsive-controls] [role="status"]')).toContainText(`Actual ${width} px`);
+        const row = table.locator('tbody tr').first();
+        await expect(row).toContainText('Garcia');
+        const summary = row.locator('[data-slot="summary"]');
+        const cells = await summary.evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top));
+        expect(cells).toHaveLength(2);
+        expect(cells[0]).toBe(cells[1]);
+        const state = row.locator('[data-slot="status"]');
+        await expect(state).toBeVisible();
+        if (width <= 640) {
+          expect((await state.boundingBox()).height).toBeLessThan(36);
+          expect((await row.boundingBox()).height).toBeLessThan(140);
+          if (name === 'datagrid') {
+            expect((await table.getByRole('columnheader', { name: 'Service' }).boundingBox()).width).toBeLessThanOrEqual(1);
+          }
+        } else {
+          await expect(row).toHaveCSS('display', 'table-row');
+        }
+        await item.focus();
+        await page.keyboard.press('ArrowRight');
+        await expect(table).toHaveAttribute('data-align', 'metric');
+        const service = table.getByRole('rowheader', { name: 'Service' }).locator('..');
+        await expect(service).toContainText('Panel upgrade');
+        await expect(service).toContainText('EV charger install');
+        expect(await table.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+        await page.keyboard.press('ArrowLeft');
+        await expect(table).toHaveAttribute('data-align', 'item');
+      }
+      if (name === 'datagrid') {
+        await page.getByText('320', { exact: true }).first().click();
+        const all = table.getByRole('checkbox', { name: 'Select all' });
+        await all.focus();
+        await page.keyboard.press('Space');
+        await expect(table.locator('tbody [aria-selected="true"]')).toHaveCount(4);
+        await table.getByRole('checkbox', { name: 'Select Lee' }).uncheck();
+        await expect(all).toBeChecked({ indeterminate: true });
+        const sort = table.getByRole('button', { name: 'Lead' });
+        await sort.focus();
+        await page.keyboard.press('Enter');
+        await expect(table.locator('tbody tr').first()).toContainText('Patel');
+        await expect(sort).toBeFocused();
+        await expect(table.getByRole('checkbox', { name: 'Select Lee' })).not.toBeChecked();
+      }
+    });
+  }
+
   test(`Specimens — ${name} uses the same records at narrow widths`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await mounted(page, `/components/${name}`);
