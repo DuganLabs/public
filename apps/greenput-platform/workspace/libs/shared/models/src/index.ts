@@ -910,6 +910,11 @@ export interface ManagedSite {
   revisions: {
     visible: number;
     private?: boolean;
+    observation?: {
+      source: string;
+      recordedAt: string;
+      version: number;
+    } | null;
     comingSoon: boolean;
     draft: number | null;
     approved: boolean;

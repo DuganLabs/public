@@ -6,8 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// duganlabs T60 (brief F34): the onboarding doc leads with new-app and lists the live steps new-app prints,
-// and the AGENTS.md map matches main (createTenant tenants; the libs/coming-soon shim is retired, T62).
+// Preserve the T60 historical migration checklist under the ADR 0012 owner journey.
 const repo = fileURLToPath(new URL('../../..', import.meta.url));
 const doc = readFileSync(join(repo, 'docs/greenput/onboarding-micro-site.md'), 'utf8');
 const agents = readFileSync(join(repo, 'AGENTS.md'), 'utf8');
@@ -23,12 +22,18 @@ function checklist() {
   }
 }
 
-test('onboarding doc opens with the new-app command, before any other section', () => {
+test('new businesses start in Sites and the scaffold appears only under historical migration', () => {
   const firstFence = doc.indexOf('```');
   assert.ok(firstFence > 0, 'doc has a code block');
   assert.match(doc.slice(firstFence, firstFence + 80), /node tools\/scripts\/new-app\.mjs example\.com/);
-  assert.ok(firstFence < doc.indexOf('\n## '), 'the command comes before the first section heading');
-  assert.match(doc, /AGENTS\.md[^\n]*New micro-site \(GreenPut tenant\)/);
+  const legacy = doc.indexOf('\n## Historical application migration only');
+  assert.ok(legacy > 0 && legacy < firstFence);
+  const intro = doc.slice(0, legacy);
+  assert.ok(intro.includes('https://app.greenput.com/settings?tab=sites'));
+  assert.ok(intro.includes('../architecture/greenput-sites-editor.md'));
+  assert.doesNotMatch(intro, /new-app\.mjs/);
+  assert.match(doc.slice(legacy, firstFence), /frozen for new businesses under ADR 0012/);
+  assert.match(agents, /scaffold is frozen for new GreenPut businesses/);
   for (const flag of ['--checklist', '--preflight']) assert.ok(doc.includes(flag), flag + ' is documented');
 });
 

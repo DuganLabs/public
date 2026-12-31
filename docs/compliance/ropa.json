@@ -520,6 +520,7 @@
       "tables": [
         "tenants",
         "tenant_site_configs",
+        "tenant_site_receipts",
         "tenant_hostnames",
         "contractors",
         "routing_rules",
@@ -542,6 +543,15 @@
         {
           "categoryId": "tenant_site_configs",
           "table": "tenant_site_configs",
+          "retentionDays": 2556,
+          "trigger": "contract_end",
+          "action": "documented_external",
+          "legalBasis": "Contract performance and rollback audit trail",
+          "lawyer_review_pending": true
+        },
+        {
+          "categoryId": "tenant_site_receipts",
+          "table": "tenant_site_receipts",
           "retentionDays": 2556,
           "trigger": "contract_end",
           "action": "documented_external",

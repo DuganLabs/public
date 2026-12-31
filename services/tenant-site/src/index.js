@@ -16,6 +16,8 @@ import { engineeringRoute } from './engineering.js';
 import { studioRoute } from './studio-routes.js';
 import { publicationRoute, preview } from './publication.js';
 import { publicationAuthority, releasePolicy } from './publication-access.js';
+import { workspaceSites } from './workspace-sites.js';
+import { publicInformationPage, isBlogPost } from '@duganlabs/greenput/publishing';
 import { releasedInformation } from './information-pages.js';
 import { authorizeSiteOwner, describeSites } from './site-directory.js';
 import { articleCollections, collectionManifest, editorialRecord, editorialFeed, isEditorialSite, articleView, publicationChannels } from '@duganlabs/greenput/editorial-collections';
@@ -262,7 +264,7 @@ export function createD1TenantConfigStore(db) {
              th.tenant_id,
              th.role,
              th.ssl_status,
-             t.slug,
+             t.*,
              t.name AS tenant_name,
              t.domain AS tenant_domain,
              cfg.version,
@@ -288,7 +290,12 @@ export function createD1TenantConfigStore(db) {
         .bind(hostname)
         .first();
 
-      if (!row || !row.manifest_json) return null;
+      if (!row || !row.manifest_json || (row.site_private && row.role !== 'private_owner')) return null;
+      if (row.site_managed && row.role !== 'private_owner') {
+        if (row.ssl_status !== 'active' || row.version !== (row.coming_soon ? row.signup_version : row.marketing_version)) return null;
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(row.manifest_json));
+        if (Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('') !== row.manifest_sha256) return null;
+      }
 
       let manifest;
       try {
@@ -314,6 +321,7 @@ export function createD1TenantConfigStore(db) {
           tenantId: row.tenant_id,
           slug: row.slug,
           version: row.version,
+          ...(row.site_managed ? { managed:true, comingSoon:!!row.coming_soon } : {}),
           status: row.status,
           schemaVersion: row.schema_version,
           manifest,
@@ -883,7 +891,7 @@ export function createTenantSiteWorker({
         const result = await submitLead(tenantDescriptor, normalizedReq, leadEnv, '/', portfolio ? null : undefined, activeMailer);
         // A successful HTML signup needs the existing code entry screen. Keep
         // the recorded source page at / and leave JSON and error replies alone.
-        if (portfolio && tenantDescriptor.signup.doubleOptIn?.enabled && result.status === 303 &&
+        if ((portfolio || entry.config.managed && publicGlass) && tenantDescriptor.signup.doubleOptIn?.enabled && result.status === 303 &&
             result.headers.get('location') === url.origin + '/?joined=1') {
           return Response.redirect(new URL('/verify', url), 303);
         }
@@ -983,7 +991,8 @@ export function createTenantSiteWorker({
       }
 
       const notice = (pathname === '/privacy' || pathname === '/terms') && portfolio;
-      const waitlist = portfolio && pathname === '/' && homePage?.template === 'LandingPage';
+      const managed = entry.config.managed && publicGlass && !entry.config.comingSoon;
+      const waitlist = !managed && portfolio && pathname === '/' && homePage?.template === 'LandingPage';
       // portfolioContent already requires both the exact site and its public apex.
       const operator = siteId === 'greenput' && portfolio?.legalName ? portfolio : null;
       const contact = operator && isRead && pathname === '/contact';
@@ -1029,7 +1038,9 @@ export function createTenantSiteWorker({
           (portfolio || manifest.pages.some(page => page.path === pathname && page.meta.kind === 'information'));
         const information = portfolio && (waitlist || pageRequest) && env.TENANT_PAGES_SITE === siteId
           ? await releasedInformation(request, env, entry) : null;
-        if (pageRequest && !information?.page) throw new Error('Information page unavailable');
+        const requestedPage = managed && isRead && manifest.pages.find(p=>p.path===pathname);
+        const managedPage = requestedPage && (publicInformationPage(requestedPage) || isBlogPost(requestedPage));
+        if (pageRequest && !information?.page && !managedPage) throw new Error('Information page unavailable');
         const releasedSite = isRead && !ownerHost && entry.role === 'public_apex' && release.configured &&
           release.launch && entry.config.status === 'published' && isEditorialSite(siteId);
         const now = Date.now();
@@ -1069,7 +1080,9 @@ export function createTenantSiteWorker({
         }
         const releasedCollection = archive?.shelf || publishedCollections.get(pathname) || (releasedSite && /^\/(authors|categories)\//.test(pathname) ? collectionManifest(manifest,pathname,{registry,now}) : null);
         const releasedArticle = releasedSite && editorialRecord(manifest.pages.find(page => page.path === pathname), siteId, { now, manifest });
-        if (portfolio && !waitlist && !contact && !information?.page && !releasedArticle && !releasedCollection && !(notice && manifest.pages.some(page =>
+        if (managed && (pathname.startsWith('/blog/') && !managedPage ||
+            requestedPage?.sections.some(s=>s.type==='article') && !managedPage && !releasedArticle)) throw new Error('Not available');
+        if (portfolio && !(managed && pathname === '/') && !managedPage && !waitlist && !contact && !information?.page && !releasedArticle && !releasedCollection && !(notice && manifest.pages.some(page =>
           page.path === pathname && page.template === 'LegalProsePage'))) {
           throw new Error('Unavailable during prelaunch');
         }
@@ -1106,7 +1119,10 @@ export function createTenantSiteWorker({
         }
         if(archive?.hasApproved && (pathname==='/timeline' || archive.shelf || archive.documentFigure)) published={...published,header:{...published.header,links:[...(published.header?.links??[]).filter(link=>link.href!=='/archive'),{href:'/archive',label:'Archive'}]}};
         rendered = renderSitePage(published, pathname, {
-          ...hooks, ...(releasedCollection && siteId==='warrenmd' && pathname==='/timeline'?{timelineIndex:true}:{}), ...(archive?.documentFigure?{documentFigure:archive.documentFigure}:{}), ...(publishChannels?{publication:{feed:url.origin+'/feed.xml',email},showcase:null}:{}),
+          ...hooks,
+          ...(entry.config.managed && publicGlass && tenantDescriptor.signup.doubleOptIn?.enabled
+            ? {signupConsentText:tenantDescriptor.consentText.signup,privacyLinkPrefix:'See our '} : {}),
+          ...(releasedCollection && siteId==='warrenmd' && pathname==='/timeline'?{timelineIndex:true}:{}), ...(archive?.documentFigure?{documentFigure:archive.documentFigure}:{}), ...(publishChannels?{publication:{feed:url.origin+'/feed.xml',email},showcase:null}:{}),
           ...(releasedArticle && siteId === 'warrendugan' ? {projectInquiry: await projectInquiryLink(request, env, inquiryContext)} : {}),
           ...(editorialPage || publishChannels && !email ? {turnstileSiteKey:'',joinedNote:null,directoryFilter}:{}),
         });
@@ -1130,7 +1146,7 @@ export function createTenantSiteWorker({
         allowTurnstile: !editorialPage && Boolean(turnstileSiteKey),
         allowScript: directoryFilter,
         allowFonts: publicGlass,
-        cacheControl: ownerHost ? 'no-store' : editorialPage || publicationLink ? 'public, max-age=0, must-revalidate' : 'public, max-age=60',
+        cacheControl: ownerHost || entry.config.managed ? 'no-store' : editorialPage || publicationLink ? 'public, max-age=0, must-revalidate' : 'public, max-age=60',
         tenantId: siteId,
         etag: rendered.etag,
       });
@@ -1169,6 +1185,8 @@ export default createTenantSiteWorker();
 // A named service binding only. No route in the public fetch handler.
 export const SiteDirectory = {
   fetch(request, env) {
-    return describeSites(request, env, createD1TenantConfigStore(env.DB));
+    const store = createD1TenantConfigStore(env.DB);
+    if (request.url === 'https://directory.internal/editor') return workspaceSites(request,env,store,manifestToTenantDescriptor);
+    return describeSites(request, env, store);
   },
 };

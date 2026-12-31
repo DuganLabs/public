@@ -14,6 +14,13 @@ import tenant, { SiteDirectory } from '../src/index.js';
 import { buildSeedSql } from '../../../tools/greenput/seed-all-domains.mjs';
 import { d1 } from '../../leads/test/_d1.mjs';
 
+import { siteJourney } from './_sites-journey.mjs';
+
+it('prepares two new sites and serves only the reviewed independent revisions',async()=>{
+  const x=await fixture();
+  try { await siteJourney(x); } finally { x.close(); }
+},120000);
+
 const portal = 'https://app.greenput.com';
 const apiBase = 'https://api.greenput.com';
 const email = 'owner@example.com';

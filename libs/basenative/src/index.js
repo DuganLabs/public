@@ -39,3 +39,4 @@ export {
 
 export { builderCatalog, builderReference } from './catalog.js';
 export { bnWorkspace, bnWorkspaceSection, bnWorkspaceDirectory, documentationStyles } from './catalog-workspace.js';
+export { siteDocumentSchema, validateSiteDocument } from './site-document.js';

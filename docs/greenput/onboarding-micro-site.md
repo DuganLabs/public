@@ -1,6 +1,11 @@
 # Onboarding a micro site onto GreenPut (vertical #1: email signup)
 
-Start with one command, from the repo root:
+New businesses start in [GreenPut Settings → Sites](https://app.greenput.com/settings?tab=sites).
+See [the owner guide](../architecture/greenput-sites-editor.md) for current availability, data-only setup, consent and approval gates.
+
+## Historical application migration only
+
+The following scaffold is frozen for new businesses under ADR 0012. Keep the checklist for older application directories.
 
 ```
 node tools/scripts/new-app.mjs example.com
@@ -9,7 +14,7 @@ node tools/scripts/new-app.mjs example.com
 It scaffolds `apps/<name>/` as a GreenPut and BaseNative tenant (content.json tenant contract with the signup on, a
 `createTenant` `src/index.js` with the owner `/pm` board, wrangler.toml, deploy.json with production blocked, project.json,
 package.json, a seeded `pm/`) and prints the live-steps checklist. It never overwrites a file and does none of the live steps.
-The short version is in AGENTS.md, section "New micro-site (GreenPut tenant)".
+AGENTS.md limits this tool to legacy work.
 
 - `node tools/scripts/new-app.mjs example.com --checklist` reprints the checklist.
 - `node tools/scripts/new-app.mjs example.com --preflight` is read-only (no network, writes nothing). It prints each

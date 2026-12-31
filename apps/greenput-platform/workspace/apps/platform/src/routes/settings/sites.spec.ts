@@ -59,7 +59,7 @@ it('switches the owner path and redirect target together without posting on sele
   const { node, fake } = await mount(() =>
     jsonResponse({ data: { sites, canWrite: true } }),
   );
-  const select = node.querySelector('select');
+  const select = node.querySelector<HTMLSelectElement>('select[name=site]');
   if (!select) throw new Error('Expected a site selector');
   expect(select.labels?.[0]?.textContent).toBe('Site');
   expect(node.querySelector('a')?.href).toBe(
@@ -71,8 +71,8 @@ it('switches the owner path and redirect target together without posting on sele
     'https://private.two.example.com/owner/login?next=%2Fowner%2Fpublish',
   );
   expect(fake.calls.filter((c) => c.method !== 'GET')).toHaveLength(0);
-  const input = node.querySelector('input');
-  const form = node.querySelector('form');
+  const input = node.querySelector<HTMLInputElement>('input[name=label]');
+  const form = input?.form;
   if (!form || !input) throw new Error('Expected a hostname plan form');
   input.value = 'store';
   form.dispatchEvent(new Event('submit', { cancelable: true }));
