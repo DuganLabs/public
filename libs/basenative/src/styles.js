@@ -428,7 +428,7 @@ h2,h3,.hubcard b,.grouped-copy b{text-wrap:balance;overflow-wrap:anywhere}
 [data-bn-footer-identity]>span{min-inline-size:0;overflow-wrap:anywhere}
 .foot[data-variant="public"] nav{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 var(--spacing-3)}
 [data-bn-footer-legal]{display:flex;flex-wrap:wrap;gap:0 var(--spacing-3)}
-[data-bn-footer-owner]{justify-self:end}
+.foot[data-variant="public"] nav>a{justify-self:end}
 [data-bn-footer-privacy]{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) fit-content(40%);align-items:start;
   gap:0 var(--spacing-3);border-block-start:var(--size-hairline) solid var(--color-border-separator)}
 [data-bn-footer-privacy]:empty{display:none}

@@ -585,7 +585,7 @@ export function bnFooter({
   const metaEl = html`<span>${copyright ?? ''}${parent ?? ''}${badge ?? ''}${attribution ?? ''}</span>`;
   const themePicker = appearance ? bnAppearance(appearance === 'page') : '';
   if (variant === 'public') {
-    const owner = ownerLink ? html`<a data-bn-footer-owner href="${safeHref(ownerLink.href)}">${ownerLink.label}</a>` : '';
+    const owner = ownerLink ? html`<a href="${safeHref(ownerLink.href)}">${ownerLink.label}</a>` : '';
     return frame(html`<div data-bn-footer-identity>${metaEl}${themePicker}</div>
 <nav aria-label="${ariaLabel}">
   <div data-bn-footer-legal>${linkEls}</div>${owner}
