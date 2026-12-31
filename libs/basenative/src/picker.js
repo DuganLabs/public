@@ -8,8 +8,7 @@ export const PICKER_CSS = TEMPORAL_PICKER_CSS + `
 }
 [data-bn-picker-host]:has(> [hidden]) { display:none }
 /* The backing field still validates and submits but has no native picker hit box. */
-[data-bn-picker-face] > [data-bn-picker-control][inert],
-[data-bn-picker-face][data-bn-multiline] > select[data-bn-picker-control][inert] + span[aria-hidden="true"] {display:none}
+[data-bn-picker-face] > [data-bn-picker-control][inert] {display:none}
 [data-bn-picker-face] > svg {
   position:absolute; z-index:1; inset-inline-end:.8rem; top:50%; transform:translateY(-50%);
   pointer-events:none; inline-size:1.125rem; block-size:1.125rem;
@@ -32,7 +31,8 @@ export const PICKER_CSS = TEMPORAL_PICKER_CSS + `
 [data-bn-picker-trigger] > [data-bn-picker-value] {
   display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; pointer-events:none;
 }
-[data-bn-multiline] > [data-bn-picker-trigger] > [data-bn-picker-value] {
+[data-bn-multiline] > [data-bn-picker-trigger] > [data-bn-picker-value],
+select[data-bn-multiline] ~ [data-bn-picker-trigger] > [data-bn-picker-value] {
   white-space:normal; overflow-wrap:anywhere;
 }
 [data-bn-picker-face] > button[data-bn-picker-trigger][data-bn-picker-open] {anchor-name:--bn-current-picker}
