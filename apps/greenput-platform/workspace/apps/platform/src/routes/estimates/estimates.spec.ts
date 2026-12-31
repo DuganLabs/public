@@ -434,9 +434,7 @@ describe('renderEstimatesRoute', () => {
     it('adds an editable service only on request and posts cents only when explicitly saved to an opportunity', async () => {
       const { fake, root, service, add, title } = await open();
       expect(window.location.search).toBe('');
-      expect(
-        service.closest('[data-bn-picker-face][data-bn-multiline]'),
-      ).not.toBeNull();
+      expect(service.hasAttribute('data-bn-multiline')).toBe(true);
       expect(
         root.querySelector(`label[for="${service.id}"]`)?.textContent,
       ).toBe('Saved service');

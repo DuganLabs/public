@@ -12,7 +12,6 @@
 
 import { effect, signal, type Signal } from '@basenative/runtime';
 import { createResource } from '@basenative/fetch';
-import { multilinePicker } from '@greenput/shared/design';
 import { USER_ROLES } from '@greenput/shared/models';
 import type {
   ApiResponse,
@@ -544,9 +543,9 @@ function buildEstimatePanel(args: {
   const service = el('select', {
     'data-bn-input': '',
     'data-testid': 'estimates-service',
+    'data-bn-multiline': '',
   }) as HTMLSelectElement;
   const serviceField = formField('Saved service', service);
-  const picker = multilinePicker(service);
   const addService = el(
     'button',
     {
@@ -559,7 +558,6 @@ function buildEstimatePanel(args: {
     'Add service to estimate',
   ) as HTMLButtonElement;
   serviceField.append(
-    picker.element,
     el(
       'span',
       { 'data-bn-secondary': '' },
@@ -584,7 +582,6 @@ function buildEstimatePanel(args: {
     );
   }
   cleanups.push(
-    picker.dispose,
     on(service, 'change', () => {
       addService.disabled = !service.value;
     }),

@@ -7,50 +7,32 @@ export const PICKER_CSS = TEMPORAL_PICKER_CSS + `
   position:relative; display:block; min-inline-size:0; max-inline-size:100%;
 }
 [data-bn-picker-host]:has(> [hidden]) { display:none }
-[data-bn-picker-face] > :is(input, select)[data-bn-picker-control] {
-  appearance:none; min-inline-size:0; max-inline-size:100%; inline-size:100%;
-  box-sizing:border-box; min-block-size:max(44px,var(--size-target-min,2.75rem));
-  padding-inline-end:2.625rem; background-image:none; cursor:pointer; text-overflow:ellipsis;
-}
-[data-bn-picker-face] > :is(input,select)[data-bn-picker-control] {-webkit-tap-highlight-color:transparent}
-[data-bn-picker-face] > input[data-bn-picker-control]::-webkit-calendar-picker-indicator {display:none}
+/* The backing field still validates and submits but has no native picker hit box. */
+[data-bn-picker-face] > [data-bn-picker-control][inert] {display:none}
 [data-bn-picker-face] > svg {
-  position:absolute; inset-inline-end:.8rem; top:50%; transform:translateY(-50%); pointer-events:none;
-  inline-size:1.125rem; block-size:1.125rem; color:var(--color-text-label-2,currentColor);
+  position:absolute; z-index:1; inset-inline-end:.8rem; top:50%; transform:translateY(-50%);
+  pointer-events:none; inline-size:1.125rem; block-size:1.125rem;
+  color:var(--color-text-label-2,currentColor);
 }
 [data-bn-picker-face] > :disabled + svg {opacity:.6}
-[data-bn-picker-face] > :disabled {cursor:default}
-[data-bn-picker-face] > [data-bn-picker-control] {pointer-events:none}
 [data-bn-picker-face] > button[data-bn-picker-trigger] {
-  all:unset; position:absolute; inset:0; z-index:2; box-sizing:border-box;
-  inline-size:100%; block-size:100%; border-radius:inherit; cursor:pointer;
-  -webkit-tap-highlight-color:transparent;
-}
-[data-bn-picker-face] > button[data-bn-picker-trigger]:disabled {cursor:default}
-[data-bn-picker-trigger] > span {
-  position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); pointer-events:none;
-}
-/* An enhanced select is still the form control, but has no native widget in
-   the render tree. WebKit cannot open it during touch or label activation. */
-[data-bn-picker-face] > select[data-bn-picker-control][inert],
-[data-bn-picker-face][data-bn-multiline] > select[data-bn-picker-control][inert] + span[aria-hidden="true"] {display:none}
-[data-bn-picker-face] > select[data-bn-picker-control] ~ button[data-bn-picker-trigger] {
-  position:relative; display:block; min-block-size:max(44px,var(--size-target-min,2.75rem)); block-size:auto;
-  padding-block:.625rem; padding-inline:.75rem 2.625rem; text-align:start; font:inherit; color:inherit;
+  all:unset; --picker-face-ready:1; position:relative; display:block; box-sizing:border-box;
+  inline-size:100%; min-block-size:max(44px,var(--size-target-min,2.75rem));
+  padding-block:.625rem; padding-inline:.75rem 2.625rem; text-align:start; font:inherit; color:inherit; cursor:pointer;
   border:1px solid var(--gp-border-control,var(--color-border-separator,GrayText));
   border-radius:var(--radius-control,var(--size-radius-sm,.5rem));
   background:var(--color-fill-tertiary,var(--color-fill-3,Field));
+  -webkit-tap-highlight-color:transparent;
 }
-[data-bn-picker-face] > select[data-bn-picker-control] ~ svg {z-index:3}
-[data-bn-picker-face] > select[data-bn-picker-control] ~ button[data-bn-picker-trigger]:disabled {opacity:.65}
-[data-bn-picker-face] > select[data-bn-picker-control] ~ button[data-bn-picker-trigger][aria-invalid="true"] {
+[data-bn-picker-face] > button[data-bn-picker-trigger]:disabled {opacity:.65;cursor:default}
+[data-bn-picker-face] > button[data-bn-picker-trigger][aria-invalid="true"] {
   border-color:var(--color-danger-border,var(--color-danger,Mark));
 }
-[data-bn-picker-face] > select[data-bn-picker-control] ~ button[data-bn-picker-trigger] > span {
-  position:static; display:block; inline-size:auto; block-size:auto; clip-path:none;
-  text-overflow:ellipsis; white-space:nowrap;
+[data-bn-picker-trigger] > [data-bn-picker-value] {
+  display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; pointer-events:none;
 }
-[data-bn-picker-face][data-bn-multiline] > select[data-bn-picker-control] ~ button[data-bn-picker-trigger] > span {
+[data-bn-multiline] > [data-bn-picker-trigger] > [data-bn-picker-value],
+select[data-bn-multiline] ~ [data-bn-picker-trigger] > [data-bn-picker-value] {
   white-space:normal; overflow-wrap:anywhere;
 }
 [data-bn-picker-face] > button[data-bn-picker-trigger][data-bn-picker-open] {anchor-name:--bn-current-picker}
@@ -117,6 +99,7 @@ if(doc.documentElement.hasAttribute('data-bn-pickers') || !('inert' in HTMLEleme
 doc.documentElement.setAttribute('data-bn-pickers','');
 const fields=new WeakMap(),triggers=new WeakMap(),unavailable=new WeakSet();
 let current=null, serial=0;
+const temporalPrompt={date:'Choose a date',time:'Choose a time','datetime-local':'Choose a date and time'};
 function icon(name){
   const ns='http://www.w3.org/2000/svg', svg=doc.createElementNS(ns,'svg'), use=doc.createElementNS(ns,'use');
   for(const [key,value] of Object.entries({viewBox:'0 0 24 24',width:'18',height:'18',fill:'none',stroke:'currentColor','stroke-width':'2','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'}))svg.setAttribute(key,value);
@@ -400,12 +383,16 @@ function sync(entry){
   copy(trigger,'aria-labelledby',input.getAttribute('aria-labelledby'));
   copy(trigger,'aria-label',nameOf(input));
   if(current?.entry!==entry)copy(trigger,'aria-controls',input.getAttribute('aria-controls'));
-  if(single)copy(trigger,'aria-required',input.required?'true':input.getAttribute('aria-required'));
+  const required=input.required?'true':input.getAttribute('aria-required');
+  if(single)copy(trigger,'aria-required',required);
   if(entry.error && (input.validity.valid||!input.willValidate)){
     entry.error.remove();entry.error=null;
+  }else if(entry.error && entry.error.textContent!==input.validationMessage){
+    entry.error.textContent=input.validationMessage;
   }
   copy(trigger,'aria-invalid',entry.error?'true':input.getAttribute('aria-invalid'));
-  copy(trigger,'aria-describedby',[value.id,input.getAttribute('aria-describedby'),entry.error?.id].filter(Boolean).join(' '));
+  // Buttons do not support aria-required. Include the required state in the accessible description.
+  copy(trigger,'aria-describedby',[value.id,required==='true'?entry.requiredHint?.id:null,input.getAttribute('aria-describedby'),entry.error?.id].filter(Boolean).join(' '));
   let text=single?input.selectedOptions[0]?.label:input.value;
   if(!single && text){
     // Format the local wall-clock value without a time-zone shift.
@@ -417,25 +404,39 @@ function sync(entry){
       try{text=stamp.toLocaleString(input.closest('[lang]')?.lang||undefined,options)}catch{}
     }
   }
-  const description=[text,!single&&input.required?'Required':''].filter(Boolean).join(', ');
-  if(value.textContent!==description)value.textContent=description;
+  const display=text||(!single && (input.getAttribute('placeholder')||temporalPrompt[input.type]))||'';
+  if(value.textContent!==display)value.textContent=display;
 }
 function refreshField(e){
   const entry=fields.get(e.target);
   if(entry)sync(entry);
 }
-function mirrorSelectValue(entry){
+function mirrorValue(entry){
   const {input}=entry;
+  const single=input.tagName==='SELECT';
+  const prototype=single?HTMLSelectElement.prototype:HTMLInputElement.prototype;
   const restore=[];
-  // Assigning select.value or selectedIndex does not fire change or mutate an
-  // attribute. Keep the mounted face in sync without changing native setters.
-  for(const key of ['value','selectedIndex']){
-    if(Object.hasOwn(input,key))continue;
-    const {get,set}=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,key);
-    const update=function(value){set.call(this,value);if(this===input)sync(entry)};
-    Object.defineProperty(input,key,{get,set:update,configurable:true});
+  const install=(key,descriptor,member,update)=>{
+    Object.defineProperty(input,key,{...descriptor,[member]:update,configurable:true});
     restore.push(()=>{
-      if(Object.getOwnPropertyDescriptor(input,key)?.set===update)delete input[key];
+      if(Object.getOwnPropertyDescriptor(input,key)?.[member]===update)delete input[key];
+    });
+  };
+  // Programmatic assignments, native steps and application writes do not emit change.
+  for(const key of single?['value','selectedIndex']:['value','valueAsDate','valueAsNumber']){
+    if(Object.hasOwn(input,key))continue;
+    const descriptor=Object.getOwnPropertyDescriptor(prototype,key);
+    if(!descriptor?.set)continue;
+    install(key,descriptor,'set',function(value){descriptor.set.call(this,value);if(this===input)sync(entry)});
+  }
+  if(!single)for(const key of ['stepUp','stepDown']){
+    if(Object.hasOwn(input,key))continue;
+    const descriptor=Object.getOwnPropertyDescriptor(prototype,key);
+    if(typeof descriptor?.value!=='function')continue;
+    install(key,descriptor,'value',function(...args){
+      const result=descriptor.value.apply(this,args);
+      if(this===input)sync(entry);
+      return result;
     });
   }
   return ()=>restore.forEach(remove=>remove());
@@ -519,9 +520,15 @@ function enhance(input){
   setOpen(trigger,false);
   if(input.hasAttribute('tabindex'))trigger.tabIndex=input.tabIndex;
   value.id='bn-picker-value-'+(++serial);
+  value.setAttribute('data-bn-picker-value','');
   trigger.append(value);
+  const requiredHint=single?null:doc.createElement('span');
+  if(requiredHint){
+    requiredHint.id=value.id+'-required';requiredHint.hidden=true;requiredHint.textContent='Required';
+    trigger.append(requiredHint);
+  }
   const labels=Array.from(input.labels||[],node=>({node,original:node.getAttribute('for')}));
-  entry={input,trigger,face,created,value,labels,type:input.type,hadFace:face.hasAttribute('data-bn-picker-face'),
+  entry={input,trigger,face,created,value,requiredHint,labels,type:input.type,hadFace:face.hasAttribute('data-bn-picker-face'),
     hidden:input.getAttribute('aria-hidden'),tab:input.getAttribute('tabindex')};
   sync(entry);
   if(created){
@@ -536,14 +543,16 @@ function enhance(input){
   face.append(trigger);
   // Only retire the native interaction once both the button and its sheet
   // are available. A missing stylesheet must leave a usable native field.
-  if(getComputedStyle(trigger).position!=='absolute'){
-    unavailable.add(input);detach(entry);return;
+  if(getComputedStyle(trigger).getPropertyValue('--picker-face-ready').trim()!=='1'){
+    unavailable.add(input);detach(entry);
+    if(focused)input.focus({preventScroll:true});
+    return;
   }
   fields.set(input,entry);triggers.set(trigger,entry);
   for(const {node} of labels)node.htmlFor=trigger.id;
   input.setAttribute('data-bn-picker-control','');
   input.inert=true;
-  if(single)entry.restoreValue=mirrorSelectValue(entry);
+  entry.restoreValue=mirrorValue(entry);
   input.tabIndex=-1;
   if(focused)trigger.focus({preventScroll:true});
   input.setAttribute('aria-hidden','true');
@@ -576,7 +585,7 @@ function mount(){
   });
   observer.observe(doc.body,{childList:true,subtree:true,attributes:true,attributeFilter:[
     'hidden','disabled','readonly','required','multiple','size','type','data-bn-picker','selected','value',
-    'aria-label','aria-labelledby','aria-invalid','aria-describedby','lang'
+    'aria-label','aria-labelledby','aria-required','aria-invalid','aria-describedby','placeholder','lang'
   ]});
 }
 if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',mount,{once:true});
