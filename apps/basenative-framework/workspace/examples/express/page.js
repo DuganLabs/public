@@ -19,6 +19,7 @@ import { icon, renderReferenceHeader, renderReferenceRail, renderReferenceSymbol
 import { renderSiteChrome, renderSiteFooter } from './shell.js';
 import { highlightCodeBlocks } from './highlight.js';
 import {
+  pkgVersion,
   getComparePageContext,
   getComponentsPageContext,
   getDocsPageContext,
@@ -135,6 +136,7 @@ export function assetSources() {
   const web = ['.css', '.js', '.mjs', '.html', '.json'];
   return [
     ...walk(join(__dirname, 'public'), web),
+    ...['favicon.svg', 'logo-basenative.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'maskable.png', 'favicon.ico'].map(name => join(__dirname, 'public', name)),
     ...walk(join(__dirname, 'tokens'), web),
     ...componentStylesheets(),
     ...componentTemplates(),
@@ -143,7 +145,7 @@ export function assetSources() {
   ];
 }
 
-function getAssetVersion() {
+export function getAssetVersion() {
   if (assetVersion) return assetVersion;
   const hash = createHash('sha256');
   for (const file of assetSources()) {
@@ -280,8 +282,8 @@ export function renderPage(viewFile, ctx, opts) {
       .replace('<!--APP_SHELL-->', () => {
         const { headerHtml, sidebarHtml, appBarHtml } = renderSiteChrome(activePage);
         const isDocs = activePage === 'docs';
-        const sprite = isDocs || isCatalog ? renderReferenceSymbols() : '';
-        const reference = isDocs ? renderReferenceHeader(ctx.runtimeVersion) + renderReferenceRail() : '';
+        const sprite = renderReferenceSymbols();
+        const reference = renderReferenceHeader(pkgVersion('runtime'), activePage) + (isDocs ? renderReferenceRail() : '');
         return sprite + reference + renderTrinity('app-shell', {
           headerHtml,
           sidebarHtml,
@@ -297,8 +299,8 @@ export function renderPage(viewFile, ctx, opts) {
         '<!--EXTRA_CSS-->',
         path === '/builder' ? '<link rel="stylesheet" href="/bn-builder-css/builder.css" />' : '',
       )
-      .replace('<!--SCRIPTS-->', scripts)
-      .replace(/((?:href|src)=")(\/[^"]+\.(?:css|js))"/g, `$1$2?v=${version}"`)
+      .replace('<!--SCRIPTS-->', '<script type="module" src="/reference-nav.js"></script>' + scripts)
+      .replace(/((?:href|src)=")(\/[^"]+\.(?:css|js|svg|ico|png|json))"/g, `$1$2?v=${version}"`)
       .replaceAll(`'/basenative.js'`, `'/basenative.js?v=${version}'`)
       .replaceAll(`"/basenative.js"`, `"/basenative.js?v=${version}"`)
       // Last, so the stamping above cannot rewrite the map's own key.
@@ -485,7 +487,6 @@ export const siteRoutes = [
     // tokens section — same parser (design-system-data.js), same tables.
     ctx: () => ({ ...getDocsPageContext(), ...getDesignSystemContext() }),
     scripts:
-      '<script type="module" src="/reference-nav.js"></script>' +
       '<script type="module" src="/docs-demo.js"></script>',
     hero: (site, ctx) => ({
       eyebrow: 'Get started',

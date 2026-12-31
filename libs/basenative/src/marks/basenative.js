@@ -1,6 +1,6 @@
-// The Docs reference diamond as closed, single-ink shapes on both mark grids.
+// Two modular blocks make a B, with a pitched seam running into the N.
 export default {
   name: 'basenative',
-  body: `<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M30.6 8.7Q32 7.7 33.4 8.7L52.1 22Q54.9 24 52.1 26L33.4 39.3Q32 40.3 30.6 39.3L11.9 26Q9.1 24 11.9 22Z M32 13.6 17.5 24 32 34.4 46.5 24Z"/><path fill="currentColor" stroke="none" d="M11.9 36.6C9.3 34.7 12.1 30.8 14.7 32.7L32 45 49.3 32.7C51.9 30.8 54.7 34.7 52.1 36.6L33.4 50Q32 51 30.6 50Z"/>`,
-  small: `<path fill-rule="evenodd" d="M8 1 15 6 8 11 1 6Z M8 3 4 6 8 9 12 6Z"/><path d="M3 8 8 12 13 8 14 10 8 15 2 10Z"/>`,
+  body: `<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M4 10H19C35 10 36 26 23 28L4 31Z M13 17V23L20 22C23 21 23 17 20 17Z M4 36L22 33C36 31 37 54 20 54H4Z M13 42V47H20C24 47 24 40 20 41Z M36 10H45L52 28V10H61V54H52L45 36V54H36Z"/>`,
+  small: `<path fill-rule="evenodd" d="M1 2H5C9 2 9 7 5 7L1 8Z M3 4V6H5V4Z M1 9L5 8C9 8 9 14 5 14H1Z M3 10V12H5V10Z M9 2H11L13 8V2H15V14H13L11 8V14H9Z"/>`,
 };

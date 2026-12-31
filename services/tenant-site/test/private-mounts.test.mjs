@@ -139,7 +139,7 @@ test('BaseNative docs keep their native child paths, query and credential-stripp
   const cookie = await cookieFor();
   const home = await (await get('/', { cookie })).text();
   assert.match(home, /href="\/docs\/"/);
-  assert.match(home, /href="\/site"/);
+  assert.doesNotMatch(home, /href="\/site"/);
   assert.equal(upstream.mock.callCount(), 0);
   const docs = await get(path, { cookie, authorization: 'fixture', 'cf-access-jwt-assertion': 'fixture' });
   assert.equal(docs.headers.has('set-cookie'), false);

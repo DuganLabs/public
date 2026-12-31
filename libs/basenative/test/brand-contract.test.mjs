@@ -70,22 +70,18 @@ test('all domains: valid brand, zero --bn-* tokens, committed brand.<app>.css an
   assert.equal(checked, 11, 'all 11 domains carry a brand config');
 });
 
-test('basenative.com uses the monochrome Liquid Glass palette and accessible focus and fill accents', () => {
+test('BaseNative retains the yellow mark and accessible light and dark focus and fill colors', () => {
   const dir = appDir('basenative');
   const contentRaw = readFileSync(path.join(ROOT, dir, 'content.json'), 'utf8');
   const css = readFileSync(path.join(ROOT, dir, 'brand', 'brand.basenative.css'), 'utf8');
-  const json = readFileSync(path.join(ROOT, dir, 'brand', 'brand.basenative.json'), 'utf8');
+  const logo = readFileSync(path.join(ROOT, dir, 'brand', 'logo-basenative.svg'), 'utf8');
 
   const { brand } = JSON.parse(contentRaw);
-  assert.equal(brand.primary, '#1c1c1c');
-  assert.equal(brand.secondary, '#fafafa');
-  for (const [label, text] of [
-    ['brand source', JSON.stringify(brand)],
-    ['brand.basenative.css', css],
-    ['brand.basenative.json', json],
-  ]) {
-    assert.doesNotMatch(text, /#(?:e8920a|f5c518)/i, `${label} must use the new palette`);
-  }
+  assert.equal(brand.primary, '#f5c518');
+  assert.equal(brand.secondary, '#0c0b09');
+  assert.match(logo, /fill="#f5c518"/);
+  assert.match(logo, /color="#0c0b09"/);
+  assert.ok(contrast(brand.primary, brand.secondary) >= 7);
 
   const lightBlock = css.match(/:root\s*\{([^}]*)\}/)?.[1];
   // The system-dark branch is now guarded by :not([data-theme="light"]) so an
@@ -99,21 +95,17 @@ test('basenative.com uses the monochrome Liquid Glass palette and accessible foc
   const light = parseCssVars(lightBlock);
   const dark = parseCssVars(darkBlock);
 
-  for (const [tokens, accent, ink, surfaces] of [
-    [light, '#1c1c1c', '#ffffff', [SURFACE_LIGHT, CARD_LIGHT]],
-    [dark, '#fafafa', '#0c0c0e', [SURFACE_DARK, CARD_DARK]],
+  for (const [tokens, surfaces] of [
+    [light, [SURFACE_LIGHT, CARD_LIGHT]],
+    [dark, [SURFACE_DARK, CARD_DARK]],
   ]) {
-    assert.equal(tokens['--color-tint'], accent);
-    assert.equal(tokens['--color-tint-ring'], 'transparent');
-    assert.equal(tokens['--color-text-on-tint'], ink);
-    assert.equal(tokens['--color-tint-strong'], accent);
-    assert.equal(tokens['--color-focus-ring'], accent);
-    assert.equal(tokens['--btn-disabled-opacity'], '0.6');
-    assert.equal(tokens['--btn-disabled-mute'], '100%');
-    assert.ok(contrast(ink, accent) >= 4.5);
+    assert.equal(tokens['--color-tint'], brand.primary);
+    assert.ok(contrast(tokens['--color-text-on-tint'], brand.primary) >= 4.5);
+    const border = tokens['--color-tint-ring'];
     for (const surface of surfaces) {
       assert.ok(contrast(tokens['--color-tint-strong'], surface) >= 4.5);
       assert.ok(contrast(tokens['--color-focus-ring'], surface) >= 3);
+      assert.ok(contrast(border === 'transparent' ? brand.primary : border, surface) >= 3);
     }
   }
 });
@@ -192,10 +184,10 @@ test('basenative.com Worker resolves identical brand theme CSS variables for ape
   const apexVars = extractThemeVars(apex);
   const privateVars = extractThemeVars(login);
 
-  const diamondOutline = 'M32 13.6 17.5 24 32 34.4 46.5 24Z';
-  const diamondLayer = 'L32 45 49.3 32.7';
-  assert.ok(apex.includes(diamondOutline) && apex.includes(diamondLayer), 'apex renders the Docs diamond');
-  assert.ok(login.includes(diamondOutline) && login.includes(diamondLayer), 'owner login renders the same Docs diamond');
+  for (const [surface, html] of [['apex', apex], ['owner login', login]]) {
+    assert.ok(html.includes('M4 10H19C35 10 36 26 23 28L4 31Z'), surface + ' renders the BN monogram');
+    assert.match(html, /<svg class="mk"[^>]*><rect[^>]*fill="#f5c518"\/><g[^>]*color="#0c0b09"/);
+  }
 
   assert.deepEqual(privateVars.light, apexVars.light, 'light theme CSS vars identical across apex and private.*');
   assert.deepEqual(privateVars.dark, apexVars.dark, 'dark theme CSS vars identical across apex and private.*');
