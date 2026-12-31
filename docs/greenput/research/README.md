@@ -1,39 +1,40 @@
 # GreenPut market research findings
 
-Recorded 31 December 2026 by an outside contributor, with AI research assistance, and offered for the owner's review. It describes this repository as read at commit `d545c4226c07` and treats it as the source of truth. It is research input, not policy: it changes no rule, card, price or code.
+Research by [Kevin (@LincolnBeard), PR #850](https://github.com/DuganLabs/public/pull/850), with AI assistance, recorded 31 December 2026. The original source review used [d545c4226c07](https://github.com/DuganLabs/public/tree/d545c4226c07). This edition checks the booking rule and placeholder rate card against [bb62171b](https://github.com/DuganLabs/public/tree/bb62171b) and clarifies the Google AI workflows. No fees, pricing rules, product decisions or rollout plans change.
 
 Full reports:
 
 - [Competitive and frontier landscape](competitive-and-frontier-landscape.md)
 - [Self-sourced fee and verticals](self-sourced-fee-and-verticals.md)
 
-**How far to trust this.** Repo findings were read directly from the code and docs. Nearly all outside findings came from web-search summaries, not full page reads. Many prices are vendor estimates. Treat numbers as ranges until checked on the source page. Nothing here is legal advice.
+**How to use this research.** The contributor relied mostly on search summaries. Treat vendor prices, conversion rates and estimated costs as directional. A contact, a requested time, a confirmed appointment and a completed job have different denominators. The comparisons cannot establish profitability or willingness to pay. Proposed tests and trade rankings are hypotheses. The [approved booking policy](../../../apps/greenput/pm/cards/T971010.md) governs if anything here conflicts.
 
-## 1. What the repo says Greenput is
+## 1. GreenPut’s booking model
 
-Greenput hosts a trade contractor's site, runs their ads, captures the lead and prices the job online. It starts with electricians.
+The model combines a contractor site, marketing, lead capture and online quoting. The research focuses on electrical services. This describes the product model, without implying live availability of every feature.
 
-- **Price:** a question flow gives a range first. It becomes one exact number only when the contractor confirms the work order. Built for five electrical services, EV charger included.
-- **Booking:** the homeowner books a real slot, and can reschedule or cancel at no cost.
-- **Fee:** one flat fee per booked lead, charged to the contractor's saved card at booking. Placeholder $60 for EV, $20 to $110 for other services. A failed charge pauses new leads.
-- **No subscription. No homeowner deposit or card hold.** A deposit module exists but was revoked on 20 October 2026.
-- **Fee stands** after cancellation or no-show. Refund only for fraud or platform fault.
-- **Receiver pays,** even on leads the contractor sourced.
-- **Consumer data** is held by Greenput and can move to another contractor under consent.
+- A homeowner starts with a price range. Once scheduled, the agreed quote is locked. A priced change in scope needs the homeowner’s affirmative approval.
+- The receiving provider owes a fee on a committed, qualified booking. A request or acceptance alone does not trigger it. The same lead rebooked with the same workspace incurs no second fee.
+- The [rate card](../../../apps/greenput-platform/workspace/libs/shared/models/src/lead-rate-card.ts) lists placeholder amounts of $60 for an EV charger and $15 to $110 for other categories. Pilot overrides can apply.
+- The model has no homeowner booking deposit. Provider fees and homeowner invoices are separate.
+- Ordinary cancellations and no-shows leave the fee in place. Reversals are limited to fraud or platform fault.
+- The research examines how this rule applies to a provider’s own leads. It introduces no source-based exemption.
+- Any rerouting of a consumer request must preserve consent and access restrictions.
 
-Status: a large codebase (103 tables, about 55 API areas), but not commercial yet. One pilot electrician, HiPower, at a $1 fee. Fee and pricing rates are marked as placeholders. Contractors cannot author their own pricing flows yet.
+The [meter implementation](../../../apps/greenput-platform/workspace/apps/api/src/lib/lead-meter.ts) distinguishes booking events from payment collection. An inserted or pending meter row does not prove a successful charge. The HiPower pilot rate is a configurable exception.
 
 ## 2. Competitive landscape
 
-- No competitor found combines a contractor-branded site, ads, an online range, self-booking and a flat per-booking fee.
-- Incumbents charge electricians roughly $25 to $120 per lead. Vendor estimates put their cost per booked job at about $170 to $540. The $60 placeholder looks low, not high.
-- Angi is shrinking and moving to large contractors. Q3 2026 revenue down 9%, small-pro revenue down 17%.
+- The sample did not identify a competitor offering this exact bundle. Its coverage is incomplete.
+- Sources in the comparison report suggest $25 to $120 per electrical contact and roughly $170 to $540 per booked job. These vendor estimates use different acquisition methods and cannot validate the $60 placeholder.
+- [Angi’s Q3 2026 release](https://www.sec.gov/Archives/edgar/data/1705110/000170511026000104/q32026earningsrelease.htm) reports a 9% year-over-year revenue decline. A potential opening for smaller contractors is the contributor’s interpretation.
 - Kopperfield left its EV install marketplace and now sells permit and design software.
-- Since 4 November 2026, Google AI Mode shows booking links through Angi, Thumbtack, Housecall Pro and Jobber. Jobber and Housecall Pro say those bookings carry no lead fee.
+- [Housecall Pro’s Google AI guide](https://help.housecallpro.com/en/articles/17736477-job-inbox-integration-with-google-ai) explains that a customer can select a time and see a confirmation screen. This creates a **Job Inbox lead**. The provider must still confirm the appointment, propose a different time or decline. The request does not schedule a job. Housecall Pro includes the integration at no extra cost for its account holders. It is not a free standalone booking service.
+- [Jobber’s Google AI guide](https://help.getjobber.com/en/articles/jobber-and-google-ai-mode-integration/) describes either a request or a booking, depending on the configured form. Jobber reports no lead fee for Google AI Mode requests. An assessment can require approval.
 
-Open ground: nobody states a rule on whether an instant price can rise. Nobody prices the too-small-panel case online. Small shops have no route into AI assistants without joining a partner platform.
+The contributor found gaps in how the sampled products explain price increases, handle insufficient panel capacity and expose small shops to assistants. These are areas to investigate, not claims about the entire market.
 
-Three hypotheses, each inside the repo's settled rules:
+Three proposed experiments for owner review
 
 1. Promise that the top of the range will not move, and publish how often that held.
 2. Price a load-management device online before handing off an EV job that needs a panel upgrade.
@@ -41,20 +42,20 @@ Three hypotheses, each inside the repo's settled rules:
 
 ## 3. The self-sourced lead fee
 
-- No surviving platform was found charging a lead-sized flat fee ($20 to $110) on a business's own customers. Fresha, Booksy, StyleSeat, Faire and Zocdoc make the business's own link free or far cheaper.
-- Fees that are accepted on own customers are small: about 3% as payment processing, a few dollars per order (Slice), or a franchise royalty near 6% (Mr. Electric).
-- Zocdoc supports the fee level and the fee-stands rule. It does not support charging on existing customers.
-- In the code, the fee fires on only two paths: homeowner self-booking and staff delivery into the schedule. A job entered by hand carries no fee. Lead source is stored but billing never reads it.
-- So the fee is close to voluntary today. It would land on the contractors who do not think to avoid it, which is the pattern that hurt Grubhub.
-- The repo's written reasoning is one sentence, and it covers a different case.
+- The sampled marketplaces offered limited precedent for charging a full acquisition fee on a provider’s existing business. The comparisons below depend on channel, plan and customer history.
+- The report cites payment processing, per-order fees and franchise royalties. These pay for different services, so their rates do not establish an acceptable lead fee.
+- Zocdoc offers a comparison for booking fees and no-shows. Its existing-customer terms limit the analogy.
+- The reviewed metering paths cover homeowner self-booking and schedule-aware delivery. Manually entered jobs did not appear to invoke that meter in the original review.
+- The possibility that contractors route work away from booking is a hypothesis. The review measured no avoidance rate.
+- The report identifies questions about attribution and how to explain the fee to a provider.
 
 Options for the product owner, with precedents, are in the report: keep and reframe as the price of the software, a lower own-channel rate, an existing-customer exemption, an optional flat plan, or a monthly cap.
 
 ## 4. Additional verticals
 
-Only electrical is real in the repo. The other trades are a fee number and a few service names. The repo puts the HiPower pilot first, lists expansion order as an open question, and marks battery and solar quoting NO-GO.
+The contributor found electrical pricing flows and placeholder rates for other trades. The report assumes the existing HiPower-first sequence and leaves restrictions on battery and solar quoting in place.
 
-| Trade | Placeholder | Today's cost for the same unit | What a booked lead is |
+| Trade | Placeholder fee | Vendor estimate or derived cost | Unit used in the comparison |
 |---|---|---|---|
 | Plumbing | $45 | about $128 | Service visit or fixed-price swap |
 | Drain cleaning | $15 | about $149 | Dispatched visit |
@@ -66,23 +67,23 @@ Only electrical is real in the repo. The other trades are a fee number and a few
 Market figures are vendor estimates and arithmetic on them.
 
 - Whether these fees work depends on who pays for the ads. The repo was not found to say.
-- HVAC needs three fees (maintenance, repair, replacement). Plumbing needs at least two.
+- The contributor proposes testing whether HVAC and plumbing service types warrant different fee tiers. These examples have no billing effect.
 - Suggested order (this research's synthesis): electrician-adjacent site assessments, then plumbing starting with water heaters, then HVAC, then drain, fence, roofing, and solar last.
 
-## 5. Cheapest next steps
+## 5. Proposed research, subject to review
 
-1. Count HiPower bookings by source, and hand-entered jobs against metered ones. The data is already stored.
+1. Assess whether approved aggregate counts could compare booking sources and metered paths. Exclude customer records from this research.
 2. Show five to ten electricians a one-page fee sheet with two framings of the rule. Record who says "my own customers".
-3. Record who pays for ads in the pilot and compute Greenput's real cost per booked job.
+3. Record who pays for ads in the pilot and compute GreenPut's real cost per booked job.
 4. Log first range against final invoice on 30 to 50 EV jobs to get a "range held" rate.
 5. Paper-test a water heater quote flow with one plumber's price book.
 
-## 6. Needs a lawyer
+## 6. Questions for counsel
 
-- Whether routing consumer data to another contractor for a fee makes Greenput a seller of data or a data broker under state privacy law.
+- Whether routing consumer data to another contractor for a fee makes GreenPut a seller of data or a data broker under state privacy law.
 - State rules on advertising and referral payments for licensed electrical work in launch states.
 - Wording of the reroute consent and of the contractor's card agreement, including self-sourced leads and the no-refund term.
 
 ## 7. Decisions that belong to the product owner
 
-Receiver-pays, fee-stands, no deposit, the battery NO-GO and HiPower-first are Warren Dugan's settled decisions. The reports present alternatives as evidence and name the pilot data that would justify revisiting each. They do not recommend overturning them.
+The receiver-pays rule, cancellation treatment, no-deposit policy, battery restriction and pilot sequence remain unchanged. The alternatives in these reports are research questions only.
