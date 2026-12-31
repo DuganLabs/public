@@ -58,8 +58,17 @@ test.describe('Opportunities Page', () => {
     await mockApi(page, [['/api/opportunities', emptyList]]);
     await page.goto('/opportunities', { waitUntil: 'load', timeout: 30000 });
     await expect(page.locator('h1')).toBeVisible({ timeout: 15000 });
-    await expect(page.locator('[data-bn-empty]').first()).toBeVisible({
-      timeout: 15000,
-    });
+    const empty = page.locator('[data-bn-empty]');
+    await expect(empty).toHaveCount(1);
+    await expect(
+      page.getByRole('tabpanel', { name: 'Kanban' }).locator(empty),
+    ).toBeVisible();
+    const kanban = page.getByRole('tab', { name: 'Kanban' });
+    await kanban.focus();
+    await kanban.press('ArrowRight');
+    await expect(page.getByRole('tab', { name: 'List' })).toBeFocused();
+    await expect(
+      page.getByRole('tabpanel', { name: 'List' }).locator(empty),
+    ).toBeVisible();
   });
 });
