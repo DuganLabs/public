@@ -391,6 +391,8 @@ jobs:
       - name: Prepare Chromium for affected end-to-end tests
         timeout-minutes: 5
         run: bash tools/ci/prepare-chromium.sh
+      - name: Synthetic warm picker upgrade
+        run: node tools/experience/warm-picker.mjs
       - name: Resolve Nx affected SHAs
         id: nx_shas
         continue-on-error: true

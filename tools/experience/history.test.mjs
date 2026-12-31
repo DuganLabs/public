@@ -60,6 +60,7 @@ test('isolated migration, owner-only portfolio, history, graph and immutable rep
     assert.equal(write(statement).changes,1);
     assert.equal(write(statement).changes,0);
   }
+  assert.equal(JSON.parse(db.prepare('SELECT payload FROM ei_receipt').get().payload).content.duganlabs,1);
   const changed={...s,graph:{projects:0}};
   const digest=createHash('sha256').update(JSON.stringify(changed)).digest('hex');
   assert.throws(()=>write(sourceStatement({snapshot:changed,digest},s.source)),/immutable/);

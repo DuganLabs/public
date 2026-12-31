@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { TENANT_EXPERIENCES } from '../../libs/greenput/src/experiences.js';
 import { summarize } from './summary.mjs';
 
 const repo = 'DuganLabs/public';
@@ -56,8 +57,16 @@ export function delivery(record,committedAt,proof=null) {
 
 export function eventStatement(event) {
   const id = 'promotion/'+event.promotion+'/'+event.attempt;
-  return {sql:'INSERT INTO ei_receipt VALUES(?,?,?,?) ON CONFLICT(event_id) DO UPDATE SET payload=excluded.payload WHERE payload<>excluded.payload',
-    params:[id,event.source,event.recordedAt,JSON.stringify(event)]};
+  // Read only the published version pointer at observation time. Replaying
+  // the same promotion after a content edit must preserve its original data.
+  const slugs=Object.keys(TENANT_EXPERIENCES);
+  return {sql:`INSERT INTO ei_receipt VALUES(?,?,?,json_set(?, '$.content', json((
+      SELECT json_group_object(t.slug,c.version) FROM tenants t
+      JOIN tenant_site_configs c ON c.tenant_id=t.id AND c.status='published'
+      WHERE t.slug IN (${slugs.map(()=>'?').join(',')})
+    )))) ON CONFLICT(event_id) DO UPDATE SET payload=excluded.payload
+      WHERE json_remove(payload,'$.content')<>json_remove(excluded.payload,'$.content')`,
+    params:[id,event.source,event.recordedAt,JSON.stringify(event),...slugs]};
 }
 
 // Use the exact main workflow archive. Read one bounded JSON entry in memory.
@@ -109,6 +118,8 @@ export async function observe(record,write) {
   try {
     const jobs=await github('actions/runs/'+build.id+'/jobs?per_page=100&filter=all');
     const names=jobs.jobs.map(job=>job.name);
+    const warm=jobs.jobs.flatMap(job=>job.steps??[]).filter(step=>step.name==='Synthetic warm picker upgrade');
+    event.warm=warm.length===1 && ['success','failure'].includes(warm[0].conclusion)?warm[0].conclusion:null;
     event.repeatJobs=jobs.total_count===names.length?names.length-new Set(names).size:null;
   } catch { event.repeatJobs=null; }
   if (ci) {

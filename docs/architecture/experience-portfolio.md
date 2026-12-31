@@ -5,7 +5,9 @@ The [existing index job](../../.github/workflows/ci.yml) includes ei.json in its
 ```sh
 export EI_FILE=repo-index/ei.json
 node tools/experience/portfolio.mjs > "$EI_FILE"
-node --test tools/experience/portfolio.test.mjs
+node --test tools/experience/portfolio.test.mjs tools/experience/history.test.mjs
+node tools/experience/owner-browser.mjs
+node tools/experience/warm-picker.mjs
 ```
 
 ## Reading the graph
@@ -22,3 +24,11 @@ The collector runs local seeded Workers and the T4BS server templates with empty
 ## Regression history
 
 [Reviewed signatures](../../tools/experience/regressions.mjs) group related changes and reports. Preserve prior observations when adding a new version. Link the relevant test and change, and confirm a recurrence only with a new observed failure after verification of the earlier fix. Presence of a test does not prove execution. The [Estimates picker change](https://github.com/DuganLabs/public/pull/846) has a matching [serving check](https://github.com/DuganLabs/public/actions/runs/52878470153) and production Pages deployment. This proves release of the code. The phone retest, cache cause and end-user recovery remain unknown.
+
+## Reading and running EI
+
+Open [Portfolio](https://private.duganlabs.com/pm), then [Experience Intelligence](https://private.duganlabs.com/pm/ei). The server requires the existing primary owner role on that exact private origin. No reader session or public query grants access. The views use the shared project board, with no user tracking. History lists 30 revisions. Delivery groups up to 50 promotion observations, deduplicating target and deployment for frequency and median lead time. This is an observed sample. There is no inference of incidents, recovery, rework, physical iOS success or real completion from a quiet window. Repeated builds compare push run identities for the same workflow and source. Repeated job names are a separate within-run signal.
+
+The [writer](../../tools/experience/record.mjs) is disabled by default. With explicit production approval apply [portfolio.sql](../../tools/experience/portfolio.sql) to the verified gp-tenant-site DB binding (dl-leads) and set the repository variable EI_PORTFOLIO_ENABLED to true. The additive tables are independent of the synthetic PM proof and of tenant publication writes. The existing production job reads its own release receipt, the exact owner main run and its bounded digest-verified index. It records only the graph and selected delivery fields, plus registered published revision numbers as observed at insertion. The deployment token must already have access. A missing permission is a gap. Never expand grants to clear it. Clear the flag to stop writes and retain existing records. Missing schema yields an unavailable view. Failed observation cannot authorize or block release.
+
+Source-only merges remain in the index archive. D1 receives history at production promotion attempts with a matching available CI index. A missing graph or a concurrent unfinished CI run leaves a gap. The current D1 publication pointer on the domain page is independent of the historical observation. Neither establishes a publish or rollback time. Package versions describe the source release manifest only. The warm picker probe in the existing browser job loads the older immutable paths with inert sentinel bytes, upgrades to the current shared assets on loopback, then checks both trigger counts and actual HTTP cache reuse. It exercises Chromium without customer content. The compiled journey matrix is admitted only when its build and module digest match the verified promotion.

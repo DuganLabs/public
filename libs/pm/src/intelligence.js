@@ -33,6 +33,7 @@ export function deliveryView(events) {
         i.deployment && 'deployment '+i.deployment,i.version && 'version '+i.version,
         i.status==='verified' && 'commit to verification '+seconds(i.leadSeconds),
         'repeat builds '+(e.repeatBuilds??'unknown'),'repeat job names '+(e.repeatJobs??'unknown'),
+        e.warm && 'synthetic warm picker '+e.warm,
         i.synthetic && i.synthetic.journeys+' synthetic journeys · '+i.synthetic.screenshots+' screenshots',
       ].filter(Boolean).join(' · '),run(e.promotion))))),
   ],[
@@ -42,6 +43,8 @@ export function deliveryView(events) {
       row('Median change lead time',seconds(median)+' · '+lead.length+' matched'),
       row('Change failures, recovery and rework','Unknown · incident and corrective-release links unavailable. A hold is not a failed deployment.'),
     ]),
+    group('Published content at last observation',Object.entries(events[0]?.content??{}).map(([slug,version])=>
+      row(slug,'Revision '+version,root+'?site='+slug))),
     group('Quality evidence',[
       row('Responsive journeys','Synthetic evidence requires a matching compiled Worker digest. Physical iOS remains unknown.'),
       row('Completion and performance','Production task and interaction timings unknown. No visitor data collected.'),
@@ -150,7 +153,7 @@ function project(s,q,history,events,live) {
     return view(domain,[
       group('Source views',site.pages.map(page=>row(page.id,Object.keys(page.calls??{}).filter(k=>/^(template|layout):/.test(k)).map(label).join(' · ')||'Unknown',link({site:slug,route:page.id})))),
       group('Declared hosts',hosts.map(h=>row(h.hostname,[h.publication,h.roles.join(', ')||h.access,h.catalog?'seeded':'outside seed',...h.patterns].join(' · ')))),
-      ...(mount?[group('Proposed mount',[row(mount.from+' → '+mount.to,mount.roles.join(', ')+' · '+(mount.childRecognized?'source matches child':'child unrecognized')+' · hosting unverified',source(mount.source))])]:[]),
+      ...(mount?[group('Proposed mount',[row(mount.from+' → '+mount.to,'Future access · '+(mount.roles.join(', ')||mount.access||'unknown')+' · hosting unverified',source(mount.source))])]:[]),
       group('Additional route patterns',site.patterns.map(r=>row(r.pattern,r.kind+' · source only',source(r.source)))),
     ],[group('Current configuration',[row('D1 publication',current?(current.coming_soon?'Coming soon':'Published')+' · revision '+current.version+' · '+current.active+' active host records':'Unknown'),
       row('Direct presentation',p.owners[slug]?p.owners[slug].bespoke+' identified lines outside BaseNative':'Unknown')]),
@@ -195,7 +198,9 @@ export async function intelligence(request,db,brand,nonce) {
     const events=tab==='delivery'?(await db.prepare('SELECT payload FROM ei_receipt ORDER BY recorded_at DESC,event_id LIMIT 50').all()).results.map(r=>JSON.parse(r.payload)):[];
     const history=tab==='history'?(await db.prepare("SELECT source,committed_at,json_extract(snapshot,'$.summary.average') average,json_extract(snapshot,'$.presentation.totals.bespoke') custom,json_extract(snapshot,'$.presentation.totals.shared')+json_extract(snapshot,'$.presentation.totals.bespoke') total FROM ei_source ORDER BY committed_at DESC,source LIMIT 30").all()).results:[];
     const live=query.has('site')?(await db.prepare("SELECT t.slug,t.coming_soon,c.version,(SELECT count(*) FROM tenant_hostnames h WHERE h.tenant_id=t.id AND h.ssl_status='active') active FROM tenants t JOIN tenant_site_configs c ON c.tenant_id=t.id AND c.status='published' WHERE t.slug=?").bind(query.get('site')).all()).results:[];
-    links.push({label:'Overview',href:root+(revision?'?revision='+revision:'')},{label:'History',href:root+'?view=history'},{label:'Delivery',href:root+'?view=delivery'});
+    if (query.size) links.push({label:'Overview',href:root+(revision?'?revision='+revision:'')});
+    if (tab!=='history') links.push({label:'History',href:root+'?view=history'});
+    if (tab!=='delivery') links.push({label:'Delivery',href:root+'?view=delivery'});
     if (!result) return page(tab==='delivery'?deliveryView(events):view('Experience Intelligence',[group('Source coverage',[],'Awaiting the first approved snapshot. Metrics are unknown.')]));
     const s=JSON.parse(result.snapshot);
     const output=project(s,query,history,events,live);
