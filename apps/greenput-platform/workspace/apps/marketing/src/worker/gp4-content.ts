@@ -316,15 +316,16 @@ export const aiTemplate = `${hero({
   lead: 'See how a GreenPut assistant would ask about the work, compare verified contractors, and let you approve the booking. This is a planned experience. The prototype runs on mock data and is not yet listed in ChatGPT or Claude.',
   figure: shot('scheduling-week', 'high'),
 })}
-<section data-density="spacious" aria-labelledby="ai-demo-heading"><header><h2 id="ai-demo-heading">One booking, start to finish</h2><p>Illustrated walkthrough · Demo data</p><p>The shops, appointment times and prices below are examples.</p></header>
-<ul data-walkthrough>
+<section data-density="spacious" aria-labelledby="ai-demo-heading"><header><h2 id="ai-demo-heading">One booking, start to finish</h2><p>Illustrated walkthrough · Demo data. Shops, times and prices are examples.</p></header>
+<ol data-walkthrough>
 <li><article variant="plain"><h3>1. Get the job details</h3>
-<blockquote><p><b>Homeowner</b>Can someone install my Tesla Wall Connector near Irvine this week?</p><p><b>Assistant</b>I have Irvine and the charger model. Is this still for the garage at your saved address? Where will the charger go, and has an electrician checked the panel’s capacity?</p><p><b>Homeowner</b>Same garage. It goes on the wall next to the panel, and my electrician confirmed the panel has capacity.</p></blockquote>
+<blockquote><p><b>Homeowner</b>Can someone install my Tesla Wall Connector near Irvine this week?</p><p><b>Assistant</b>Is this still for the garage at your saved address in Irvine? Where will the charger go, and has an electrician checked the panel’s capacity?</p><p><b>Homeowner</b>Same garage. It goes on the wall next to the panel, and my electrician confirmed the panel has capacity.</p></blockquote>
 <p>The assistant picks the shared questions and rules for the job type. Charger installs and panel upgrades follow different paths, and every shop uses the same path for the same type of work. The assistant reuses current answers and confirms anything outdated or unclear before searching.</p></article></li>
 <li><article variant="plain"><h3>2. Compare eligible offers</h3>
 <p>Once the required answers are in, the assistant checks verified shops for qualifications, service area, configured pricing, available time, and whether the work fits the scope they accept.</p>
 <ul>
 <li><article variant="plain"><header><h4>Irvine demo shop</h4></header><p>${check}Verified for this work and location</p><p>Friday at 10 a.m. · $1,180 for the agreed installation</p></article></li>
+<li><article variant="plain"><header><h4>Costa Mesa demo shop</h4></header><p>${check}Verified for the same scope and location</p><p>Thursday at 2 p.m. · $1,240 for the same installation</p></article></li>
 <li><article variant="plain"><header><h4>Tustin demo shop</h4></header><p>${check}Verified for this work and location</p><p>Thursday site visit available. The installation scope needs review before the shop can quote or book it.</p></article></li>
 </ul>
 </article></li>
@@ -334,9 +335,9 @@ export const aiTemplate = `${hero({
 <dt>Appointment</dt><dd>Friday, January 8 at 10 a.m. Pacific</dd>
 <dt>Scope and price</dt><dd>Install your Wall Connector beside the garage panel for $1,180</dd>
 <dt>Share with this shop</dt><dd>Name, phone number, service address, and job details for quoting and scheduling</dd>
-<dt>Invoice and payment</dt><dd>Nothing due at booking. Review the contractor’s invoice and approve payment after the work.</dd>
+<dt>Invoice and payment</dt><dd>Nothing due at booking. Review the contractor’s invoice and approve payment separately after the work.</dd>
 </dl>
-<p><b variant="primary">Approve sharing and request booking</b><b variant="secondary">Cancel</b></p>
+<blockquote><p><b>Homeowner</b>Yes, share those details with the Irvine shop and book Friday at 10 a.m. for $1,180.</p></blockquote>
 </article>
 <p>GreenPut shares only the fields the customer approves, with that named shop for the stated purpose. If the customer declines, the booking stops before sharing. Another shop would need a new approval.</p>
 </article></li>
@@ -345,8 +346,8 @@ export const aiTemplate = `${hero({
 <p>The shop commits to the agreed time, scope and price. The customer keeps a booking reference and a receipt showing what was shared, with whom, for what purpose, and when. Revoking permission stops future sharing.</p>
 <p>GreenPut charges the shop a lead fee only for a qualified, confirmed booking. The contractor’s invoice and customer payment are separate.</p></article></li>
 <li><article variant="plain"><h3>5. Check status or request a change</h3>
-<p>Use the booking reference to check the current status, request a new time, or cancel. If the conversation is interrupted, the assistant checks the existing booking before trying again. Changes to the agreed time, scope or price require a request and the customer’s approval.</p></article></li>
-</ul>
+<p>Use the booking reference to check the current status, request a new time, or cancel. If the conversation is interrupted, the assistant checks the existing booking before trying again. Changes to the agreed time, scope or price require a request and the customer’s approval. Keep the original appointment until both sides confirm a new time. If you need to cancel, do it early so the shop can release the slot.</p></article></li>
+</ol>
 </section>
 <section data-density="spacious" aria-labelledby="ai-tools-heading"><header><h2 id="ai-tools-heading">What the prototype does today</h2><p>The <code>greenput-discovery</code> prototype runs on mock data. It does not run the booking flow shown here. These three tools demonstrate parts of the handoff.</p></header>
 <ul>${aiTools}</ul>
@@ -356,9 +357,9 @@ ${cta(
   'ai-cta-heading',
   'Explore the GreenPut electrician beta',
   [
-    'GreenPut is evaluating the beta with residential electricians. Contact us about participating. The assistant directory is not open and cannot search, quote or book your shop today.',
+    'GreenPut is evaluating the beta with residential electricians. Ask us about participating. The assistant directory is not open and cannot search, quote or book your shop today.',
   ],
-  '<li><a href="https://app.greenput.com/onboarding" variant="accent">Get Started</a></li><li><a href="/pricing" variant="secondary">See pricing</a></li>',
+  '<li><a href="/contact" variant="accent">Contact us</a></li><li><a href="/pricing" variant="secondary">See pricing</a></li>',
 )}`;
 
 export const investorsTemplate = `${hero({

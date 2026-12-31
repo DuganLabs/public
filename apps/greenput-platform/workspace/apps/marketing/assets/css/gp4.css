@@ -2664,23 +2664,14 @@
     background-color: var(--color-bkg-chip);
   }
 
-  /* ---------- illustrated booking (the /ai walkthrough): one column of panels, not a card grid ---------- */
-  main > section > ul[data-walkthrough]:has(> li > article[variant='plain']) {
-    grid-template-columns: var(--size-grid-track);
-    gap: var(--space-scale-32);
-  }
-  main > section > ul[data-walkthrough] > li > article > p:first-child {
-    font-size: var(--font-size-caption);
-    font-weight: var(--font-weight-heading);
-    color: var(--color-text-accent);
-  }
-  main > section > ul[data-walkthrough] blockquote {
+  /* Share the ordered steps layout. Keep the conversation and offer details within each step. */
+  ol[data-walkthrough] blockquote {
     display: grid;
     gap: var(--space-scale-12);
     margin-block: var(--space-scale-16);
     margin-inline: var(--space-reset-zero);
   }
-  main > section > ul[data-walkthrough] blockquote > p {
+  ol[data-walkthrough] blockquote > p {
     display: grid;
     gap: var(--space-scale-8);
     max-inline-size: none;
@@ -2690,81 +2681,31 @@
     border-radius: var(--size-radius-chip);
     background-color: var(--color-bkg-subtle);
   }
-  main > section > ul[data-walkthrough] blockquote > p > b:first-child {
+  ol[data-walkthrough] blockquote > p > b:first-child {
     font-size: var(--font-size-caption);
     color: var(--color-text-accent);
   }
-  main > section > ul[data-walkthrough] > li > article > ul {
+  ol[data-walkthrough] > li > article > ul {
     display: grid;
     gap: var(--space-scale-16);
     margin-block: var(--space-scale-16);
   }
-  main > section > ul[data-walkthrough] article p > strong {
+  ol[data-walkthrough] article p > strong {
     display: block;
     margin-block-start: var(--space-scale-8);
     font-size: var(--font-size-heading);
     color: var(--color-text-primary);
   }
-  main > section > ul[data-walkthrough] ul:has(> li > svg) {
-    gap: var(--space-reset-zero);
-    border: var(--size-border-thin) solid var(--color-border-default);
-    border-radius: var(--size-radius-card);
-    overflow: hidden;
-  }
-  main > section > ul[data-walkthrough] ul:has(> li > svg) > li {
-    display: grid;
-    grid-template-columns: var(--size-grid-check);
-    gap: var(--space-scale-12);
-    align-items: center;
-    min-block-size: var(--size-target-min);
-    padding-inline: var(--space-scale-16);
-    border-block-end: var(--size-border-thin) solid var(--color-border-default);
-    color: var(--color-text-secondary);
-  }
-  main > section > ul[data-walkthrough] ul:has(> li > svg) > li > small {
-    grid-column: var(--size-grid-col-2);
-    color: var(--color-text-tertiary);
-  }
-  main > section > ul[data-walkthrough] aside {
-    display: grid;
-    grid-template-columns: var(--size-grid-check);
-    gap: var(--space-scale-12);
-    align-items: start;
+  ol[data-walkthrough] dl {
     margin-block: var(--space-scale-16);
-    padding-block: var(--space-scale-16);
-    padding-inline: var(--space-scale-16);
-    border: var(--size-border-thin) solid var(--color-border-default);
-    border-radius: var(--size-radius-card);
-    background-color: var(--color-bkg-subtle);
   }
-  main > section > ul[data-walkthrough] aside > p {
-    max-inline-size: none;
-  }
-  /* Illustrated controls are not operable. They use the same pills as links, and they are not in the tab order. */
-  b[variant='primary'],
-  b[variant='secondary'] {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-block-size: var(--size-target-min);
-    margin-inline-end: var(--space-scale-12);
-    margin-block-end: var(--space-scale-12);
-    padding-block: var(--space-inset-control);
-    padding-inline: var(--space-inset-control-inline);
-    border-width: var(--size-border-thin);
-    border-style: solid;
-    border-radius: var(--size-radius-control);
+  ol[data-walkthrough] dt {
     font-weight: var(--font-weight-heading);
   }
-  b[variant='primary'] {
-    color: var(--color-text-inverse);
-    background-color: var(--color-bkg-action-primary);
-    border-color: var(--color-bkg-action-primary);
-  }
-  b[variant='secondary'] {
-    color: var(--color-text-primary);
-    background-color: var(--color-bkg-action-secondary);
-    border-color: var(--color-border-strong);
+  ol[data-walkthrough] dd {
+    margin-inline: var(--space-reset-zero);
+    margin-block-end: var(--space-scale-12);
+    color: var(--color-text-secondary);
   }
 
   /* A calendar crop, and the proposal document, are already the readable region. Do not crop them again on a phone. */
