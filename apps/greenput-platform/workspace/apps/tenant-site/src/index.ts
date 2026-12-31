@@ -15,6 +15,7 @@ import {
 import { renderProposalPage } from './proposal';
 import {
   greenputFavicon,
+  platformName,
   minifyCss,
   platformEntry,
 } from '@greenput/shared/design';
@@ -154,7 +155,7 @@ function renderPreviewLanding(demoUrl: string): string {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Greenput — Tenant Site Preview</title>
+  <title>${platformName} — Tenant Site Preview</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">

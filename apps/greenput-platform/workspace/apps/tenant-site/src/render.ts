@@ -10,6 +10,7 @@ import {
   SURFACE_CSS,
   brandAssetUrls,
   faviconLinks,
+  platformName,
   generatedIdentityFor,
   minifyCss,
   shareCardFactsFor,
@@ -229,8 +230,7 @@ export function shareImageContextFor(
   }
   return {
     shareImageUrl: GP_GENERIC_SHARE_IMAGE,
-    shareImageAlt:
-      'Greenput — websites and lead capture for home-service contractors',
+    shareImageAlt: `${platformName} — websites and lead capture for home-service contractors`,
     ...sized,
   };
 }
@@ -485,7 +485,7 @@ let layoutTemplate = `
   <section data-bn="bn-page">
   <template @if="isDemo">
     <p data-bn="demo-banner" data-bn-column role="note">
-      Demo site — this showcases the Greenput platform. It is not a real business.
+      Demo site — this showcases the ${platformName} platform. It is not a real business.
     </p>
   </template>
   {{ headerHtml }}
