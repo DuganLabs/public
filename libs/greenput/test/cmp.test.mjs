@@ -380,7 +380,7 @@ test('branded no-JS cookie settings reuse the public shell without altering cons
     assert.match(page, /<header[^>]+data-bn="navbar"/, name);
     assert.match(page, /<span class="mark" aria-hidden="true"><svg/, name);
     assert.match(page, /<footer[^>]+data-bn="site-footer"/, name);
-    assert.match(page, /<span class="cmp-footer-copy">© /, name);
+    assert.match(page, /<div data-bn-footer-identity><span>© /, name);
     assert.match(page, /<fieldset data-bn="appearance" data-scope="page">/, name);
     assert.ok(page.indexOf('</form>') < page.indexOf('<fieldset data-bn="appearance"'), name + ' theme controls outside consent form');
     assert.equal((page.match(/<svg data-bn="icon-sprite"/g) ?? []).length, 1, name + ' one sprite');

@@ -154,9 +154,9 @@ test('T15 CDO review: no-JS Do Not Sell or Share fallback lands on /cookie-setti
     assert.match(page, /<button type="submit" name="action" value="reject"/);
     assert.match(page, /<button type="submit" name="action" value="save"/);
     assert.doesNotMatch(page, /<script/, name + ' /cookie-settings needs no JS');
-    // Footer order on /cookie-settings matches other pages: ... Do Not Sell, Cookie settings, Log in, [GPC indicator].
+    // Public login stays separate from the shared privacy control group.
     const csFooter = page.match(/<footer[\s\S]*?<\/footer>/)[0];
-    const order = ['Do Not Sell or Share My Personal Information</a>', '>Cookie settings</a>', '>Log in</a>', 'data-cmp-footer-gpc'].map((t) => csFooter.indexOf(t));
+    const order = ['<a href="/login">Log in</a>', 'aria-label="Privacy controls"', 'Do Not Sell or Share My Personal Information</a>', '>Cookie settings</a>', 'data-cmp-footer-gpc'].map((t) => csFooter.indexOf(t));
     assert.ok(order.every((i) => i >= 0), name + ' cookie-settings footer parts');
     assert.deepEqual([...order].sort((a, b) => a - b), order, name + ' cookie-settings footer order');
     assert.doesNotMatch(page, /\.foot nav a\[data-cmp-dns\]\{font-weight:600\}/, name + ' DNS link uses regular footer weight');

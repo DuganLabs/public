@@ -1,4 +1,4 @@
-import { APPEARANCE_CSS, PAGE_APPEARANCE_CSS, bnAppearance, bnFooter, bnNavbar, emitBrandCss, hasMark, iconReference, withIconSprite } from '@duganlabs/basenative';
+import { APPEARANCE_CSS, PAGE_APPEARANCE_CSS, bnFooter, bnNavbar, emitBrandCss, hasMark, iconReference, withIconSprite } from '@duganlabs/basenative';
 import { glyphSvg } from '@duganlabs/basenative/logo';
 // duganlabs T19 / brief F17: shared Consent Management Platform (CMP) package for GreenPut tenants.
 //
@@ -508,7 +508,6 @@ export const CMP_CSS = [
   '.cmp-modal-actions .cmp-equal-pair{flex:0 0 auto;width:100%}',
   '.cmp-saved{margin:0 0 var(--spacing-4);padding:var(--spacing-3) var(--spacing-4);border-radius:10px;border:1px solid var(--color-success-strong);background:var(--color-background-grouped-2);color:var(--color-success-strong);font-size:.9375rem;font-weight:600}',
   '.cmp-settings-page{background:var(--color-background)}',
-  '.cmp-settings-page>.foot .cmp-footer-copy{color:var(--color-text-label-2)}',
   '.cmp-page{padding:var(--spacing-6) 0 var(--spacing-8)}',
   '.cmp-page .cmp-card{max-width:640px;margin:0 auto}',
   '.cmp-back{display:inline-flex;align-items:center;min-height:var(--size-target-min,2.75rem);margin-top:var(--spacing-4);color:var(--color-tint-strong,var(--color-tint));font-weight:600;text-underline-offset:3px}',
@@ -604,6 +603,12 @@ export function renderCmpMarkup(configInput, state) {
 <div class="sr-only" role="status" aria-live="polite" data-cmp-live></div>`.s;
 }
 
+function footerPrivacyControls(config, state, { modal = false } = {}) {
+  const focusAttrs = modal ? raw(' data-cmp-dns data-cmp-open data-cmp-focus="sale-share"') : '';
+  const optOutHref = config.settingsPath + '#' + CMP_SALE_SHARE_ANCHOR;
+  return html`<a href="${optOutHref}"${focusAttrs}>${config.copy.doNotSellLabel}</a><a href="${config.settingsPath}" data-cmp-open>${config.copy.footerLinkLabel}</a><span class="cmp-footer-gpc" data-cmp-footer-gpc${state.gpc ? '' : raw(' hidden')}>${config.copy.gpcNotice}</span>`;
+}
+
 /**
  * Render the standalone server-rendered no-JS preferences page (/cookie-settings).
  * Saves via standard <form method="post" action="/cookie-settings"> with zero JS required.
@@ -654,9 +659,14 @@ ${bnNavbar({ brandHref: '/', brandMark, brandName: c.name, variant: 'glass' })}
     <a class="cmp-back" href="${safeReturn}">${copy.backToSite}</a>
   </div>
 </main>
-${bnFooter({ content: html`<span class="cmp-footer-copy">© ${new Date().getUTCFullYear()} ${c.name}</span>
-  ${branded ? bnAppearance(true) : ''}
-  <nav aria-label="Footer"><a href="${config.privacyPath}">Privacy</a><a href="${config.settingsPath}#${CMP_SALE_SHARE_ANCHOR}">${copy.doNotSellLabel}</a><a href="${config.settingsPath}" data-cmp-open>${copy.footerLinkLabel}</a><a href="/login">Log in</a>${html`<span class="cmp-footer-gpc" data-cmp-footer-gpc${state.gpc ? '' : raw(' hidden')}>${copy.gpcNotice}</span>`}</nav>` })}
+${bnFooter({
+  variant: 'public',
+  copyright: html`© ${new Date().getUTCFullYear()} ${c.name}`,
+  links: [{ href: config.privacyPath, label: 'Privacy' }],
+  ownerLink: { href: '/login', label: 'Log in' },
+  appearance: branded ? 'page' : false,
+  privacyControls: footerPrivacyControls(config, state),
+})}
 </body>
 </html>`.s);
 }
@@ -931,11 +941,7 @@ export async function injectCmpIntoResponse(response, request, configInput = {})
   // "Cookie settings" link (opens the CMP preferences modal; no-JS falls back to /cookie-settings), plus the
   // GPC indicator text near the footer link. The DNS link opens preferences with advertising and
   // personalization in view (CMP modal via JS; no-JS: /cookie-settings#dl-cmp-sale-share, the no-JS Advertising row).
-  const dnsNoJs = config.settingsPath + '#' + CMP_SALE_SHARE_ANCHOR;
-  const footerLink =
-    '<a href="' + esc(dnsNoJs) + '" data-cmp-dns data-cmp-open data-cmp-focus="sale-share">' + esc(config.copy.doNotSellLabel) + '</a>' +
-    '<a href="' + esc(config.settingsPath) + '" data-cmp-open>' + esc(config.copy.footerLinkLabel) + '</a>' +
-    '<span class="cmp-footer-gpc" data-cmp-footer-gpc' + (state.gpc ? '' : ' hidden') + '>' + esc(config.copy.gpcNotice) + '</span>';
+  const footerLink = String(footerPrivacyControls(config, state, { modal: true }));
 
   let out = htmlText;
   out = out.replace('</style>', CMP_CSS + '</style>');
@@ -945,7 +951,9 @@ export async function injectCmpIntoResponse(response, request, configInput = {})
   } else {
     out = out.replace('</body>', cmpMarkup + '\n</body>');
   }
-  if (out.includes('<nav aria-label="Footer">') && !out.includes('data-cmp-open')) {
+  if (out.includes('<!--site-footer-privacy-->')) {
+    out = out.replace('<!--site-footer-privacy-->', () => footerLink);
+  } else if (out.includes('<nav aria-label="Footer">') && !out.includes('data-cmp-open')) {
     out = out.replace('</nav>\n</div></footer>', footerLink + '</nav>\n</div></footer>');
     if (!out.includes('data-cmp-open')) {
       out = out.replace('</nav></div></footer>', footerLink + '</nav></div></footer>');

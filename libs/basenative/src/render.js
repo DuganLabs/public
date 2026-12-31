@@ -192,8 +192,9 @@ function footer(c) {
   const bylineBit = byline ? html`. ${byline}.` : '';
   const links = [{ href: '/privacy', label: 'Privacy' }];
   if (byline) links.push({ href: '/terms', label: 'Terms' });
-  links.push({ href: '/login', label: 'Log in' });
   return bnFooter({
+    variant: 'public',
+    ownerLink: { href: '/login', label: 'Log in' },
     copyright: html`© ${year} ${c.name}${bylineBit}`,
     parent: c.brand?.attribution ? '' : parent,
     badge: attrib,
