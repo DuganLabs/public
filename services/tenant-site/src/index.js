@@ -1001,7 +1001,7 @@ export function createTenantSiteWorker({
           ...(notice && siteId === 'hipowerinc' ? [{ label: 'SMS support', href: 'https://greenput.com/contact' }] : []),
         ],
         ...renderHooks,
-        siteIconMode: comingSoonIcon && waitlist ? 'coming-soon' : 'brand',
+        siteIconMode: comingSoonIcon && waitlist ? 'lock' : 'brand',
       };
 
       let rendered, directoryFilter = false, editorialPage = false, listedEditorial = false, publicationLink = null, editorialRecovery = null;

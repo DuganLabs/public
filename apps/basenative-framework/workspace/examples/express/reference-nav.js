@@ -61,9 +61,9 @@ export function renderReferenceHeader(version, activePage) {
   return (
     '<header data-reference-header>' +
     '<a data-reference-brand href="/" rel="home">' + BRAND_MARK +
-    '<span><strong>BaseNative</strong><small>v' +
+    '<strong>BaseNative<small>v' +
     escapeText(version) +
-    ' · Liquid Glass</small></span></a>' +
+    ' · Liquid Glass</small></strong></a>' +
     '<nav data-reference-primary aria-label="Documentation navigation">' +
     main.map(link).join('') +
     '<button type="button" data-reference-more popovertarget="reference-more-links" aria-controls="reference-more-links"' +

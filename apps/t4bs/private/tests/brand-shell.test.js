@@ -1,7 +1,7 @@
 /* t4bs/T6 — private brand shell (brief pendingbusiness/F4).
 
    Pins the acceptance criteria that can be checked without a browser:
-   brand assets byte-identical to apps/t4bs/www/brand, icon links, a
+   brand assets byte-identical to services/tenant-site/tenants/t4bs/brand, icon links, a
    light/dark theme-color pair, the branded OG image, a skip link that
    targets a real <main id="main">, canonical / og:url on the private
    host, /login redirecting to /owner/login, and the static files
@@ -53,7 +53,7 @@ describe("brand assets (AC1, AC3)", () => {
     ["apple-touch-icon.png", "apple-touch-icon.png"], ["og-default.png", "og-home.png"],
     ["brand/brand.t4bs.css", "brand.t4bs.css"],
   ]) {
-    it("public/" + served + " is byte-identical to apps/t4bs/www/brand/" + source, () => {
+    it("public/" + served + " is byte-identical to services/tenant-site/tenants/t4bs/brand/" + source, () => {
       assert.ok(existsSync(join(pub, served)), served + " exists");
       assert.equal(Buffer.compare(readFileSync(join(pub, served)), readFileSync(join(brand, source))), 0);
     });
@@ -65,11 +65,11 @@ describe("brand assets (AC1, AC3)", () => {
   it("favicon.ico carries the ICO signature", () => {
     assert.equal(readFileSync(join(pub, "favicon.ico")).subarray(0, 4).toString("hex"), "00000100");
   });
-  it("favicon.svg is mono and follows prefers-color-scheme", () => {
+  it("favicon.svg uses the branded tile and contrasting ink in both modes", () => {
     const svg = readFileSync(join(pub, "favicon.svg"), "utf8");
-    assert.match(svg, /prefers-color-scheme:\s*dark/);
-    assert.match(svg, /#000000/i);
-    assert.match(svg, /#ffffff/i);
+    assert.match(svg, /<rect [^>]*fill="#c4168a"/i);
+    assert.match(svg, /<g [^>]*color="#ffffff"/i);
+    assert.doesNotMatch(svg, /prefers-color-scheme/);
   });
 });
 

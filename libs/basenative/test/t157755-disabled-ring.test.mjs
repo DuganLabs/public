@@ -1,4 +1,4 @@
-// basenative/T157755: a disabled ringed primary .btn (hipowerinc) keeps its 1px ring at full opacity
+// basenative/T157755: a disabled ringed primary .btn (BaseNative and HiPowerInc) keeps its 1px ring at full opacity
 // (>= 3:1 against the light page #fbfbfa and card #fff) while only its fill and label are muted, so it still reads disabled.
 // Pages are rendered from the real site Workers and measured in headless Chrome/Chromium (computed styles).
 import test from 'node:test';
@@ -19,7 +19,7 @@ registerHooks({
 });
 
 const SITES = ['basenative', 'boxsized', 'duganlabs', 'greenput', 'hipowerinc', 'pendingbusiness', 't4bs', 'theduganhouse', 'visitnorthwood', 'warrendugan', 'warrenmd'];
-const RINGED = { hipowerinc: 'rgb(163, 147, 0)' };
+const RINGED = { basenative: 'rgb(178, 141, 0)', hipowerinc: 'rgb(163, 147, 0)' };
 const ROOT = new URL('../../../', import.meta.url);
 
 function findBrowser() {
