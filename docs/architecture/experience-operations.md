@@ -1,5 +1,7 @@
 # Experience Intelligence operational review
 
+See [portfolio evidence](experience-portfolio.md) for source reuse, regression history and release observations.
+
 ## What it tells us
 
 An operational observation answers which behavior needs a reproduction. It cannot count people, estimate conversion or approve a change. The [synthetic experiment](experience-intelligence-synthetic.md) has a separate schema and eligibility checks. Never feed an error count into its exposure, attribution or revenue calculations.
