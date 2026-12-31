@@ -289,7 +289,8 @@ export function renderPage(viewFile, ctx, opts) {
       .replace('<!--APP_SHELL-->', () => {
         const { headerHtml, sidebarHtml, appBarHtml } = renderSiteChrome(activePage);
         const isDocs = activePage === 'docs';
-        const sprite = renderReferenceSymbols() + (path === '/components/input' ? iconSprite(pickerIcons) : '');
+        const sprite = renderReferenceSymbols() + (path === '/components/input' ? iconSprite(pickerIcons)
+          : path === '/components' ? iconSprite(['close']) : '');
         const reference = renderReferenceHeader(pkgVersion('runtime'), activePage) + (isDocs ? renderReferenceRail() : '');
         return sprite + reference + renderTrinity('app-shell', {
           headerHtml,
@@ -471,9 +472,9 @@ export const siteRoutes = [
     description: `${catalogEntries.length} semantic, server-rendered components built on native HTML primitives. No virtual DOM.`,
     ogTitle: 'BaseNative Components — Semantic by Construction',
     activePage: 'components',
-    ctx: ({ tasks, hasApi }) => ({
+    ctx: () => ({
       ...getComponentsPageContext(),
-      ...getTasksPageContext(tasks, hasApi),
+      ...getTasksPageContext(),
     }),
     hero: (site, ctx) => ({
       eyebrow: 'Component library',

@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createTenantSiteWorker } from '../src/index.js';
 import { memoryTenantConfigStore } from '@duganlabs/greenput';
-import { BRAND_FAVICON_ALIASES, COMING_SOON_FAVICON, GREENPUT_FAVICON_PATH, GREENPUT_ICO_PATH } from '@duganlabs/basenative/logo';
+import { BRAND_FAVICON_ALIASES, COMING_SOON_FAVICON, BASENATIVE_FAVICON, GREENPUT_FAVICON_PATH, GREENPUT_ICO_PATH } from '@duganlabs/basenative/logo';
 import { loadAllDomainConfigs } from '../../../tools/greenput/seed-all-domains.mjs';
+import { signOwnerSession, OWNER_SESSION_COOKIE } from '../../../libs/basenative/src/auth/webauthn.js';
 
 const filenames = ['favicon.svg', 'favicon.ico', 'favicon-light.png', 'favicon-dark.png', 'apple-touch-icon.png'];
 function fixture(configs = loadAllDomainConfigs()) {
@@ -54,6 +55,13 @@ test('asset selection cannot extend to alias, unregistered or mismatched tenant 
   assert.ok(!Buffer.from(await fallback.arrayBuffer()).equals(readFileSync(new URL('../tenants/greenput/brand/favicon.ico', import.meta.url))));
   assert.equal((await worker.fetch(new Request('https://private.unrelated.example.invalid/favicon-light.png'), {})).status, 404);
   const normal = fixture(configs);
+  for (const name of filenames) {
+    assert.equal((await normal.fetch(new Request('https://account.greenput.com/' + name))).status, 404);
+  }
+  for (const path of Object.values(BASENATIVE_FAVICON)) {
+    assert.equal((await normal.fetch(new Request('https://warrenmd.com' + path))).status, 404);
+    assert.equal((await worker.fetch(new Request('https://unrelated.example.invalid' + path))).status, 404);
+  }
   assert.equal((await normal.fetch(new Request('https://www.greenput.com/favicon-light.png'), {})).status, 301);
   assert.equal((await normal.fetch(new Request('https://greenput.com/favicon-light.png?other=1'), {})).status, 404);
   assert.equal((await normal.fetch(new Request('https://greenput.com/favicon-light.png/other'), {})).status, 404);
@@ -69,36 +77,77 @@ function checkGreenPutHead(head, url) {
   assert.doesNotMatch(icons.join(''), / media=/);
 }
 
-test('canonical landing, legal and private login documents select their own generated variants', async t => {
+test('landing, legal, private login and signed-in hubs link only to their serving icon variants', async t => {
   t.mock.method(globalThis, 'fetch', () => assert.fail('unexpected external request'));
   const configs = loadAllDomainConfigs();
-  const worker = fixture(configs);
-  let checked = 0;
-  for (const { domain, slug } of configs) for (const path of ['/', '/privacy', '/terms', '/login']) {
-    const prefix = path === '/login' ? 'private.' : '';
-    const url = new URL(`https://${prefix}${domain}${path}`);
-    let response = await worker.fetch(new Request(url), {});
-    if (path === '/login' && ['pendingbusiness', 't4bs'].includes(slug)) {
-      assert.equal(response.status, 301);
-      const login = new URL(response.headers.get('location'), url);
-      assert.equal(login.origin, url.origin);
-      assert.equal(login.pathname, '/owner/login');
-      response = await worker.fetch(new Request(login), {});
+  // A published revision can still predate the approved BaseNative colors.
+  const baseNative = configs.find(config => config.slug === 'basenative');
+  const prior = structuredClone(baseNative.manifest);
+  prior.brand.secondary = '#836700';
+  const worker = fixture(configs.map(config => config === baseNative ? { ...config, manifest: prior } : config));
+  const env = { OWNER_EMAILS: 'owner@example.com', OWNER_AUTH_SECRET: 'synthetic-icon-route-auth-fixture' };
+  const signedIn = await signOwnerSession(env.OWNER_EMAILS, env.OWNER_AUTH_SECRET);
+  for (const { domain, slug } of configs) {
+    const privateOrigin = 'https://private.' + domain;
+    const mount = ['pendingbusiness', 't4bs'].includes(slug) ? '/owner' : '';
+    const expected = (path) => {
+      if (path === '/') return {
+        [COMING_SOON_FAVICON.ico]: 'favicon-coming-soon-v1.ico',
+        [COMING_SOON_FAVICON.png]: 'favicon-coming-soon-v1.png',
+        [slug === 'basenative' ? BASENATIVE_FAVICON.lock : COMING_SOON_FAVICON.svg]: 'favicon-coming-soon-v1.svg',
+        '/apple-touch-brand-v2.png': 'apple-touch-icon.png',
+      };
+      if (slug === 'greenput') return {
+        [GREENPUT_ICO_PATH]: 'favicon.ico', [GREENPUT_FAVICON_PATH]: 'favicon.svg',
+        '/apple-touch-icon.png': 'apple-touch-icon.png',
+      };
+      const prefix = path === '/login' || path === '/hub' ? mount : '';
+      return Object.fromEntries(Object.entries(BRAND_FAVICON_ALIASES).map(([alias, file]) => [
+        prefix + (alias === '/favicon-brand-v2.svg' && slug === 'basenative' ? BASENATIVE_FAVICON.brand : alias), file.slice(1),
+      ]));
+    };
+    for (const path of ['/', '/privacy', '/terms', '/login', '/hub']) {
+      const url = new URL(path, 'https://' + domain);
+      if (path === '/login') url.href = privateOrigin + '/login';
+      if (path === '/hub') url.href = privateOrigin + (mount || '/');
+      const headers = path === '/hub' ? {cookie: OWNER_SESSION_COOKIE + '=' + encodeURIComponent(signedIn)} : {};
+      let response = await worker.fetch(new Request(url, { headers }), env);
+      if (path === '/login' && mount) {
+        assert.equal(response.status, 301);
+        const login = new URL(response.headers.get('location'), url);
+        assert.equal(login.origin, url.origin);
+        assert.equal(login.pathname, mount + '/login');
+        response = await worker.fetch(new Request(login), env);
+      }
+      assert.equal(response.status, 200, url.href);
+      const head = (await response.text()).split('</head>')[0];
+      const paths = [...head.matchAll(/<link rel="(?:icon|alternate icon|apple-touch-icon)" href="([^"]+)"/g)].map(match => match[1]);
+      const assets = expected(path);
+      assert.deepEqual([...paths].sort(), Object.keys(assets).sort(), url.href);
+      for (const href of paths) {
+        const iconURL = new URL(href, url);
+        const asset = await worker.fetch(new Request(iconURL), {});
+        assert.equal(asset.status, 200, iconURL.href);
+        assert.equal(asset.headers.get('set-cookie'), null, iconURL.href);
+        assert.deepEqual(Buffer.from(await asset.arrayBuffer()),
+          readFileSync(new URL('../tenants/' + slug + '/brand/' + assets[href], import.meta.url)), iconURL.href);
+      }
+      if (slug === 'greenput' && path !== '/') checkGreenPutHead(head, url.href);
     }
-    assert.equal(response.status, 200, url.href);
-    const head = (await response.text()).split('</head>')[0];
-    if (path === '/') {
-      for (const name of Object.values(COMING_SOON_FAVICON)) assert.ok(head.includes(`href="${name}"`), url.href + name);
-      assert.match(head, /href="\/apple-touch-brand-v2\.png"/);
-    } else {
-      assert.doesNotMatch(head, /favicon-coming-soon/);
-      if (slug === 'greenput') checkGreenPutHead(head, url.href);
-      else if (path === '/login') assert.match(head, /href="\/favicon\.svg"/);
-      else for (const name of Object.keys(BRAND_FAVICON_ALIASES)) assert.ok(head.includes(`href="${name}"`), url.href + name);
+    if (mount) {
+      const login = await worker.fetch(new Request(privateOrigin + mount), env);
+      assert.equal(login.status, 302);
+      assert.equal(login.headers.get('location'), mount + '/login');
+      for (const suffix of Object.keys(BRAND_FAVICON_ALIASES)) {
+        assert.equal((await worker.fetch(new Request(privateOrigin + suffix))).status, 404);
+        assert.equal((await worker.fetch(new Request(privateOrigin + mount + suffix + '?foreign=1'))).status, 404);
+        assert.equal((await worker.fetch(new Request(privateOrigin + mount + suffix, {method: 'POST'}))).status, 404);
+        const head = await worker.fetch(new Request(privateOrigin + mount + suffix, {method: 'HEAD'}));
+        assert.equal(head.status, 200);
+        assert.equal(head.body, null);
+      }
     }
-    checked++;
   }
-  assert.equal(checked, 44);
 });
 
 test('coming-soon locks are asset-only, redirect through www, and disappear on launch/private roles', async t => {

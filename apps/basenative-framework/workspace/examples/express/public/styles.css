@@ -1506,74 +1506,56 @@
     font-weight: var(--font-weight-semibold);
   }
 
-  /* -- Tasks page -- */
-  [data-tasks] > output,
-  [data-hydrate] [data-bn='bn-list'] > output {
-    margin: 0;
-    padding: var(--space-md) var(--space-lg);
-    border-block-end: var(--border-width) solid var(--border);
+  /* Tasks app: shared card, list, badge and button variants. */
+  [data-tasks] {
+    display: grid;
+    gap: var(--spacing-4);
+    --spacing-list-group-item-padding-block: var(--spacing-1);
+    --spacing-list-group-item-padding-inline: var(--spacing-2);
   }
-  [data-hydrate] > h3 {
-    margin-block-end: var(--space-md);
-  }
-  [data-hydrate] > nav[data-controls] {
-    margin-block-end: var(--space-md);
-  }
-  [data-hydrate] > output {
-    margin-block: var(--space-sm) var(--space-md);
-  }
-  [data-hydrate] > nav[data-controls]:first-of-type {
+  [data-tasks] :is(h2, output, p, ul, form, fieldset) { margin: 0; }
+  [data-tasks] > header { display: grid; gap: var(--spacing-1); }
+  [data-task-summary], [data-task-empty] { color: var(--color-text-label-2); }
+  [data-task-form] > label { display: block; margin-block-end: var(--spacing-1); }
+  [data-tasks] fieldset { border: 0; min-inline-size: 0; }
+  [data-task-form] fieldset, [data-task-toolbar], [data-task-filters] {
+    display: flex;
     align-items: center;
+    flex-wrap: wrap;
+    gap: var(--spacing-2);
   }
-  [data-hydrate] > nav[data-controls]:first-of-type input[type='text'] {
-    min-inline-size: min(100%, 15rem);
-    flex: 1 1 15rem;
-  }
-
-  [data-hydrate] ul[role='list'] {
-    gap: var(--space-sm);
-  }
-  [data-hydrate] ul[role='list'] li {
-    padding: var(--space-md) var(--space-lg);
-    border-radius: var(--radius-md);
-    gap: var(--space-md);
-  }
-  [data-hydrate] [data-bn='bn-list'] ul[role='list'] {
-    gap: 0;
-  }
-  [data-hydrate] [data-bn='bn-list'] ul[role='list'] li {
-    padding: 0 var(--space-lg);
-    border-radius: 0;
-  }
-  [data-task-item] {
-    align-items: center;
-  }
-  /* The app column is narrow inside its frame: the row keeps the
-     list's block padding but takes the inline padding down a step,
-     and the actions group compacts, so the title keeps the share
-     the layout promises it instead of stacking a word per line. */
-  [data-hydrate] ul[role='list'] li[data-task-item] {
-    padding-inline: var(--space-md);
-  }
-  [data-task-title] {
+  [data-task-form] input { flex: 1 1 calc(4 * var(--spacing-7)); min-inline-size: 0; }
+  [data-task-toolbar] { justify-content: space-between; }
+  [data-task-reset] { margin-inline-start: auto; }
+  [data-task-filters] button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: var(--spacing-1); }
+  [data-task-details] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    flex: 1;
     min-inline-size: 0;
-    flex: 1 1 auto;
-  }
-  [data-task-actions] {
-    margin-inline-start: auto;
-    display: inline-flex;
     align-items: center;
-    gap: var(--space-sm);
-    flex: 0 0 auto;
+    gap: var(--spacing-2);
+    padding-block: var(--spacing-1);
   }
-  [data-task-item] button[data-variant='danger'] {
+  @container card (max-width: 17rem) {
+    [data-task-details] { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 0; }
+  }
+  [data-task-title] { min-inline-size: 0; overflow-wrap: anywhere; font-weight: inherit; }
+  [data-task-list] :is([data-task-completion], [data-task-remove]) {
+    display: grid;
+    place-items: center;
     min-inline-size: var(--size-target-min);
-    padding-inline: var(--space-xs);
-    box-shadow: none;
+    min-block-size: var(--size-target-min);
+    margin: 0;
+    padding: 0;
   }
-  [data-task-empty] {
-    justify-content: flex-start;
-  }
+  [data-task-list] input[type="checkbox"] { margin: 0; }
+  [data-task-remove] svg { pointer-events: none; }
+  [data-task-empty] { padding: var(--spacing-3); }
+  [data-task-guidance] { margin-block-start: var(--spacing-5); }
+  [data-task-guidance] :is(dl, dd) { margin: 0; }
+  [data-task-guidance] dt { font-weight: var(--font-weight-semibold); }
+  [data-task-guidance] dd + dt { margin-block-start: var(--spacing-3); }
 
   /* -- Datepicker input group -- */
   [data-datepicker-input] {
@@ -4470,6 +4452,21 @@
    @basenative/builder's sheet sits directly in `components`, which
    outranks this site's `components.site` sub-layer. */
 @layer states {
+  /* The demo keeps its live List and form controls on the card grid. */
+  [data-tasks] fieldset { padding: 0; }
+  [data-tasks] [hidden] { display: none; }
+  [data-task-list] > li { flex-direction: row; align-items: center; gap: var(--spacing-1); }
+  [data-task-filters] button {
+    min-block-size: var(--size-target-min);
+    min-inline-size: var(--size-target-min);
+    padding: var(--spacing-2) var(--spacing-3);
+    font-size: var(--font-footnote-size);
+  }
+  @container card (max-width: 20rem) {
+    [data-task-filters] { flex-wrap: nowrap; gap: var(--spacing-1); }
+    [data-task-filters] button { padding-inline: var(--spacing-2); }
+  }
+
   main > aside[data-variant='subnav'] > header {
     grid-template-columns: minmax(0, 1fr);
   }

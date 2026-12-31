@@ -469,22 +469,16 @@ describe('the trinity specimens stay inside the page', () => {
   });
 });
 
-describe('the /components app demo tells the static visitor where their tasks go', () => {
+describe('the /components app demo keeps each visitor’s tasks in their browser', () => {
   const componentsRoute = siteRoutes.find((r) => r.path === '/components');
 
-  it('discloses that the static build does not persist, and only there', () => {
-    const staticHtml = renderRoute(componentsRoute, { tasks: [], hasApi: false });
-    assert.match(
-      staticHtml,
-      /not saved to a server/i,
-      'the /components app demo must disclose that the static build does not persist',
-    );
-    const apiHtml = renderRoute(componentsRoute, { tasks: [], hasApi: true });
-    assert.doesNotMatch(
-      apiHtml,
-      /not saved to a server/i,
-      'the disclosure must not appear when the API is live',
-    );
+  it('discloses browser storage and renders the same sample on both hosts', () => {
+    for (const hasApi of [false, true]) {
+      const html = renderRoute(componentsRoute, { tasks: [], hasApi });
+      assert.match(html, /saved in this browser and are not sent to a server/i);
+      assert.equal((html.match(/data-task-id="[1-4]"/g) ?? []).length, 4);
+      assert.equal((html.match(/data-task-summary/g) ?? []).length, 1);
+    }
   });
 
   it('persists to localStorage in the same file as the signals', () => {

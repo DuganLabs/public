@@ -14,7 +14,9 @@ test.describe('Express Example', () => {
 
   test('tasks demo loads on /components', async ({ page }) => {
     await page.goto('/components#tasks');
-    await expect(page.locator('section#tasks [data-tasks]')).toBeVisible();
+    const app = page.getByRole('article', { name: 'Tasks' });
+    await expect(app.getByRole('list', { name: 'Tasks' })).toBeVisible();
+    await expect(app.locator('[data-task-summary]')).toHaveText('4 tasks · 2 done · 1 active');
   });
 
   test('components page loads', async ({ page }) => {
@@ -121,8 +123,11 @@ test.describe('Static /components tasks demo', () => {
         res.end();
         return;
       }
-      const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-      res.writeHead(200, { 'content-type': types[extname(file)] || 'application/octet-stream' });
+      const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
+      res.writeHead(200, {
+        'content-type': types[extname(file)] || 'application/octet-stream',
+        'content-security-policy': readFileSync(join(DIST, '_headers'), 'utf8').match(/Content-Security-Policy: (.+)/)[1],
+      });
       res.end(readFileSync(file));
     });
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -133,18 +138,78 @@ test.describe('Static /components tasks demo', () => {
     await new Promise((resolve) => server.close(resolve));
   });
 
-  test('discloses browser-only storage and keeps an added task across a reload', async ({
-    page,
-  }) => {
-    await page.goto(`${base}/components/#tasks`);
-    await expect(page.locator('[data-tasks-static-notice]')).toContainText(
-      /not saved to a server/i,
-    );
-    const title = `Persist me ${Date.now()}`;
-    await page.getByLabel('New task title').fill(title);
-    await page.getByRole('button', { name: 'Add Task' }).click();
-    await expect(page.locator('[data-task-title]', { hasText: title })).toBeVisible();
+  test.use({ bypassCSP: false });
+
+  test('hydrates the Pages task list in place and keeps edits local', async ({ page }) => {
+    const apiRequests = [];
+    const versionedScripts = new Map();
+    page.on('request', request => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith('/api/')) apiRequests.push(url.href);
+      if (['/components-tasks.js', '/task-state.js'].includes(url.pathname)) {
+        versionedScripts.set(url.pathname, url.searchParams.get('v'));
+      }
+    });
+    let resume;
+    const waitForScript = new Promise(resolve => { resume = resolve; });
+    await page.route('**/components-tasks.js?*', async route => {
+      await waitForScript;
+      await route.continue();
+    });
+    await page.goto(base + '/components/', { waitUntil: 'commit' });
+    const app = page.getByRole('article', { name: 'Tasks' });
+    const list = app.getByRole('list', { name: 'Tasks' });
+    const summary = app.locator('[data-task-summary]');
+    const seeded = list.getByRole('listitem').first();
+    const add = app.getByRole('button', { name: 'Add task' });
+    try {
+      await expect(list.getByRole('listitem')).toHaveCount(4);
+      await expect(summary).toHaveText('4 tasks · 2 done · 1 active');
+      await expect(add).toBeDisabled();
+      await seeded.evaluate(row => { row.dataset.ssrIdentity = 'present'; });
+    } finally {
+      resume();
+    }
+    await expect(add).toBeEnabled();
+    expect(versionedScripts.get('/components-tasks.js')).toMatch(/^[0-9a-f]+$/);
+    expect(versionedScripts.get('/task-state.js')).toBe(versionedScripts.get('/components-tasks.js'));
+    await expect(seeded).toHaveAttribute('data-ssr-identity', 'present');
+    await expect(page.locator('[data-task-guidance]')).toContainText(/not sent to a server/i);
+    const appLink = page.getByRole('link', { name: 'App demo', exact: true });
+    await appLink.focus();
+    await appLink.press('Enter');
+    await expect(page).toHaveURL(/#tasks$/);
+
+    const title = 'Review the task list';
+    const taskInput = app.getByLabel('New task title');
+    await taskInput.fill(title);
+    await taskInput.press('Enter');
+    const row = list.getByRole('listitem').filter({ hasText: title });
+    await expect(row).toBeVisible();
+    await expect(summary).toHaveText('5 tasks · 2 done · 2 active');
     await page.reload();
-    await expect(page.locator('[data-task-title]', { hasText: title })).toBeVisible();
+    await expect(row).toBeVisible();
+
+    await app.getByRole('button', { name: 'Active', exact: true }).click();
+    await expect(list.getByRole('listitem')).toHaveCount(2);
+    await row.getByRole('checkbox', { name: 'Complete ' + title }).press('Space');
+    await expect(row).toBeHidden();
+    await expect(app.getByRole('button', { name: 'Active', exact: true })).toBeFocused();
+    await expect(summary).toHaveText('5 tasks · 3 done · 1 active');
+    await app.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(row.getByRole('checkbox')).toBeChecked();
+    const removal = row.getByRole('button', { name: 'Remove ' + title });
+    await expect(removal.locator('svg use')).toHaveAttribute('href', '#bn-icon-close');
+    await removal.click();
+    await expect(row).toHaveCount(0);
+
+    await app.getByRole('button', { name: 'Pending', exact: true }).click();
+    await app.getByRole('button', { name: 'Remove Client hydration' }).click();
+    await expect(app.locator('[data-task-empty]')).toHaveText('No pending tasks. Choose All to see the rest.');
+    await app.getByRole('button', { name: 'Reset demo' }).click();
+    await expect(app.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(list.getByRole('listitem')).toHaveCount(4);
+    await expect(summary).toHaveText('4 tasks · 2 done · 1 active');
+    expect(apiRequests).toEqual([]);
   });
 });

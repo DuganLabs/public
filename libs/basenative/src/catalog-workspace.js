@@ -8,6 +8,7 @@ import { DOCUMENT_FIGURE_CSS } from './document-figure.js';
 import { bnWorkspaceSection } from './workspace-section.js';
 import { bnFooter, bnNavbar, bnGroupedList } from './components.js';
 import { hasMark, inlineMark } from './logo.js';
+import { iconLinksFor } from './render.js';
 import { emitBrandCss } from './brand.js';
 import { PAGE_CSS } from './styles.js';
 import { APPEARANCE_CSS, PAGE_APPEARANCE_CSS } from './appearance.js';
@@ -168,7 +169,7 @@ const workspaceCss = `@layer components {
 export const documentationStyles = workspaceCss + APPEARANCE_CSS + PAGE_APPEARANCE_CSS +
   GLASS_FONTS + GLASS_CSS + WORKSPACE_GLASS + CATALOG_CSS;
 
-export function bnWorkspace({ manifest, nonce, title, context, links, content, sidebar, publicDescription, privateApp = false, notice, error, documentFigure = false }) {
+export function bnWorkspace({ manifest, nonce, title, context, links, content, sidebar, publicDescription, privateApp = false, notice, error, documentFigure = false, siteIconMode = manifest.siteIconMode ?? 'legacy' }) {
   const { siteId, brand, siteName = siteId } = manifest;
   const brandMark = hasMark(manifest)
     ? html`<span class="mark mark-svg" aria-hidden="true">${raw(inlineMark(manifest))}</span>` : '';
@@ -176,11 +177,7 @@ export function bnWorkspace({ manifest, nonce, title, context, links, content, s
   return withIconSprite(html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 ${publicDescription ? html`<meta name="description" content="${publicDescription}">` : html`<meta name="robots" content="noindex,nofollow">`}<title>${title} - ${siteName}</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon-light.png" type="image/png" media="(prefers-color-scheme: light)">
-<link rel="icon" href="/favicon-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
-<link rel="alternate icon" href="/favicon.ico" sizes="any">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+${iconLinksFor(manifest, siteIconMode)}
 <style nonce="${nonce}">${raw(emitBrandCss(brand, siteId, { pageAppearance: true }))}${raw(PAGE_CSS)}</style>
 ${privateApp ? html`<style nonce="${nonce}">${raw(workspaceCss + APPEARANCE_CSS + PAGE_APPEARANCE_CSS + GLASS_CSS + WORKSPACE_GLASS + (documentFigure ? DOCUMENT_FIGURE_CSS : ''))}</style>` : html`<link rel="stylesheet" nonce="${nonce}" href="/_bn/glass.css">`}</head>
 <body data-bn-docs><a class="skip" href="#main">Skip to content</a>${navbar}

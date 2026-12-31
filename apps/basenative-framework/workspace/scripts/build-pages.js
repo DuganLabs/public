@@ -140,7 +140,9 @@ cpSync(join(express, 'public', 'more-menu.js'), join(dist, 'more-menu.js'));
 cpSync(join(express, 'public', 'specimens.js'), join(dist, 'specimens.js'));
 cpSync(join(express, 'public', 'hero-demo.js'), join(dist, 'hero-demo.js'));
 cpSync(join(express, 'public', 'copy-code.js'), join(dist, 'copy-code.js'));
-cpSync(join(express, 'public', 'components-tasks.js'), join(dist, 'components-tasks.js'));
+for (const module of ['components-tasks.js', 'task-state.js']) {
+  cpSync(join(express, 'public', module), join(dist, module));
+}
 cpSync(join(express, 'public', 'basenative.js'), join(dist, 'basenative.js'));
 cpSync(join(express, 'public', 'builder.js'), join(dist, 'builder.js'));
 cpSync(join(express, 'public', 'compare.js'), join(dist, 'compare.js'));
