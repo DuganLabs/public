@@ -12,6 +12,14 @@ const versions = {
 };
 
 const evidence = [
+  ['evidence.revision-scope','duganlabs','/pm/ei','Delivery history',
+    'Select a held source, then open Delivery after a newer verified deployment','Another revision’s deployment appears in the selected history',
+    'Reproduced in isolated D1','Delivery discarded the selected revision',
+    [],'Keep the source through navigation. A held attempt must never inherit another deployment.','tools/experience/history.test.mjs'],
+  ['evidence.mounted-path','t4bs','/pm/ei','Mounted game routes',
+    'Compare the game preview composition with its registered mount','Local document IDs obscure the mounted route and serving target',
+    'Reproduced against the retained graph','Graph used local router paths instead of mapped addresses',
+    [],'Match every game composition and first edge to its external route.','tools/experience/portfolio.test.mjs'],
   ['control.dual-picker','greenput','/settings · /customers · /estimates','Picker',
     'iOS tap after a return visit','Two surfaces compete for one selection',
     'Repeated report · physical retest pending','Suspected contributor only · old immutable URLs',

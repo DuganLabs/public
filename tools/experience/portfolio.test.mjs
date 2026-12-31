@@ -41,6 +41,9 @@ test('source snapshot has real render edges and no page text, credentials or raw
   assert.equal(s.domains.find(d=>d.slug==='t4bs').mount.to,'play.t4bs.com/*');
   const game=s.domains.find(d=>d.slug==='t4bs');
   assert.ok(game.patterns.some(r=>r.pattern==='private.t4bs.com/play/preview' && r.kind.includes('play.t4bs.com/preview')));
+  const gameViews=game.pages.filter(p=>p.renderer?.includes('/t4bs/'));
+  assert.ok(gameViews.length && gameViews.every(p=>p.id.startsWith('private.t4bs.com/play/') && p.edges[0][0]===p.id));
+  assert.ok(gameViews.some(p=>p.id==='private.t4bs.com/play/preview' && p.target==='t4bs'));
   assert.doesNotMatch(raw,/<(?:div|main|script)|@example\.|analyticsToken|turnstileSitekey|manifestJson|OWNER_EMAILS/i);
   assert.ok(s.regressions.every(r=>r.changes.every(c=>Number.isInteger(c.pr) && /^[0-9a-f]{8}$/.test(c.commit))));
   assert.ok(s.domains.some(d=>d.pages.some(p=>p.edges?.some(([from,to])=>

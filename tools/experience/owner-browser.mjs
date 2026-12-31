@@ -68,10 +68,17 @@ try {
     await go('Experience Intelligence');
     await page.getByRole('link',{name:/^t4bs\.com/}).click();
     await check('domain');
-    await page.getByRole('link',{name:/^private.t4bs.com\/play /}).click();
+    await page.getByRole('link',{name:/^private\.t4bs\.com\/play\/preview t4bs\/play/}).click();
+    await page.getByRole('heading',{name:'private.t4bs.com/play/preview',exact:true}).waitFor();
     await check('route');
     await page.getByRole('link',{name:'Overview',exact:true}).click();
     await page.getByRole('link',{name:/regression signatures/}).click();
+    await check('findings');
+    await page.getByRole('link',{name:/^Delivery history/}).click();
+    await page.getByRole('link',{name:'Delivery',exact:true}).click();
+    assert.equal(new URL(page.url()).searchParams.get('revision'),graph.snapshot.source);
+    await page.goBack();
+    await page.goBack();
     await page.getByRole('link',{name:/^Picker/}).click();
     await check('issue');
     for(const [name,query] of [['code','view=code'],['tokens','layer=token'],['history','view=history'],['delivery','view=delivery'],['definition','definition=primitive:kit/bnField']]){
