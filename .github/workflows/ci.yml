@@ -148,7 +148,7 @@ jobs:
           EI_FILE: repo-index/ei.json
         run: |
           node tools/experience/portfolio.mjs > "$EI_FILE"
-          node --test tools/experience/portfolio.test.mjs
+          node --test tools/experience/portfolio.test.mjs tools/experience/history.test.mjs
       - name: Retain verified derived repo index
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
