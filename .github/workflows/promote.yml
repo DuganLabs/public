@@ -102,6 +102,7 @@ jobs:
     environment: ${{ inputs.target == 'gp-tenant-site-staging' && 'staging' || 'production' }}
     timeout-minutes: 12
     env:
+      SITE_SCHEMA_RUN: ${{ inputs.site_schema_run }}
       TARGET: ${{ inputs.target }}
       SOURCE: ${{ inputs.source }}
       RUN_ID: ${{ inputs.run_id }}
@@ -131,7 +132,6 @@ jobs:
       - name: Check serving identity, promote and verify
         run: node tools/deploy/promote.mjs
         env:
-          SITE_SCHEMA_RUN: ${{ inputs.site_schema_run }}
           ENABLE_HIPOWER_RECEIPTS: ${{ inputs.enable_hipower_receipts && 'true' || 'false' }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           GH_TOKEN: ${{ github.token }}

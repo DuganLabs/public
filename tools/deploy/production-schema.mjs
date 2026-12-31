@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { account, targets, plan, ledgerQuery, schemaQuery } from './schema-rehearsal.mjs';
 import { applyPool, confirmPool, greenputProduction, metadataRows, poolMetadata } from './pool-schema.mjs';
 
-import { applySites, siteSource } from './site-schema.mjs';
+import { applySites, confirmSiteRevision } from './site-schema.mjs';
 const siteRehearse = 'rehearse-sites-0028-062';
 const siteApply = 'apply-sites-0028-062';
 const poolRehearse = 'rehearse-greenput-060-061';
@@ -28,6 +28,12 @@ export function approve(env, gitRead = git) {
   assert.equal(env.GITHUB_REF, 'refs/heads/main');
   assert.equal(env.GITHUB_ACTOR_ID, '23459839');
   const mode = env.PRODUCTION_SCHEMA_APPROVAL;
+  if (mode === siteApply) {
+    const versions = (env.SITE_VERSIONS ?? '').split(',');
+    assert.equal(versions.length,3);
+    for(const version of versions)assert.match(version,/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+    assert.equal(new Set(versions).size,3);
+  } else assert(!env.SITE_VERSIONS);
   if ([poolRehearse, poolRecheck, poolApply, siteRehearse, siteApply].includes(mode)) {
     assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch');
     assert.equal(env.GITHUB_RUN_ATTEMPT, '1');
@@ -208,21 +214,23 @@ async function main() {
       assert(urls.enabled === false && urls.previews_enabled === false, 'Synthetic Worker ingress changed');
     }
   } else {
+    const versions = process.env.SITE_VERSIONS?.split(',');
     const servingWorkers = sites ? [
-      { name: 'gp-tenant-site', version: '0fb0b572-87e2-42d0-b2d2-3f09da889073' },
-      { name: 'greenput-api', version: '9f677b4c-4bc9-49f1-a041-be3d89f013e0' },
+      { name: 'gp-tenant-site', version: versions[0] },
+      { name: 'greenput-api', version: versions[1] },
     ] : [
       { name: 'gp-tenant-site', version: pool ? 'df5090dd-29e3-4b62-ac23-d6c62f756d50' : '758c4c7a-a681-4840-91b7-d1da6bd887f7' },
       { name: 'greenput-api', version: pool ? 'd1d0149a-8873-4ec8-9de7-44a56726e86c' : '3d85cde7-39c7-41aa-a750-6ee6c0229d11' },
     ];
     for (const { name, version: expected } of servingWorkers) {
       const deployed = (await readMetadata('/workers/scripts/'+name+'/deployments')).deployments[0];
-      if (sites) assert.equal(deployed.annotations?.['workers/message'],siteSource);
+      if (sites) confirmSiteRevision(deployed.annotations?.['workers/message'],source);
       const current = deployed.versions;
       assert(current.length===1 && current[0].version_id===expected && current[0].percentage===100,'Serving Worker changed: '+name);
     }
     const pages = await readMetadata('/pages/projects/greenput-app');
-    assert.equal(pages.canonical_deployment.id, sites ? 'a7368be9-2c14-4bfe-97f5-fab0ec3745ef' : pool ? '01f7d27b-cb4b-4d28-bd7c-d46424b8c173' : '0dcfb507-ee3c-4582-b0d6-5942cd161b1a','Serving app changed');
+    if (sites) confirmSiteRevision(pages.canonical_deployment.deployment_trigger.metadata.commit_hash,source);
+    assert.equal(pages.canonical_deployment.id, sites ? versions[2] : pool ? '01f7d27b-cb4b-4d28-bd7c-d46424b8c173' : '0dcfb507-ee3c-4582-b0d6-5942cd161b1a','Serving app changed');
   }
   const currentMain = await fetch('https://api.github.com/repos/DuganLabs/public/git/ref/heads/main',{headers:{Authorization:'Bearer '+GH_TOKEN,Accept:'application/vnd.github+json'},redirect:'error'});
   assert(currentMain.ok && (await currentMain.json()).object.sha===source,'Main advanced before schema apply');

@@ -2,19 +2,15 @@ import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 import { account } from './schema-rehearsal.mjs';
 import { production } from './production-schema.mjs';
-import { sitePlan, siteSource, verifySiteSchema } from './site-schema.mjs';
+import { sitePlan, confirmSiteRevision, verifySiteSchema } from './site-schema.mjs';
 
 // Configuration-only rollout of the exact two modules already serving. Never
 // accept a custom target, service, entrypoint, host or SQL from workflow inputs.
 const pins = {
   'greenput-api': {
-    previous:'9f677b4c-4bc9-49f1-a041-be3d89f013e0', run:'53010949758',
-    archive:'ee5b6b99a95980fb28bc9237216ce1daae7c5458ef93a375135ce36ec8648bbe',
     binding:{name:'SITE_DIRECTORY',type:'service',service:'gp-tenant-site',environment:'production',entrypoint:'SiteDirectory'},
   },
   'gp-tenant-site': {
-    previous:'0fb0b572-87e2-42d0-b2d2-3f09da889073', run:'53010949892',
-    archive:'ae8eff5bf8b6c3f2d4552ac47a137b2868627c0405d7ea0a71a105def8191256',
     binding:{name:'SITE_GRANTS',type:'service',service:'greenput-api',environment:'production',entrypoint:'PublicationGrants'},
   },
 };
@@ -29,8 +25,9 @@ export async function siteConnection(env, fetcher=fetch) {
   assert.match(id,/^[1-9]\d{0,18}$/);
   assert.match(head,/^[0-9a-f]{40}$/);
   const pin=pins[project];
-  assert(env.SOURCE===siteSource && env.RUN_ID===pin.run && env.ARCHIVE===pin.archive
-    && env.PREVIOUS===pin.previous,'Expected reviewed module and serving pin');
+  assert.match(env.ARCHIVE,/^[a-f0-9]{64}$/);
+  assert.match(env.RUN_ID,/^[1-9]\d{0,18}$/);
+  confirmSiteRevision(env.SOURCE,head);
   async function read(path, sql) {
     const gh=path.startsWith('/git/') || path.startsWith('/actions/');
     const base=gh?'https://api.github.com/repos/DuganLabs/public':'https://api.cloudflare.com/client/v4/accounts/'+account;
@@ -58,15 +55,17 @@ export async function siteConnection(env, fetcher=fetch) {
     const path='/workers/scripts/'+worker;
     const active=(await read(path+'/deployments')).deployments[0];
     const version=active.versions[0].version_id;
-    assert(active.versions.length===1 && active.versions[0].percentage===100
-      && active.annotations['workers/message']===siteSource,'Serving source changed');
+    const revision=active.annotations['workers/message'];
+    confirmSiteRevision(revision,head);
+    assert(active.versions.length===1 && active.versions[0].percentage===100);
+    if (worker===project)assert(env.SOURCE===revision && env.PREVIOUS===version,'Select the exact serving module');
     const bindings=(await read(path+'/versions/'+version)).resources.bindings;
     assert(!bindings.some(b=>['TENANT_PUBLICATION_SITE','TENANT_LAUNCH_SITE','INTERNAL_QA_BRANDING'].includes(b.name)),
       'Existing launch or QA configuration requires separate review');
     const current=bindings.filter(b=>b.name===profile.binding.name);
     if(project==='gp-tenant-site' && worker==='greenput-api'){
       assert(isDeepStrictEqual(current,[profile.binding]),'Connect the directory first');
-    } else assert(version===profile.previous && !current.length,'Unexpected serving binding or version');
+    } else assert(!current.length,'Unexpected serving binding or version');
   }
   assert.equal((await read('/git/ref/heads/main')).object.sha,head,'Main advanced before connection');
   return pin.binding;

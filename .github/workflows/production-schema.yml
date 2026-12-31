@@ -22,6 +22,8 @@ on:
           - apply-greenput-060-061
           - apply-reviewed-15-schema-only
         default: hold
+      site_versions:
+        description: Sites apply only. Current shared Worker, API and portal deployment UUIDs separated by commas.
       rehearsal_run:
         description: Original rehearsal run for recheck, same-revision rehearsal or recheck for production
       rehearsal_digest:
@@ -52,6 +54,7 @@ jobs:
           RELEASE_SOURCE: ${{ github.event_name == 'push' && github.sha || inputs.source }}
           PRODUCTION_SCHEMA_APPROVAL: ${{ github.event_name == 'push' && 'apply-reviewed-15-schema-only' || inputs.approval }}
           APPROVAL_BEFORE: ${{ github.event.before }}
+          SITE_VERSIONS: ${{ inputs.site_versions }}
           REHEARSAL_RUN: ${{ inputs.rehearsal_run }}
           REHEARSAL_DIGEST: ${{ inputs.rehearsal_digest }}
           GH_TOKEN: ${{ github.token }}

@@ -95,9 +95,10 @@ test('site pair requires dedicated owner dispatch and an exact successful rehear
     GITHUB_REPOSITORY:'DuganLabs/public',GITHUB_REF:'refs/heads/main',GITHUB_ACTOR_ID:'23459839',
     PRODUCTION_SCHEMA_APPROVAL:'rehearse-sites-0028-062',CLOUDFLARE_ACCOUNT_ID:account,RELEASE_SOURCE:source,GITHUB_SHA:source};
   assert.equal(approve(env),source);
-  const apply={...env,PRODUCTION_SCHEMA_APPROVAL:'apply-sites-0028-062',REHEARSAL_RUN:id,REHEARSAL_DIGEST:digest};
+  const apply={...env,PRODUCTION_SCHEMA_APPROVAL:'apply-sites-0028-062',
+    SITE_VERSIONS:['1','2','3'].map(n=>'00000000-0000-4000-8000-'+n.repeat(12)).join(','),REHEARSAL_RUN:id,REHEARSAL_DIGEST:digest};
   assert.equal(approve(apply),source);
-  for(const bad of [{GITHUB_EVENT_NAME:'push'},{GITHUB_RUN_ATTEMPT:'2'},{GITHUB_ACTOR_ID:'2'},{REHEARSAL_RUN:''}])
+  for(const bad of [{SITE_VERSIONS:''},{SITE_VERSIONS:'1,2,3'},{GITHUB_EVENT_NAME:'push'},{GITHUB_RUN_ATTEMPT:'2'},{GITHUB_ACTOR_ID:'2'},{REHEARSAL_RUN:''}])
     assert.throws(()=>approve({...apply,...bad}));
   const run={id:123,head_sha:source,head_branch:'main',actor:{id:23459839},repository:{full_name:env.GITHUB_REPOSITORY},
     path:'.github/workflows/production-schema.yml',conclusion:'success',run_attempt:1,event:'workflow_dispatch',

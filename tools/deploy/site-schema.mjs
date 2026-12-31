@@ -11,6 +11,12 @@ const clean = s => s.replace(/--[^\n]*/g,'').replace(/\s+/g,' ').trim().replace(
 const sha = s => createHash('sha256').update(s).digest('hex');
 const objects = ['site_management_grants','site_management_current','site_management_subject','site_hostname_plans'];
 
+export function confirmSiteRevision(revision, head) {
+  for(const sha of [revision,head])assert.match(sha,/^[0-9a-f]{40}$/);
+  git('merge-base','--is-ancestor',siteSource,revision);
+  git('merge-base','--is-ancestor',revision,head);
+}
+
 export function sitePlan(index, source) {
   assert.match(source,/^[0-9a-f]{40}$/);
   const t = targets[index], name = migrations[index];
