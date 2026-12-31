@@ -10,7 +10,7 @@ test('duganlabs: createTenant + createPrivateGate from BaseNative inside gp-tena
   const entry = read('services/tenant-site/src/private-hosts.js');
   assert.match(entry, /import \{ createPrivateGate, originUpstream, serviceUpstream \} from '@duganlabs\/basenative';/);
   assert.match(entry, /import \{ createTenant \} from '@duganlabs\/greenput';/);
-  assert.match(entry, /duganlabs: \(\) => createPrivateGate\(\s*createTenant\(duganlabsContent, duganlabsBrand/);
+  assert.match(entry, /duganlabs: \(siteIconMode\) => createPrivateGate\(\s*createTenant\(ownerContent\(duganlabsContent, siteIconMode\), duganlabsBrand, \{\s*ownerNavigation: ownerViews/);
   assert.match(entry, /import \{ portfolioUpstream, ownerViews \} from '@duganlabs\/pm\/portfolio';/);
   assert.doesNotMatch(entry, /coming-soon/);
   const pkg = JSON.parse(read('services/tenant-site/package.json'));
