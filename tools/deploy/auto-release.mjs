@@ -60,11 +60,20 @@ function tenantBrowserEvidence(path) {
     || /^e2e\/responsive\/(?:tenant|marketing)-visual\.spec\.ts-snapshots\/[a-z0-9][a-z0-9-]*-(?:320|768|1280)-(?:light|dark)-chromium-linux\.png$/.test(relative);
 }
 
-// Only these separately built view modules, their tenant test surface and
-// root Markdown guidance are outside both the API and Pages build inputs.
-// Do not infer input equivalence from the ordinary release classifier.
+// Portfolio inputs and the post-promotion evidence recorder are outside the
+// nested API and Pages builds. Match the verified paths individually.
+const greenputPortfolioEvidence = new Set([
+  'libs/pm/src/intelligence.js',
+  'libs/pm/test/portfolio.test.mjs',
+  'tools/experience/history.test.mjs',
+  'tools/experience/record.mjs',
+  'tools/experience/regressions.mjs',
+]);
+
+// The nested targets may reuse an older artifact across known independent inputs.
 function independentGreenPutPath(path) {
-  return /^(?:docs|standards)\/(?:[a-z0-9_-]+\/)*[a-z0-9][a-z0-9_.-]*\.md$/.test(path)
+  return greenputPortfolioEvidence.has(path)
+    || /^(?:docs|standards)\/(?:[a-z0-9_-]+\/)*[a-z0-9][a-z0-9_.-]*\.md$/.test(path)
     || /^services\/tenant-site\/test\/[a-z0-9_-]+\.test\.mjs$/.test(path)
     || /^services\/tenant-site\/src\/(?:overview|workspaces)\.js$/.test(path)
     || /^libs\/greenput\/src\/(?:reader-interface|project-page)\.js$/.test(path);

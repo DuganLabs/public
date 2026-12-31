@@ -39,6 +39,14 @@ test('an advanced nested build still requires the exact trusted owner source eve
 test('stale GreenPut reuse requires ancestry and unrelated immutable first-parent changes', () => {
   const main = 'e'.repeat(40);
   const readerPaths = ['libs/greenput/src/reader-interface.js', 'services/tenant-site/test/reader-routed.test.mjs'];
+  const receiptRecoveryPaths = [
+    'docs/architecture/experience-portfolio.md',
+    'libs/pm/src/intelligence.js',
+    'libs/pm/test/portfolio.test.mjs',
+    'tools/experience/history.test.mjs',
+    'tools/experience/record.mjs',
+    'tools/experience/regressions.mjs',
+  ];
   const plan = (files, related = true) => args => {
     if (args[0] === 'merge-base') {
       assert.deepEqual(args, ['merge-base', '--is-ancestor', source, main]);
@@ -54,6 +62,19 @@ test('stale GreenPut reuse requires ancestry and unrelated immutable first-paren
     assert.equal(testScope(readerPaths), true);
     assert.equal(testScope(['docs/greenput/consumer-governance.md', 'services/tenant-site/src/overview.js']), true);
     assert.equal(testScope(readerPaths, false), false);
+    assert.equal(testScope(receiptRecoveryPaths), true);
+    assert.equal(testScope(receiptRecoveryPaths, false), false);
+    for (const file of [
+      'libs/basenative/src/builder.js',
+      'libs/pm/src/merge.js',
+      'tools/experience/portfolio.mjs',
+      'apps/greenput-platform/workspace/libs/shared/utils/src/phone.ts',
+      'apps/greenput-platform/workspace/apps/api/src/routes/auth.ts',
+      '.github/workflows/greenput.yml',
+      '.github/workflows/promote.yml',
+    ]) {
+      assert.equal(testScope([...receiptRecoveryPaths, file]), false, file);
+    }
     for (const file of ['.github/workflows/promote.yml', 'tools/deploy/release_archive.py', '.nvmrc', '.npmrc',
       '.nxignore', 'nx.json', 'libs/basenative/src/standalone-document.js', 'libs/basenative/src/picker.js',
       'services/tenant-site/src/registration-routes.js', 'services/tenant-site/wrangler.toml',
@@ -63,6 +84,7 @@ test('stale GreenPut reuse requires ancestry and unrelated immutable first-paren
     }
   }
   assert.equal(automaticMainSafety({ target: 'gp-tenant-site', source, main, git: plan(readerPaths) }), false);
+  assert.equal(automaticMainSafety({ target: 'gp-tenant-site', source, main, git: plan(receiptRecoveryPaths) }), false);
   assert.equal(automaticMainSafety({ target: 'gp-tenant-site', source, main: source }), true);
 });
 test('ordinary code-only merge selects exact target artifact and prior pin; blocked config/migration never release', async () => {
